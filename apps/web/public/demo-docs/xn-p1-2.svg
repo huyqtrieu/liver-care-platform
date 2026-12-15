@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595 842" width="595" height="842" font-family="Arial, Helvetica, sans-serif" xml:space="preserve">
+<defs><filter id="b"><feGaussianBlur stdDeviation="0.6"/></filter></defs>
+<rect width="595" height="842" fill="#fdfdfb"/>
+<g filter="url(#b)" fill="#1f2328">
+<text x="40" y="56" font-size="15" font-weight="700">BỆNH VIỆN ĐA KHOA MẪU (minh họa)</text>
+<text x="40" y="76" font-size="11" fill="#555">Khoa Xét nghiệm · Đông máu, miễn dịch · Trang 2/2</text>
+<line x1="40" y1="90" x2="555" y2="90" stroke="#333" stroke-width="1"/>
+<text x="40" y="116" font-size="12">Họ tên: TRAN MINH KHANG     Tuổi: 8 tháng     Giới: Nam</text>
+<text x="40" y="136" font-size="12">Mã BN: GN-2411</text>
+<text x="40" y="156" font-size="12">Ngày lấy mẫu: 14/12/2026</text>
+<line x1="40" y1="170" x2="555" y2="170" stroke="#bbb" stroke-width="0.8"/>
+<text x="40" y="194" font-size="11" font-weight="700">Xét nghiệm</text>
+<text x="290" y="194" font-size="11" font-weight="700">Kết quả</text>
+<text x="380" y="194" font-size="11" font-weight="700">Đơn vị</text>
+<text x="460" y="194" font-size="11" font-weight="700">Trị số BT</text>
+<line x1="40" y1="202" x2="555" y2="202" stroke="#bbb" stroke-width="0.8"/>
+<text x="40" y="224" font-size="12">INR</text>
+<text x="290" y="224" font-size="12" font-weight="700" >1,62</text>
+<text x="380" y="224" font-size="12"></text>
+<text x="460" y="224" font-size="12">0.8 – 1.2</text>
+<text x="40" y="250" font-size="12">Taux de Prothrombine</text>
+<text x="290" y="250" font-size="12" font-weight="700" >58</text>
+<text x="380" y="250" font-size="12">%</text>
+<text x="460" y="250" font-size="12">&gt; 70</text>
+<text x="40" y="276" font-size="12">HBsAg</text>
+<text x="290" y="276" font-size="12" font-weight="700" >Âm tính 0.18</text>
+<text x="380" y="276" font-size="12">S/CO</text>
+<text x="460" y="276" font-size="12">&lt; 1.0</text>
+</g>
+<text x="297" y="470" font-size="40" fill="#d0d4da" fill-opacity="0.45" text-anchor="middle" transform="rotate(-30 297 470)">MINH HỌA</text>
+<text x="297" y="812" font-size="11" fill="#b42318" text-anchor="middle">Phiếu minh họa – dữ liệu giả</text>
+</svg>

@@ -1,0 +1,358 @@
+'use client'
+
+import { api, can, homeFor, roleLabel, type Perm } from '@gan/core'
+import { AppLogo, Avatar, Btn, Caption, elevation, EmptyState, Icon, IconButton, SearchField, SkeletonList, Surface, useMe, useQuery } from '@gan/ui'
+import {
+  Bell,
+  CalendarClock,
+  ChevronLeft,
+  ClipboardCheck,
+  HeartPulse,
+  IdCard,
+  KeyRound,
+  LayoutDashboard,
+  LogOut,
+  MessagesSquare,
+  ScrollText,
+  ShieldAlert,
+  Siren,
+  Users,
+  UsersRound,
+  type LucideIcon,
+} from 'lucide-react-native'
+import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { Text, XStack, YStack } from 'tamagui'
+import { isLeaving, restore, signOut } from '@/lib/demoSession'
+import { IdleGuard } from './IdleGuard'
+
+type Count = 'danger' | 'docs' | 'msgs' | 'audit'
+type NavItem = { href: string; label: string; icon: LucideIcon; group: string; perm: Perm; count?: Count }
+const nav: NavItem[] = [
+  { href: '/bac-si', label: 'Cần xử lý', icon: Siren, group: 'Điều trị', perm: 'symptom:review', count: 'danger' },
+  { href: '/bac-si/benh-nhan', label: 'Bệnh nhân', icon: HeartPulse, group: 'Điều trị', perm: 'record:read' },
+  { href: '/bac-si/cho-duyet', label: 'Tài liệu chờ duyệt', icon: ClipboardCheck, group: 'Điều trị', perm: 'document:approve', count: 'docs' },
+  { href: '/bac-si/lich-hen', label: 'Lịch hẹn, khám video', icon: CalendarClock, group: 'Điều trị', perm: 'appointment:manage' },
+  { href: '/bac-si/tin-nhan', label: 'Tin nhắn', icon: MessagesSquare, group: 'Điều trị', perm: 'message:send', count: 'msgs' },
+  { href: '/quan-tri', label: 'Tổng quan khoa', icon: LayoutDashboard, group: 'Quản trị', perm: 'report:view' },
+  { href: '/quan-tri/nhan-su', label: 'Nhân sự', icon: Users, group: 'Quản trị', perm: 'user:read' },
+  { href: '/quan-tri/nhom', label: 'Nhóm điều trị', icon: UsersRound, group: 'Quản trị', perm: 'team:manage' },
+  { href: '/quan-tri/tai-khoan-nguoi-benh', label: 'Tài khoản người bệnh', icon: IdCard, group: 'Quản trị', perm: 'account:manage' },
+  { href: '/quan-tri/nhat-ky', label: 'Nhật ký truy cập', icon: ScrollText, group: 'Quản trị', perm: 'audit:read', count: 'audit' },
+  { href: '/quan-tri/vai-tro', label: 'Vai trò và quyền', icon: KeyRound, group: 'Quản trị', perm: 'user:read' },
+]
+
+// Nav counts survive Shell remounts on client navigation, so badges keep their last value while refreshing.
+let cached: { uid?: string; counts: Partial<Record<Count, number>> } = { counts: {} }
+const countListeners = new Set<() => void>()
+/** Refetch the nav counts after a write that changes them (approve, review, upload). */
+export function refreshCounts() {
+  countListeners.forEach((l) => l())
+}
+
+// Right inset that keeps page content clear of the xl TopBar; admin has no TopBar.
+const TopBarInset = createContext(24)
+export const useTopBarInset = () => useContext(TopBarInset)
+
+// Section roots (/bac-si, /quan-tri) only match exactly; their children own sub-paths.
+const matches = (href: string, path: string) => (href === '/bac-si' || href === '/quan-tri' ? path === href : path === href || path.startsWith(`${href}/`))
+
+/** Permission a path needs: the longest matching nav entry's. Unlisted paths need only a session. */
+export function routePerm(path: string): Perm | undefined {
+  return nav.filter((n) => matches(n.href, path)).sort((a, b) => b.href.length - a.href.length)[0]?.perm
+}
+
+/** Flat page with one centred card: sign-in and activation. */
+export function AuthCard({ children, below }: { children: ReactNode; below?: ReactNode }) {
+  return (
+    <YStack minHeight="100vh" alignItems="center" justifyContent="center" padding={16} gap={14}>
+      <Surface width="100%" maxWidth={400} padding={24} gap={16}>
+        <AppLogo size={34} />
+        {children}
+      </Surface>
+      <YStack width="100%" maxWidth={400} gap={6} paddingHorizontal={8}>
+        {below}
+        <Caption>Hệ thống chứa dữ liệu sức khỏe. Mọi truy cập được ghi nhật ký.</Caption>
+      </YStack>
+    </YStack>
+  )
+}
+
+/**
+ * App frame and the one route guard. The page check here is UX only: every API call checks
+ * permission and scope again (and logs denials), so hiding a link is never the protection.
+ */
+export function Shell({ children, need }: { children: ReactNode; badge?: number; need?: Perm }) {
+  const path = usePathname()
+  const router = useRouter()
+  const me = useMe()
+  // Server and first client render both show the skeleton, so restoring from sessionStorage cannot cause a hydration mismatch.
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    restore().then(() => setReady(true))
+  }, [])
+  useEffect(() => {
+    if (ready && !me) router.replace(isLeaving() ? '/dang-nhap' : `/dang-nhap?next=${encodeURIComponent(path)}`)
+  }, [ready, me, path, router])
+
+  const required = need ?? routePerm(path)
+  const wantStats = can(me, 'symptom:review') || can(me, 'report:view')
+  const wantInbox = can(me, 'message:send')
+  const wantAudit = can(me, 'audit:read')
+  const [version, setVersion] = useState(0)
+  useEffect(() => {
+    const bump = () => setVersion((v) => v + 1)
+    countListeners.add(bump)
+    return () => void countListeners.delete(bump)
+  }, [])
+  const stats = useQuery(() => (wantStats ? api.adminStats() : Promise.resolve(undefined)), [path, wantStats, me?.id, version])
+  const inbox = useQuery(() => (wantInbox ? api.inbox() : Promise.resolve(undefined)), [path, wantInbox, me?.id, version])
+  const audit = useQuery(() => (wantAudit ? api.auditReviewCount() : Promise.resolve(undefined)), [path, wantAudit, me?.id, version])
+  if (cached.uid !== me?.id) cached = { uid: me?.id, counts: {} }
+  const prev = cached.counts
+  const counts: Record<Count, number | undefined> = {
+    danger: stats.data?.dangerReports ?? prev.danger,
+    docs: stats.data?.pendingDocs ?? prev.docs,
+    msgs: inbox.data?.filter((t) => t.unanswered).length ?? prev.msgs,
+    audit: audit.data ?? prev.audit,
+  }
+  cached.counts = counts
+  const [menu, setMenu] = useState(false)
+
+  if (!ready || !me)
+    return (
+      <YStack padding={24} alignItems="center">
+        <Surface width="100%" maxWidth={640} paddingVertical={8}>
+          <SkeletonList rows={4} />
+        </Surface>
+      </YStack>
+    )
+
+  const items = nav.filter((n) => can(me, n.perm))
+  const groups = [...new Set(items.map((n) => n.group))]
+  const allowed = !required || can(me, required)
+  const hasTopBar = can(me, 'record:read') || can(me, 'symptom:review')
+  const inset = hasTopBar ? 520 : 24
+
+  return (
+    <XStack minHeight="100vh" flexDirection={{ default: 'column', lg: 'row' }} padding={{ default: 0, lg: 12 }} gap={{ default: 0, lg: 12 }}>
+      <YStack
+        render="nav"
+        aria-label="Điều hướng chính"
+        width={{ default: '100%', lg: 228 }}
+        backgroundColor="$surface"
+        borderRadius={{ default: 0, lg: 24 }}
+        boxShadow={elevation.card}
+        paddingVertical={{ default: 10, lg: 18 }}
+        paddingHorizontal={10}
+        gap={{ default: 8, lg: 20 }}
+        alignSelf="flex-start"
+        minHeight={{ default: 0, lg: 'calc(100vh - 24px)' } as never}
+      >
+        <YStack paddingHorizontal={8}>
+          <AppLogo size={34} />
+        </YStack>
+
+        <XStack flexDirection={{ default: 'row', lg: 'column' }} gap={{ default: 4, lg: 16 }} flexWrap="wrap" flex={{ default: 0, lg: 1 }}>
+          {groups.map((g) => (
+            <YStack key={g} gap={4} flexDirection={{ default: 'row', lg: 'column' }} flexWrap="wrap">
+              <Caption paddingHorizontal={12} paddingBottom={4} display={{ default: 'none', lg: 'flex' }} fontWeight="600" color="$inkSubtle">
+                {g}
+              </Caption>
+              {items
+                .filter((n) => n.group === g)
+                .map((n) => {
+                  const on = matches(n.href, path)
+                  const count = n.count ? counts[n.count] : undefined
+                  return (
+                    <Link key={n.href} href={n.href} style={{ textDecoration: 'none' }} aria-current={on ? 'page' : undefined} aria-label={n.label}>
+                      <XStack
+                        paddingHorizontal={10}
+                        height={38}
+                        borderRadius={11}
+                        alignItems="center"
+                        gap={12}
+                        backgroundColor={on ? '$brand' : { default: 'transparent', hover: '$surfaceMuted' }}
+                      >
+                        <Icon as={n.icon} size={17} color={on ? '$surface' : '$inkMuted'} />
+                        <Text flex={1} fontFamily="$body" fontSize="$2" fontWeight={on ? '600' : '500'} color={on ? '$surface' : '$ink'} display={{ default: on ? 'flex' : 'none', md: 'flex' }}>
+                          {n.label}
+                        </Text>
+                        {count ? (
+                          <YStack minWidth={22} height={22} paddingHorizontal={6} borderRadius={9999} alignItems="center" justifyContent="center" backgroundColor={on ? 'rgba(255,255,255,0.22)' : n.count === 'danger' ? '$danger' : '$brandSoft'}>
+                            <Text fontFamily="$body" fontVariant={['tabular-nums']} fontSize={11} fontWeight="600" color={on || n.count === 'danger' ? '$surface' : '$brand'}>
+                              {count}
+                            </Text>
+                          </YStack>
+                        ) : null}
+                      </XStack>
+                    </Link>
+                  )
+                })}
+            </YStack>
+          ))}
+        </XStack>
+
+        <YStack gap={4}>
+          {menu && (
+            <Btn tone="quiet" compact icon={LogOut} justifyContent="flex-start" onPress={() => signOut(router)}>
+              Đăng xuất
+            </Btn>
+          )}
+          <XStack
+            role="button"
+            tabIndex={0}
+            aria-expanded={menu}
+            aria-label={`${me.name}, mở menu tài khoản`}
+            onPress={() => setMenu(!menu)}
+            cursor="pointer"
+            gap={10}
+            alignItems="center"
+            padding={8}
+            borderRadius={14}
+            backgroundColor={{ default: '$surfaceMuted', hover: '$line' }}
+          >
+            <Avatar name={me.name} size={32} online />
+            <YStack flex={1} minWidth={0}>
+              <Text fontFamily="$body" fontSize="$2" fontWeight="600" color="$ink" numberOfLines={1}>
+                {me.name}
+              </Text>
+              <Caption numberOfLines={1}>{roleLabel[me.role]}</Caption>
+            </YStack>
+          </XStack>
+        </YStack>
+      </YStack>
+
+      <YStack render="main" flex={1} minWidth={0} position="relative">
+        <IdleGuard inset={inset} />
+        <TopBar danger={counts.danger} search={can(me, 'record:read')} bell={can(me, 'symptom:review')} />
+        <TopBarInset.Provider value={inset}>
+          {allowed ? (
+            children
+          ) : (
+            <YStack paddingTop={72}>
+              <EmptyState
+                icon={ShieldAlert}
+                title="Bạn không có quyền xem trang này"
+                body={me.role === 'admin' ? 'Tài khoản quản trị không xem dữ liệu người bệnh.' : 'Liên hệ trưởng khoa hoặc quản trị nếu bạn cần quyền này.'}
+                action={{ label: 'Về trang chính', onPress: () => router.replace(homeFor(me)) }}
+              />
+            </YStack>
+          )}
+        </TopBarInset.Provider>
+      </YStack>
+    </XStack>
+  )
+}
+
+type Search = Awaited<ReturnType<typeof api.searchPatients>>
+
+/** Patient quick-search and notifications, as in the reference's header. */
+function TopBar({ danger, search, bell }: { danger?: number; search: boolean; bell: boolean }) {
+  const router = useRouter()
+  const [q, setQ] = useState('')
+  const [res, setRes] = useState<Search>()
+  // Server-side search: the API returns in-scope names only, plus an exact out-of-scope code for break-glass.
+  useEffect(() => {
+    if (!search || !q.trim()) return setRes(undefined)
+    let live = true
+    const t = setTimeout(() => {
+      api.searchPatients(q).then((r) => live && setRes(r), () => live && setRes(undefined))
+    }, 250)
+    return () => {
+      live = false
+      clearTimeout(t)
+    }
+  }, [q, search])
+  const open = (id: string) => {
+    setQ('')
+    router.push(`/bac-si/benh-nhan/${id}`)
+  }
+  const rowProps = { role: 'link', tabIndex: 0, cursor: 'pointer', gap: 10, padding: 8, borderRadius: 12, alignItems: 'center', backgroundColor: { default: 'transparent', hover: '$surfaceMuted' } } as const
+
+  if (!search && !bell) return null
+  return (
+    <XStack paddingHorizontal={{ default: 12, md: 24 }} paddingTop={{ default: 10, lg: 0 }} gap={12} alignItems="center" justifyContent="flex-end" zIndex={20} position={{ default: 'relative', xl: 'absolute' }} top={{ default: 0, xl: 12 }} right={0} width={{ default: '100%', xl: 500 }}>
+      <XStack gap={10} alignItems="center" flex={1} justifyContent="flex-end" maxWidth={460}>
+        {search && (
+          <YStack flex={1} position="relative">
+            <SearchField value={q} onChangeText={setQ} placeholder="Tìm bệnh nhân theo tên hoặc mã hồ sơ" label="Tìm bệnh nhân" />
+            {res && (res.hits.length > 0 || res.outOfScope) && (
+              <YStack position="absolute" top={46} left={0} right={0} backgroundColor="$surface" borderRadius={18} boxShadow={elevation.raised} padding={6} role="list">
+                {res.hits.map((p) => (
+                  <XStack key={p.id} {...rowProps} onPress={() => open(p.id)}>
+                    <Avatar name={p.name} size={34} />
+                    <YStack flex={1}>
+                      <Text fontFamily="$body" fontSize="$2" fontWeight="600" color="$ink">
+                        {p.name}
+                      </Text>
+                      <Caption>
+                        {p.code}, {p.score ? `${p.score.kind} ${p.score.value}` : 'chưa có điểm'}
+                      </Caption>
+                    </YStack>
+                  </XStack>
+                ))}
+                {res.outOfScope && (
+                  <XStack {...rowProps} onPress={() => open(res.outOfScope!.id)}>
+                    <Icon as={ShieldAlert} size={18} color="$caution" />
+                    <YStack flex={1}>
+                      <Text fontFamily="$body" fontSize="$2" fontWeight="600" color="$ink">
+                        {res.outOfScope.code}
+                      </Text>
+                      <Caption>Không thuộc nhóm của bạn · Truy cập khẩn cấp</Caption>
+                    </YStack>
+                  </XStack>
+                )}
+              </YStack>
+            )}
+          </YStack>
+        )}
+        {bell && <IconButton icon={Bell} label={danger ? `Thông báo, ${danger} ca cần xử lý` : 'Thông báo'} size={40} badge={danger} onPress={() => router.push('/bac-si')} />}
+      </XStack>
+    </XStack>
+  )
+}
+
+/**
+ * The one page header for every screen: optional back link, title, one line of description,
+ * actions on the right. Pages pass plain strings so size, colour and spacing never drift.
+ */
+export function PageHead({
+  title,
+  description,
+  action,
+  back,
+}: {
+  title: string
+  description?: string
+  action?: ReactNode
+  back?: { href: string; label: string }
+}) {
+  const inset = useTopBarInset()
+  return (
+    <XStack paddingLeft={{ default: 12, md: 24 }} paddingRight={{ default: 12, md: 24, xl: inset }} paddingTop={12} paddingBottom={14} minHeight={{ default: 0, xl: 72 }} gap={16} alignItems="center" justifyContent="space-between" flexWrap="wrap">
+      <YStack gap={2} flexShrink={1} minWidth={0}>
+        {back && (
+          <Link href={back.href} style={{ textDecoration: 'none', alignSelf: 'flex-start' }}>
+            <XStack gap={2} alignItems="center" marginLeft={-3}>
+              <Icon as={ChevronLeft} size={16} color="$brand" />
+              <Text fontFamily="$body" fontSize="$1" lineHeight="$1" fontWeight="600" color="$brand">
+                {back.label}
+              </Text>
+            </XStack>
+          </Link>
+        )}
+        <Text role="heading" aria-level={1} fontFamily="$body" fontSize="$6" lineHeight="$6" fontWeight="600" letterSpacing={-0.4} color="$ink" numberOfLines={1}>
+          {title}
+        </Text>
+        {description ? (
+          <Text fontFamily="$body" fontSize="$2" lineHeight="$2" color="$inkMuted" numberOfLines={1}>
+            {description}
+          </Text>
+        ) : null}
+      </YStack>
+      {action ? <XStack gap={8} alignItems="center" flexShrink={0}>{action}</XStack> : null}
+    </XStack>
+  )
+}

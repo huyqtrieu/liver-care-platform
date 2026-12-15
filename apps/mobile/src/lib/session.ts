@@ -1,0 +1,45 @@
+import { can, type Me, type Perm } from '@gan/core'
+import { useMe } from '@gan/ui'
+import type { Href } from 'expo-router'
+
+/** [mock] Demo picker rows: api.demoLogin(userId) signs in without OTP. Shown only in dev or with EXPO_PUBLIC_DEMO=1. */
+export const demoAccounts: { userId: string; title: string; body: string; avatarName: string }[] = [
+  { userId: 'u1', title: 'Chị Nguyễn Thị Hạnh (mẹ bé Khang)', body: 'Bé 8 tháng, sau mổ Kasai, đang chuẩn bị ghép gan.', avatarName: 'Nguyễn Thị Hạnh' },
+  { userId: 'u8', title: 'Anh Lý Văn Thành', body: 'Người bệnh tự dùng app, xơ gan do viêm gan B, chờ ghép.', avatarName: 'Lý Văn Thành' },
+  // A relative of an adult patient, and a patient himself: the record picker case.
+  { userId: 'u9', title: 'Anh Phan Văn Lộc', body: 'Tự theo dõi sau ghép gan, và quản lý hồ sơ cho vợ (xơ gan mất bù).', avatarName: 'Phan Văn Lộc' },
+  { userId: 'u2', title: 'Anh Trần Văn Hùng (bố bé Khang)', body: 'Người nhà chỉ xem.', avatarName: 'Trần Văn Hùng' },
+  { userId: 'u3', title: 'Anh Lê Văn Tùng (bố bé Bảo An)', body: 'Đăng nhập lần đầu: đồng ý điều khoản.', avatarName: 'Lê Văn Tùng' },
+]
+
+export const demoStaff: { userId: string; title: string; body: string }[] = [
+  { userId: 'd1', title: 'BS. Lâm Quốc Bảo', body: 'Trưởng khoa' },
+  { userId: 'd2', title: 'BS. Trịnh Thu Hà', body: 'Bác sĩ điều trị' },
+  { userId: 'n1', title: 'ĐD. Phan Thanh Trúc', body: 'Điều dưỡng' },
+  { userId: 'a1', title: 'Mai Xuân Phúc', body: 'Quản trị (chỉ dùng trên web)' },
+]
+
+/** Selected record on the patient side. The nguoi-benh layout guarantees it is set on those screens. */
+export function usePid(): string {
+  return useMe()?.patientId ?? ''
+}
+
+/**
+ * Permission for the selected record (patient side). Staff have no selected record, so for them it
+ * answers "allowed for at least one patient" (tabs, nav). The api runs the same check with the real scope.
+ */
+export function useCan(perm: Perm): boolean {
+  const me = useMe()
+  return can(me, perm, me?.patientId ? { id: me.patientId, teamId: '' } : undefined)
+}
+
+/** Admin and DPO work with personal data in bulk: web only, behind its idle lock. */
+export const webOnly = (me: Me) => me.role === 'admin'
+
+/** Where a signed-in user goes next on mobile: consent, record picker, then the app. */
+export function nextRoute(me: Me): Href {
+  if (me.kind === 'staff') return '/nhan-vien'
+  if (me.needsConsent) return '/dang-nhap/kich-hoat'
+  if (!me.patientId) return '/dang-nhap/chon-ho-so'
+  return '/nguoi-benh'
+}

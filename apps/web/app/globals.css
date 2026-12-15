@@ -1,0 +1,8 @@
+html, body { margin: 0; min-height: 100%; }
+/* Flat pale grey-blue ground: colour belongs to the data, not the page. */
+body {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background: #EEF2F7;
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

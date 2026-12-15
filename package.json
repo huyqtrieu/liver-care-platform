@@ -1,0 +1,11 @@
+{
+  "name": "liver-care-platform",
+  "private": true,
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "web": "pnpm --filter web dev",
+    "mobile": "pnpm --filter mobile start",
+    "test": "pnpm --filter @gan/core test",
+    "typecheck": "pnpm -r typecheck"
+  }
+}

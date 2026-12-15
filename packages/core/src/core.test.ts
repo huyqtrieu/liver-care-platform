@@ -1,0 +1,362 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { peld } from './peld.ts'
+import { triage } from './triage.ts'
+import { labStatus, labValueText } from './labs.ts'
+
+test('peld: healthy labs score below zero (albumin term dominates)', () => {
+  assert.equal(peld({ bilirubinUmol: 10, albuminGL: 40, inr: 1.0, ageMonths: 30, growthZ: 0 }), -10)
+})
+
+test('peld: matches hand calculation', () => {
+  // bili 171 µmol/L = 10 mg/dL, alb 28 g/L = 2.8 g/dL, INR 1.6, 8 months, z -2.4
+  // 0.48 ln10 + 1.857 ln1.6 - 0.687 ln2.8 + 0.436 + 0.667 = 2.4357 → 24
+  assert.equal(peld({ bilirubinUmol: 171, albuminGL: 28, inr: 1.6, ageMonths: 8, growthZ: -2.4 }), 24)
+})
+
+test('triage: acholic stool is danger even without other symptoms', () => {
+  assert.equal(triage({ symptoms: [], stoolColor: 2 }).severity, 'danger')
+})
+
+test('triage: mild fever only is caution, high fever is danger', () => {
+  assert.equal(triage({ symptoms: ['sot'], temperature: 37.9 }).severity, 'caution')
+  assert.equal(triage({ symptoms: ['sot'], temperature: 38.6 }).severity, 'danger')
+})
+
+test('triage: nothing reported is stable', () => {
+  assert.deepEqual(triage({ symptoms: [], stoolColor: 6 }), { severity: 'stable', reasons: [] })
+})
+
+import { meld3 } from './meld.ts'
+
+test('meld3: all values at floor/ceiling bounds gives the constant 6', () => {
+  assert.equal(meld3({ bilirubinUmol: 10, creatinineUmol: 50, albuminGL: 40, sodium: 140, inr: 0.9, female: false }), 6)
+})
+
+test('meld3: matches hand calculation', () => {
+  // bili 3 mg/dL (51.3), Cr 1.5 mg/dL (132.6), alb 2.8 g/dL, Na 130, INR 1.8, female
+  // 1.33 + 4.56ln3 + 0.82*7 - 0.24*7*ln3 + 9.09ln1.8 + 11.14ln1.5 + 1.85*0.7 - 1.83*0.7*ln1.5 + 6 = 26.87 → 27
+  assert.equal(meld3({ bilirubinUmol: 51.3, creatinineUmol: 132.6, albuminGL: 28, sodium: 130, inr: 1.8, female: true }), 27)
+})
+
+test('labStatus: printed flag wins, then serology word, then fallback range', () => {
+  assert.equal(labStatus('biliDirect', { at: '', value: 3, flag: 'high' }), 'high')
+  assert.equal(labStatus('cmvIgg', { at: '', value: 142, text: 'Dương tính' }), 'pos')
+  assert.equal(labStatus('hbsag', { at: '', value: 0.2, text: 'Âm tính' }), undefined)
+  assert.equal(labStatus('albumin', { at: '', value: 28 }), 'low')
+  assert.equal(labStatus('alp', { at: '', value: 900 }), undefined) // no fallback range: trust the sheet
+  assert.equal(labValueText('hbsag', { value: 0.18, text: 'Âm tính' }), 'Âm tính 0,18')
+})
+
+import { age, day, until } from './format.ts'
+import { canJoin } from './labels.ts'
+
+test('age: months under 2, years+months in the PELD band, whole years from 12', () => {
+  const now = new Date(2026, 11, 15)
+  assert.equal(age(new Date(2026, 3, 15).toISOString(), now), '8 tháng')
+  assert.equal(age(new Date(2023, 8, 15).toISOString(), now), '3 tuổi 3 tháng')
+  assert.equal(age(new Date(2013, 5, 15).toISOString(), now), '13 tuổi')
+})
+
+test('until: counts calendar days, not 24 h blocks', () => {
+  const now = new Date(2026, 11, 15, 22, 0)
+  assert.equal(until(new Date(2026, 11, 15, 8, 0).toISOString(), now), 'Hôm nay')
+  assert.equal(until(new Date(2026, 11, 16, 7, 30).toISOString(), now), 'Ngày mai')
+  assert.equal(until(new Date(2026, 11, 18, 7, 30).toISOString(), now), 'Còn 3 ngày')
+  assert.equal(until(new Date(2026, 11, 13, 23, 0).toISOString(), now), 'Quá 2 ngày')
+})
+
+test('day: today, tomorrow, weekday, and year only outside the current one', () => {
+  const now = new Date(2026, 11, 15, 9, 0)
+  assert.equal(day(new Date(2026, 11, 15, 23, 0).toISOString(), now), 'Hôm nay')
+  assert.equal(day(new Date(2026, 11, 16, 7, 0).toISOString(), now), 'Ngày mai')
+  assert.equal(day(new Date(2026, 11, 17, 7, 0).toISOString(), now), 'T5 17/12')
+  assert.equal(day(new Date(2027, 0, 4, 7, 0).toISOString(), now), 'T2 04/01/2027')
+})
+
+test('canJoin: video, confirmed, from 15 min before to 1 h after', () => {
+  const at = new Date(2026, 11, 15, 10, 0)
+  const a = { at: at.toISOString(), mode: 'video', status: 'daXacNhan' } as Parameters<typeof canJoin>[0]
+  const min = (m: number) => new Date(at.getTime() + m * 60_000)
+  assert.equal(canJoin(a, min(-16)), false)
+  assert.equal(canJoin(a, min(-14)), true)
+  assert.equal(canJoin(a, min(59)), true)
+  assert.equal(canJoin(a, min(61)), false)
+  assert.equal(canJoin({ ...a, mode: 'trucTiep' }, min(0)), false)
+  assert.equal(canJoin({ ...a, status: 'choXacNhan' }, min(0)), false)
+})
+
+// shortcut: api.ts and mock.ts use extensionless imports (other packages' tsc needs them), so map them to .ts for the api tests.
+let loaded: Promise<typeof import('./api.ts') & { seed: typeof import('./mock.ts'); session: typeof import('./session.ts') }> | undefined
+const load = () =>
+  (loaded ??= (async () => {
+    const { registerHooks } = await import('node:module')
+    registerHooks({ resolve: (s, c, next) => next(s.startsWith('./') && !s.endsWith('.ts') ? `${s}.ts` : s, c) })
+    const m = await import('./api.ts')
+    m.setMockLatency(0)
+    return { ...m, seed: await import('./mock.ts'), session: await import('./session.ts') }
+  })())
+/** Signs in a seed account without secrets. */
+const as = async (uid: string) => (await load()).api.demoLogin(uid)
+
+test('adminStats: PELD and MELD medians are kept apart', async () => {
+  const { api, score, seed } = await load()
+  await as('d1')
+  const s = await api.adminStats()
+  const med = (k: string) => {
+    const v = seed.patients.map((p) => score(p)).filter((x) => x?.kind === k).map((x) => x!.value).sort((a, b) => a - b)
+    return v[Math.floor(v.length / 2)]
+  }
+  assert.equal(s.medianPeld, med('PELD'))
+  assert.equal(s.medianMeld, med('MELD'))
+  assert.ok(s.medianPeld !== undefined && s.medianMeld !== undefined)
+  assert.equal('medianScore' in s, false)
+})
+
+import { identityCheck } from './identity.ts'
+
+test('identityCheck: name, dob and code rules', () => {
+  const p = { name: 'Trần Minh Khang', dob: '2026-04-02', code: 'GN-2411', caregiver: { name: 'Nguyễn Thị Hạnh', relation: 'Mẹ', phone: '' } }
+  assert.equal(identityCheck(p, { name: 'TRAN MINH KHANG' }).name, 'match')
+  assert.equal(identityCheck({ ...p, name: 'Lý Văn Thành' }, { name: 'Lý Văn Thanh' }).name, 'mismatch')
+  assert.equal(identityCheck(p, { name: 'CON BÀ NGUYỄN THỊ HẠNH' }).name, 'match')
+  assert.equal(identityCheck(p, { name: 'CON BA NGUYEN THI HANH' }).name, 'match')
+  assert.equal(identityCheck(p, { name: 'CON BÀ LÊ THỊ HOA' }).name, 'mismatch')
+  const y = identityCheck(p, { name: 'Trần Minh Khang', birthYear: 2026 })
+  assert.equal(y.dob, 'match')
+  assert.equal(y.needsTick, false)
+  assert.equal(identityCheck(p, { dob: '2026-04-03' }).dob, 'mismatch')
+  const outside = identityCheck(p, { code: 'PID 88412' })
+  assert.equal(outside.code, 'unsure')
+  assert.equal(outside.codeOutside, true)
+  assert.equal(identityCheck(p, { name: 'Trần Minh Khang', code: 'gn-2388' }).blocked, true)
+  const nameOnly = identityCheck(p, { name: 'Trần Minh Khang' })
+  assert.deepEqual([nameOnly.blocked, nameOnly.needsTick], [false, true])
+  assert.equal(identityCheck(p).needsTick, true)
+})
+
+import { isDuplicate, labDefaultRef } from './labs.ts'
+
+test('labStatus: adult fallback ranges for creatinine and hb', () => {
+  assert.equal(labStatus('creatinine', { at: '', value: 80 }, true), undefined)
+  assert.equal(labStatus('creatinine', { at: '', value: 80 }), 'high')
+  assert.equal(labStatus('hb', { at: '', value: 11.5 }, true), 'low')
+  assert.equal(labDefaultRef('creatinine', true), '≤ 106')
+  assert.equal(labStatus('albumin', { at: '', value: 28 }, true), 'low') // no adult override: pediatric range applies
+})
+
+test('isDuplicate: same local day and value', () => {
+  const s = [{ at: new Date(2026, 11, 10, 8).toISOString(), value: 184 }]
+  assert.equal(isDuplicate(s, new Date(2026, 11, 10, 12).toISOString(), 184), true)
+  assert.equal(isDuplicate(s, new Date(2026, 11, 10, 12).toISOString(), 185), false)
+  assert.equal(isDuplicate(s, new Date(2026, 11, 11, 12).toISOString(), 184), false)
+  assert.equal(isDuplicate(undefined, s[0].at, 184), false)
+})
+
+import { maskPhone, parseDay } from './format.ts'
+
+test('parseDay: local noon, rejects impossible and future dates', () => {
+  const now = new Date(2026, 11, 15)
+  assert.equal(parseDay('15/12/2026', now), new Date(2026, 11, 15, 12).toISOString())
+  assert.equal(parseDay('1/2/2026', now), new Date(2026, 1, 1, 12).toISOString())
+  assert.equal(parseDay('31/02/2026', now), undefined)
+  assert.equal(parseDay('20/12/2026', now), undefined)
+  assert.equal(parseDay('2026-12-15', now), undefined)
+  assert.equal(maskPhone('0903 412 118'), '0903 ••• 118')
+})
+
+import { can, canManageUser, grants, PERMS } from './access.ts'
+import { auditGroupOf, permGroups, uploaderText } from './labels.ts'
+import type { Me, PatientLink } from './types.ts'
+
+const link = (l: Partial<PatientLink>): PatientLink => ({ id: 'l', userId: 'u', patientId: 'p1', relation: 'Mẹ', basis: 'guardian', level: 'full', status: 'active', createdAt: '', ...l })
+const mk = (m: Partial<Me>): Me => ({ id: 'x', kind: 'staff', name: '', role: 'doctor', status: 'active', teamIds: [], links: [], grants: [], ...m })
+const p1 = { id: 'p1', teamId: 't1' }
+
+test('can: patient side is cut by link level and basis', () => {
+  const view = mk({ kind: 'patient', role: 'caregiver', links: [link({ level: 'view' })] })
+  assert.equal(can(view, 'symptom:report', p1), false)
+  assert.equal(can(view, 'record:read', p1), true)
+  assert.equal(can(view, 'record:read', { id: 'p2', teamId: 't1' }), false)
+  const authorised = mk({ kind: 'patient', role: 'caregiver', links: [link({ basis: 'authorised' })] })
+  assert.equal(can(authorised, 'link:manage', p1), false)
+  assert.equal(can(authorised, 'consent:manage', p1), false)
+  assert.equal(can(authorised, 'symptom:report', p1), true)
+  const self = mk({ kind: 'patient', role: 'caregiver', links: [link({ basis: 'self', relation: 'Bản thân' })] })
+  assert.equal(can(self, 'consent:manage', p1), true)
+  assert.equal(can(mk({ kind: 'patient', role: 'caregiver', links: [link({ status: 'revoked' })] }), 'record:read', p1), false)
+})
+
+test('can: staff scope by team, break-glass grant and role', () => {
+  const now = new Date(2026, 11, 15, 10)
+  const expiresAt = new Date(2026, 11, 15, 12).toISOString()
+  const doc = mk({ teamIds: ['t2'] })
+  assert.equal(can(doc, 'record:read', p1, now), false)
+  const withGrant = mk({ teamIds: ['t2'], grants: [{ id: 'g', userId: 'x', patientId: 'p1', reason: 'Cấp cứu', at: '', expiresAt }] })
+  assert.equal(can(withGrant, 'record:read', p1, now), true)
+  assert.equal(can(withGrant, 'record:read', p1, new Date(new Date(expiresAt).getTime() + 3600_000)), false)
+  assert.equal(can(mk({ role: 'admin' }), 'record:read', p1), false)
+  assert.equal(can(mk({ role: 'head' }), 'record:read', p1), true)
+  const nurse = mk({ role: 'nurse', teamIds: ['t1'] })
+  assert.equal(can(nurse, 'document:approve', p1), true) // user decision: nurses approve too
+  assert.equal(can(nurse, 'document:approve', { id: 'p7', teamId: 't2' }), false)
+  assert.equal(can(nurse, 'med:prescribe', p1), false)
+  const locked = mk({ role: 'head', status: 'locked' })
+  assert.equal(PERMS.some((perm) => can(locked, perm) || can(locked, perm, p1)), false)
+  assert.equal(can(undefined, 'record:read'), false)
+})
+
+test('canManageUser: admin only, never on oneself', () => {
+  const admin = mk({ id: 'a1', role: 'admin' })
+  assert.equal(canManageUser(admin, 'a1'), false)
+  assert.equal(canManageUser(admin, 'd2'), true)
+  assert.equal(canManageUser(mk({ id: 'd1', role: 'head' }), 'd2'), false)
+})
+
+test('grants and labels stay in step', () => {
+  const grouped = permGroups.flatMap((g) => g.perms)
+  assert.deepEqual([...grouped].sort(), [...PERMS].sort())
+  assert.ok(Object.values(grants).every((ps) => ps.every((p) => PERMS.includes(p))))
+  assert.equal(auditGroupOf('auth.login'), 'auth')
+  assert.equal(auditGroupOf('record.view'), 'view')
+  assert.equal(auditGroupOf('record.edit'), 'edit')
+  assert.equal(auditGroupOf('patient.assign'), 'admin')
+  assert.equal(auditGroupOf('audit.export'), 'export')
+  assert.equal(auditGroupOf('access.denied'), 'alert')
+  assert.equal(uploaderText({ uploadedBy: 'caregiver', uploaderRelation: 'Bản thân' }), 'người bệnh tự tải lên')
+  assert.equal(uploaderText({ uploadedBy: 'caregiver', uploaderRelation: 'Mẹ' }), 'người nhà (Mẹ) tải lên')
+  assert.equal(uploaderText({ uploadedBy: 'staff' }), 'khoa tải lên')
+})
+
+test('triage: new danger keys', () => {
+  assert.equal(triage({ symptoms: ['phanBac'] }).severity, 'danger')
+  assert.equal(triage({ symptoms: ['phanBac'] }).callNow, true)
+  assert.equal(triage({ symptoms: ['phanBac', 'lomo'] }).callNow, false)
+  assert.equal(triage({ symptoms: ['quenThuoc'] }).severity, 'danger')
+  assert.equal(triage({ symptoms: ['tieuChay'] }).severity, 'caution')
+})
+
+test('seed: links, teams and demo documents hold together', async () => {
+  const { seed } = await load()
+  const ids = (xs: { id: string }[]) => new Set(xs.map((x) => x.id))
+  const pids = ids(seed.patients)
+  const uids = ids(seed.patientUsers)
+  assert.ok(seed.patients.every((p) => seed.teams.some((t) => t.id === p.teamId)))
+  assert.ok(seed.links.every((l) => pids.has(l.patientId) && uids.has(l.userId)))
+  assert.ok(seed.audit.every((e, i) => i === 0 || seed.audit[i - 1].at <= e.at), 'audit is newest last')
+  // Every patient has a granted care consent.
+  assert.ok(seed.patients.every((p) => seed.consents.some((c) => c.patientId === p.id && c.kind === 'care' && c.granted)))
+  const doc = (id: string) => seed.documents.find((d) => d.id === id)!
+  const pat = (id: string) => seed.patients.find((p) => p.id === id)!
+  const check = (id: string) => identityCheck(pat(doc(id).patientId), doc(id).identity)
+  assert.deepEqual([check('doc1').blocked, check('doc1').needsTick], [false, false])
+  assert.deepEqual([check('doc2').blocked, check('doc2').needsTick, check('doc2').codeOutside], [false, true, true])
+  assert.equal(check('doc5').blocked, true)
+  // Nurse n1 (both teams) may approve the p7 upload; d2 (team t1) may not without a live grant.
+  const me = (sid: string): Me => {
+    const s = seed.staff.find((x) => x.id === sid)!
+    return mk({ id: s.id, role: s.role, teamIds: s.teamIds, grants: seed.accessGrants.filter((g) => g.userId === sid) })
+  }
+  assert.equal(can(me('n1'), 'document:approve', pat('p7')), true)
+  assert.equal(can(me('d2'), 'document:approve', pat('p7')), false) // g1 expired
+  assert.equal(can(me('d1'), 'record:read', pat('p9')), true)
+})
+
+test('api scope: d2 lists only team t1; reading p7 is denied and logged', async () => {
+  const { api, seed, session } = await load()
+  await as('d2')
+  const t1 = seed.patients.filter((p) => p.teamId === 't1').map((p) => p.id).sort()
+  assert.deepEqual((await api.patients()).map((p) => p.id).sort(), t1)
+  await assert.rejects(api.patient('p7'), session.ForbiddenError)
+  await as('d1')
+  const rows = (await api.audit({ days: 1, actorId: 'd2' })).rows
+  assert.equal(rows.find((e) => e.action === 'access.denied')?.patientCode, 'GH-0512')
+})
+
+test('api documents: nurse approves, idempotent, identity re-checked on write', async () => {
+  const { api } = await load()
+  const me = await as('n1')
+  const doc1 = (await api.document('doc1'))!
+  await api.approveDocument('doc1', doc1.extracted!.labs, '')
+  const after = (await api.document('doc1'))!
+  assert.deepEqual([after.reviewedByRole, after.reviewedById], ['nurse', me.id])
+  const bili = () => api.patient('p1').then((p) => p!.labs.bilirubin!.filter((x) => x.docId === 'doc1'))
+  assert.equal((await bili()).length, 1)
+  await api.approveDocument('doc1', doc1.extracted!.labs, '')
+  assert.equal((await bili()).length, 1) // double submit adds nothing
+  await assert.rejects(api.approveDocument('doc5', [], ''), /không khớp/)
+  await assert.rejects(api.approveDocument('doc2', [], ''), /đối chiếu/)
+  await api.approveDocument('doc2', [], '', { verified: true })
+})
+
+test('api upload: no AI consent means manual entry, never a model', async () => {
+  const { api } = await load()
+  await as('u8')
+  const doc = { patientId: 'p7', kind: 'xetNghiem' as const, title: 'XN', at: new Date().toISOString(), pages: 1 }
+  await assert.rejects(api.uploadDocument(doc, { labs: [] }), /chưa đồng ý/)
+  const saved = await api.uploadDocument(doc)
+  assert.deepEqual([saved.reader, saved.ai, saved.uploadedBy, saved.uploaderRelation], ['manual', 'extracted', 'caregiver', 'Bản thân'])
+})
+
+test('api break-glass: d3 opens p1 only after a reasoned grant', async () => {
+  const { api, session } = await load()
+  await as('d3')
+  await assert.rejects(api.patient('p1'), session.ForbiddenError)
+  await assert.rejects(api.breakGlass('p1', 'Cấp cứu', 'ngắn'), /15 ký tự/)
+  await api.breakGlass('p1', 'Cấp cứu', 'Bé vào cấp cứu đêm, BS trực nhóm 1 bận mổ')
+  assert.equal((await api.patient('p1'))?.id, 'p1')
+})
+
+test('api admin: no self-change, last active admin cannot be demoted', async () => {
+  const { api, session } = await load()
+  await as('a1')
+  await assert.rejects(api.setStaffStatus('a1', 'deactivated', 'thử'), session.ForbiddenError)
+  await api.revokeLink('l2', 'Bố đề nghị gỡ liên kết') // account:manage, no record access needed
+  const { user, demoToken } = await api.inviteStaff({ name: 'Admin Hai', title: 'Quản trị', username: 'admin2', phone: '0903 100 299', role: 'admin', teamIds: [] })
+  await assert.rejects(api.activate(demoToken, 'ngắn', '123456'), /12 ký tự/)
+  await api.activate(demoToken, 'Mat-khau-dai-2026', '123456') // signs in as the new admin
+  await api.updateStaff('a1', { role: 'head' }, 'Chuyển sang trưởng khoa') // a second admin exists
+  // A principal outside the staff list (stale token) still cannot remove the last admin.
+  session.auth.set({ id: 'ghost', kind: 'staff', name: '', role: 'admin', status: 'active', teamIds: [], links: [], grants: [] })
+  await assert.rejects(api.updateStaff(user.id, { role: 'doctor' }, 'thử'), /ít nhất một quản trị/)
+  await assert.rejects(api.setStaffStatus(user.id, 'locked', 'thử'), /ít nhất một quản trị/)
+})
+
+test('api auth: lockout after 5 wrong passwords, OTP shows every linked record', async () => {
+  const { api } = await load()
+  for (let i = 0; i < 4; i++) await assert.rejects(api.login('hmduc', 'sai'), /không đúng/)
+  const r = await api.login('hmduc', 'sai')
+  assert.ok('lockedUntil' in r)
+  assert.ok('lockedUntil' in (await api.login('hmduc', 'Demo@2026')))
+  await api.requestOtp('+84 918 774 290')
+  await assert.rejects(api.verifyOtp('0918774290', '111111'), /Còn 4 lần/)
+  const me = await api.verifyOtp('0918 774 290', '000000')
+  assert.deepEqual([me.links.length, me.patientId], [2, undefined])
+  assert.equal((await api.myRecords()).length, 2)
+})
+
+test('fmt: true minus sign, no −0, signed change rounds first', async () => {
+  await load() // registers the '.ts' resolver for format.ts's own imports
+  const fmt = await import('./format.ts')
+  assert.equal(fmt.num(-2.4, 1), '−2,4')
+  assert.equal(fmt.num(-0.3), '0')
+  assert.deepEqual([fmt.signed(-0.3), fmt.signed(1.24, 1), fmt.signed(-5)], ['±0', '+1,2', '−5'])
+  assert.equal(fmt.maskPhone('903412118'), '0903 ••• 118')
+})
+
+test('api auth: unknown usernames lock like real ones (no enumeration)', async () => {
+  const { api } = await load()
+  for (let i = 0; i < 4; i++) await assert.rejects(api.login('khongco', 'sai'), /không đúng/)
+  assert.ok('lockedUntil' in (await api.login('khongco', 'sai')))
+  assert.ok('lockedUntil' in (await api.login('khongco', 'sai')))
+})
+
+test('api audit: only flagged events can be reviewed; addLink basis follows age', async () => {
+  const { api, seed } = await load()
+  await as('d1')
+  const plain = seed.audit.find((e) => e.action === 'document.approve')!
+  await assert.rejects(api.reviewEvent(plain.id, ''), /không cần xem xét/)
+  const p1 = seed.patients.find((p) => p.id === 'p1')!
+  await assert.rejects(api.addLink(p1.id, { name: 'A', phone: '0900000001', relation: 'Con', basis: 'self', level: 'view' }), /dưới 18/)
+  await assert.rejects(api.addLink('p7', { name: 'B', phone: '0900000002', relation: 'Mẹ', basis: 'guardian', level: 'view', evidence: 'x' }), /đủ 18/)
+})

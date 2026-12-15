@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595 842" width="595" height="842" font-family="Arial, Helvetica, sans-serif" xml:space="preserve">
+<rect width="595" height="842" fill="#fdfdfb"/>
+<g fill="#1f2328">
+<text x="40" y="56" font-size="15" font-weight="700">PHÒNG KHÁM CHẨN ĐOÁN HÌNH ẢNH MẪU (minh họa)</text>
+<text x="40" y="76" font-size="11" fill="#555">Kết quả siêu âm bụng tổng quát</text>
+<line x1="40" y1="90" x2="555" y2="90" stroke="#333" stroke-width="1"/>
+<text x="40" y="116" font-size="12">Họ tên: Lý Văn Thành     Tuổi: 48     Giới: Nam</text>
+<text x="40" y="136" font-size="12">PID: BV-778812</text>
+<text x="40" y="156" font-size="12">Ngày siêu âm: 12/12/2026</text>
+<line x1="40" y1="170" x2="555" y2="170" stroke="#bbb" stroke-width="0.8"/>
+<text x="40" y="194" font-size="12" font-weight="700">MÔ TẢ</text>
+<text x="40" y="218" font-size="12">Gan bờ không đều, nhu mô thô.</text>
+<text x="40" y="238" font-size="12">Hai khối giảm âm hạ phân thùy VI (20 mm) và VIII (15 mm).</text>
+<text x="40" y="258" font-size="12">Báng bụng lượng vừa.</text>
+<text x="40" y="278" font-size="12">Lách to 14 cm.</text>
+<text x="40" y="298" font-size="12"></text>
+<text x="40" y="318" font-size="12">KẾT LUẬN: Theo dõi xơ gan, khối gan. Đề nghị chụp MRI.</text>
+</g>
+<text x="297" y="470" font-size="40" fill="#d0d4da" fill-opacity="0.45" text-anchor="middle" transform="rotate(-30 297 470)">MINH HỌA</text>
+<text x="297" y="812" font-size="11" fill="#b42318" text-anchor="middle">Phiếu minh họa – dữ liệu giả</text>
+</svg>

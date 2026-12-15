@@ -1,0 +1,143 @@
+'use client'
+
+import { api, roleLabel, type StaffRole } from '@gan/core'
+import { Btn, Caption, Chip, Notice, Skeleton, Surface, TextField, Segmented, useQuery } from '@gan/ui'
+import { useRouter } from 'next/navigation'
+import { useState } from 'react'
+import { Text, XStack, YStack } from 'tamagui'
+import { PageHead, Shell } from '@/components/Shell'
+
+const roles: StaffRole[] = ['doctor', 'nurse', 'head', 'admin']
+const clinical = (r: StaffRole) => r === 'doctor' || r === 'nurse'
+const phoneOk = (s: string) => /^0\d{9}$/.test(s.replace(/\s/g, ''))
+
+/** Same shape as the seed (Lâm Quốc Bảo → lqbao): initials of the other words, then the given name; title prefixes dropped. */
+function suggestUsername(name: string): string {
+  const words = name
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z\s.]/g, '')
+    .split(/\s+/)
+    .filter((w) => w && !w.endsWith('.'))
+  const last = words.pop() ?? ''
+  return words.map((w) => w[0]).join('') + last
+}
+
+export default function InviteStaff() {
+  const router = useRouter()
+  const teams = useQuery(() => api.teams())
+  const [name, setName] = useState('')
+  const [title, setTitle] = useState('')
+  const [username, setUsername] = useState<string>() // undefined = follow the name
+  const [phone, setPhone] = useState('')
+  const [role, setRole] = useState<StaffRole>('doctor')
+  const [teamIds, setTeamIds] = useState<string[]>([])
+  const [tried, setTried] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
+  const [sent, setSent] = useState<{ name: string; token: string }>()
+
+  const user = username ?? suggestUsername(name)
+  const errors = {
+    name: !name.trim() ? 'Nhập họ tên.' : undefined,
+    username: !user.trim() ? 'Nhập tên đăng nhập.' : undefined,
+    phone: !phoneOk(phone) ? 'Số điện thoại cần 10 số, bắt đầu bằng 0.' : undefined,
+    teams: clinical(role) && !teamIds.length ? 'Chọn ít nhất một nhóm điều trị.' : undefined,
+  }
+
+  async function submit() {
+    setTried(true)
+    if (Object.values(errors).some(Boolean)) return
+    setBusy(true)
+    setError(undefined)
+    try {
+      const r = await api.inviteStaff({ name, title, username: user, phone, role, teamIds: clinical(role) ? teamIds : [] })
+      setSent({ name: r.user.name, token: r.demoToken })
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Shell need="user:manage">
+      <PageHead title="Mời nhân sự" description="Tạo tài khoản và gửi liên kết kích hoạt" back={{ href: '/quan-tri/nhan-su', label: 'Nhân sự' }} />
+      <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48}>
+        <Surface padding={24} gap={16} maxWidth={560}>
+          {sent ? (
+            <>
+              {/* [mock] a real backend sends this link only by SMS to the invitee; the admin never sees it.
+                  Client navigation keeps the in-memory invite; pasting the URL (full reload) would lose it. */}
+              <Notice tone="info" text={`Đã gửi lời mời đến ${sent.name}.`} action={{ label: 'Mở liên kết kích hoạt (bản thử)', onPress: () => router.push(`/kich-hoat/${sent.token}`) }} />
+              <Btn alignSelf="flex-start" onPress={() => router.push('/quan-tri/nhan-su?trang-thai=da-moi')}>
+                Về danh sách
+              </Btn>
+            </>
+          ) : (
+            <>
+              <TextField label="Họ tên" value={name} onChangeText={setName} placeholder="BS. Nguyễn Văn An" error={tried ? errors.name : undefined} />
+              <TextField label="Chức danh" value={title} onChangeText={setTitle} placeholder="Bác sĩ điều trị" />
+              <TextField
+                label="Tên đăng nhập"
+                value={user}
+                onChangeText={(v) => setUsername(v.toLowerCase().replace(/\s/g, ''))}
+                hint="Gợi ý từ họ tên, sửa được. Không trùng với tài khoản khác."
+                autoComplete="off"
+                error={tried ? errors.username : undefined}
+              />
+              <TextField
+                label="Số điện thoại nhận liên kết kích hoạt"
+                value={phone}
+                onChangeText={setPhone}
+                inputMode="tel"
+                placeholder="0903 123 456"
+                tabular
+                error={tried ? errors.phone : undefined}
+              />
+              <YStack gap={6}>
+                <Text fontFamily="$body" fontSize="$2" lineHeight="$2" fontWeight="500" color="$ink">
+                  Vai trò
+                </Text>
+                <Segmented label="Vai trò" options={roles.map((r) => ({ value: r, label: roleLabel[r] }))} value={role} onChange={setRole} />
+                {!clinical(role) && <Caption color="$caution">Vai trò có quyền rộng. Thay đổi này được đưa vào mục cần xem xét.</Caption>}
+              </YStack>
+              {clinical(role) && (
+                <YStack gap={6}>
+                  <Text fontFamily="$body" fontSize="$2" lineHeight="$2" fontWeight="500" color="$ink">
+                    Nhóm điều trị
+                  </Text>
+                  {teams.data ? (
+                    <XStack gap={8} flexWrap="wrap">
+                      {teams.data.map((t) => (
+                        <Chip key={t.id} selected={teamIds.includes(t.id)} onPress={() => setTeamIds(teamIds.includes(t.id) ? teamIds.filter((x) => x !== t.id) : [...teamIds, t.id])}>
+                          {t.name}
+                        </Chip>
+                      ))}
+                    </XStack>
+                  ) : teams.error ? (
+                    <Notice text={teams.error} onRetry={teams.reload} />
+                  ) : (
+                    <Skeleton height={34} width={240} />
+                  )}
+                  {tried && errors.teams && (
+                    <Caption color="$danger" role="alert">
+                      {errors.teams}
+                    </Caption>
+                  )}
+                </YStack>
+              )}
+              <Caption>Liên kết kích hoạt gửi qua SMS, hết hạn sau 72 giờ. Người được mời tự đặt mật khẩu và bật xác thực 2 bước.</Caption>
+              {error && <Notice text={error} onClose={() => setError(undefined)} />}
+              <Btn alignSelf="flex-start" onPress={submit} disabled={busy}>
+                {busy ? 'Đang gửi…' : 'Gửi lời mời'}
+              </Btn>
+            </>
+          )}
+        </Surface>
+      </YStack>
+    </Shell>
+  )
+}
