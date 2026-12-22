@@ -16,7 +16,8 @@ Liver-transplant outpatient follow-up platform (Bệnh viện Nhi Đồng 2). pn
 
 ## Rules
 
-- Repo is local-only for now (no remote, CI not running — OQ-060). Run checks locally before every commit:
+- Repo has a GitHub remote `origin` set up by the owner; agents never push. CI is not running yet (OQ-060), so run checks
+  locally before every commit:
   `pnpm typecheck && pnpm test && pnpm lint`.
 - Triage thresholds, PELD/MELD formulas and permission grants (`packages/core/src/access.ts`) are clinical/security
   logic: change only with a matching SRS requirement and a test; triage changes also need the hazard log
@@ -24,7 +25,8 @@ Liver-transplant outpatient follow-up platform (Bệnh viện Nhi Đồng 2). pn
 - `apps/api` modules (`src/modules/<m>/`) own their tables and expose only `index.ts` (facade + domain events);
   cross-module commands go through domain events (outbox → BullMQ), never direct table access (ADR-017).
 - New API shapes go in `packages/contracts` first (error envelope with `code`, `{data, pagination}` / `{data, nextCursor}`).
-- No real patient data anywhere outside production; never read or commit `client-docs/`.
+- No real patient data anywhere outside production; never read or commit `client-docs/`. `.claude/settings.json` denies reading it;
+  `.dockerignore` keeps it out of images.
 - No external data egress beyond the allowlist in DEPLOYMENT (no foreign AI APIs; OCR is the hospital's internal server).
 - Docs are Vietnamese; when editing a versioned doc, bump its version and add a history row.
 - `apps/web/AGENTS.md` and `apps/mobile/AGENTS.md` hold framework-specific rules — read them before touching those apps.

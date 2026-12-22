@@ -20,6 +20,8 @@ export const eventEnvelopeSchema = z.object({
   version: z.number().int().min(1),
   occurredAt: isoDateTimeSchema,
   aggregateId: idSchema,
+  /** Increments per aggregate; consumers drop events older than the state they hold (out-of-order delivery). */
+  aggregateVersion: z.number().int().min(1),
   patientId: patientIdSchema.optional(),
   actor: eventActorSchema,
   correlationId: z.string().min(1).max(128),

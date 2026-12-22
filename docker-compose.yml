@@ -3,7 +3,8 @@
 name: liver-care
 
 services:
-  # PostgreSQL 18: main database `liver_care`.
+  # PostgreSQL 18: main database `liver_care`. Roles owner (migrations) + app (runtime) come from infra/postgres/init,
+  # which runs only on an empty volume — after changing it: `docker compose down -v && pnpm infra:up` (wipes dev data).
   postgres:
     image: postgres:18
     environment:
@@ -11,7 +12,9 @@ services:
       POSTGRES_USER: liver_care
       POSTGRES_PASSWORD: liver_care
     ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
-    volumes: [pgdata:/var/lib/postgresql]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U liver_care -d liver_care"]
       interval: 5s
@@ -19,13 +22,16 @@ services:
       retries: 20
 
   # Valkey 8: cache + BullMQ queue; AOF on and noeviction so queued jobs are never dropped.
+  # AUTH on even in dev: queue data carries patient ids + event types (health-related personal data — ADR-017 G10).
   valkey:
     image: valkey/valkey:8
-    command: ["valkey-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-liver_care_dev}
+    command: ["valkey-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction", "--requirepass", "${VALKEY_PASSWORD:-liver_care_dev}"]
     ports: ["127.0.0.1:${VALKEY_PORT:-6379}:6379"]
     volumes: [valkeydata:/data]
     healthcheck:
-      test: ["CMD", "valkey-cli", "ping"]
+      test: ["CMD-SHELL", "valkey-cli -a \"$$VALKEY_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
       interval: 5s
       timeout: 3s
       retries: 20

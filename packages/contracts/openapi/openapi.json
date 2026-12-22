@@ -11,6 +11,13 @@
     }
   ],
   "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
     "schemas": {
       "SymptomReport": {
         "type": "object",
@@ -255,10 +262,14 @@
             ]
           },
           "bloodGroup": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "diagnosis": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "teamId": {
             "type": "string",
@@ -266,7 +277,10 @@
             "maxLength": 64
           },
           "doctorId": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "minLength": 1,
             "maxLength": 64
           },
@@ -278,10 +292,16 @@
             "format": "date-time"
           },
           "address": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "insuranceNo": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "kasaiDate": {
             "type": [
@@ -291,18 +311,30 @@
             "format": "date"
           },
           "weightKg": {
-            "type": "number",
+            "type": [
+              "number",
+              "null"
+            ],
             "exclusiveMinimum": 0
           },
           "heightCm": {
-            "type": "number",
+            "type": [
+              "number",
+              "null"
+            ],
             "exclusiveMinimum": 0
           },
           "growthZ": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "caregiver": {
-            "type": "object",
+            "type": [
+              "object",
+              "null"
+            ],
             "properties": {
               "name": {
                 "type": "string",
@@ -347,6 +379,10 @@
               "relation",
               "phone"
             ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
           }
         },
         "required": [
@@ -367,7 +403,8 @@
           "heightCm",
           "growthZ",
           "caregiver",
-          "emergencyContact"
+          "emergencyContact",
+          "version"
         ]
       }
     },
@@ -1018,9 +1055,14 @@
     "/patients": {
       "get": {
         "summary": "Danh sách người bệnh trong phạm vi",
-        "description": "Chỉ trả người bệnh thuộc nhóm điều trị của nhân viên hoặc có grant còn hiệu lực (SRS 6.7).",
+        "description": "Phạm vi theo SRS 6.7: nhân viên lâm sàng — người bệnh của nhóm điều trị hoặc có grant còn hiệu lực; head — toàn khoa; caregiver — người bệnh có PatientLink active; admin — 403 (FR-1006).",
         "tags": [
           "Patients"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
         ],
         "parameters": [
           {
@@ -1043,6 +1085,17 @@
             "required": false,
             "name": "pageSize",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "passive"
+              ]
+            },
+            "required": false,
+            "name": "x-activity",
+            "in": "header"
           }
         ],
         "responses": {
@@ -1083,10 +1136,14 @@
                             ]
                           },
                           "bloodGroup": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "diagnosis": {
-                            "type": "string"
+                            "type": "string",
+                            "minLength": 1
                           },
                           "teamId": {
                             "type": "string",
@@ -1094,7 +1151,10 @@
                             "maxLength": 64
                           },
                           "doctorId": {
-                            "type": "string",
+                            "type": [
+                              "string",
+                              "null"
+                            ],
                             "minLength": 1,
                             "maxLength": 64
                           },
@@ -1243,7 +1303,92 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập / phiên hết hạn.",
+            "description": "Chưa đăng nhập / phiên hết hạn (AUTH_REQUIRED, details.reason).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Vai trò không được đọc hồ sơ lâm sàng, vd admin (SCOPE_DENIED).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1333,8 +1478,14 @@
     "/patients/{id}": {
       "get": {
         "summary": "Hồ sơ một người bệnh",
+        "description": "Id ngoài phạm vi trả 403 hay 404 (không lộ tồn tại): chờ OQ-083.",
         "tags": [
           "Patients"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
         ],
         "parameters": [
           {
@@ -1346,6 +1497,17 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "passive"
+              ]
+            },
+            "required": false,
+            "name": "x-activity",
+            "in": "header"
           }
         ],
         "responses": {
@@ -1381,10 +1543,14 @@
                       ]
                     },
                     "bloodGroup": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "diagnosis": {
-                      "type": "string"
+                      "type": "string",
+                      "minLength": 1
                     },
                     "teamId": {
                       "type": "string",
@@ -1392,7 +1558,10 @@
                       "maxLength": 64
                     },
                     "doctorId": {
-                      "type": "string",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
                       "minLength": 1,
                       "maxLength": 64
                     },
@@ -1404,10 +1573,16 @@
                       "format": "date-time"
                     },
                     "address": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "insuranceNo": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "kasaiDate": {
                       "type": [
@@ -1417,18 +1592,30 @@
                       "format": "date"
                     },
                     "weightKg": {
-                      "type": "number",
+                      "type": [
+                        "number",
+                        "null"
+                      ],
                       "exclusiveMinimum": 0
                     },
                     "heightCm": {
-                      "type": "number",
+                      "type": [
+                        "number",
+                        "null"
+                      ],
                       "exclusiveMinimum": 0
                     },
                     "growthZ": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "caregiver": {
-                      "type": "object",
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "properties": {
                         "name": {
                           "type": "string",
@@ -1473,6 +1660,10 @@
                         "relation",
                         "phone"
                       ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1
                     }
                   },
                   "required": [
@@ -1493,14 +1684,15 @@
                     "heightCm",
                     "growthZ",
                     "caregiver",
-                    "emergencyContact"
+                    "emergencyContact",
+                    "version"
                   ]
                 }
               }
             }
           },
           "401": {
-            "description": "Chưa đăng nhập / phiên hết hạn.",
+            "description": "Chưa đăng nhập / phiên hết hạn (AUTH_REQUIRED, details.reason).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1585,7 +1777,7 @@
             }
           },
           "403": {
-            "description": "Ngoài phạm vi (SCOPE_DENIED).",
+            "description": "Ngoài phạm vi (SCOPE_DENIED) — xem OQ-083.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2124,12 +2316,22 @@
                     "refreshToken": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "idleExpiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "sessionExpiresAt": {
+                      "type": "string",
+                      "format": "date-time"
                     }
                   },
                   "required": [
                     "accessToken",
                     "accessExpiresAt",
-                    "refreshToken"
+                    "refreshToken",
+                    "idleExpiresAt",
+                    "sessionExpiresAt"
                   ]
                 }
               }
@@ -2305,8 +2507,8 @@
               }
             }
           },
-          "403": {
-            "description": "Tài khoản bị khóa (ACCOUNT_LOCKED).",
+          "429": {
+            "description": "Quá số lần thử mã cho challenge này (RATE_LIMITED, OQ-077) — đăng nhập lại từ bước 1.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2396,7 +2598,7 @@
     "/auth/refresh": {
       "post": {
         "summary": "Làm mới token (rotation)",
-        "description": "Dùng lại refresh token đã xoay vòng → thu hồi cả family, trả 401.",
+        "description": "Dùng lại refresh token đã xoay vòng → thu hồi cả family, trả 401. Không gia hạn cửa sổ idle (FR-1009). 401 luôn là AUTH_REQUIRED, phân biệt bằng details.reason: accessExpired | idle | sessionMax | refreshReused.",
         "tags": [
           "Auth"
         ],
@@ -2439,12 +2641,22 @@
                     "refreshToken": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "idleExpiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "sessionExpiresAt": {
+                      "type": "string",
+                      "format": "date-time"
                     }
                   },
                   "required": [
                     "accessToken",
                     "accessExpiresAt",
-                    "refreshToken"
+                    "refreshToken",
+                    "idleExpiresAt",
+                    "sessionExpiresAt"
                   ]
                 }
               }
@@ -2536,7 +2748,7 @@
             }
           },
           "401": {
-            "description": "Refresh token không hợp lệ / đã thu hồi / phiên idle quá hạn.",
+            "description": "Refresh token không hợp lệ / đã thu hồi / idle / quá trần phiên (AUTH_REQUIRED, details.reason).",
             "content": {
               "application/json": {
                 "schema": {

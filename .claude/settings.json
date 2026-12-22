@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./client-docs/**)",
+      "Edit(./client-docs/**)",
+      "Read(./**/.env)",
+      "Read(./**/.env.local)"
+    ]
+  }
+}

@@ -51,8 +51,11 @@ pnpm infra:up                # Postgres 18, Valkey, MinIO (+bucket), ClamAV — 
 pnpm contracts:build && pnpm core:build && pnpm typecheck && pnpm test && pnpm lint
 ```
 
-For now the repo is local-only (no remote; OQ-060): run these checks locally before every commit. CI
-(`.github/workflows/ci.yml`) is kept ready but not running until a remote is chosen. Never put real patient data in local, CI or
+The repo has a GitHub remote (`origin`); the owner pushes, keeps it private, and decides the long-term remote (OQ-060).
+CI (`.github/workflows/ci.yml`) is kept ready but not running yet, so run these checks locally before every commit.
+Postgres roles (`liver_care_owner` for migrations, `liver_care_app` at runtime) are created by `infra/postgres/init` on an
+empty volume only; after pulling a change there, reset dev data with `docker compose down -v && pnpm infra:up`. Valkey
+requires a password (`VALKEY_PASSWORD`, dev default in `docker-compose.yml`). Never put real patient data in local, CI or
 staging (`docs/04-quality/TEST-STRATEGY.md`); `client-docs/` is never used as test data.
 
 ## Run

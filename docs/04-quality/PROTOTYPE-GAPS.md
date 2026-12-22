@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.2 |
+| Phiên bản | 1.3 |
 | Ngày | 2026-12-22 |
 | Chủ sở hữu | PO (cập nhật); Tech lead (xác minh mã nguồn); BA (đối chiếu FR/NFR) |
 | Tham chiếu | SRS 2.7 (nguồn chuẩn), BRD 2.7 (milestone 13.2), ARCHITECTURE 1.8, `docs/04-quality/HAZARD-LOG.md` 1.1, `docs/04-quality/TEST-STRATEGY.md` 1.1, [OPEN-QUESTIONS.md](../decisions/OPEN-QUESTIONS.md) |
@@ -11,6 +11,7 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 1.3 | 2026-12-22 | Áp dụng review kiến trúc CP1 đa vai trò (2026-12-22): GAP-18 bổ sung rủi ro cookie demo giả được + cờ `NEXT_PUBLIC_DEMO` trên bản build (SEC-14). |
 | 1.2 | 2026-12-22 | GAP-19 (khung API: guard default-deny, `/health` công khai, CORS theo env) và GAP-27 (`code` bắt buộc + 4 mã) đã xử lý — chuyển sang mục 3. Bỏ nhắc "TRD" (GAP-21). |
 | 1.1 | 2026-12-22 | Thêm GAP-27 (enum mã lỗi hợp đồng thiếu `NOT_FOUND`, `VERSION_CONFLICT`, `INVALID_TRANSITION`, `INTERNAL_ERROR`). |
 | 1.0 | 2026-12-22 | Tạo mới. Áp dụng audit đa vai trò vòng 2 (2026-12-22): quyết định F16 và các phát hiện UX-xx, EA-xx, BA-xx khớp với mã nguồn. |
@@ -45,7 +46,7 @@
 | GAP-15 | FR-201 (HZ-30): khung thời gian "rất ít hoặc không tiểu" | Ba cách ghi: form "Rất ít hoặc không tiểu" (`labels.ts:206`), màn khẩn cấp "… trong 12 giờ" (`labels.ts:279`), lý do triage "Gần như không tiểu" (`packages/core/src/triage.ts:22`) | Gia đình so các màn và mất tin tưởng | M6: một danh sách dấu hiệu đã ký dùng chung cho form, triage, màn khẩn cấp, bài viết |
 | GAP-16 | FR-202, FR-206 (HZ-38, OQ-042(a)): sốt ở trẻ sau Kasai | Màn khẩn cấp: "Đã mổ Kasai mà sốt: gọi khoa ngay, không chờ" (`labels.ts:284`); triage: tick "Sốt" không nhập nhiệt độ hoặc < 38,5 °C → chỉ Cần chú ý (`triage.ts:25-26`) → tiêu đề "Khoa sẽ xem trong ngày" (`symptoms.tsx:141`) | Hai màn hướng dẫn ngược nhau đúng lúc gia đình báo cáo | M6: khoa ký luật sốt theo nhóm; **không đổi code triage trước khi ký** |
 | GAP-17 | FR-701, FR-206, FR-1207 (HZ-41, OQ-032): giờ trả lời tin nhắn vs số trực 24 giờ | Đầu màn tin nhắn chỉ nhắc 115, không nhắc số khoa 24 giờ; ô trống mời gửi dấu hiệu bất thường và ảnh màu phân: `apps/mobile/src/app/patient/messages.tsx:11-12` | Dấu hiệu nặng gửi qua tin nhắn tối thứ Sáu chờ đến thứ Hai (HZ-27, HZ-41) | M6 (câu chữ theo OQ-032): nhắc dùng form triệu chứng hoặc gọi khoa 24 giờ; cấp cứu 115 |
-| GAP-18 | FR-1001…FR-1009 (M2): đăng nhập thật, BFF cookie `httpOnly` | Phiên demo bằng cookie `lc_demo`: `apps/web/lib/demoSession.ts`, `apps/web/proxy.ts`, `apps/web/app/api/ai/trich-xuat/route.ts:58` | Không dùng được cho production | M2 |
+| GAP-18 | FR-1001…FR-1009 (M2): đăng nhập thật, BFF cookie `httpOnly` | Phiên demo bằng cookie `lc_demo`: `apps/web/lib/demoSession.ts`, `apps/web/proxy.ts`, `apps/web/app/api/ai/trich-xuat/route.ts:58`; cookie chứa userId giả được và `NEXT_PUBLIC_DEMO=1` hiện đăng nhập demo trên bản build (SEC-14, review CP1) | Không dùng được cho production; bản build staging/production phải tắt demo (build fail nếu `NEXT_PUBLIC_DEMO=1` khi `NODE_ENV=production` — đề xuất) | M2 |
 | GAP-20 | F10, ADR-015: OCR qua container `ai-extractor`, chỉ nhận job từ worker; V1 không có trình đọc demo | Route OCR nằm ở tầng web và gọi thẳng server OCR (`apps/web/app/api/ai/trich-xuat/route.ts:54-56`); chú thích còn nhắc "UI falls back to the demo reader" | Tầng web công khai cần đường mạng tới mạng BV | M3: bỏ route này; không cấu hình `OCR_SERVICE_URL` ở tầng web production |
 | GAP-21 | SRS 6.7, FR-1007 (EA-13): nhân viên chỉ **ghi nhận** quyết định của chủ thể dữ liệu về liên kết/đồng ý | Vai trò lâm sàng trong nhóm vẫn có đủ `link:manage`, `consent:manage`: `packages/core/src/access.ts:22` (đã chặn qua break-glass ở `:62`) | Nhân viên trong nhóm sửa được liên kết/đồng ý thay chủ thể | M2: tách quyền ghi nhận cho nhân viên (tên quyền chốt trong PR triển khai, contract-first); pháp chế xác nhận phạm vi |
 | GAP-22 | FR-1007: thu hồi break-glass (`revokedAt`) | Thông báo break-glass chỉ đếm ngược, không có nút "Kết thúc truy cập khẩn cấp": `apps/web/components/BreakGlass.tsx` | Quyền tồn tại đủ 4 giờ dù đã xong việc | M2 |

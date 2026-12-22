@@ -13,9 +13,16 @@
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
+    "./events": {
+      "types": "./dist/events.d.ts",
+      "import": "./dist/events.js",
+      "require": "./dist/events.cjs"
+    },
     "./package.json": "./package.json"
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
@@ -31,5 +38,12 @@
     "tsx": "^4.0.0",
     "typescript": "^5.7.3",
     "zod": "^4.6.7"
+  },
+  "typesVersions": {
+    "*": {
+      "events": [
+        "./dist/events.d.ts"
+      ]
+    }
   }
 }

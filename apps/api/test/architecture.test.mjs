@@ -1,4 +1,7 @@
 // ADR-017 module boundaries: code outside modules/<m>/ may import only modules/<m>/index.ts.
+// Exceptions: infrastructure (src/platform, src/db) and other modules' schema.ts (cross-module FKs) may import
+// modules/<m>/schema.ts. Business code may not.
+// Limit: table access through a shared db handle (db.query.<table>) is not visible here — PR review covers it.
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -31,7 +34,10 @@ export function boundaryViolations(src) {
       const to = moduleOf(src, target);
       if (!to || to === from) continue;
       const rest = relative(join(src, 'modules', to), target);
-      if (rest !== '' && rest !== 'index') out.push(`${relative(src, file)} → ${spec}`);
+      const infra = !from && /^(platform|db)$/.test(relative(src, file).split(sep)[0]);
+      const fk = from && file.endsWith(`${sep}schema.ts`);
+      if (rest === '' || rest === 'index' || ((infra || fk) && rest === 'schema')) continue;
+      out.push(`${relative(src, file)} → ${spec}`);
     }
   }
   return out;
@@ -53,8 +59,14 @@ test('boundary check catches an internal import and allows the facade', () => {
     writeFileSync(join(src, 'modules/a/ok.ts'), "import { b } from '../b';\nimport { x } from '../b/index';");
     writeFileSync(join(src, 'modules/a/bad.ts'), "import { b } from '../b/b.service';");
     writeFileSync(join(src, 'app.module.ts'), "import { b } from './modules/b/b.service';\nimport { c } from './modules/b';");
+    writeFileSync(join(src, 'modules/b/schema.ts'), 'export const t = 1;');
+    writeFileSync(join(src, 'modules/a/schema.ts'), "import { t } from '../b/schema';");
+    writeFileSync(join(src, 'modules/a/a.service.ts'), "import { t } from '../b/schema';");
+    mkdirSync(join(src, 'db'));
+    writeFileSync(join(src, 'db/client.ts'), "import { t } from '../modules/b/schema';");
     assert.deepEqual(boundaryViolations(src).sort(), [
       'app.module.ts → ./modules/b/b.service',
+      `modules${sep}a${sep}a.service.ts → ../b/schema`,
       `modules${sep}a${sep}bad.ts → ../b/b.service`,
     ]);
   } finally {

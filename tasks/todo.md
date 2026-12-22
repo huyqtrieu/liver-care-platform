@@ -1,7 +1,8 @@
 # Todo — M1 Nền móng
 
 Kế hoạch tổng: `tasks/plan.md`. Kiểm tra mặc định mỗi task: `pnpm typecheck && pnpm test && pnpm lint` xanh trước commit.
-Task > ~5 file → tách. Thứ tự: T1→T3 trước; S1, S2 song song từ đầu; T4 sau CP1.
+Task > ~5 file → tách. Thứ tự: T1→T3, E1 → CP1 (cổng quyết định kiến trúc) → F1 → T4a → T4b → T5 → T6a → T6b → T7 → T8 → T9.
+S1, S2 song song từ đầu; S2 xong trước T9. Quyết định thiết kế áp dụng: ARCHITECTURE ADR-017 (bản 1.12, review CP1).
 
 ## Task T1: Guard mặc định từ chối + envelope lỗi ✅
 
@@ -62,104 +63,167 @@ Build tsup → dist ESM+CJS+d.ts, exports map, giữ `main`/`types` top-level nh
 **File:** `apps/api/src/modules/patients/*` (di chuyển), `apps/api/src/app.module.ts`, `apps/api/test/architecture.test.mjs`, `packages/contracts/src/events/envelope.ts`, `packages/contracts/src/index.ts`
 **Quy mô:** M
 
-## Checkpoint CP1 (sau T1–T3, E1)
-- [ ] Kiểm tra mặc định xanh; api import `@liver-care/core`; `openapi.json` ổn định
-- [ ] Người duyệt xem lại trước khi làm DB
+## Checkpoint CP1 (sau T1–T3, E1) — cổng quyết định kiến trúc
+- [x] Kiểm tra mặc định xanh; api import `@liver-care/core`; `openapi.json` ổn định
+- [x] Review kiến trúc 5 vai trò (tech lead, solution lead, security, BA, risk) — 2026-12-22
+- [ ] Người duyệt xác nhận ADR-017 bản 1.12 (DangerAlert đồng bộ, transaction xuyên module, view công bố, sở hữu bảng,
+      bảng chế độ nhất quán) và HZ-48…HZ-53 (đề xuất, chờ CSO) trước khi làm F1
 
-## Task T4: Drizzle + migration đầu tiên
+## Task F1: Nền `apps/api` (env, DB, Valkey, validation, `/v1`)
 
-**Mô tả:** Schema Drizzle 0.45 cho `users`, `staff_sessions`, `teams`, `patients`, `access_grants` (SRS mục 4) — mỗi bảng đặt trong thư mục module sở hữu (`modules/identity`, `modules/patients`, `modules/access`; ADR-017) + migration
-+ seed dữ liệu giả (không dữ liệu thật). `audit_events` tách sang T5, `outbox` sang T9.
+**Mô tả:** Hạ tầng chung `src/platform/` (không phải module): env zod fail-fast (ARC-09), `platform/db` (Drizzle client,
+role `liver_care_app`), Valkey client (AUTH), `ZodValidationPipe` (nestjs-zod đã cài), prefix `/v1` (trừ `/health`),
+khóa JWT/AES từ env. Chưa có bảng.
 
 **Tiêu chí chấp nhận:**
-- [ ] `pnpm infra:up` rồi lệnh migrate chạy thành công trên Postgres local; chạy lại lần 2 không lỗi
-- [ ] Seed tạo nhân viên 2 nhóm + BN mỗi nhóm (phục vụ test IDOR ở T8)
-- [ ] `AccessGrant` có `revokedAt`, `expiresAt` khớp `packages/core/src/types.ts`
+- [ ] Thiếu/sai biến env bắt buộc → app không khởi động, log tên biến (không log giá trị)
+- [ ] Body sai schema → 400 `VALIDATION_FAILED` kèm `details` tên trường, không phản chiếu giá trị (SEC-11)
+- [ ] `/health` vẫn public ngoài `/v1`; route nghiệp vụ dưới `/v1`
+- [ ] Test api chạy qua cùng cấu hình bootstrap với `main.ts` (hàm `configureApp(app)` dùng chung — TL-12)
 
-**Kiểm tra:** `pnpm infra:up && pnpm --filter @liver-care/api db:migrate && pnpm --filter @liver-care/api db:seed`
+**Kiểm tra:** `pnpm test`
 **Phụ thuộc:** CP1
-**File:** `apps/api/drizzle.config.ts`, `apps/api/src/modules/*/schema.ts`, `apps/api/src/db/{client,seed}.ts`, `apps/api/drizzle/*` (sinh), `apps/api/package.json`
+**File:** `apps/api/src/platform/{env,db,redis}.ts`, `apps/api/src/main.ts`, `apps/api/src/app.module.ts`, test
+**Quy mô:** M
+
+## Task T4a: Drizzle + migration — `identity`, `access`
+
+**Mô tả:** Drizzle 0.45 + drizzle-kit; schema trong thư mục module sở hữu (ADR-017 G4): `modules/identity/schema.ts`
+(`staff_users`, `staff_sessions`, `refresh_tokens`), `modules/access/schema.ts` (`care_teams`, `team_members`,
+`access_grants`). Cột theo **SRS mục 4** (không lấy `packages/core/src/types.ts` làm chuẩn — lệch thì ghi GAP; BA-11).
+Migration chạy bằng `MIGRATION_DATABASE_URL` (role owner).
+
+**Tiêu chí chấp nhận:**
+- [ ] `staff_users` có `status`, `lockedUntil`, `pledgeVersion`, `mfa`; `phone` mã hóa + `phoneHmac`; TOTP secret mã hóa AES-256-GCM (NFR-013, NFR-016)
+- [ ] `refresh_tokens` chỉ lưu hash + `familyId`; `staff_sessions.lastActivityAt`, `startedAt` (trần phiên)
+- [ ] `access_grants` có `kind` (`breakGlass`/`onCall`), `expiresAt`, `revokedAt`, `reviewedAt`
+- [ ] Id dạng UUID; `idSchema`/`patientIdSchema` trong contracts đổi sang `z.uuid()` cùng task; id sai định dạng → 400 (TL-13)
+- [ ] Migrate chạy 2 lần liên tiếp không lỗi trên DB rỗng
+
+**Kiểm tra:** `pnpm infra:up && pnpm --filter @liver-care/api db:migrate && pnpm --filter @liver-care/api test:int`
+**Phụ thuộc:** F1
+**File:** `apps/api/drizzle.config.ts`, `apps/api/src/modules/{identity,access}/schema.ts`, `apps/api/drizzle/*` (sinh), `apps/api/package.json`, `packages/contracts/src/common/ids.ts`
+**Quy mô:** M
+
+## Task T4b: Migration `patients` + seed + view phạm vi
+
+**Mô tả:** `modules/patients/schema.ts` (`patients`, cột theo SRS mục 4, `version`, `insuranceNo`/`address` mã hóa);
+view chỉ đọc `access_patient_scope_v` do module `access` công bố (G3); seed dữ liệu giả 2 nhóm + nhân viên có TOTP secret
+mã hóa. Tách test tích hợp DB khỏi `pnpm test` mặc định: script `test:int`, DB riêng mỗi lần chạy (TL-12).
+
+**Tiêu chí chấp nhận:**
+- [ ] Hồ sơ chỉ có trường tối thiểu FR-109 lưu và parse được bằng `patientDetailSchema` (fixture test)
+- [ ] Seed không chứa dữ liệu thật; chạy lại idempotent
+- [ ] `access_patient_scope_v` trả đúng cặp (staffId, patientId) theo team + grant còn hiệu lực
+
+**Kiểm tra:** `pnpm --filter @liver-care/api test:int`
+**Phụ thuộc:** T4a
+**File:** `apps/api/src/modules/patients/schema.ts`, `apps/api/src/modules/access/views.ts`, `apps/api/src/db/seed.ts`, migration, test
 **Quy mô:** M
 
 ## Task T5: Audit append-only
 
-**Mô tả:** Bảng `audit_events`; role ứng dụng bị thu hồi UPDATE/DELETE trên bảng này; helper ghi audit dùng chung.
-Hash chain là đề xuất — không làm ở M1.
+**Mô tả:** Module `audit` sở hữu `audit_events`; `platform/audit.record(tx, entry)` dùng chung (G2). Migration REVOKE
+UPDATE/DELETE trên `audit_events` cho `liver_care_app`. Hash chain là đề xuất — không làm ở M1.
 
 **Tiêu chí chấp nhận:**
-- [ ] UPDATE/DELETE `audit_events` bằng role ứng dụng bị DB từ chối (test)
-- [ ] Đọc/ghi hồ sơ BN ghi 1 dòng audit (actor, action, patientId, thời điểm)
+- [ ] UPDATE/DELETE `audit_events` bằng `liver_care_app` bị DB từ chối (test tích hợp)
+- [ ] Cột `category` đủ 8 giá trị SRS mục 4 (gồm `access`), `outcome` ok/denied, `detail` chỉ tên trường/số lượng — test không có giá trị lâm sàng (FR-904, NFR-012)
+- [ ] Audit `ok` cùng transaction nghiệp vụ (rollback → không có dòng); audit `denied` ghi transaction riêng (không mất khi rollback — FR-1008)
 
-**Kiểm tra:** `pnpm --filter @liver-care/api test` (test tích hợp, cần `pnpm infra:up`)
-**Phụ thuộc:** T4
-**File:** `apps/api/src/modules/audit/{schema,audit.service,index}.ts`, migration mới, test
+**Kiểm tra:** `pnpm --filter @liver-care/api test:int`
+**Phụ thuộc:** T4a
+**File:** `apps/api/src/modules/audit/{schema,index}.ts`, `apps/api/src/platform/audit.ts`, migration, test
 **Quy mô:** S
 
-## Checkpoint CP2 (sau T4–T5)
-- [ ] Migration + seed chạy sạch từ DB rỗng; audit không sửa/xóa được
+## Checkpoint CP2 (sau F1, T4a, T4b, T5)
+- [ ] Migration + seed sạch từ DB rỗng; audit không sửa/xóa được; test kiến trúc vẫn xanh với layout mới
 
-## Task T6: Đăng nhập nhân viên (khung FR-1001/1002/1004)
+## Task T6a: Đăng nhập nhân viên bước 1 (FR-1001)
 
-**Mô tả:** `POST /v1/auth/staff/login` (argon2id) cấp access JWT ngắn hạn + refresh rotation; `POST /v1/auth/refresh`;
-`POST /v1/auth/staff/mfa` (TOTP, otplib) cấp JWT — FR-1001 không cho JWT trước bước 2; guard đọc JWT thay chỗ "luôn 401". Đăng ký/reset MFA, khóa tài khoản, reauth để M2. Mọi hằng số lấy SRS 6.8.
+**Mô tả:** `POST /v1/auth/staff/login` (argon2id) → challenge MFA (TTL SRS 6.8). Chưa cấp JWT.
 
 **Tiêu chí chấp nhận:**
-- [ ] Sai mật khẩu → 401 `AUTH_REQUIRED` (không tiết lộ email tồn tại)
-- [ ] Refresh dùng lại token cũ → 401 và thu hồi cả family
-- [ ] Request có access hợp lệ qua guard; hết hạn → 401
+- [ ] Sai mật khẩu / username không tồn tại / tài khoản khóa → cùng status + `code` + `message`, thời gian phản hồi không phân biệt được (argon2 giả cho user không tồn tại — SEC-09)
+- [ ] Challenge quá hạn → 401; gọi `/v1/patients` bằng challenge → 401
+- [ ] Mỗi lượt ok/denied ghi audit `auth` đúng `outcome` (FR-1008)
+- [ ] Lockout theo SRS 6.8 (hành vi khóa có chủ đích nhân viên trực: chờ OQ-078)
 
-**Kiểm tra:** `pnpm --filter @liver-care/api test`
-**Phụ thuộc:** T3, T4
-**File:** `apps/api/src/auth/{auth.controller,auth.service}.ts`, `apps/api/src/common/auth.guard.ts`, test
+**Kiểm tra:** `pnpm --filter @liver-care/api test:int`
+**Phụ thuộc:** T4a, T5
+**File:** `apps/api/src/modules/identity/{auth.controller,auth.service,index}.ts`, test
+**Quy mô:** M
+
+## Task T6b: Bước 2 TOTP + token + refresh + guard (FR-1001, FR-1002)
+
+**Mô tả:** `POST /v1/auth/staff/mfa` (otplib) → access JWT + refresh opaque (lưu hash, family); `POST /v1/auth/refresh`
+xoay vòng; guard đọc JWT, dựng `Me` từ DB mỗi request (G3). Guard phân quyền **fail-closed** (`@RequirePerm`, SEC-02).
+
+**Tiêu chí chấp nhận:**
+- [ ] TOTP sai quá số lần/challenge (OQ-077, đề xuất 5) → challenge hủy, 429 `RATE_LIMITED`; mã đã dùng không dùng lại được
+- [ ] Refresh dùng lại → 401 `AUTH_REQUIRED` `details.reason=refreshReused`, thu hồi cả family; quá trần phiên → `sessionMax`
+- [ ] DB chỉ chứa hash refresh; token response có `idleExpiresAt`, `sessionExpiresAt`
+- [ ] Route không `@Public()` và không `@RequirePerm` → 403 (test quét mọi route đã đăng ký)
+- [ ] Audit MFA ok/denied, refresh reuse
+
+**Kiểm tra:** `pnpm --filter @liver-care/api test:int`
+**Phụ thuộc:** T6a
+**File:** `apps/api/src/modules/identity/{mfa,tokens}.ts`, `apps/api/src/common/{auth.guard,require-perm.decorator}.ts`, test
 **Quy mô:** M
 
 ## Task T7: Idle 15 phút + `X-Activity: passive` (FR-1009 phần server)
 
-**Mô tả:** `staff_sessions.lastActivityAt` chỉ cập nhật khi request tương tác; header `X-Activity: passive` không gia hạn;
-quá `staffIdleMin` → 401 `AUTH_REQUIRED`. Reauth TOTP để M2.
+**Mô tả:** `staff_sessions.lastActivityAt` chỉ cập nhật khi request tương tác; header `X-Activity: passive` và
+`/auth/refresh` không gia hạn; quá `staffIdleMin` → 401 `AUTH_REQUIRED` `details.reason=idle`. Reauth để M2.
 
 **Tiêu chí chấp nhận:**
-- [ ] Phiên idle quá hạn → request mới 401
-- [ ] Chỉ gửi request passive suốt 15 phút → vẫn bị khóa
+- [ ] Chỉ request passive + refresh suốt 15 phút → request tương tác kế tiếp 401 `reason=idle` (BA-08)
 - [ ] Request tương tác trong hạn gia hạn phiên
+- [ ] Rủi ro chấp nhận "client quên header → phiên không idle" (SEC-10): helper fetch nền web/mobile mặc định gửi header — ghi vào GAP nếu chưa làm
 
-**Kiểm tra:** `pnpm --filter @liver-care/api test` (đồng hồ giả lập)
-**Phụ thuộc:** T6
-**File:** `apps/api/src/common/auth.guard.ts`, `apps/api/src/auth/auth.service.ts`, test
+**Kiểm tra:** `pnpm --filter @liver-care/api test:int` (đồng hồ giả lập)
+**Phụ thuộc:** T6b
+**File:** `apps/api/src/common/auth.guard.ts`, `apps/api/src/modules/identity/session.ts`, test
 **Quy mô:** S
 
-## Task T8: `/v1/patients` từ DB + guard phạm vi BN (IDOR)
+## Task T8: `/v1/patients` từ DB + phạm vi BN (IDOR)
 
-**Mô tả:** Thay `/patients` seed in-memory bằng `/v1/patients` đọc DB theo contract T3; dùng `can()` từ `@liver-care/core`
-với scope `teamId` + grants (SRS 6.7); resolver tài nguyên → `patientId`; ghi audit (T5).
+**Mô tả:** Thay `/patients` seed in-memory bằng `/v1/patients` theo contract T3. List dùng `access.scopeFilter(me)` qua view
+`access_patient_scope_v` (không join bảng module khác — G3); chi tiết dùng `can()` + resolver; audit đọc/denied (T5).
 
 **Tiêu chí chấp nhận:**
-- [ ] Nhân viên nhóm A gọi BN nhóm B → 403 `SCOPE_DENIED`; grant đã thu hồi/hết hạn không có hiệu lực
-- [ ] List chỉ trả BN trong phạm vi, phân trang theo contract
+- [ ] Nhân viên nhóm A gọi BN nhóm B → mã theo OQ-083 (403 `SCOPE_DENIED` hoặc 404) + audit `denied`; grant thu hồi/hết hạn không có hiệu lực
+- [ ] List chỉ trả BN trong phạm vi; `totalItems` chỉ đếm trong phạm vi; `admin` → 403 (FR-1006)
 - [ ] Route `/patients` cũ + `patient.interface.ts` bị xóa (dùng type contracts); README bảng endpoint cập nhật; sửa dòng "schema drift" ở SRS mục 4 (sau bảng thực thể) và TECH-STACK mục 3 + 11 (bump version)
 
-**Kiểm tra:** `pnpm --filter @liver-care/api test`
-**Phụ thuộc:** T2, T5, T6
-**File:** `apps/api/src/modules/patients/{patients.controller,patients.service}.ts`, `apps/api/src/common/scope.guard.ts` (mới), test, `README.md`
+**Kiểm tra:** `pnpm --filter @liver-care/api test:int`
+**Phụ thuộc:** T4b, T5, T6b
+**File:** `apps/api/src/modules/patients/{patients.controller,patients.service}.ts`, `apps/api/src/modules/access/{scope,index}.ts`, test, `README.md`
 **Quy mô:** M
 
-## Checkpoint CP3 (sau T6–T8)
-- [ ] Luồng đầu–cuối: login → refresh → list BN đúng phạm vi → audit có dòng
+## Checkpoint CP3 (sau T6a–T8)
+- [ ] Luồng đầu–cuối: login → TOTP → refresh → list BN đúng phạm vi → audit có dòng ok và denied
 - [ ] Cập nhật PROTOTYPE-GAPS (GAP API scaffold không auth đã đóng)
 
-## Task T9: Outbox + event bus (NFR-035, ADR-012, ADR-017)
+## Task T9: Outbox + event bus tối thiểu (NFR-035, ADR-012, ADR-017)
 
-**Mô tả:** Bảng `outbox` ghi cùng transaction nghiệp vụ (`publish(tx, event)` nhận envelope E1); relay đẩy sang BullMQ, mỗi consumer một queue, `jobId` = `<consumer>:<eventId>`; bảng `processed_events(consumer, eventId)` + helper `subscribe(type, handler)` bỏ qua event đã xử lý; hết lượt retry → DLQ.
+**Mô tả:** `platform/outbox.publish(tx, event)` ghi `outbox` cùng transaction; relay chọn dòng `FOR UPDATE SKIP LOCKED`,
+enqueue BullMQ mỗi consumer một queue, `jobId` = `<consumer>__<eventId>` (BullMQ cấm `:`), đánh dấu `publishedAt` sau khi
+enqueue thành công; `processed_events(consumer, eventId)` là nguồn idempotency; consumer bỏ event có `aggregateVersion`
+cũ hơn trạng thái hiện tại; kiểm lại đồng ý/grant lúc chạy, audit actor `system`; validate payload khi publish và consume;
+hết retry → DLQ + metric. Entry point worker (`apps/api` chế độ worker). Không dựng bus tổng quát hơn mức này (SL-04).
 
 **Tiêu chí chấp nhận:**
-- [ ] API dừng sau commit DB → relay chạy lại vẫn phát job đúng 1 lần (jobId idempotent)
-- [ ] Rollback transaction → không có dòng outbox
-- [ ] Cùng event giao 2 lần → handler chạy 1 lần; event mẫu (fixture test) tới đủ 2 consumer
+- [ ] API dừng sau commit → relay chạy lại vẫn phát; rollback → không có dòng outbox
+- [ ] Cùng event giao 2 lần → handler chạy 1 lần; event `aggregateVersion` cũ bị bỏ qua (vd không leo thang sau ack)
+- [ ] Valkey xóa sạch sau khi relay đã phát → lệnh replay outbox theo khoảng thời gian phát lại, consumer không chạy trùng (RA-03)
+- [ ] 2 relay chạy song song không phát trùng một dòng
+- [ ] Metric outbox lag + độ dài DLQ có endpoint/metric đọc được (runbook DEPLOYMENT)
 
-**Kiểm tra:** `pnpm --filter @liver-care/api test` (cần Valkey)
-**Phụ thuộc:** E1, T4 (backend hàng đợi theo kết luận S2 nếu đã có)
-**File:** `apps/api/src/events/{schema,publish,relay,subscribe}.ts`, migration, test
-**Quy mô:** M
+**Kiểm tra:** `pnpm --filter @liver-care/api test:int` (cần Valkey)
+**Phụ thuộc:** E1, T4a, **S2 đã kết luận**
+**File:** `apps/api/src/platform/{outbox,relay,subscribe}.ts`, `apps/api/src/worker.ts`, migration, test
+**Quy mô:** M (nếu vượt 5 file: tách relay/subscribe)
 
 ## Task S1: Scaffold `apps/ai-extractor` + `MockOcrAdapter` (song song)
 
@@ -185,10 +249,11 @@ Code spike không merge vào app — chỉ giữ kết luận.
 - [ ] Kết luận giữ BullMQ-PG hay đổi pg-boss ghi vào ADR-008 (bump version ARCHITECTURE + dòng lịch sử)
 
 **Kiểm tra:** đọc lại ADR-008; `pnpm typecheck` không đổi
-**Phụ thuộc:** Không
+**Phụ thuộc:** Không — phải xong **trước T9** (RA-14)
 **File:** `docs/02-architecture/ARCHITECTURE.md`, script spike trong scratch
 **Quy mô:** S
 
 ## Checkpoint CP4 — Thoát M1
 - [ ] Điều kiện thoát M1 (BRD 13.2) đạt, "CI xanh" thay bằng kiểm tra local (OQ-060)
+- [ ] Một event mẫu đi đủ producer → outbox → relay → consumer idempotent; cổng quyết định: kết luận S1/S2 ghi ADR-008/ADR-015
 - [ ] Người duyệt xem lại → tách task chi tiết M2 vào file này

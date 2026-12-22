@@ -21,7 +21,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const res = host.switchToHttp().getResponse<Response>();
     const isHttp = exception instanceof HttpException;
     const statusCode = isHttp ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
-    if (statusCode >= 500) this.logger.error(exception);
+    // Never log the raw exception: DB/driver errors embed SQL params (PHI). Name + status only.
+    if (statusCode >= 500) this.logger.error(`${statusCode} ${exception instanceof Error ? exception.name : typeof exception}`);
 
     const raw = isHttp ? exception.getResponse() : undefined;
     const body = typeof raw === 'object' && raw !== null ? (raw as Partial<ErrorEnvelope>) : {};
