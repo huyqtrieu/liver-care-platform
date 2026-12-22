@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { isoDateTimeSchema } from '../common/datetime'
-import { patientIdSchema } from '../common/ids'
+import { idSchema, patientIdSchema } from '../common/ids'
 
 /** The 17 tracked symptoms — matches SymptomKey in packages/core/src/types.ts. */
 export const symptomKeySchema = z.enum([
@@ -93,7 +93,7 @@ export type CreateSymptomReportBody = z.input<typeof createSymptomReportBodySche
  * (BE adds fields additively without breaking older clients).
  */
 export const symptomReportSchema = z.object({
-  id: z.string().min(1).max(64),
+  id: idSchema,
   patientId: patientIdSchema,
   at: isoDateTimeSchema,
   symptoms: z.array(symptomKeySchema),

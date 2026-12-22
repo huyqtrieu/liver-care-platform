@@ -35,6 +35,7 @@ registry.registerPath({
   request: { params: patientParamsSchema, headers: activityHeaderSchema },
   responses: {
     200: { description: 'Hồ sơ.', content: { 'application/json': { schema: patientDetailSchema } } },
+    400: err('Id không đúng định dạng UUID (VALIDATION_FAILED).'),
     401: err('Chưa đăng nhập / phiên hết hạn (AUTH_REQUIRED, details.reason).'),
     403: err('Ngoài phạm vi (SCOPE_DENIED) — xem OQ-083.'),
     404: err('Không tìm thấy hồ sơ.'),
