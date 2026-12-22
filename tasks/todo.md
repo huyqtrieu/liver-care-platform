@@ -46,16 +46,16 @@ Build tsup → dist ESM+CJS+d.ts, exports map, giữ `main`/`types` top-level nh
 **File:** `packages/contracts/src/patients/*.ts`, `packages/contracts/src/auth/*.ts` (mới), `src/index.ts`, `openapi/openapi.json`
 **Quy mô:** M
 
-## Task E1: Khung module + event envelope (ADR-017)
+## Task E1: Khung module + event envelope (ADR-017) ✅
 
 **Mô tả:** Quy ước `apps/api/src/modules/<m>/` (facade `index.ts`, phần còn lại là nội bộ); chuyển `patients` vào
 `modules/patients`. Envelope domain event zod ở `packages/contracts/src/events/envelope.ts` (`id`, `type`, `version`,
 `occurredAt`, `aggregateId`, `patientId?`, `actor`, `correlationId`, `payload`). Test kiến trúc chặn import chéo.
 
 **Tiêu chí chấp nhận:**
-- [ ] Test kiến trúc (Vitest, quét import trong `apps/api/src`) đỏ khi module A import file nội bộ của module B, xanh khi chỉ qua `modules/<b>/index.ts`
-- [ ] Envelope + helper `defineEvent(type, version, payloadSchema)` có test parse; `type` dạng `<module>.<việc>.v<n>`
-- [ ] `/health`, test hiện có vẫn xanh
+- [x] Test kiến trúc (Vitest, quét import trong `apps/api/src`) đỏ khi module A import file nội bộ của module B, xanh khi chỉ qua `modules/<b>/index.ts`
+- [x] Envelope + helper `defineEvent(type, version, payloadSchema)` có test parse; `type` dạng `<module>.<việc>.v<n>`
+- [x] `/health`, test hiện có vẫn xanh
 
 **Kiểm tra:** `pnpm contracts:build && pnpm typecheck && pnpm test`
 **Phụ thuộc:** T3
@@ -136,11 +136,11 @@ với scope `teamId` + grants (SRS 6.7); resolver tài nguyên → `patientId`; 
 **Tiêu chí chấp nhận:**
 - [ ] Nhân viên nhóm A gọi BN nhóm B → 403 `SCOPE_DENIED`; grant đã thu hồi/hết hạn không có hiệu lực
 - [ ] List chỉ trả BN trong phạm vi, phân trang theo contract
-- [ ] Route `/patients` cũ + `patient.interface.ts` bị xóa (dùng type contracts); README bảng endpoint cập nhật
+- [ ] Route `/patients` cũ + `patient.interface.ts` bị xóa (dùng type contracts); README bảng endpoint cập nhật; sửa dòng "schema drift" ở SRS mục 4 (sau bảng thực thể) và TECH-STACK mục 3 + 11 (bump version)
 
 **Kiểm tra:** `pnpm --filter @liver-care/api test`
 **Phụ thuộc:** T2, T5, T6
-**File:** `apps/api/src/patients/{patients.controller,patients.service}.ts`, `apps/api/src/common/scope.guard.ts` (mới), test, `README.md`
+**File:** `apps/api/src/modules/patients/{patients.controller,patients.service}.ts`, `apps/api/src/common/scope.guard.ts` (mới), test, `README.md`
 **Quy mô:** M
 
 ## Checkpoint CP3 (sau T6–T8)

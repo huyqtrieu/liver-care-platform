@@ -4,7 +4,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthGuard } from './common/auth.guard';
 import { HttpExceptionFilter } from './common/http-exception.filter';
-import { PatientsModule } from './patients/patients.module';
+import { PatientsModule } from './modules/patients';
 
 @Module({
   imports: [PatientsModule],
