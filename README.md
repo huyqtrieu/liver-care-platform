@@ -74,6 +74,19 @@ pnpm format     # Biome: apply format + safe fixes, whole repo
 pnpm infra:down # stop local infrastructure
 ```
 
+## Docker images
+
+`apps/api/Dockerfile` and `apps/web/Dockerfile` (Next standalone) build from the repo root, run as the non-root
+`node` user and carry a `HEALTHCHECK`. The api takes all config from env and refuses to start if it is missing.
+
+```bash
+docker compose --profile app up -d --build   # postgres + valkey + api (:3200) + web (:3100), dev-only secrets
+docker build -f apps/api/Dockerfile -t liver-care/api .
+docker build -f apps/web/Dockerfile -t liver-care/web --build-arg NEXT_PUBLIC_DEMO=1 .
+```
+
+Busy host port? Override, e.g. `POSTGRES_PORT=55432 VALKEY_PORT=56379 API_PORT=13200 WEB_PORT=13100`.
+
 ## Backend API (`apps/api`)
 
 NestJS 11, default port 3200 (override with `PORT`). Current endpoints:

@@ -78,6 +78,35 @@ services:
     command: ["--dev", "--bind", "0.0.0.0"]
     ports: ["127.0.0.1:7880:7880", "127.0.0.1:7881:7881", "127.0.0.1:7882:7882/udp"]
 
+  # App images (profile `app`, opt-in): `docker compose --profile app up -d --build`. Same images as production;
+  # NODE_ENV=development only because dev Valkey has no TLS (production requires rediss://). Dev-only secrets below.
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    image: liver-care/api
+    profiles: [app]
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgres://liver_care_app:liver_care_app@postgres:5432/liver_care
+      REDIS_URL: redis://:${VALKEY_PASSWORD:-liver_care_dev}@valkey:6379
+      JWT_ACCESS_SECRET: dev-only-jwt-secret-not-for-production
+      AES_KEY_CURRENT: ZGV2LW9ubHktYWVzLWtleS1ub3QtZm9yLXByb2QhISE= # "dev-only-aes-key-not-for-prod!!!"
+    ports: ["127.0.0.1:${API_PORT:-3200}:3200"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args: { NEXT_PUBLIC_DEMO: "1" } # demo logins on: prototype UI runs on mock data
+    image: liver-care/web
+    profiles: [app]
+    environment:
+      API_BASE_URL: http://api:3200
+    ports: ["127.0.0.1:${WEB_PORT:-3100}:3100"]
+    depends_on: [api]
+
 volumes:
   pgdata:
   valkeydata:
