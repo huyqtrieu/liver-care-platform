@@ -32,15 +32,14 @@ Build tsup → dist ESM+CJS+d.ts, exports map, giữ `main`/`types` top-level nh
 **File:** `packages/core/package.json`, `packages/core/tsup.config.ts`, `package.json` gốc (script), 1 file api dùng thử
 **Quy mô:** S
 
-## Task T3: Contract-first endpoint M1 + OpenAPI
+## Task T3: Contract-first endpoint M1 + OpenAPI ✅
 
 **Mô tả:** Zod schema + route cho `GET /v1/patients`, `GET /v1/patients/:id`, `POST /v1/auth/staff/login`,
-`POST /v1/auth/refresh` trong `packages/contracts`; sinh và commit `openapi/openapi.json`.
+`POST /v1/auth/staff/mfa` (FR-1001: chưa cấp JWT trước bước TOTP), `POST /v1/auth/refresh` trong `packages/contracts`; sinh và commit `openapi/openapi.json`.
 
 **Tiêu chí chấp nhận:**
-- [ ] Response list dùng `{data, pagination}` hoặc `{data, nextCursor}` (ADR-010); lỗi dùng envelope chung
-- [ ] `pnpm contracts:openapi` chạy lại không đổi file (diff gate thủ công: `git diff --exit-code packages/contracts/openapi`)
-- [ ] `apps/api/src/patients/patient.interface.ts` bị thay bằng type từ contracts
+- [x] Response list dùng `{data, pagination}` hoặc `{data, nextCursor}` (ADR-010); lỗi dùng envelope chung
+- [x] `pnpm contracts:openapi` chạy lại không đổi file (diff gate thủ công: `git diff --exit-code packages/contracts/openapi`)
 
 **Kiểm tra:** `pnpm contracts:build && pnpm contracts:openapi && git diff --exit-code packages/contracts/openapi && pnpm typecheck`
 **Phụ thuộc:** Không
@@ -86,7 +85,7 @@ Hash chain là đề xuất — không làm ở M1.
 ## Task T6: Đăng nhập nhân viên (khung FR-1001/1002/1004)
 
 **Mô tả:** `POST /v1/auth/staff/login` (argon2id) cấp access JWT ngắn hạn + refresh rotation; `POST /v1/auth/refresh`;
-guard đọc JWT thay chỗ "luôn 401". MFA TOTP để M2. Mọi hằng số lấy SRS 6.8.
+`POST /v1/auth/staff/mfa` (TOTP, otplib) cấp JWT — FR-1001 không cho JWT trước bước 2; guard đọc JWT thay chỗ "luôn 401". Đăng ký/reset MFA, khóa tài khoản, reauth để M2. Mọi hằng số lấy SRS 6.8.
 
 **Tiêu chí chấp nhận:**
 - [ ] Sai mật khẩu → 401 `AUTH_REQUIRED` (không tiết lộ email tồn tại)
@@ -121,7 +120,7 @@ với scope `teamId` + grants (SRS 6.7); resolver tài nguyên → `patientId`; 
 **Tiêu chí chấp nhận:**
 - [ ] Nhân viên nhóm A gọi BN nhóm B → 403 `SCOPE_DENIED`; grant đã thu hồi/hết hạn không có hiệu lực
 - [ ] List chỉ trả BN trong phạm vi, phân trang theo contract
-- [ ] Route `/patients` cũ bị xóa; README bảng endpoint cập nhật
+- [ ] Route `/patients` cũ + `patient.interface.ts` bị xóa (dùng type contracts); README bảng endpoint cập nhật
 
 **Kiểm tra:** `pnpm --filter @liver-care/api test`
 **Phụ thuộc:** T2, T5, T6
