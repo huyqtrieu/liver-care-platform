@@ -8,6 +8,8 @@ CREATE ROLE liver_care_owner LOGIN PASSWORD 'liver_care_owner';
 CREATE ROLE liver_care_app LOGIN PASSWORD 'liver_care_app';
 
 GRANT CONNECT ON DATABASE liver_care TO liver_care_owner, liver_care_app;
+-- drizzle-kit migrate creates its journal schema (`drizzle`) on first run.
+GRANT CREATE ON DATABASE liver_care TO liver_care_owner;
 ALTER SCHEMA public OWNER TO liver_care_owner;
 GRANT USAGE ON SCHEMA public TO liver_care_app;
 

@@ -398,9 +398,15 @@ const toItem = (report: SymptomReport): TriageItem => ({
 const byUrgency = (a: TriageItem, b: TriageItem) =>
   severityRank[a.severity] - severityRank[b.severity] || b.report.at.localeCompare(a.report.at)
 
-/** Severity of the patient's latest symptom report; 'stable' when none. */
+/**
+ * Reports that belong in the review queue (FR-204): "no symptoms today" stays out, unless triage flags it anyway
+ * (legacy or malformed data, HZ-28). One predicate for the queue, the dashboard counts and patient severity.
+ */
+export const inQueue = (r: SymptomReport) => !r.noSymptoms || triage(r).severity !== 'stable'
+
+/** Severity of the patient's latest queue-eligible report; 'stable' when none. A no-symptoms check-in never hides it. */
 const severityOf = (pid: string): Severity => {
-  const latest = db.reports.filter((r) => r.patientId === pid).sort((a, b) => b.at.localeCompare(a.at))[0]
+  const latest = db.reports.filter((r) => r.patientId === pid && inQueue(r)).sort((a, b) => b.at.localeCompare(a.at))[0]
   return latest ? triage(latest).severity : 'stable'
 }
 
@@ -464,12 +470,7 @@ export const api = {
     await wait()
     guard('symptom:review')
     // A flagged report stays in the queue even if noSymptoms is set (legacy or malformed data).
-    return inScope(
-      db.reports.filter((r) => !r.noSymptoms || triage(r).severity !== 'stable'),
-      'symptom:review',
-    )
-      .map(toItem)
-      .sort(byUrgency)
+    return inScope(db.reports.filter(inQueue), 'symptom:review').map(toItem).sort(byUrgency)
   },
 
   async markReviewed(reportId: string): Promise<void> {
@@ -546,6 +547,13 @@ export const api = {
   async submitReport(r: Omit<SymptomReport, 'id' | 'status'>): Promise<SymptomReport> {
     return write(() => {
       guard('symptom:report', r.patientId)
+      // FR-201, same rule as the contract: noSymptoms ⟺ no signs; a report needs one or the other.
+      const hasSigns =
+        r.symptoms.length > 0 || r.stoolColor !== undefined || r.urine !== undefined || r.temperature !== undefined
+      if (r.noSymptoms && hasSigns)
+        throw new Error('"Không có triệu chứng" không đi kèm triệu chứng hay dấu hiệu khác.')
+      if (!r.noSymptoms && !hasSigns)
+        throw new Error('Chọn ít nhất một triệu chứng, màu phân, nước tiểu hoặc "không có triệu chứng".')
       const saved: SymptomReport = { ...r, id: id('r'), status: 'new' }
       db.reports.push(saved)
       if (r.stoolColor) findPatient(r.patientId).stoolHistory.push({ at: r.at, color: r.stoolColor })
@@ -1025,7 +1033,7 @@ export const api = {
     const ps = can(me, 'report:view') ? db.patients : db.patients.filter((p) => can(me, 'record:read', p))
     const pids = new Set(ps.map((p) => p.id))
     const reports = db.reports.filter((r) => pids.has(r.patientId))
-    const queueReports = reports.filter((r) => !r.noSymptoms)
+    const queueReports = reports.filter(inQueue)
     // PELD and MELD are different scales: never pool them into one median.
     const med = (k: ScoreKind) => {
       const v = ps

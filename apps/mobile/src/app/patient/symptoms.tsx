@@ -83,15 +83,11 @@ export default function SymptomReport() {
     weight.trim() && !(weightKg !== undefined && weightKg > 1 && weightKg < 250)
       ? `Nhập cân nặng bằng kg, ví dụ ${fmt.num(p?.weightKg ?? 60, 1)}.`
       : undefined
-  const hasContent =
-    noSymptoms ||
-    stool !== undefined ||
-    picked.length > 0 ||
-    urine !== undefined ||
-    note.trim().length > 0 ||
-    photos > 0 ||
-    weightKg !== undefined ||
-    appetite !== undefined
+  // FR-201 (same rule as the contract): a report needs a sign or "no symptoms"; note, photos, weight and appetite
+  // only travel with one. A note-only report would be rejected by the server and never reach the department.
+  const hasContent = noSymptoms || stool !== undefined || picked.length > 0 || urine !== undefined
+  const extrasOnly =
+    !hasContent && (note.trim().length > 0 || photos > 0 || weightKg !== undefined || appetite !== undefined)
   const input = {
     symptoms: noSymptoms ? [] : picked,
     temperature: noSymptoms ? undefined : picked.includes('sot') ? temperature : undefined,
@@ -254,6 +250,9 @@ export default function SymptomReport() {
     <Page
       footer={
         <YStack paddingHorizontal={16} paddingVertical={8}>
+          {extrasOnly && (
+            <Caption>Chọn ít nhất một triệu chứng, màu phân, nước tiểu hoặc "Không có triệu chứng" để gửi.</Caption>
+          )}
           <Btn disabled={!hasContent || !!tempError || !!weightError} onPress={submit}>
             Gửi cho khoa
           </Btn>

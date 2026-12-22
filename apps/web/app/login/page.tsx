@@ -20,7 +20,13 @@ const demoUsers = [
 ] as const
 
 /** Only same-site paths: '//evil.com' would leave the site. */
-const safeNext = (n: string | null) => (n && n.startsWith('/') && !n.startsWith('//') ? n : undefined)
+// Resolve against a placeholder origin (SSR-safe): URL parsing turns `/\\evil.com` into `//evil.com`, which leaves it.
+const BASE = 'http://same.invalid'
+const safeNext = (n: string | null) => {
+  if (!n?.startsWith('/')) return undefined
+  const u = new URL(n, BASE)
+  return u.origin === BASE ? u.pathname + u.search + u.hash : undefined
+}
 
 export default function LoginPage() {
   return (
