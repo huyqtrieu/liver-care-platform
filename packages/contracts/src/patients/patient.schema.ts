@@ -10,30 +10,37 @@ export const caregiverSchema = z.object({
   phone: z.string().min(1),
 })
 
-/** List row (SRS 4, `Patient`). Clinical sub-records (labs, transplant, history…) arrive with their own slices. */
+/**
+ * List row (SRS 4, `Patient`). Clinical sub-records (labs, transplant, history…) arrive with their own slices.
+ * FR-109 minimum = name, dob, sex, diagnosis, team; everything else nullable until OQ-022 fixes required fields.
+ */
 export const patientSummarySchema = z.object({
   id: patientIdSchema,
   code: z.string().min(1),
   name: z.string().min(1),
   dob: isoDateSchema,
   sex: z.enum(['nam', 'nu']),
-  bloodGroup: z.string(),
-  diagnosis: z.string(),
+  bloodGroup: z.string().nullable(),
+  diagnosis: z.string().min(1),
   teamId: idSchema,
-  doctorId: idSchema,
+  doctorId: idSchema.nullable(),
   transplantedAt: isoDateTimeSchema.nullable(),
 })
 export type PatientSummary = z.infer<typeof patientSummarySchema>
 
 export const patientDetailSchema = patientSummarySchema.extend({
-  address: z.string(),
-  insuranceNo: z.string(),
+  address: z.string().nullable(),
+  insuranceNo: z.string().nullable(),
   kasaiDate: isoDateSchema.nullable(),
-  weightKg: z.number().positive(),
-  heightCm: z.number().positive(),
-  growthZ: z.number(),
-  caregiver: caregiverSchema,
+  weightKg: z.number().positive().nullable(),
+  heightCm: z.number().positive().nullable(),
+  /** Children (PELD) only — null for MELD patients. */
+  growthZ: z.number().nullable(),
+  /** Known only after a family link is verified (FR-1501). */
+  caregiver: caregiverSchema.nullable(),
   emergencyContact: caregiverSchema.nullable(),
+  /** Optimistic concurrency (SRS 4): stale version on write → 409 VERSION_CONFLICT. */
+  version: z.number().int().min(1),
 })
 export type PatientDetail = z.infer<typeof patientDetailSchema>
 

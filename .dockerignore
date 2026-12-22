@@ -1,0 +1,14 @@
+# Never send these into an image build context.
+# client-docs/: real patient documents (Luật 91/2025/QH15) — must never leave this machine.
+client-docs/
+**/.env
+**/.env.*
+!**/.env.example
+.git/
+.claude/
+.agents/
+.venv/
+**/node_modules/
+**/dist/
+**/.next/
+**/.expo/

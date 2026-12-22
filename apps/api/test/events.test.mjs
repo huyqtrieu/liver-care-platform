@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { defineEvent } = require('@liver-care/contracts');
+const { defineEvent } = require('@liver-care/contracts/events');
 const { z } = require('zod');
 
 const alertRaised = defineEvent('alert.raised', 1, z.object({ alertId: z.string() }).strict());
@@ -14,6 +14,7 @@ const valid = {
   version: 1,
   occurredAt: '2026-12-22T08:00:00.000Z',
   aggregateId: 'a1',
+  aggregateVersion: 1,
   patientId: 'p1',
   actor: { kind: 'system' },
   correlationId: 'req-1',
@@ -24,7 +25,13 @@ test('defineEvent parses a matching envelope', () => {
   assert.deepEqual(alertRaised.parse(valid), valid);
 });
 
-test('defineEvent rejects wrong type, wrong version and extra payload fields', () => {
+test('domain events are not exported from the client package root', () => {
+  assert.equal(require('@liver-care/contracts').defineEvent, undefined);
+});
+
+test('defineEvent rejects wrong type, wrong version, missing aggregateVersion and extra payload fields', () => {
+  const { aggregateVersion, ...noAggVersion } = valid;
+  assert.equal(alertRaised.safeParse(noAggVersion).success, false);
   assert.equal(alertRaised.safeParse({ ...valid, type: 'alert.raised.v2' }).success, false);
   assert.equal(alertRaised.safeParse({ ...valid, version: 2 }).success, false);
   assert.equal(alertRaised.safeParse({ ...valid, payload: { alertId: 'a1', temp: 39.5 } }).success, false);

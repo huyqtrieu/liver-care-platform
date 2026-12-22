@@ -11,17 +11,23 @@ export type StaffLoginBody = z.infer<typeof staffLoginBodySchema>
 export const mfaChallengeSchema = z.object({ challengeToken: z.string().min(1), expiresAt: isoDateTimeSchema })
 export type MfaChallenge = z.infer<typeof mfaChallengeSchema>
 
-/** FR-1001 step 2: TOTP. */
+/** FR-1001 step 2: TOTP. Attempts per challenge are capped (OQ-077); over the cap the challenge is void → 429. */
 export const staffMfaBodySchema = z
   .object({ challengeToken: z.string().min(1), code: z.string().regex(/^\d{6}$/) })
   .strict()
 export type StaffMfaBody = z.infer<typeof staffMfaBodySchema>
 
-/** Access JWT + rotating refresh token (FR-1002; TTLs: SRS 6.8). Web BFF keeps these in httpOnly cookies (ADR-011). */
+/**
+ * Access JWT + rotating refresh token (FR-1002; TTLs: SRS 6.8). Refresh = opaque random string, server stores only its hash.
+ * `idleExpiresAt` lets clients warn before the idle lock (FR-1009); `sessionExpiresAt` = hard staff session cap.
+ * Web BFF keeps tokens in httpOnly cookies (ADR-011).
+ */
 export const authTokensSchema = z.object({
   accessToken: z.string().min(1),
   accessExpiresAt: isoDateTimeSchema,
   refreshToken: z.string().min(1),
+  idleExpiresAt: isoDateTimeSchema,
+  sessionExpiresAt: isoDateTimeSchema,
 })
 export type AuthTokens = z.infer<typeof authTokensSchema>
 
