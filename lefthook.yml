@@ -15,7 +15,7 @@ pre-commit:
 codegraph-sync: &codegraph-sync
   jobs:
     - name: codegraph sync
-      run: '[ -d .codegraph ] && command -v codegraph >/dev/null 2>&1 && codegraph sync -q || true'
+      run: "[ -d .codegraph ] && command -v codegraph >/dev/null 2>&1 && codegraph sync -q || true"
 
 post-merge: *codegraph-sync
 post-rewrite: *codegraph-sync
