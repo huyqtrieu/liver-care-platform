@@ -29,6 +29,9 @@ Liver-transplant outpatient follow-up platform (Bệnh viện Nhi Đồng 2). pn
   `.dockerignore` keeps it out of images.
 - No external data egress beyond the allowlist in DEPLOYMENT (no foreign AI APIs; OCR is the hospital's internal server).
 - Docs are Vietnamese; when editing a versioned doc, bump its version and add a history row.
+- CodeGraph index (`.codegraph/`, local, gitignored except its `.gitignore`): query it before grep/reading files.
+  lefthook runs `codegraph sync` after pull, rebase, checkout and commit; uncommitted edits sync on the next of those
+  (or run `codegraph sync`). New clone: `codegraph init -y`.
 - `apps/web/AGENTS.md` and `apps/mobile/AGENTS.md` hold framework-specific rules — read them before touching those apps.
 
 ## Code style
