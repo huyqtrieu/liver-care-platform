@@ -1,5 +1,5 @@
-import { can, type Me, type Perm } from '@gan/core'
-import { useMe } from '@gan/ui'
+import { can, hasPerm, type Me, type Perm } from '@liver-care/core'
+import { useMe } from '@liver-care/ui'
 import type { Href } from 'expo-router'
 
 /** [mock] Demo picker rows: api.demoLogin(userId) signs in without OTP. Shown only in dev or with EXPO_PUBLIC_DEMO=1. */
@@ -19,7 +19,7 @@ export const demoStaff: { userId: string; title: string; body: string }[] = [
   { userId: 'a1', title: 'Mai Xuân Phúc', body: 'Quản trị (chỉ dùng trên web)' },
 ]
 
-/** Selected record on the patient side. The nguoi-benh layout guarantees it is set on those screens. */
+/** Selected record on the patient side. The patient layout guarantees it is set on those screens. */
 export function usePid(): string {
   return useMe()?.patientId ?? ''
 }
@@ -30,7 +30,7 @@ export function usePid(): string {
  */
 export function useCan(perm: Perm): boolean {
   const me = useMe()
-  return can(me, perm, me?.patientId ? { id: me.patientId, teamId: '' } : undefined)
+  return me?.patientId ? can(me, perm, { id: me.patientId, teamId: '' }) : hasPerm(me, perm)
 }
 
 /** Admin and DPO work with personal data in bulk: web only, behind its idle lock. */
@@ -38,8 +38,8 @@ export const webOnly = (me: Me) => me.role === 'admin'
 
 /** Where a signed-in user goes next on mobile: consent, record picker, then the app. */
 export function nextRoute(me: Me): Href {
-  if (me.kind === 'staff') return '/nhan-vien'
-  if (me.needsConsent) return '/dang-nhap/kich-hoat'
-  if (!me.patientId) return '/dang-nhap/chon-ho-so'
-  return '/nguoi-benh'
+  if (me.kind === 'staff') return '/staff'
+  if (me.needsConsent) return '/login/activate'
+  if (!me.patientId) return '/login/select-record'
+  return '/patient'
 }

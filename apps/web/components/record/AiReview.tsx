@@ -1,7 +1,7 @@
 'use client'
 
-import { fmt, labDefaultRef, labKeys, labMeta, labStatus, labValueText, type ExtractedLab, type LabKey, type MedicalDocument, type Patient } from '@gan/core'
-import { Body, Btn, Caption, flagMark, Num, parseDecimal, Pill, TextField } from '@gan/ui'
+import { fmt, labDefaultRef, labKeys, labMeta, labStatus, labValueText, type ExtractedLab, type LabKey, type MedicalDocument, type Patient } from '@liver-care/core'
+import { Body, Btn, Caption, flagMark, Num, parseDecimal, Pill, TextField } from '@liver-care/ui'
 import { useState } from 'react'
 import { Input, Text, XStack, YStack } from 'tamagui'
 
@@ -247,16 +247,16 @@ export function AiReview({
               ))}
             </select>
             <Input {...inputStyle} value={addValue} onChangeText={setAddValue} inputMode="decimal" aria-label="Giá trị" placeholder="Giá trị" borderColor={{ default: '$line', focus: '$brand' }} />
-            <Btn tone="secondary" compact onPress={addRow} disabled={!addKey || addParsed === undefined}>
+            <Btn tone="secondary" size="sm" onPress={addRow} disabled={!addKey || addParsed === undefined}>
               Thêm
             </Btn>
-            <Btn tone="quiet" compact onPress={() => setAdding(false)}>
+            <Btn tone="quiet" size="sm" onPress={() => setAdding(false)}>
               Hủy
             </Btn>
           </XStack>
         ) : (
           <XStack>
-            <Btn tone="quiet" compact onPress={() => setAdding(true)}>
+            <Btn tone="quiet" size="sm" onPress={() => setAdding(true)}>
               + Thêm chỉ số
             </Btn>
           </XStack>

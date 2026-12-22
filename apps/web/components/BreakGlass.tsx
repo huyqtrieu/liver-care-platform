@@ -1,7 +1,7 @@
 'use client'
 
-import { api, can } from '@gan/core'
-import { Btn, Disclosure, EmptyState, Notice, Num, Segmented, Surface, TextField, useMe } from '@gan/ui'
+import { api, can } from '@liver-care/core'
+import { Btn, Disclosure, EmptyState, Notice, Num, Segmented, Surface, TextField, useMe } from '@liver-care/ui'
 import { ShieldAlert } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { YStack } from 'tamagui'

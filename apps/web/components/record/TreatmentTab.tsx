@@ -1,7 +1,7 @@
 'use client'
 
-import { api, can, canJoin, fmt, visitKindLabel, type Medication, type Patient, type VisitKind } from '@gan/core'
-import { Body, Btn, Caption, Chip, Disclosure, EmptyState, Notice, Num, Pill as StatusPill, Segmented, SkeletonList, Surface, TextField, useMe, useQuery, SectionHead } from '@gan/ui'
+import { api, can, canJoin, fmt, visitKindLabel, type Medication, type Patient, type VisitKind } from '@liver-care/core'
+import { Body, Btn, Caption, Chip, Disclosure, EmptyState, Notice, Num, Pill as StatusPill, Segmented, SkeletonList, Surface, TextField, useMe, useQuery, SectionHead } from '@liver-care/ui'
 import { Pill, CalendarClock, Video } from 'lucide-react-native'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -55,7 +55,7 @@ function Prescription({ patient }: { patient: Patient }) {
         tint="pink"
         action={
           canPrescribe && editing !== 'new' && !(q.data && active.length === 0) ? (
-            <Btn compact onPress={() => setEditing('new')}>
+            <Btn size="sm" onPress={() => setEditing('new')}>
               Kê thêm thuốc
             </Btn>
           ) : null
@@ -93,10 +93,10 @@ function Prescription({ patient }: { patient: Patient }) {
                   </YStack>
                   {canPrescribe && (
                   <XStack gap={4}>
-                    <Btn tone="quiet" compact onPress={() => setEditing(m.id)}>
+                    <Btn tone="quiet" size="sm" onPress={() => setEditing(m.id)}>
                       Đổi liều
                     </Btn>
-                    <Btn tone="quiet" compact color="$inkMuted" onPress={() => act(() => api.stopMed(m.id))}>
+                    <Btn tone="quiet" size="sm" color="$inkMuted" onPress={() => act(() => api.stopMed(m.id))}>
                       Ngừng
                     </Btn>
                   </XStack>
@@ -160,10 +160,10 @@ function MedForm({
       </XStack>
       <TextField label="Hướng dẫn cho người bệnh, người nhà" value={note} onChangeText={setNote} placeholder="Ví dụ: uống sau ăn" />
       <XStack gap={8}>
-        <Btn compact disabled={!valid} onPress={() => onSave({ name: name.trim(), dose: dose.trim(), times: parsed, note: note.trim() || undefined })}>
+        <Btn size="sm" disabled={!valid} onPress={() => onSave({ name: name.trim(), dose: dose.trim(), times: parsed, note: note.trim() || undefined })}>
           {submitLabel}
         </Btn>
-        <Btn tone="quiet" compact onPress={onCancel}>
+        <Btn tone="quiet" size="sm" onPress={onCancel}>
           Hủy
         </Btn>
       </XStack>
@@ -216,7 +216,7 @@ function FollowUp({ patient }: { patient: Patient }) {
         tint="mint"
         action={
           canBook && !adding && !(q.data && upcoming.length === 0) ? (
-            <Btn tone="secondary" compact onPress={() => setAdding(true)}>
+            <Btn tone="secondary" size="sm" onPress={() => setAdding(true)}>
               Hẹn lịch
             </Btn>
           ) : null
@@ -239,10 +239,10 @@ function FollowUp({ patient }: { patient: Patient }) {
           </YStack>
           <TextField label="Giờ" value={time} onChangeText={setTime} width={120} error={/^\d{2}:\d{2}$/.test(time) ? undefined : 'Dạng 08:00'} />
           <XStack gap={8}>
-            <Btn compact onPress={book} disabled={!/^\d{2}:\d{2}$/.test(time)}>
+            <Btn size="sm" onPress={book} disabled={!/^\d{2}:\d{2}$/.test(time)}>
               Đặt lịch và gửi thông báo
             </Btn>
-            <Btn tone="quiet" compact onPress={() => setAdding(false)}>
+            <Btn tone="quiet" size="sm" onPress={() => setAdding(false)}>
               Hủy
             </Btn>
           </XStack>
@@ -264,7 +264,7 @@ function FollowUp({ patient }: { patient: Patient }) {
                 {a.status === 'daXacNhan' && !canJoin(a) && new Date(a.at).getTime() < Date.now() && <StatusPill tint="caution">Quá giờ</StatusPill>}
               </YStack>
               {a.mode === 'video' && canJoin(a) && (
-                <Btn compact tone="secondary" icon={Video} onPress={() => router.push('/bac-si/lich-hen/' + a.id)}>
+                <Btn size="sm" tone="secondary" icon={Video} onPress={() => router.push('/doctor/appointments/' + a.id)}>
                   Vào phòng khám video
                 </Btn>
               )}

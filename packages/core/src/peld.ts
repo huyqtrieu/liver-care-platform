@@ -26,10 +26,3 @@ export function peld({ bilirubinUmol, albuminGL, inr, ageMonths, growthZ }: Peld
     (growthZ < -2 ? 0.667 : 0)
   return Math.round(score * 10)
 }
-
-/** Department-facing band, not an allocation rule. */
-export function peldBand(score: number): 'high' | 'moderate' | 'low' {
-  if (score >= 20) return 'high'
-  if (score >= 10) return 'moderate'
-  return 'low'
-}

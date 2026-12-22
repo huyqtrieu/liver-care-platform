@@ -1,7 +1,7 @@
 'use client'
 
-import { type IdMatch, type IdentityCheck, type Patient, type ReadIdentity } from '@gan/core'
-import { Caption, Heading, Pill, Surface } from '@gan/ui'
+import { type IdMatch, type IdentityCheck, type Patient, type ReadIdentity } from '@liver-care/core'
+import { Caption, Heading, Pill, Surface } from '@liver-care/ui'
 import { Text, XStack, YStack } from 'tamagui'
 
 const verdict: Record<IdMatch, { label: string; tint: 'stable' | 'neutral' | 'danger' }> = {

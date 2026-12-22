@@ -1,0 +1,35 @@
+{
+  "name": "@liver-care/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "openapi": "tsx src/openapi.ts"
+  },
+  "peerDependencies": {
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@asteasolutions/zod-to-openapi": "^9.3.0",
+    "tsup": "^9.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.7.3",
+    "zod": "^4.6.7"
+  }
+}

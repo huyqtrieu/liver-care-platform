@@ -1,4 +1,4 @@
-import { api, auth, type Me } from '@gan/core'
+import { api, auth, type Me } from '@liver-care/core'
 
 const browser = typeof window !== 'undefined'
 let leaving = false
@@ -15,11 +15,11 @@ export function persist(me?: Me) {
     sessionStorage.setItem('gan_uid', me.id)
     // Absolute session start, for the 12 h limit in IdleGuard; kept across reloads of the same tab.
     if (!sessionStorage.getItem('gan_since')) sessionStorage.setItem('gan_since', String(Date.now()))
-    document.cookie = `gan_demo=${encodeURIComponent(me.id)}; path=/; SameSite=Strict`
+    document.cookie = `lc_demo=${encodeURIComponent(me.id)}; path=/; SameSite=Strict`
   } else {
     sessionStorage.removeItem('gan_uid')
     sessionStorage.removeItem('gan_since')
-    document.cookie = 'gan_demo=; path=/; SameSite=Strict; max-age=0'
+    document.cookie = 'lc_demo=; path=/; SameSite=Strict; max-age=0'
   }
 }
 
@@ -38,7 +38,7 @@ export async function signOut(router: { replace: (href: string) => void }, reaso
   await api.logout(reason)
   persist(undefined)
   sessionStorage.clear()
-  router.replace('/dang-nhap')
+  router.replace('/login')
 }
 
 if (browser) {

@@ -1,0 +1,877 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Liver Care API",
+    "version": "1.0.0",
+    "description": "API nền tảng quản lý người bệnh gan giai đoạn cuối & ghép gan — Khoa Gan mật tụy & Ghép gan, BV Nhi Đồng 2."
+  },
+  "servers": [
+    {
+      "url": "/v1"
+    }
+  ],
+  "components": {
+    "schemas": {
+      "SymptomReport": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "patientId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "symptoms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sot",
+                "vangDa",
+                "ngua",
+                "nonOi",
+                "dauBung",
+                "chuongBung",
+                "phu",
+                "xuatHuyet",
+                "nuocTieuIt",
+                "lomo",
+                "luLan",
+                "khoTho",
+                "chuongBungCang",
+                "phanBac",
+                "tieuChay",
+                "vetMo",
+                "quenThuoc"
+              ]
+            }
+          },
+          "noSymptoms": {
+            "type": "boolean"
+          },
+          "temperature": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 45
+          },
+          "stoolColor": {
+            "anyOf": [
+              {
+                "type": "number",
+                "enum": [
+                  1
+                ]
+              },
+              {
+                "type": "number",
+                "enum": [
+                  2
+                ]
+              },
+              {
+                "type": "number",
+                "enum": [
+                  3
+                ]
+              },
+              {
+                "type": "number",
+                "enum": [
+                  4
+                ]
+              },
+              {
+                "type": "number",
+                "enum": [
+                  5
+                ]
+              },
+              {
+                "type": "number",
+                "enum": [
+                  6
+                ]
+              },
+              {
+                "type": "number",
+                "enum": [
+                  7
+                ]
+              }
+            ]
+          },
+          "urine": {
+            "type": "string",
+            "enum": [
+              "binhThuong",
+              "it",
+              "ratIt"
+            ]
+          },
+          "appetite": {
+            "type": "string",
+            "enum": [
+              "tot",
+              "giam",
+              "kem"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "photoCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "reviewed"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "patientId",
+          "at",
+          "symptoms",
+          "photoCount",
+          "status"
+        ]
+      },
+      "ErrorEnvelope": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "AUTH_REQUIRED",
+              "MFA_REQUIRED",
+              "SCOPE_DENIED",
+              "CONSENT_REQUIRED",
+              "RATE_LIMITED",
+              "VALIDATION_FAILED",
+              "SERVICE_UNAVAILABLE",
+              "ACCOUNT_LOCKED",
+              "VIDEO_WINDOW_CLOSED",
+              "DOCUMENT_NOT_CLEAN",
+              "OTP_EXPIRED",
+              "LINK_RECONFIRM_REQUIRED",
+              "NOT_FOUND",
+              "VERSION_CONFLICT",
+              "INVALID_TRANSITION",
+              "INTERNAL_ERROR"
+            ]
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path",
+                "code",
+                "message"
+              ]
+            }
+          },
+          "retryAfter": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message",
+          "error",
+          "code"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/patients/{id}/symptoms": {
+      "post": {
+        "summary": "Gửi báo cáo triệu chứng hằng ngày",
+        "description": "Gia đình gửi triệu chứng trong ngày; báo cáo có noSymptoms=false vào hàng chờ phân loại.",
+        "tags": [
+          "Symptoms"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "app",
+                "web",
+                "staff"
+              ],
+              "default": "app"
+            },
+            "required": false,
+            "name": "source",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "symptoms": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "sot",
+                        "vangDa",
+                        "ngua",
+                        "nonOi",
+                        "dauBung",
+                        "chuongBung",
+                        "phu",
+                        "xuatHuyet",
+                        "nuocTieuIt",
+                        "lomo",
+                        "luLan",
+                        "khoTho",
+                        "chuongBungCang",
+                        "phanBac",
+                        "tieuChay",
+                        "vetMo",
+                        "quenThuoc"
+                      ]
+                    }
+                  },
+                  "noSymptoms": {
+                    "type": "boolean"
+                  },
+                  "temperature": {
+                    "type": "number",
+                    "minimum": 30,
+                    "maximum": 45
+                  },
+                  "stoolColor": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          1
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          2
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          3
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          4
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          5
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          6
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          7
+                        ]
+                      }
+                    ]
+                  },
+                  "urine": {
+                    "type": "string",
+                    "enum": [
+                      "binhThuong",
+                      "it",
+                      "ratIt"
+                    ]
+                  },
+                  "appetite": {
+                    "type": "string",
+                    "enum": [
+                      "tot",
+                      "giam",
+                      "kem"
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "photoCount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10
+                  }
+                },
+                "required": [
+                  "symptoms",
+                  "photoCount"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã lưu báo cáo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "patientId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "symptoms": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "sot",
+                          "vangDa",
+                          "ngua",
+                          "nonOi",
+                          "dauBung",
+                          "chuongBung",
+                          "phu",
+                          "xuatHuyet",
+                          "nuocTieuIt",
+                          "lomo",
+                          "luLan",
+                          "khoTho",
+                          "chuongBungCang",
+                          "phanBac",
+                          "tieuChay",
+                          "vetMo",
+                          "quenThuoc"
+                        ]
+                      }
+                    },
+                    "noSymptoms": {
+                      "type": "boolean"
+                    },
+                    "temperature": {
+                      "type": "number",
+                      "minimum": 30,
+                      "maximum": 45
+                    },
+                    "stoolColor": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "enum": [
+                            1
+                          ]
+                        },
+                        {
+                          "type": "number",
+                          "enum": [
+                            2
+                          ]
+                        },
+                        {
+                          "type": "number",
+                          "enum": [
+                            3
+                          ]
+                        },
+                        {
+                          "type": "number",
+                          "enum": [
+                            4
+                          ]
+                        },
+                        {
+                          "type": "number",
+                          "enum": [
+                            5
+                          ]
+                        },
+                        {
+                          "type": "number",
+                          "enum": [
+                            6
+                          ]
+                        },
+                        {
+                          "type": "number",
+                          "enum": [
+                            7
+                          ]
+                        }
+                      ]
+                    },
+                    "urine": {
+                      "type": "string",
+                      "enum": [
+                        "binhThuong",
+                        "it",
+                        "ratIt"
+                      ]
+                    },
+                    "appetite": {
+                      "type": "string",
+                      "enum": [
+                        "tot",
+                        "giam",
+                        "kem"
+                      ]
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 1000
+                    },
+                    "photoCount": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "new",
+                        "reviewed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "patientId",
+                    "at",
+                    "symptoms",
+                    "photoCount",
+                    "status"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập / phiên hết hạn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền trên hồ sơ này.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hồ sơ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

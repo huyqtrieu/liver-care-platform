@@ -1,7 +1,7 @@
 'use client'
 
-import { fmt, labDefaultRef, labGroupLabel, labGroupOrder, labKeys, labMeta, labStatus, labValueText, type LabFlag, type LabGroup, type LabKey, type Patient } from '@gan/core'
-import { Caption, Chip, EmptyState, flagMark, Icon, Num, SectionHead, Surface } from '@gan/ui'
+import { fmt, labDefaultRef, labGroupLabel, labGroupOrder, labKeys, labMeta, labStatus, labValueText, type LabFlag, type LabGroup, type LabKey, type Patient } from '@liver-care/core'
+import { Caption, Chip, EmptyState, flagMark, Icon, Num, SectionHead, Surface } from '@liver-care/ui'
 import { ChevronDown, ChevronUp, TestTubes } from 'lucide-react-native'
 import { useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'

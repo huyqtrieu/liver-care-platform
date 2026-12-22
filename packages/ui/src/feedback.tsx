@@ -43,7 +43,7 @@ export function EmptyState({ title, body, action, icon = Inbox, compact }: { tit
         </Body>
         <Caption>{body}</Caption>
         {action && (
-          <Btn tone="quiet" compact marginTop={4} onPress={action.onPress}>
+          <Btn tone="quiet" size="sm" marginTop={4} onPress={action.onPress}>
             {action.label}
           </Btn>
         )}
@@ -60,7 +60,7 @@ export function EmptyState({ title, body, action, icon = Inbox, compact }: { tit
         {body}
       </Body>
       {action && (
-        <Btn tone="secondary" compact marginTop={6} onPress={action.onPress}>
+        <Btn tone="secondary" size="sm" marginTop={6} onPress={action.onPress}>
           {action.label}
         </Btn>
       )}
@@ -100,17 +100,17 @@ export function Notice({
         {text}
       </Body>
       {action && (
-        <Btn tone="quiet" compact onPress={action.onPress}>
+        <Btn tone="quiet" size="sm" onPress={action.onPress}>
           {action.label}
         </Btn>
       )}
       {onRetry && (
-        <Btn tone="quiet" compact onPress={onRetry}>
+        <Btn tone="quiet" size="sm" onPress={onRetry}>
           Thử lại
         </Btn>
       )}
       {onClose && (
-        <Btn tone="quiet" compact onPress={onClose}>
+        <Btn tone="quiet" size="sm" onPress={onClose}>
           Đóng
         </Btn>
       )}
@@ -125,7 +125,7 @@ export function Disclosure({ label, children, defaultOpen = false }: { label: st
     <YStack>
       <Btn
         tone="quiet"
-        compact
+        size="sm"
         alignSelf="flex-start"
         paddingHorizontal={8}
         marginLeft={-8}

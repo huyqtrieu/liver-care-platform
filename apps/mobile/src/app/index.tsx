@@ -1,4 +1,4 @@
-import { api, demo } from "@gan/core";
+import { api, demo } from "@liver-care/core";
 import {
   AppLogo,
   Body,
@@ -9,7 +9,7 @@ import {
   TextField,
   Title,
   useMe,
-} from "@gan/ui";
+} from "@liver-care/ui";
 import { Redirect, router } from "expo-router";
 import { useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -55,7 +55,7 @@ export default function SignIn() {
     try {
       await api.requestOtp(`0${digits}`);
       router.push({
-        pathname: "/dang-nhap/otp",
+        pathname: "/login/otp",
         params: { phone: `0${digits}` },
       });
     } catch (e) {
@@ -109,14 +109,13 @@ export default function SignIn() {
             error={error}
             onSubmit={requestCode}
           />
-          <Btn onPress={requestCode} disabled={busy} height={48}>
+          <Btn onPress={requestCode} disabled={busy}>
             {busy ? "Đang gửi mã" : "Nhận mã"}
           </Btn>
           <Btn
             tone="quiet"
             alignSelf="center"
-            height={48}
-            onPress={() => router.push("/dang-nhap/nhan-vien")}
+            onPress={() => router.push("/login/staff")}
           >
             Nhân viên y tế đăng nhập
           </Btn>

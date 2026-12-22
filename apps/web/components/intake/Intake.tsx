@@ -1,7 +1,7 @@
 'use client'
 
-import { api, docKindLabel, fmt, qualityLabel, type DocKind, type MedicalDocument } from '@gan/core'
-import { Avatar, Btn, Caption, Icon, Notice, Pill, SearchField, SectionHead, Segmented, Surface, TextField, useQuery } from '@gan/ui'
+import { api, docKindLabel, fmt, qualityLabel, type DocKind, type MedicalDocument } from '@liver-care/core'
+import { Avatar, Btn, Caption, Icon, Notice, Pill, SearchField, SectionHead, Segmented, Surface, TextField, useQuery } from '@liver-care/ui'
 import { FileText, ScanText, X } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
@@ -177,7 +177,7 @@ export function Intake({ patientId, onUploaded }: { patientId?: string; onUpload
           )}
           <Caption aria-live="polite">{sending.length ? `${readCount}/${sending.length} trang đã đọc` : ''}</Caption>
           <XStack>
-            <Btn compact onPress={() => it.send()} disabled={!ready || it.busy || !it.consent}>
+            <Btn size="sm" onPress={() => it.send()} disabled={!ready || it.busy || !it.consent}>
               {it.busy ? 'Đang gửi…' : `Gửi ${ready} trang`}
             </Btn>
           </XStack>
@@ -201,7 +201,7 @@ function PatientPicker({ picked, onPick }: { picked?: { id: string; name: string
           {picked.name}
         </Text>
         <Caption>{picked.code}</Caption>
-        <Btn tone="quiet" compact onPress={() => onPick(undefined)}>
+        <Btn tone="quiet" size="sm" onPress={() => onPick(undefined)}>
           Đổi người bệnh
         </Btn>
       </XStack>

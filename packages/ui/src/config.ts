@@ -16,7 +16,8 @@ export const palette = {
   brandTint: '#D5E4FD',
   ink: '#1B2437',
   inkMuted: '#5F6B80',
-  inkSubtle: '#98A2B3',
+  // Text/icon safe on both $surface and $paper (5.41:1 / 4.81:1).
+  inkSubtle: '#5D6E64',
   paper: '#EEF2F7',
   surface: '#FFFFFF',
   surfaceMuted: '#F4F7FB',
@@ -24,7 +25,8 @@ export const palette = {
   lineStrong: '#D9E0EA',
   skeleton: '#E6EBF2',
   online: '#22C55E',
-  danger: '#DC2626',
+  // Darker than the old #DC2626 so text on $dangerSoft also clears AA (5.84:1).
+  danger: '#B42318',
   dangerSoft: '#FDEEEE',
   caution: '#B45309',
   cautionSoft: '#FEF4E6',
@@ -90,6 +92,45 @@ const light = {
   outlineColor: palette.brand,
 }
 
+/** Patient-only Care theme. Status colours stay untouched. */
+export const carePalette = {
+  brand: '#1F5B47',
+  brandHover: '#18493A',
+  brandPress: '#123B2E',
+  brandSoft: '#E4EFE8',
+  brandTint: '#D3E3D8',
+  info: '#1F5B47',
+  infoSoft: '#E4EFE8',
+  sky: '#1F5B47',
+  skySoft: '#E4EFE8',
+  ink: '#23402F',
+  inkMuted: '#456257',
+  inkSubtle: '#456257',
+  paper: '#F6F3EC',
+  surface: '#FFFCF5',
+  surfaceMuted: '#F3F1E7',
+  line: '#E2DED2',
+  lineStrong: '#CFC9BC',
+  skeleton: '#E8E3D7',
+}
+
+const care = {
+  ...light,
+  ...carePalette,
+  background: '#F6F3EC',
+  backgroundHover: '#FFFCF5',
+  backgroundPress: '#E4EFE8',
+  backgroundFocus: '#E4EFE8',
+  color: '#23402F',
+  colorHover: '#23402F',
+  colorPress: '#23402F',
+  borderColor: '#E2DED2',
+  borderColorHover: '#CFC9BC',
+  borderColorFocus: '#1F5B47',
+  placeholderColor: '#456257',
+  outlineColor: '#1F5B47',
+}
+
 export const config = createTamagui({
   ...defaultConfig,
   animations: animationsCSS,
@@ -99,7 +140,7 @@ export const config = createTamagui({
     color: palette,
   },
   // shortcut: light theme only; add a dark theme after clinical review of contrast.
-  themes: { ...defaultConfig.themes, light, dark: light },
+  themes: { ...defaultConfig.themes, light, dark: light, care },
   settings: {
     ...settings,
     onlyAllowShorthands: false,

@@ -5,8 +5,8 @@ dist
 *.tsbuildinfo
 public/tamagui.generated.css
 
-# Real patient documents (identifiable children's data). Never commit: Nghị định 13/2023/NĐ-CP.
-client-document/
+# Real patient documents (identifiable children's data). Never commit: Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 + Nghị định 356/2025/NĐ-CP.
+client-docs/
 
 # Secrets and local env
 .env
@@ -16,3 +16,10 @@ client-document/
 # OS / tooling
 .DS_Store
 .taste-skill/
+
+# Local tooling for document export (python-docx)
+.venv/
+
+# Editor swap files
+*.swp
+.gitignore.swp

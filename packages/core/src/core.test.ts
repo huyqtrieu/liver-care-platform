@@ -39,6 +39,13 @@ test('meld3: matches hand calculation', () => {
   assert.equal(meld3({ bilirubinUmol: 51.3, creatinineUmol: 132.6, albuminGL: 28, sodium: 130, inr: 1.8, female: true }), 27)
 })
 
+test('meld3: dialysis sets creatinine to 3.0 mg/dL', () => {
+  const base = { bilirubinUmol: 51.3, creatinineUmol: 132.6, albuminGL: 28, sodium: 130, inr: 1.8, female: true }
+  // Cr 1.5 → 3.0: 26.87 + 11.14ln2 - 1.83*0.7*ln2 = 33.71 → 34
+  assert.equal(meld3({ ...base, dialysis: true }), 34)
+  assert.equal(meld3({ ...base, creatinineUmol: 3 * 88.4 }), 34)
+})
+
 test('labStatus: printed flag wins, then serology word, then fallback range', () => {
   assert.equal(labStatus('biliDirect', { at: '', value: 3, flag: 'high' }), 'high')
   assert.equal(labStatus('cmvIgg', { at: '', value: 142, text: 'Dương tính' }), 'pos')
@@ -74,12 +81,12 @@ test('day: today, tomorrow, weekday, and year only outside the current one', () 
   assert.equal(day(new Date(2027, 0, 4, 7, 0).toISOString(), now), 'T2 04/01/2027')
 })
 
-test('canJoin: video, confirmed, from 15 min before to 1 h after', () => {
+test('canJoin: video, confirmed, from 10 min before to 1 h after', () => {
   const at = new Date(2026, 11, 15, 10, 0)
   const a = { at: at.toISOString(), mode: 'video', status: 'daXacNhan' } as Parameters<typeof canJoin>[0]
   const min = (m: number) => new Date(at.getTime() + m * 60_000)
-  assert.equal(canJoin(a, min(-16)), false)
-  assert.equal(canJoin(a, min(-14)), true)
+  assert.equal(canJoin(a, min(-11)), false)
+  assert.equal(canJoin(a, min(-9)), true)
   assert.equal(canJoin(a, min(59)), true)
   assert.equal(canJoin(a, min(61)), false)
   assert.equal(canJoin({ ...a, mode: 'trucTiep' }, min(0)), false)
@@ -165,7 +172,7 @@ test('parseDay: local noon, rejects impossible and future dates', () => {
   assert.equal(maskPhone('0903 412 118'), '0903 ••• 118')
 })
 
-import { can, canManageUser, grants, PERMS } from './access.ts'
+import { can, canManageUser, grants, hasPerm, PATIENT_SCOPED, PERMS } from './access.ts'
 import { auditGroupOf, permGroups, uploaderText } from './labels.ts'
 import type { Me, PatientLink } from './types.ts'
 
@@ -204,6 +211,39 @@ test('can: staff scope by team, break-glass grant and role', () => {
   const locked = mk({ role: 'head', status: 'locked' })
   assert.equal(PERMS.some((perm) => can(locked, perm) || can(locked, perm, p1)), false)
   assert.equal(can(undefined, 'record:read'), false)
+})
+
+test('can: break-glass never changes consent or links; revoked grants give nothing', () => {
+  const now = new Date(2026, 11, 15, 10)
+  const g = { id: 'g', userId: 'x', patientId: 'p1', reason: 'Cấp cứu', at: '', expiresAt: new Date(2026, 11, 15, 12).toISOString() }
+  for (const role of ['doctor', 'nurse'] as const) {
+    const bg = mk({ role, teamIds: ['t2'], grants: [g] })
+    assert.equal(can(bg, 'record:read', p1, now), true)
+    assert.equal(can(bg, 'consent:manage', p1, now), false)
+    assert.equal(can(bg, 'link:manage', p1, now), false)
+    assert.equal(can(mk({ role, teamIds: ['t1'] }), 'consent:manage', p1, now), true) // own team still records consent
+    assert.equal(can(mk({ role, teamIds: ['t2'], grants: [{ ...g, revokedAt: now.toISOString() }] }), 'record:read', p1, now), false)
+  }
+})
+
+test('can: patient-scoped perms need a patient; hasPerm answers for nav', () => {
+  const doc = mk({ teamIds: ['t1'] })
+  for (const perm of PATIENT_SCOPED) assert.equal(can(doc, perm), false, perm)
+  assert.equal(hasPerm(doc, 'record:read'), true)
+  assert.equal(hasPerm(mk({ status: 'locked' }), 'record:read'), false)
+  assert.equal(can(doc, 'access:breakGlass'), true)
+  assert.equal(can(mk({ role: 'admin' }), 'user:manage'), true)
+})
+
+test('new perms go to the right roles', () => {
+  const who = (perm: (typeof PERMS)[number]) => (Object.keys(grants) as (keyof typeof grants)[]).filter((r) => grants[r].includes(perm)).sort()
+  assert.deepEqual(who('patient:create'), ['doctor', 'head', 'nurse'])
+  assert.deepEqual(who('alert:ack'), ['doctor', 'head', 'nurse'])
+  assert.deepEqual(who('ruleset:approve'), ['head'])
+  assert.deepEqual(who('staff:approve'), ['head'])
+  assert.deepEqual(who('access:review'), ['head'])
+  assert.equal(can(mk({ role: 'nurse', teamIds: ['t1'] }), 'alert:ack', p1), true)
+  assert.equal(can(mk({ role: 'admin' }), 'staff:approve'), false)
 })
 
 test('canManageUser: admin only, never on oneself', () => {
@@ -359,4 +399,56 @@ test('api audit: only flagged events can be reviewed; addLink basis follows age'
   const p1 = seed.patients.find((p) => p.id === 'p1')!
   await assert.rejects(api.addLink(p1.id, { name: 'A', phone: '0900000001', relation: 'Con', basis: 'self', level: 'view' }), /dưới 18/)
   await assert.rejects(api.addLink('p7', { name: 'B', phone: '0900000002', relation: 'Mẹ', basis: 'guardian', level: 'view', evidence: 'x' }), /đủ 18/)
+})
+
+test('api report: a no-symptoms check-in stays out of the triage queue but stays in the record', async () => {
+  const { api } = await load()
+  const me = await api.demoLogin('u8')
+  const pid = me.patientId!
+  await as('d1')
+  const before = await api.triageQueue()
+  const statsBefore = await api.adminStats()
+  await as('u8')
+  const saved = await api.submitReport({ patientId: pid, at: new Date().toISOString(), symptoms: [], noSymptoms: true, photoCount: 0 })
+  await as('d1')
+  const after = await api.triageQueue()
+  const statsAfter = await api.adminStats()
+  assert.equal(after.length, before.length)
+  assert.ok(!after.some((i) => i.report.id === saved.id))
+  assert.equal(statsAfter.openReports, statsBefore.openReports)
+  await as('u8')
+  const record = await api.reportsFor(pid)
+  assert.equal(record.find((i) => i.report.id === saved.id)?.report.noSymptoms, true)
+})
+
+test('score: labs are paired by sample date, not array index', async () => {
+  const { score, scoreSeries } = await load()
+  const d = (day: number) => new Date(Date.UTC(2026, 10, day, 7)).toISOString()
+  // albumin has an extra early point, so index pairing would mix samples; inr is missing on day 10.
+  const p = {
+    dob: '2025-01-01', sex: 'nam', growthZ: 0,
+    labs: {
+      bilirubin: [{ at: d(1), value: 100 }, { at: d(10), value: 200 }, { at: d(20), value: 300 }],
+      albumin: [{ at: d(0), value: 20 }, { at: d(1), value: 30 }, { at: d(10), value: 25 }, { at: d(20), value: 28 }],
+      inr: [{ at: d(1), value: 1.2 }, { at: new Date(Date.UTC(2026, 10, 20, 20)).toISOString(), value: 1.8 }],
+    },
+  } as unknown as Parameters<typeof score>[0]
+  const series = scoreSeries(p)
+  assert.deepEqual(series.map((s) => s.at), [d(1), d(20)]) // day 10 has no inr in the window → no score
+  const { peld } = await import('./peld.ts')
+  assert.equal(series[0].value, peld({ bilirubinUmol: 100, albuminGL: 30, inr: 1.2, ageMonths: 22, growthZ: 0 }))
+  assert.equal(series[1].value, peld({ bilirubinUmol: 300, albuminGL: 28, inr: 1.8, ageMonths: 22, growthZ: 0 }))
+  assert.deepEqual(score(p), { kind: 'PELD', value: series[1].value, at: d(20) })
+})
+
+test('score: age and PELD/MELD kind use the sample date (12th birthday)', async () => {
+  const { score } = await load()
+  const labs = (at: string) => ({
+    bilirubin: [{ at, value: 50 }], albumin: [{ at, value: 30 }], inr: [{ at, value: 1.3 }],
+    creatinine: [{ at, value: 60 }], sodium: [{ at, value: 135 }],
+  })
+  const p = (at: string) => ({ dob: '2010-06-15', sex: 'nu', growthZ: 0, labs: labs(at) }) as unknown as Parameters<typeof score>[0]
+  // Sampled the day before the 12th birthday → PELD, even though the child is older today.
+  assert.equal(score(p(new Date(2022, 5, 14, 9).toISOString()))?.kind, 'PELD')
+  assert.equal(score(p(new Date(2022, 5, 15, 9).toISOString()))?.kind, 'MELD')
 })

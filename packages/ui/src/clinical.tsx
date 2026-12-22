@@ -1,4 +1,4 @@
-import { fmt, labDefaultRef, labMeta, labRange, labStatus, labValueText, scoreBand, severityLabel, stoolSwatch, type LabFlag, type LabKey, type LabPoint, type Severity, type StoolColor, type TransplantStep } from '@gan/core'
+import { fmt, labDefaultRef, labMeta, labRange, labStatus, labValueText, scoreBand, severityLabel, stoolSwatch, type LabFlag, type LabKey, type LabPoint, type Severity, type StoolColor, type TransplantStep } from '@liver-care/core'
 import { AlertTriangle, Check, CheckCircle2, Eye } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
@@ -9,7 +9,10 @@ export const severityColor: Record<Severity, string> = { danger: '$danger', caut
 const severityIcon = { danger: AlertTriangle, caution: Eye, stable: CheckCircle2 } as const
 
 /** Words for scoreBand, so the band never relies on the number's colour alone. */
-export const scoreBandLabel = { high: 'Mức cao: cân nhắc ưu tiên ghép', moderate: 'Mức trung bình', low: 'Mức thấp' } as const
+export const scoreBandLabel = { high: 'Mức cao (tham khảo nội bộ)', moderate: 'Mức trung bình', low: 'Mức thấp' } as const
+
+/** Shown with every score (DESIGN.md, HZ-22): the number supports, it does not decide. */
+export const decisionSupportLabel = 'Công cụ hỗ trợ — bác sĩ quyết định cuối cùng'
 
 /** Direction sign and word for a lab flag, as LabTable prints them beside the value. */
 export const flagMark: Record<LabFlag, { sign: string; word: string; color: string }> = {
@@ -60,6 +63,7 @@ export function ScoreValue({ kind, value, size, delta }: { kind?: 'PELD' | 'MELD
         </Body>
       )}
       {change ? <Caption fontVariant={['tabular-nums']}>{signed(delta!)} so với lần trước</Caption> : null}
+      {band && <Caption>{decisionSupportLabel}</Caption>}
     </YStack>
   )
 }

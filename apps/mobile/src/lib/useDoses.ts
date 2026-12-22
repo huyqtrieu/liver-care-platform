@@ -1,5 +1,5 @@
-import { api, fmt, type Medication } from '@gan/core'
-import { useOptimistic, useQuery } from '@gan/ui'
+import { api, fmt, type Medication } from '@liver-care/core'
+import { useOptimistic, useQuery } from '@liver-care/ui'
 import { useCan } from './session'
 
 export interface Dose {

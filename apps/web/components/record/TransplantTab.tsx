@@ -1,7 +1,7 @@
 'use client'
 
-import { api, can, fmt, score, urgencyLabel, type Assessment, type Patient } from '@gan/core'
-import { Body, Btn, Caption, Disclosure, EmptyState, Field, Icon, Notice, Num, Pill, ScoreValue, Segmented, StepList, Surface, TextField, useMe, SectionHead } from '@gan/ui'
+import { api, can, fmt, score, urgencyLabel, type Assessment, type Patient } from '@liver-care/core'
+import { Body, Btn, Caption, Disclosure, EmptyState, Field, Icon, Notice, Num, Pill, ScoreValue, Segmented, StepList, Surface, TextField, useMe, SectionHead } from '@liver-care/ui'
 import { AlertTriangle, ListChecks, ShieldAlert, Gauge, HeartHandshake } from 'lucide-react-native'
 import { useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
@@ -39,12 +39,12 @@ export function TransplantTab({ patient, onChanged }: { patient: Patient; onChan
                     {m}
                   </Body>
                 </XStack>
-                <Btn tone="quiet" compact onPress={() => act(() => api.updateStep(patient.id, active.key, { missing: active.missing!.filter((x) => x !== m) }))}>
+                <Btn tone="quiet" size="sm" onPress={() => act(() => api.updateStep(patient.id, active.key, { missing: active.missing!.filter((x) => x !== m) }))}>
                   Đã có
                 </Btn>
               </XStack>
             ))}
-            <Btn tone="secondary" compact alignSelf="flex-start" disabled={!!active.missing?.length} onPress={() => act(() => api.updateStep(patient.id, active.key, { status: 'done', missing: [] }))}>
+            <Btn tone="secondary" size="sm" alignSelf="flex-start" disabled={!!active.missing?.length} onPress={() => act(() => api.updateStep(patient.id, active.key, { status: 'done', missing: [] }))}>
               Hoàn tất bước này
             </Btn>
           </YStack>
@@ -66,7 +66,7 @@ export function TransplantTab({ patient, onChanged }: { patient: Patient; onChan
             “{patient.consultRequest.note}”
           </Body>
           {editSteps && (
-            <Btn tone="secondary" compact alignSelf="flex-start" onPress={() => act(() => api.markConsultContacted(patient.id))}>
+            <Btn tone="secondary" size="sm" alignSelf="flex-start" onPress={() => act(() => api.markConsultContacted(patient.id))}>
               {self ? 'Đã liên hệ người bệnh' : 'Đã liên hệ gia đình'}
             </Btn>
           )}
@@ -273,7 +273,7 @@ function WaitlistPanel({ patient, act }: { patient: Patient; act: (fn: () => Pro
         action={
           canEdit &&
           !adding && (
-            <Btn tone="quiet" compact onPress={() => setAdding(true)}>
+            <Btn tone="quiet" size="sm" onPress={() => setAdding(true)}>
               Ghi nhận
             </Btn>
           )
@@ -299,7 +299,7 @@ function WaitlistPanel({ patient, act }: { patient: Patient; act: (fn: () => Pro
                 <Caption>Từ {fmt.date(c.at)}</Caption>
               </YStack>
               {canEdit && (
-                <Btn tone="secondary" compact onPress={() => act(() => api.resolveComplication(patient.id, c.id))}>
+                <Btn tone="secondary" size="sm" onPress={() => act(() => api.resolveComplication(patient.id, c.id))}>
                   Đã ổn
                 </Btn>
               )}
@@ -314,7 +314,7 @@ function WaitlistPanel({ patient, act }: { patient: Patient; act: (fn: () => Pro
           <XStack gap={8}>
             <Btn
               tone="secondary"
-              compact
+              size="sm"
               disabled={!kind.trim()}
               onPress={() =>
                 act(async () => {
@@ -327,7 +327,7 @@ function WaitlistPanel({ patient, act }: { patient: Patient; act: (fn: () => Pro
             >
               Lưu biến chứng
             </Btn>
-            <Btn tone="quiet" compact onPress={() => setAdding(false)}>
+            <Btn tone="quiet" size="sm" onPress={() => setAdding(false)}>
               Hủy
             </Btn>
           </XStack>

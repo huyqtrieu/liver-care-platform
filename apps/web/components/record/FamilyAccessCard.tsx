@@ -1,7 +1,7 @@
 'use client'
 
-import { api, can, consentLabel, fmt, linkBasisLabel, linkLevelLabel, type Consent, type ConsentKind, type LinkBasis, type Patient, type PatientLink } from '@gan/core'
-import { Avatar, Body, Btn, Caption, Chip, Disclosure, EmptyState, Notice, Num, Pill, SectionHead, Segmented, SkeletonList, Surface, TextField, useMe, useQuery } from '@gan/ui'
+import { api, can, consentLabel, fmt, linkBasisLabel, linkLevelLabel, type Consent, type ConsentKind, type LinkBasis, type Patient, type PatientLink } from '@liver-care/core'
+import { Avatar, Body, Btn, Caption, Chip, Disclosure, EmptyState, Notice, Num, Pill, SectionHead, Segmented, SkeletonList, Surface, TextField, useMe, useQuery } from '@liver-care/ui'
 import { Users } from 'lucide-react-native'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
@@ -108,7 +108,7 @@ function LinkRow({ link: l, first, manage, onRevoked }: { link: PatientLink & { 
           <YStack gap={10} paddingTop={4}>
             <TextField label="Lý do thu hồi" value={reason} onChangeText={setReason} placeholder="Ví dụ: người bệnh yêu cầu" />
             {error && <Notice text={error} onClose={() => setError(undefined)} />}
-            <Btn tone="secondary" compact alignSelf="flex-start" disabled={!reason.trim() || busy} onPress={revoke}>
+            <Btn tone="secondary" size="sm" alignSelf="flex-start" disabled={!reason.trim() || busy} onPress={revoke}>
               {busy ? 'Đang thu hồi…' : `Thu hồi quyền của ${l.userName}`}
             </Btn>
           </YStack>
@@ -176,7 +176,7 @@ function AddLink({ patient, onAdded }: { patient: Patient; onAdded: () => void }
         </YStack>
         {needEvidence && <TextField label="Ghi chú giấy tờ" hint="Bắt buộc. Giấy tờ đã đối chiếu, ví dụ số giấy khai sinh" value={evidence} onChangeText={setEvidence} />}
         {error && <Notice text={error} onClose={() => setError(undefined)} />}
-        <Btn tone="secondary" compact alignSelf="flex-start" disabled={!valid || busy} onPress={add}>
+        <Btn tone="secondary" size="sm" alignSelf="flex-start" disabled={!valid || busy} onPress={add}>
           {busy ? 'Đang thêm…' : 'Thêm'}
         </Btn>
       </Surface>

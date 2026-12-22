@@ -1,7 +1,7 @@
 'use client'
 
-import { fmt, type Appointment } from '@gan/core'
-import { Caption, Icon } from '@gan/ui'
+import { fmt, type Appointment } from '@liver-care/core'
+import { Caption, Icon } from '@liver-care/ui'
 import { Building2, Video } from 'lucide-react-native'
 import { Text, XStack, YStack } from 'tamagui'
 

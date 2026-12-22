@@ -1,7 +1,7 @@
 'use client'
 
-import { api, can, fmt, score, type Message, type Patient } from '@gan/core'
-import { Avatar, Body, Btn, Caption, EmptyState, Icon, IconButton, Notice, SkeletonList, Surface, useMe, useQuery } from '@gan/ui'
+import { api, can, fmt, score, type Message, type Patient } from '@liver-care/core'
+import { Avatar, Body, Btn, Caption, EmptyState, Icon, IconButton, Notice, SkeletonList, Surface, useMe, useQuery } from '@liver-care/ui'
 import { MessagesSquare, Paperclip, SendHorizontal } from 'lucide-react-native'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -61,7 +61,7 @@ export function Thread({ patient, onSent, withContext }: { patient: Patient; onS
               {patient.transplantedAt ? ', sau ghép' : s ? `, ${s.kind} ${fmt.num(s.value)}` : ''}
             </Caption>
           </YStack>
-          <Btn compact tone="quiet" onPress={() => router.push(`/bac-si/benh-nhan/${patient.id}?tab=tong-quan`)}>
+          <Btn size="sm" tone="quiet" onPress={() => router.push(`/doctor/patients/${patient.id}?tab=tong-quan`)}>
             Hồ sơ
           </Btn>
         </XStack>
@@ -146,7 +146,7 @@ export function Thread({ patient, onSent, withContext }: { patient: Patient; onS
           outlineWidth={0}
           onSubmitEditing={() => send()}
         />
-        <IconButton icon={SendHorizontal} label="Gửi tin nhắn" tone="brand" size={44} onPress={() => send()} />
+        <IconButton icon={SendHorizontal} label="Gửi tin nhắn" tone="brand" onPress={() => send()} />
       </XStack>
       )}
       <Caption marginTop={-8}>Chỉ nhân viên phụ trách {patient.name} xem được cuộc trao đổi này</Caption>

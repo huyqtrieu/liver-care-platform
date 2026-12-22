@@ -1,7 +1,7 @@
 'use client'
 
-import { homeFor } from '@gan/core'
-import { SkeletonList, Surface } from '@gan/ui'
+import { homeFor } from '@liver-care/core'
+import { SkeletonList, Surface } from '@liver-care/ui'
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import { YStack } from 'tamagui'
@@ -10,7 +10,7 @@ import { restore } from '@/lib/demoSession'
 export default function Home() {
   const router = useRouter()
   useEffect(() => {
-    restore().then((me) => router.replace(me ? homeFor(me) : '/dang-nhap'))
+    restore().then((me) => router.replace(me ? homeFor(me) : '/login'))
   }, [router])
   return (
     <YStack padding={24} alignItems="center">

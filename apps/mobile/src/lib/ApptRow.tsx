@@ -1,5 +1,5 @@
-import { appointmentStatusLabel, canJoin, fmt, visitKindLabel, type Appointment } from '@gan/core'
-import { Body, Btn, Caption, Icon, Num, Pill } from '@gan/ui'
+import { appointmentStatusLabel, canJoin, fmt, visitKindLabel, type Appointment } from '@liver-care/core'
+import { Body, Btn, Caption, Icon, Num, Pill } from '@liver-care/ui'
 import { ChevronRight, Video } from 'lucide-react-native'
 import { router, type Href } from 'expo-router'
 import type { ReactNode } from 'react'
@@ -89,17 +89,17 @@ export function ApptRow({
         )}
         {canJoin(a) && (
           <Btn
-            compact
+            size="sm"
             tone={joinTone}
             icon={Video}
             alignSelf="flex-start"
             marginTop={4}
-            onPress={(e?: { stopPropagation?: () => void }) => (e?.stopPropagation?.(), router.push(joinHref ?? `/goi-video/${a.id}`))}
+            onPress={(e?: { stopPropagation?: () => void }) => (e?.stopPropagation?.(), router.push(joinHref ?? `/video-call/${a.id}`))}
           >
             Vào phòng khám trực tuyến
           </Btn>
         )}
-        {!canJoin(a) && a.mode === 'video' && a.status === 'daXacNhan' && new Date(a.at).getTime() > Date.now() && <Caption>Nút vào phòng khám mở trước giờ hẹn 15 phút.</Caption>}
+        {!canJoin(a) && a.mode === 'video' && a.status === 'daXacNhan' && new Date(a.at).getTime() > Date.now() && <Caption>Nút vào phòng khám mở trước giờ hẹn 10 phút.</Caption>}
         {actions}
       </YStack>
       {onPress && <Icon as={ChevronRight} size={18} color="$inkSubtle" />}

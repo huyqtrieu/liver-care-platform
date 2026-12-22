@@ -1,0 +1,688 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Triển khai Cloud nội địa — Phương án A (VNG Cloud chính / FPT Cloud thay thế)",
+    "locale": "vi",
+    "output": "docs/02-architecture/diagrams/03-deploy-cloud.html",
+    "quality_profile": "showcase",
+    "translations": {
+      "page.title": "{title} — Sơ đồ",
+      "diagram.description.architecture": "Sơ đồ triển khai Cloud nội địa của Liver Care Platform, tạo bằng Archify.",
+      "legend.title": "Chú giải",
+      "legend.architecture.frontend": "Frontend",
+      "legend.architecture.backend": "Backend",
+      "legend.architecture.database": "Cơ sở dữ liệu",
+      "legend.architecture.cloud": "Cloud / lưu trữ",
+      "legend.architecture.security": "Bảo mật",
+      "legend.architecture.messagebus": "Hàng đợi / bus",
+      "legend.architecture.external": "Hệ thống ngoài",
+      "node.focus": "Lấy nét {label}",
+      "node.context.architecture": "Thành phần kiến trúc",
+      "viewer.kind.frontend": "Frontend",
+      "viewer.kind.backend": "Backend",
+      "viewer.kind.database": "Cơ sở dữ liệu",
+      "viewer.kind.cloud": "Cloud / lưu trữ",
+      "viewer.kind.security": "Bảo mật",
+      "viewer.kind.messagebus": "Hàng đợi / bus",
+      "viewer.kind.external": "Hệ thống ngoài",
+      "viewer.theme.toggle": "Đổi giao diện sáng/tối",
+      "viewer.theme.dark": "Tối",
+      "viewer.theme.light": "Sáng",
+      "viewer.common.close": "Đóng",
+      "viewer.common.copyLink": "Sao chép liên kết",
+      "viewer.export.button": "Xuất",
+      "viewer.export.button.title": "Xuất sơ đồ (E)",
+      "viewer.export.diagram": "Xuất sơ đồ",
+      "viewer.finder.title": "Tìm nút",
+      "viewer.finder.placeholder": "Tìm nhãn hoặc ID",
+      "viewer.guide.title": "Khám phá hệ thống này",
+      "viewer.guide.eyebrow": "Hướng dẫn sơ đồ",
+      "viewer.route.eyebrow": "Đường đi",
+      "viewer.nav.controls": "Điều khiển chế độ xem",
+      "viewer.nav.back": "Quay lại",
+      "viewer.passport.eyebrow": "Hộ chiếu ngữ nghĩa",
+      "viewer.passport.metadata": "Siêu dữ liệu nút",
+      "viewer.passport.evidence": "Nguồn dẫn chứng đã kiểm chứng",
+      "viewer.passport.relations": "Quan hệ",
+      "viewer.passport.explain": "Giải thích",
+      "viewer.motion.live": "Động",
+      "viewer.motion.still": "Tĩnh",
+      "viewer.preset.style": "Kiểu trình bày",
+      "viewer.outline.title": "Mục lục nút",
+      "viewer.lens.eyebrow": "Thấu kính ngữ nghĩa",
+      "viewer.radar.title": "Radar ngữ nghĩa"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "users",
+      "type": "external",
+      "label": "Người dùng / Internet",
+      "sublabel": "web + mobile",
+      "icon": "person",
+      "pos": [
+        20,
+        320
+      ],
+      "size": [
+        170,
+        64
+      ]
+    },
+    {
+      "id": "waf",
+      "type": "security",
+      "label": "WAF / vLB",
+      "sublabel": "HTTPS · TLS · lưu lượng vào",
+      "pos": [
+        310,
+        320
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Web BFF ×2",
+      "sublabel": "Next.js standalone (container)",
+      "pos": [
+        610,
+        170
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "API ×2",
+      "sublabel": "NestJS 11 · /v1 · Docker Compose",
+      "pos": [
+        610,
+        320
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Worker BullMQ ×1–2",
+      "sublabel": "outbox · push · AI · scan",
+      "pos": [
+        910,
+        320
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "ai-extractor",
+      "type": "backend",
+      "label": "ai-extractor",
+      "sublabel": "adapter OCR · không IP công khai",
+      "pos": [
+        1210,
+        470
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "clamav",
+      "type": "security",
+      "label": "ClamAV (clamd ×1–2)",
+      "sublabel": "scan virus · freshclam mirror",
+      "pos": [
+        1210,
+        320
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "vdb",
+      "type": "database",
+      "label": "PostgreSQL 18 HA (vDB)",
+      "sublabel": "PITR · outbox · PHI",
+      "pos": [
+        610,
+        470
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "valkey",
+      "type": "database",
+      "label": "Valkey 8",
+      "sublabel": "BullMQ · AOF · noeviction",
+      "pos": [
+        910,
+        470
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "vstorage",
+      "type": "cloud",
+      "label": "vStorage S3",
+      "sublabel": "endpoint public · presigned POST",
+      "pos": [
+        310,
+        470
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "kms",
+      "type": "security",
+      "label": "KMS / secret manager",
+      "sublabel": "khóa AES · JWT · VAPID · LiveKit",
+      "pos": [
+        910,
+        170
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "monitoring",
+      "type": "backend",
+      "label": "Observability",
+      "sublabel": "Prometheus · Grafana · Loki",
+      "pos": [
+        1510,
+        320
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "egress",
+      "type": "security",
+      "label": "Proxy egress + NAT",
+      "sublabel": "allowlist · HTTPS 443",
+      "pos": [
+        1210,
+        170
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "livekit",
+      "type": "backend",
+      "label": "LiveKit SFU + TURN",
+      "sublabel": "vServer VN · IP công khai",
+      "tag": "UDP 3478 · 50000–60000",
+      "pos": [
+        310,
+        170
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "vpn",
+      "type": "security",
+      "label": "VPN site-to-site",
+      "sublabel": "cloud ↔ BV · mTLS đề xuất",
+      "pos": [
+        1510,
+        470
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "ocr",
+      "type": "external",
+      "label": "Server OCR nội bộ BV",
+      "sublabel": "CNTT BV sở hữu",
+      "tag": "PHI",
+      "explanation": "Server OCR nội bộ sẵn có của BV — do CNTT BV sở hữu và vận hành (hệ thống ngoài theo C4: chủ sở hữu, hợp đồng API, độ chính xác, đơn vị trả về và SLA riêng — chờ CNTT BV, spike M1). Nhận ảnh/PDF tài liệu lâm sàng (PHI) từ adapter ai-extractor. Phương án A: đi qua VPN site-to-site cloud ↔ BV; phương án B: trong mạng nội bộ BV. Không có egress AI ra nước ngoài.",
+      "pos": [
+        1510,
+        620
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "dr",
+      "type": "database",
+      "label": "DR — NCC / vùng thứ hai",
+      "sublabel": "backup mã hóa · trong nước",
+      "tag": "khuyến nghị — chờ BGĐ",
+      "pos": [
+        310,
+        620
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "expopush",
+      "type": "external",
+      "label": "Expo Push Service",
+      "sublabel": "push mobile — không PHI",
+      "pos": [
+        1210,
+        30
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "fcmapns",
+      "type": "external",
+      "label": "FCM / APNs",
+      "sublabel": "Google · Apple",
+      "pos": [
+        1510,
+        30
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "browserpush",
+      "type": "external",
+      "label": "Push service trình duyệt",
+      "sublabel": "FCM · Apple · Mozilla",
+      "pos": [
+        610,
+        30
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "sms",
+      "type": "external",
+      "label": "SMS / Zalo ZNS",
+      "sublabel": "vendor CHƯA CHỌN",
+      "pos": [
+        910,
+        30
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "ops",
+      "type": "external",
+      "label": "Egress build/ops",
+      "sublabel": "GitHub · npm · registry · Expo CDN",
+      "pos": [
+        310,
+        30
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "eas",
+      "type": "external",
+      "label": "EAS Build / Update",
+      "sublabel": "CI/CD mobile (Expo)",
+      "pos": [
+        20,
+        30
+      ],
+      "size": [
+        170,
+        64
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "VNG Cloud — vùng chính (FPT Cloud thay thế)",
+      "wraps": [
+        "waf",
+        "web",
+        "api",
+        "worker",
+        "ai-extractor",
+        "clamav",
+        "vdb",
+        "valkey",
+        "vstorage",
+        "kms",
+        "monitoring",
+        "egress",
+        "livekit",
+        "vpn"
+      ],
+      "pad": 16
+    },
+    {
+      "kind": "security-group",
+      "label": "Mạng riêng (private network)",
+      "wraps": [
+        "api",
+        "worker",
+        "clamav",
+        "vdb",
+        "valkey",
+        "ai-extractor"
+      ],
+      "pad": 10
+    },
+    {
+      "kind": "region",
+      "label": "Mạng BV — CNTT BV",
+      "wraps": [
+        "ocr"
+      ],
+      "pad": 10
+    },
+    {
+      "kind": "region",
+      "label": "DR trong nước",
+      "wraps": [
+        "dr"
+      ],
+      "pad": 10
+    },
+    {
+      "kind": "region",
+      "label": "Đích egress — allowlist, đánh giá xuyên biên giới",
+      "wraps": [
+        "expopush",
+        "fcmapns",
+        "browserpush",
+        "sms",
+        "ops"
+      ],
+      "pad": 10
+    }
+  ],
+  "connections": [
+    {
+      "id": "c-in",
+      "from": "users",
+      "to": "waf",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-waf-web",
+      "from": "waf",
+      "to": "web",
+      "label": "route web"
+    },
+    {
+      "id": "c-waf-api",
+      "from": "waf",
+      "to": "api",
+      "label": "/v1 mobile"
+    },
+    {
+      "id": "c-web-api",
+      "from": "web",
+      "to": "api",
+      "label": "BFF proxy /v1",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-api-db",
+      "from": "api",
+      "to": "vdb",
+      "label": "SQL · outbox",
+      "variant": "security"
+    },
+    {
+      "id": "c-api-vk",
+      "from": "api",
+      "to": "valkey",
+      "label": "bộ đếm auth",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-wk-vk",
+      "from": "worker",
+      "to": "valkey",
+      "label": "BullMQ",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-wk-db",
+      "from": "worker",
+      "to": "vdb",
+      "label": "outbox.relay",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-url",
+      "from": "api",
+      "to": "vstorage",
+      "label": "presigned POST policy"
+    },
+    {
+      "id": "c-post",
+      "from": "users",
+      "to": "vstorage",
+      "label": "upload POST ≤ 20 MB",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-wk-s3",
+      "from": "worker",
+      "to": "vstorage",
+      "label": "magic bytes",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-scan",
+      "from": "worker",
+      "to": "clamav",
+      "label": "scan virus",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-media",
+      "from": "users",
+      "to": "livekit",
+      "label": "media WebRTC / TURN"
+    },
+    {
+      "id": "c-token",
+      "from": "api",
+      "to": "livekit",
+      "label": "token ≤ 2h",
+      "variant": "security"
+    },
+    {
+      "id": "c-ai",
+      "from": "worker",
+      "to": "ai-extractor",
+      "label": "HTTP/gRPC nội bộ",
+      "variant": "security"
+    },
+    {
+      "id": "c-ai-vpn",
+      "from": "ai-extractor",
+      "to": "vpn",
+      "label": "OCR (PHI)",
+      "variant": "security"
+    },
+    {
+      "id": "c-vpn-ocr",
+      "from": "vpn",
+      "to": "ocr",
+      "label": "tunnel cloud ↔ BV",
+      "variant": "security"
+    },
+    {
+      "id": "c-kms-api",
+      "from": "api",
+      "to": "kms",
+      "label": "bí mật",
+      "variant": "security"
+    },
+    {
+      "id": "c-kms-wk",
+      "from": "worker",
+      "to": "kms",
+      "label": "bí mật",
+      "variant": "security"
+    },
+    {
+      "id": "c-mon-api",
+      "from": "api",
+      "to": "monitoring",
+      "label": "log · metrics",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-mon-wk",
+      "from": "worker",
+      "to": "monitoring",
+      "label": "metrics",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-egress",
+      "from": "worker",
+      "to": "egress",
+      "label": "push · SMS (443)",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-eg-expo",
+      "from": "egress",
+      "to": "expopush",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-eg-bp",
+      "from": "egress",
+      "to": "browserpush",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-eg-sms",
+      "from": "egress",
+      "to": "sms",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-eg-ops",
+      "from": "egress",
+      "to": "ops",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-fcm",
+      "from": "expopush",
+      "to": "fcmapns",
+      "label": "chuyển tiếp",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-repl",
+      "from": "vdb",
+      "to": "dr",
+      "label": "backup mã hóa + PITR",
+      "variant": "security"
+    },
+    {
+      "id": "c-bk",
+      "from": "vstorage",
+      "to": "dr",
+      "label": "đồng bộ object",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-eas",
+      "from": "eas",
+      "to": "users",
+      "label": "build + OTA",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Đường dữ liệu chính",
+      "items": [
+        "Internet → WAF/vLB → web BFF ×2 + API ×2 (Docker Compose trên vServer) → vDB PostgreSQL HA + Valkey + worker ×1–2",
+        "Upload: API cấp presigned POST policy (content-length-range ≤ 20 MB, 60 giây) → client POST thẳng endpoint public vStorage → worker scan ClamAV + magic bytes (ngoại lệ có kiểm soát của mô hình 3 vùng)",
+        "AI: worker → ai-extractor (private network, chỉ nhận từ worker) → VPN site-to-site → server OCR nội bộ BV (CNTT BV) — không egress AI ra nước ngoài",
+        "Video: LiveKit SFU + TURN trên vServer VN có IP công khai (443/TCP, 7881/TCP, 3478/UDP, 50000–60000/UDP); chỉ chấp nhận token do API cấp"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Egress & bí mật",
+      "items": [
+        "Mọi đường ra Internet từ private network đi qua proxy egress allowlist (HTTPS 443); WAF/vLB chỉ cho lưu lượng vào",
+        "Runtime: Expo Push (→ FCM/APNs), push service trình duyệt, SMS/Zalo ZNS (vendor chưa chọn) — đánh giá xuyên biên giới",
+        "Build/ops: GitHub, npm registry, container registry, Expo/EAS update CDN, freshclam, vá OS, NTP, OCSP",
+        "KMS/secret manager giữ khóa AES-256-GCM, JWT, VAPID, LiveKit, mTLS OCR; khóa backup tách khỏi nhà cung cấp DR"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "HA & DR",
+      "items": [
+        "Web ×2, API ×2, vDB HA (1 writer + 1 reader), Valkey (vCache hoặc sentinel), worker ×1–2 — trần đề xuất, right-sizing theo số liệu thật",
+        "Backup hằng ngày + PITR (RPO ≤ 1 giờ đề xuất — chờ CNTT BV); bản sao mã hóa",
+        "DR nhà cung cấp/vùng thứ hai trong nước: khuyến nghị — chờ BGĐ; staging cùng topology dùng OCR thử nghiệm hoặc stub"
+      ]
+    }
+  ]
+}

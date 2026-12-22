@@ -1,5 +1,5 @@
-import { authPolicy } from '@gan/core'
-import { Num } from '@gan/ui'
+import { authPolicy } from '@liver-care/core'
+import { Num } from '@liver-care/ui'
 import { useRef, useState, type ComponentRef } from 'react'
 import { TextInput } from 'react-native'
 import { XStack, YStack } from 'tamagui'

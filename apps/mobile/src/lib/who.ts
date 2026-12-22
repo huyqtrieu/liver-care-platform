@@ -1,4 +1,4 @@
-import { auth, scoreKind, type Patient } from '@gan/core'
+import { auth, scoreKind, type Patient } from '@liver-care/core'
 
 /** Children (PELD age band) get the stool card and "bé"; adults do not. */
 export const isChild = (p: Pick<Patient, 'dob'>) => scoreKind(p) === 'PELD'

@@ -117,6 +117,11 @@ export const permLabel: Record<Perm, string> = {
   'profile:edit': 'Sửa thông tin hành chính',
   'patient:assign': 'Chuyển người bệnh sang nhóm hoặc bác sĩ khác',
   'access:breakGlass': 'Truy cập khẩn cấp ngoài nhóm (4 giờ)',
+  'patient:create': 'Tạo hồ sơ người bệnh mới',
+  'access:review': 'Xem xét các lần truy cập khẩn cấp',
+  'alert:ack': 'Nhận xử lý cảnh báo nguy hiểm',
+  'ruleset:approve': 'Duyệt bộ luật phân loại triệu chứng',
+  'staff:approve': 'Phê duyệt thao tác quản trị trên tài khoản lâm sàng',
   'symptom:report': 'Gửi báo cáo triệu chứng',
   'symptom:review': 'Xem hàng chờ cảnh báo, đánh dấu đã xem',
   'med:log': 'Xác nhận đã uống thuốc',
@@ -143,8 +148,8 @@ export const permLabel: Record<Perm, string> = {
 
 /** Row groups of the roles screen; together they list every perm once. */
 export const permGroups: { label: string; perms: Perm[] }[] = [
-  { label: 'Hồ sơ', perms: ['record:read', 'note:read', 'record:edit', 'profile:edit', 'patient:assign', 'access:breakGlass'] },
-  { label: 'Triệu chứng', perms: ['symptom:report', 'symptom:review'] },
+  { label: 'Hồ sơ', perms: ['record:read', 'note:read', 'record:edit', 'profile:edit', 'patient:assign', 'patient:create', 'access:breakGlass', 'access:review'] },
+  { label: 'Triệu chứng', perms: ['symptom:report', 'symptom:review', 'alert:ack', 'ruleset:approve'] },
   { label: 'Thuốc', perms: ['med:log', 'med:prescribe'] },
   { label: 'Tài liệu và AI', perms: ['document:upload', 'document:approve'] },
   { label: 'Lịch hẹn', perms: ['appointment:request', 'appointment:manage', 'video:join'] },
@@ -152,7 +157,7 @@ export const permGroups: { label: string; perms: Perm[] }[] = [
   { label: 'Tin nhắn', perms: ['message:send'] },
   { label: 'Người nhà và đồng ý', perms: ['link:manage', 'consent:manage'] },
   { label: 'Báo cáo', perms: ['report:view', 'report:export'] },
-  { label: 'Quản trị', perms: ['user:read', 'user:manage', 'account:manage', 'team:manage', 'audit:read'] },
+  { label: 'Quản trị', perms: ['user:read', 'user:manage', 'account:manage', 'team:manage', 'audit:read', 'staff:approve'] },
 ]
 
 export const qualityLabel: Record<PageQuality, string> = { ok: 'Rõ', blurry: 'Ảnh mờ', glare: 'Lóa sáng', cut: 'Mất góc phiếu' }
@@ -232,10 +237,10 @@ export const appointmentStatusLabel: Record<Appointment['status'], string> = {
   huy: 'Đã hủy',
 }
 
-/** Video visits open from 15 minutes before until 1 hour after the slot. */
+/** Video visits open from 10 minutes before until 1 hour after the slot. */
 export const canJoin = (a: Appointment, now = new Date()) => {
   const t = new Date(a.at).getTime() - now.getTime()
-  return a.mode === 'video' && a.status === 'daXacNhan' && t < 15 * 60_000 && t > -3600_000
+  return a.mode === 'video' && a.status === 'daXacNhan' && t < 10 * 60_000 && t > -3600_000
 }
 
 export const urgencyLabel: Record<Assessment['urgency'], string> = {

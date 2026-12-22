@@ -1,4 +1,4 @@
-import { elevation, Icon } from '@gan/ui'
+import { elevation, Icon } from '@liver-care/ui'
 import type { BottomTabBarProps } from 'expo-router/tabs'
 import { Plus, type LucideIcon } from 'lucide-react-native'
 import { Text, XStack, YStack } from 'tamagui'
@@ -38,13 +38,13 @@ export function FloatingTabBar({ state, navigateToTab, insets, tabs, fab }: Bott
           <Icon as={spec.icon} size={22} color={focused ? '$brand' : '$inkSubtle'} strokeWidth={focused ? 2.3 : 2} />
           {spec.badge ? (
             <YStack position="absolute" top={-7} right={-10} minWidth={17} height={17} paddingHorizontal={4} borderRadius={9999} backgroundColor="$inkMuted" alignItems="center" justifyContent="center" borderWidth={2} borderColor="$surface">
-              <Text fontFamily="$body" fontSize={9} lineHeight="11px" fontWeight="600" color="$surface">
+              <Text fontFamily="$body" fontSize={10} lineHeight="12px" fontWeight="600" color="$surface">
                 {spec.badge}
               </Text>
             </YStack>
           ) : null}
         </YStack>
-        <Text fontFamily="$body" fontSize={11} lineHeight="13px" fontWeight={focused ? '600' : '500'} color={focused ? '$brand' : '$inkMuted'} numberOfLines={1} aria-hidden>
+        <Text fontFamily="$body" fontSize={12} lineHeight="15px" fontWeight={focused ? '600' : '500'} color={focused ? '$brand' : '$inkMuted'} numberOfLines={1} aria-hidden>
           {spec.label}
         </Text>
       </YStack>

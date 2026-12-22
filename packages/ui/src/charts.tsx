@@ -1,4 +1,4 @@
-import { fmt } from '@gan/core'
+import { fmt } from '@liver-care/core'
 import { useState } from 'react'
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg'
 import { isWeb, XStack, YStack } from 'tamagui'

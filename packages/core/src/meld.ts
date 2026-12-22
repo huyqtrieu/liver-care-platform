@@ -9,13 +9,15 @@ export interface MeldInput {
   sodium: number
   inr: number
   female: boolean
+  /** OPTN: dialysis ≥2 times in the prior 7 days, or CVVHD ≥24 h, sets creatinine to 3.0 mg/dL. */
+  dialysis?: boolean
 }
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), hi)
 
-export function meld3({ bilirubinUmol, creatinineUmol, albuminGL, sodium, inr, female }: MeldInput): number {
+export function meld3({ bilirubinUmol, creatinineUmol, albuminGL, sodium, inr, female, dialysis }: MeldInput): number {
   const bili = Math.max(bilirubinUmol / 17.1, 1)
-  const cr = clamp(creatinineUmol / 88.4, 1, 3)
+  const cr = dialysis ? 3 : clamp(creatinineUmol / 88.4, 1, 3)
   const alb = clamp(albuminGL / 10, 1.5, 3.5)
   const na = clamp(sodium, 125, 137)
   const i = Math.max(inr, 1)
