@@ -1,8 +1,23 @@
+import type { PatientDetail, PatientList, PatientSummary } from '@liver-care/contracts'
 import { Injectable, NotFoundException } from '@nestjs/common'
-import { Patient } from './patient.interface'
 
-const patients: Patient[] = [
+// shortcut: in-memory seed shaped by the contract; replaced by the Drizzle repository in T4b.
+const base = { teamId: 'team-kids', doctorId: 'ttha', transplantedAt: null }
+const detail = {
+  address: null,
+  insuranceNo: null,
+  kasaiDate: null,
+  weightKg: null,
+  heightCm: null,
+  growthZ: null,
+  caregiver: null,
+  emergencyContact: null,
+  version: 1,
+}
+const patients: PatientDetail[] = [
   {
+    ...base,
+    ...detail,
     id: 'p1',
     code: 'GN-2411',
     name: 'Trần Minh Khang',
@@ -10,9 +25,10 @@ const patients: Patient[] = [
     sex: 'nam',
     bloodGroup: 'O+',
     diagnosis: 'Teo mật bẩm sinh',
-    severity: 'danger',
   },
   {
+    ...base,
+    ...detail,
     id: 'p2',
     code: 'GN-2388',
     name: 'Lê Ngọc Bảo An',
@@ -20,9 +36,10 @@ const patients: Patient[] = [
     sex: 'nu',
     bloodGroup: 'A+',
     diagnosis: 'Xơ gan ứ mật',
-    severity: 'caution',
   },
   {
+    ...base,
+    ...detail,
     id: 'p3',
     code: 'GN-2352',
     name: 'Phạm Gia Huy',
@@ -30,9 +47,10 @@ const patients: Patient[] = [
     sex: 'nam',
     bloodGroup: 'B+',
     diagnosis: 'Hội chứng Alagille',
-    severity: 'stable',
   },
   {
+    ...base,
+    ...detail,
     id: 'p4',
     code: 'GN-2290',
     name: 'Đỗ Thảo Vy',
@@ -40,21 +58,38 @@ const patients: Patient[] = [
     sex: 'nu',
     bloodGroup: 'A-',
     diagnosis: 'Suy gan cấp',
-    severity: 'danger',
   },
 ]
 
+const summary = ({
+  id,
+  code,
+  name,
+  dob,
+  sex,
+  bloodGroup,
+  diagnosis,
+  teamId,
+  doctorId,
+  transplantedAt,
+}: PatientDetail) =>
+  ({ id, code, name, dob, sex, bloodGroup, diagnosis, teamId, doctorId, transplantedAt }) satisfies PatientSummary
+
 @Injectable()
 export class PatientsService {
-  findAll(): Patient[] {
-    return patients
+  // Query arrives parsed by patientListQuerySchema (defaults applied).
+  findAll({ page, pageSize }: { page: number; pageSize: number }): PatientList {
+    const start = (page - 1) * pageSize
+    return {
+      data: patients.slice(start, start + pageSize).map(summary),
+      pagination: { page, pageSize, totalItems: patients.length, totalPages: Math.ceil(patients.length / pageSize) },
+    }
   }
 
-  findOne(id: string): Patient {
+  findOne(id: string): PatientDetail {
     const patient = patients.find((p) => p.id === id)
-    if (!patient) {
-      throw new NotFoundException(`Không tìm thấy hồ sơ người bệnh có id "${id}".`)
-    }
+    // No id in the message: ids are request input (SEC-11).
+    if (!patient) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy hồ sơ người bệnh.' })
     return patient
   }
 }

@@ -198,7 +198,8 @@
               "NOT_FOUND",
               "VERSION_CONFLICT",
               "INVALID_TRANSITION",
-              "INTERNAL_ERROR"
+              "INTERNAL_ERROR",
+              "BAD_REQUEST"
             ]
           },
           "details": {
@@ -755,7 +756,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {
@@ -840,7 +842,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {
@@ -925,7 +928,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {
@@ -1010,7 +1014,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {
@@ -1263,7 +1268,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {
@@ -1348,7 +1354,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {
@@ -1433,7 +1440,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {
@@ -1737,7 +1745,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {
@@ -1822,7 +1831,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {
@@ -1907,7 +1917,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {
@@ -2054,7 +2065,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {
@@ -2139,7 +2151,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {
@@ -2224,7 +2237,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {
@@ -2383,7 +2397,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {
@@ -2468,7 +2483,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {
@@ -2553,7 +2569,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {
@@ -2708,7 +2725,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {
@@ -2793,7 +2811,8 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
-                        "INTERNAL_ERROR"
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
                       ]
                     },
                     "details": {

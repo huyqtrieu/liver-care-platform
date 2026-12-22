@@ -95,3 +95,54 @@ test('/health stays outside /v1; business routes live under /v1', () =>
     assert.equal((await fetch(`${url}/v1/patients`)).status, 401)
     assert.equal((await fetch(`${url}/patients`)).status, 404)
   }))
+
+// Review fixes: framework/library error messages can echo request content (PHI) → never passed through (SEC-11).
+test('malformed JSON → 400 without echoing the body', () =>
+  withApp(async (url) => {
+    const res = await fetch(`${url}/v1/echo`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{"name": NguyenVanA-PHI}',
+    })
+    assert.equal(res.status, 400)
+    const text = await res.text()
+    assert.doesNotMatch(text, /NguyenVanA/)
+    assert.equal(JSON.parse(text).code, 'VALIDATION_FAILED')
+  }))
+
+test('unknown route → 404 without echoing path or query', () =>
+  withApp(async (url) => {
+    const res = await fetch(`${url}/v1/x-PHI?name=NguyenVanA`)
+    assert.equal(res.status, 404)
+    const text = await res.text()
+    assert.doesNotMatch(text, /NguyenVanA|x-PHI/)
+    assert.equal(JSON.parse(text).code, 'NOT_FOUND')
+  }))
+
+test('oversized body → 413 BAD_REQUEST, not VALIDATION_FAILED', () =>
+  withApp(async (url) => {
+    const res = await post(`${url}/v1/echo`, { name: 'x'.repeat(200_000), age: 1 })
+    assert.equal(res.status, 413)
+    assert.equal((await res.json()).code, 'BAD_REQUEST')
+  }))
+
+test('a code outside the contract enum is replaced, its message dropped', () => {
+  const { HttpException } = require('@nestjs/common')
+  const { HttpExceptionFilter } = require('../dist/common/http-exception.filter.js')
+  const { errorEnvelopeSchema } = require('@liver-care/contracts')
+  let body
+  const res = {
+    status() {
+      return this
+    },
+    json(b) {
+      body = b
+    },
+  }
+  new HttpExceptionFilter().catch(new HttpException({ code: 'ECONNRESET', message: 'socket 10.0.0.5 hung up' }, 400), {
+    switchToHttp: () => ({ getResponse: () => res }),
+  })
+  assert.equal(body.code, 'VALIDATION_FAILED')
+  assert.doesNotMatch(body.message, /10\.0\.0\.5/)
+  assert.ok(errorEnvelopeSchema.safeParse(body).success)
+})

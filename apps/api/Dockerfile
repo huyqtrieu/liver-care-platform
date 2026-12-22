@@ -18,9 +18,11 @@ COPY packages/contracts/package.json packages/contracts/
 COPY packages/ui/package.json packages/ui/
 
 # Runtime dependencies only. --ignore-scripts: root `prepare` (lefthook) needs .git; api deps need no install scripts.
+# shamefully-hoist: workspace packages get no node_modules of their own under --prod, so their peers (zod for
+# contracts) must resolve from /app/node_modules — else a runtime import fails with "Cannot find module 'zod'".
 FROM base AS prod-deps
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --prod --frozen-lockfile --ignore-scripts --filter @liver-care/api...
+    pnpm install --prod --frozen-lockfile --ignore-scripts --config.shamefully-hoist=true --filter @liver-care/api...
 
 FROM base AS build
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \

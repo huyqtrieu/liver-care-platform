@@ -32,3 +32,5 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm contracts:openapi
+      # FR-1402: the committed openapi.json must match the zod schemas.
+      - run: git diff --exit-code packages/contracts/openapi/openapi.json

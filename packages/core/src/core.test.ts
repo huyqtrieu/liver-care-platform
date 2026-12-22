@@ -573,3 +573,37 @@ test('score: age and PELD/MELD kind use the sample date (12th birthday)', async 
   assert.equal(score(p(new Date(2022, 5, 14, 9).toISOString()))?.kind, 'PELD')
   assert.equal(score(p(new Date(2022, 5, 15, 9).toISOString()))?.kind, 'MELD')
 })
+
+// Review fixes (HZ-28, FR-201, FR-204): one queue predicate for the queue, the dashboard and patient severity.
+test('inQueue: noSymptoms stays out unless triage flags it (legacy/malformed data)', async () => {
+  const { inQueue } = await load()
+  const base = { id: 'r', patientId: 'p7', at: '2026-12-22T08:00:00.000Z', photoCount: 0, status: 'new' as const }
+  assert.equal(inQueue({ ...base, symptoms: [], noSymptoms: true }), false)
+  assert.equal(inQueue({ ...base, symptoms: [], noSymptoms: true, stoolColor: 2 }), true)
+  assert.equal(inQueue({ ...base, symptoms: ['ngua'] }), true)
+})
+
+test('severity: a later "no symptoms" check-in does not hide an earlier danger report', async () => {
+  const { api } = await load()
+  await as('u8') // self-linked adult, p7
+  await api.submitReport({ patientId: 'p7', at: '2026-12-22T08:00:00.000Z', symptoms: ['khoTho'], photoCount: 0 })
+  await api.submitReport({
+    patientId: 'p7',
+    at: '2026-12-22T09:00:00.000Z',
+    symptoms: [],
+    noSymptoms: true,
+    photoCount: 0,
+  })
+  await as('d1')
+  const p7 = (await api.patients()).find((p) => p.id === 'p7')
+  assert.equal(p7?.severity, 'danger')
+})
+
+test('submitReport: FR-201 rejects noSymptoms with signs, and an empty report', async () => {
+  const { api } = await load()
+  await as('u8')
+  const r = { patientId: 'p7', at: '2026-12-22T10:00:00.000Z', photoCount: 0 }
+  await assert.rejects(api.submitReport({ ...r, symptoms: [], noSymptoms: true, stoolColor: 2 }))
+  await assert.rejects(api.submitReport({ ...r, symptoms: [], note: 'chỉ ghi chú' }))
+  await assert.doesNotReject(api.submitReport({ ...r, symptoms: [], urine: 'ratIt' }))
+})

@@ -1,4 +1,5 @@
-import type { ErrorCode, ErrorEnvelope } from '@liver-care/contracts'
+import { STATUS_CODES } from 'node:http'
+import { type ErrorCode, type ErrorEnvelope, errorCodeSchema } from '@liver-care/contracts'
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common'
 import type { Response } from 'express'
 
@@ -12,7 +13,18 @@ const CODE_BY_STATUS: Partial<Record<number, ErrorCode>> = {
   503: 'SERVICE_UNAVAILABLE',
 }
 
-/** Emits the contract error envelope (FR-1404) with a required `code`; 5xx never leak internals. */
+/** 4xx from Express middleware (body-parser 413/415 via http-errors): `expose` marks it safe to answer as-is. */
+const clientStatus = (e: unknown): number | undefined => {
+  const { status, expose } = (e ?? {}) as { status?: unknown; expose?: unknown }
+  return expose === true && typeof status === 'number' && status >= 400 && status < 500 ? status : undefined
+}
+
+/**
+ * Emits the contract error envelope (FR-1404) with a required `code`; 5xx never leak internals.
+ * Only errors the app raises with a contract `code` keep their message/details. Framework and library messages can echo
+ * request content (body-parser quotes the JSON body, the router quotes path + query), so they get the fixed status
+ * phrase instead (SEC-11).
+ */
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name)
@@ -20,7 +32,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const res = host.switchToHttp().getResponse<Response>()
     const isHttp = exception instanceof HttpException
-    const statusCode = isHttp ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR
+    const statusCode = isHttp ? exception.getStatus() : (clientStatus(exception) ?? HttpStatus.INTERNAL_SERVER_ERROR)
     // Never log the raw exception: DB/driver errors embed SQL params (PHI). Name + status only.
     if (statusCode >= 500)
       this.logger.error(`${statusCode} ${exception instanceof Error ? exception.name : typeof exception}`)
@@ -28,14 +40,18 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const raw = isHttp ? exception.getResponse() : undefined
     const body = typeof raw === 'object' && raw !== null ? (raw as Partial<ErrorEnvelope>) : {}
     const internal = statusCode >= 500 && statusCode !== 503
+    const own = errorCodeSchema.safeParse(body.code).success && !internal
+    const phrase = STATUS_CODES[statusCode] ?? 'Error'
 
     const envelope: ErrorEnvelope = {
       statusCode,
-      code: body.code ?? CODE_BY_STATUS[statusCode] ?? (statusCode >= 500 ? 'INTERNAL_ERROR' : 'VALIDATION_FAILED'),
-      message: internal ? 'Internal server error' : (body.message ?? (typeof raw === 'string' ? raw : 'Error')),
-      error: internal ? 'Internal Server Error' : (body.error ?? HttpStatus[statusCode] ?? 'Error'),
-      ...(body.details && { details: body.details }),
-      ...(body.retryAfter !== undefined && { retryAfter: body.retryAfter }),
+      code: own
+        ? (body.code as ErrorCode)
+        : (CODE_BY_STATUS[statusCode] ?? (statusCode >= 500 ? 'INTERNAL_ERROR' : 'BAD_REQUEST')),
+      message: internal ? 'Internal server error' : own ? (body.message ?? phrase) : phrase,
+      error: phrase,
+      ...(own && body.details && { details: body.details }),
+      ...(own && body.retryAfter !== undefined && { retryAfter: body.retryAfter }),
     }
     res.status(statusCode).json(envelope)
   }

@@ -23,6 +23,8 @@ export const errorCodeSchema = z.enum([
   'VERSION_CONFLICT',
   'INVALID_TRANSITION',
   'INTERNAL_ERROR',
+  /** Any other 4xx with no specific code (413 body too large, 415 unsupported media type…). */
+  'BAD_REQUEST',
 ])
 export type ErrorCode = z.infer<typeof errorCodeSchema>
 
