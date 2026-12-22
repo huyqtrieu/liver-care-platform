@@ -25,7 +25,7 @@ const moduleOf = (src, file) => {
   return parts[0] === 'modules' && parts.length > 1 ? parts[1] : null;
 };
 
-export function boundaryViolations(src) {
+function boundaryViolations(src) {
   const out = [];
   for (const file of tsFiles(src)) {
     const from = moduleOf(src, file);
