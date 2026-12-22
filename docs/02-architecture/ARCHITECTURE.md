@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.10 — chốt vị trí/pattern `ai-extractor` (2026-12-22) |
+| Phiên bản | 1.11 — event-driven trong modular monolith, ADR-017 (2026-12-22) |
 | Ngày | 2026-12-22 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -36,6 +36,7 @@
 | 1.8 | 2026-12-22 | Nhóm kiến trúc | Áp dụng audit đa vai trò vòng 2 (2026-12-22): **ADR-011…ADR-016 mới** (BFF web; transactional outbox + leo thang bền vững; bộ luật triage phiên bản hóa, server là chuẩn; `LabResult` chuẩn hóa; adapter OCR nội bộ `ai-extractor` container riêng; quản trị OTA) theo khung bối cảnh/quyết định/phương án khác/hệ quả, trạng thái "Đề xuất"; ADR-005/006/008 → "Chốt có điều kiện — chờ …"; câu trạng thái ADR khớp TECH-STACK 1.3 (mọi quyết định công nghệ chờ hội đồng xác nhận); inventory C4 khớp sơ đồ vẽ lại: **server OCR nội bộ BV + VPN cloud↔BV là hệ thống ngoài** (L1: 11 hệ thống ngoài — tách FCM/APNs và push service trình duyệt thành mục riêng; LiveKit + TURN chuyển thành thành phần do nền tảng vận hành, on-prem đặt ở **DMZ**; L2: 9 container + 7 hệ thống ngoài); kênh SMS/ZNS kích hoạt khi push không khả dụng **hoặc** cảnh báo Nguy hiểm chưa ack sau T phút (FR-1206); leo thang bền vững `DangerAlert.escalateAt` + bộ quét mỗi phút, job BullMQ chỉ tăng tốc; quyền tạm thời `onCall` (đề xuất — OQ-033); thực thể `DangerAlert`/`AlertEscalation`/`EscalationPolicy`/`TriageRuleset`; idle 15 phút: header `X-Activity: passive` không gia hạn, app nhân viên mobile có idle lock; triage offline fail-safe (bộ luật đã ký cache, không có → hướng dẫn an toàn tĩnh); RPO ≤ 1 giờ (PITR) là mục tiêu đề xuất, RTO 4 h xung đột ngân sách downtime (OQ-014/OQ-015); uptime 24/7 vs nhân sự (OQ-048); vận hành: runtime V1 Docker Compose trên VM (không K8s, bỏ "auto-scale"), Valkey AOF + `noeviction`, log runtime 90 ngày, quan sát tự host (Prometheus/Grafana/Loki + GlitchTip), sổ bí mật/KMS, egress build/ops; **33 quyền `PERMS`** (thêm `patient:create`, `alert:ack`, `ruleset:approve`, `staff:approve`, `access:review`); SRS 6.7 là chuẩn đích, `access.ts` là prototype (`docs/04-quality/PROTOTYPE-GAPS.md`); 12 mã lỗi ADR-010; bảng đối chiếu câu hỏi BRD thay bằng sổ OQ; tham chiếu BRD/SRS 2.7, DEPLOYMENT/TECH-STACK 1.3. |
 | 1.9 | 2026-12-22 | Nhóm kiến trúc | Audit sẵn sàng phát triển (2026-12-22): bỏ tham chiếu TRD (chi tiết kỹ thuật chốt trong PR triển khai contract-first, review bởi Tech lead; quyết định cần người → OQ tương ứng, ví dụ E2EE → OQ-029, mTLS VPN → OQ-023), research → `docs/archive` (lịch sử; căn cứ quyết định là ADR mục 10/10.1), bỏ bảng hằng số chép lại (nguồn duy nhất SRS 6.8 — mục 7.7 chỉ còn dẫn chiếu; RPO/RTO trỏ NFR-017), envelope lỗi `code` bắt buộc + 4 mã mới (`NOT_FOUND`, `VERSION_CONFLICT`, `INVALID_TRANSITION`, `INTERNAL_ERROR` — 16 mã, ADR-010); tham chiếu DEPLOYMENT/TECH-STACK 1.4. |
 | 1.10 | 2026-12-22 | Nhóm kiến trúc | Quyết định người dùng 2026-12-22 (OQ-064 đóng): ADR-015 chốt vị trí/pattern — `apps/ai-extractor` là ứng dụng độc lập (package, Dockerfile, container riêng), chỉ phụ thuộc `@liver-care/contracts`; port `OcrProvider` + `BvOcrAdapter`/`MockOcrAdapter`; TypeScript (Node). Hợp đồng API OCR vẫn mở (OQ-009/OQ-023). |
+| 1.11 | 2026-12-22 | Nhóm kiến trúc | Quyết định người dùng 2026-12-22: thiết kế lại theo hướng **event-driven trong modular monolith** — **ADR-017** (module sở hữu dữ liệu riêng, chỉ lộ facade + domain event; domain event có phiên bản trong `packages/contracts/src/events/`, phát qua transactional outbox ADR-012 → BullMQ, consumer idempotent; lộ trình tách service khi có số đo, không làm ở V1); thêm nguyên tắc **ARC-11**; đoạn phong cách kiến trúc mục 4.1 cập nhật. Không đổi hạ tầng (DEPLOYMENT giữ nguyên). |
 
 ### 0.2 Quy ước ID
 
@@ -180,9 +181,9 @@ Liver Care Platform là nền tảng **một monorepo pnpm, một ngôn ngữ Ty
 | `packages/ui` | Tamagui 3.3.3 | Thư viện thành phần **duy nhất** cho web + mobile (tokens theo DESIGN.md) | Không chứa logic nghiệp vụ; không phụ thuộc app |
 | `apps/ai-extractor` | TypeScript (Node), port `OcrProvider` + `BvOcrAdapter` gọi **server OCR nội bộ sẵn có của BV** / `MockOcrAdapter` (dev/CI) (hợp đồng API/độ chính xác/đơn vị/SLA chờ CNTT BV — OQ-009/OQ-023; spike tích hợp M1) | Trích xuất lab từ ảnh/PDF — chỉ đọc, không chẩn đoán | **Container riêng** trong nền tảng (ứng dụng độc lập: package + Dockerfile riêng; không import/không bị import bởi module khác ngoài `@liver-care/contracts` — ADR-015); chỉ nhận job từ worker qua HTTP/gRPC nội bộ; chỉ gọi ra server OCR BV; không có egress AI ra nước ngoài |
 
-**Phong cách kiến trúc:** **modular monolith** (NestJS feature modules) — không microservices. Lý do: quy mô 2.000 BN / 100 nhân viên đồng thời (đề xuất cần duyệt), đội vận hành BV hạn chế, cần transaction + audit cùng lúc ghi; scale ngang bằng cách nhân bản container `apps/api` + `worker` (stateless, scope trong SQL) trên Docker Compose/VM — không auto-scale ở V1. Tác vụ nền (push/AI/scan) tách qua **queue BullMQ**; ngoài **ai-extractor nội bộ** (container riêng — worker gọi qua HTTP/gRPC nội bộ), queue BullMQ là ranh giới còn lại có thể tách service.
+**Phong cách kiến trúc:** **modular monolith** (NestJS feature modules) — không microservices. Lý do: quy mô 2.000 BN / 100 nhân viên đồng thời (đề xuất cần duyệt), đội vận hành BV hạn chế, cần transaction + audit cùng lúc ghi; scale ngang bằng cách nhân bản container `apps/api` + `worker` (stateless, scope trong SQL) trên Docker Compose/VM — không auto-scale ở V1. Tác vụ nền (push/AI/scan) tách qua **queue BullMQ**; ngoài **ai-extractor nội bộ** (container riêng — worker gọi qua HTTP/gRPC nội bộ), queue BullMQ là ranh giới còn lại có thể tách service. **Bên trong monolith, module giao tiếp lỏng qua domain event** (ADR-017, ARC-11): mỗi module sở hữu bảng của mình, chỉ lộ facade + event; thay đổi trạng thái phát event qua outbox (ADR-012) → BullMQ — khi có số đo cần scale, một module tách ra service bằng cách đổi đích relay sang broker, không viết lại producer/consumer.
 
-### 4.2 Nguyên tắc kiến trúc ARC-01…ARC-10
+### 4.2 Nguyên tắc kiến trúc ARC-01…ARC-11
 
 | ID | Nguyên tắc | Mô tả & hệ quả |
 |---|---|---|
@@ -196,6 +197,7 @@ Liver Care Platform là nền tảng **một monorepo pnpm, một ngôn ngữ Ty
 | ARC-08 | **Queue cho mọi tác vụ nền** | Push, AI extract, scan virus chạy qua BullMQ (retry + backoff); luồng chính không bị chặn. Sự kiện cảnh báo/thông báo ghi **transactional outbox** cùng transaction nghiệp vụ, relay enqueue với `jobId` idempotent (NFR-035). **Leo thang cảnh báo bền vững** (ADR-012): `DangerAlert.escalateAt` lưu DB + bộ quét định kỳ (chu kỳ theo SRS Phụ lục 6.8) là nguồn chuẩn; job BullMQ trễ chỉ để tăng tốc — mất job trong Redis không làm mất leo thang. Ngữ nghĩa fallback (FR-1205): **chuyển thủ công theo runbook** — config lại backend + chạy lại queue từ outbox (runbook DEPLOYMENT.md mục 9.2), không failover tự động; BullMQ PG backend chưa kiểm chứng → **spike M1**; diễn tập chuyển đổi trên staging |
 | ARC-09 | **Cấu hình qua env validated bằng zod** | `config/env.schema.ts` — app từ chối khởi động khi env thiếu/sai (fail-fast); secret chỉ ở server/EAS secrets, không bao giờ vào bundle client |
 | ARC-10 | **Chuẩn hóa log/audit không PHI** | nestjs-pino (request-id, redact token/mật khẩu/OTP); audit append-only đủ nhóm hành động (`category`: `auth/view/edit/document/export/admin/alert/access`) với kết quả `ok/denied`; chuỗi hash (hash chain) chống sửa — đề xuất; lưu ≥ 10 năm (đề xuất cần duyệt) |
+| ARC-11 | **Ranh giới module + domain event (ADR-017)** | Module NestJS = bounded context, sở hữu bảng riêng; module khác chỉ dùng **facade** (`modules/<m>/index.ts`) và **domain event** — không import file nội bộ, không đọc/ghi/join bảng của module khác (chặn bằng test kiến trúc trong Vitest quét import); lệnh xuyên module đi qua event (outbox, at-least-once, consumer idempotent), truy vấn cần nhất quán ngay (kiểm tra phạm vi, quyền) gọi facade đồng bộ; audit và phân quyền **không** đi qua event (ghi/kiểm tra cùng transaction) |
 
 ---
 
@@ -534,7 +536,7 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
 
 ## 10. Quyết định kiến trúc (ADR)
 
-> **Sổ ADR này là nguồn trạng thái duy nhất** (TECH-STACK mục 2 trỏ về đây). Từ vựng trạng thái: **"Chốt"** = đã chốt kỹ thuật tại Q&A của TECH-STACK (mục 2); **"Chốt có điều kiện — chờ …"** = chốt kỹ thuật nhưng phụ thuộc spike/xác minh nêu tên (điều kiện thoát); **"Đề xuất"** = khuyến nghị của nhóm kiến trúc; **"Đã duyệt (ai, ngày)"** = sau biên bản hội đồng. Khớp TECH-STACK 1.3: **mọi quyết định công nghệ (ADR-001…ADR-016) đều chờ hội đồng xác nhận** cho đến khi có biên bản — không riêng ADR-003/ADR-009 (OQ-007). ADR-011…ADR-016 ghi đủ bối cảnh / quyết định / phương án khác / hệ quả tại mục 10.1.
+> **Sổ ADR này là nguồn trạng thái duy nhất** (TECH-STACK mục 2 trỏ về đây). Từ vựng trạng thái: **"Chốt"** = đã chốt kỹ thuật tại Q&A của TECH-STACK (mục 2); **"Chốt có điều kiện — chờ …"** = chốt kỹ thuật nhưng phụ thuộc spike/xác minh nêu tên (điều kiện thoát); **"Đề xuất"** = khuyến nghị của nhóm kiến trúc; **"Đã duyệt (ai, ngày)"** = sau biên bản hội đồng. Khớp TECH-STACK 1.3: **mọi quyết định công nghệ (ADR-001…ADR-017) đều chờ hội đồng xác nhận** cho đến khi có biên bản — không riêng ADR-003/ADR-009 (OQ-007). ADR-011…ADR-016 ghi đủ bối cảnh / quyết định / phương án khác / hệ quả tại mục 10.1.
 
 | ID | Quyết định | Lý do ngắn | Trạng thái | Nguồn (TECH-STACK) |
 |---|---|---|---|---|
@@ -554,8 +556,9 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
 | ADR-014 | **`LabResult` chuẩn hóa** thay JSONB `labs` | Ghép theo ngày lấy mẫu, đơn vị chuẩn, nguồn `ocr`/`manual`, khóa lạc quan (E7) | Đề xuất | — (SRS mục 4) |
 | ADR-015 | **Adapter OCR nội bộ `ai-extractor` — container riêng** (`apps/ai-extractor`, port `OcrProvider` + adapter) gọi server OCR của BV | Không egress AI; cô lập mạng tới BV; thay "OCR tự train"; đổi OCR chỉ thay adapter | Chốt 2026-12-22 (vị trí/pattern); hợp đồng API OCR: OQ-009/OQ-023 | Mục 3 |
 | ADR-016 | **Quản trị OTA (EAS Update)**: ký mã, `runtimeVersion`, phát hành theo giai đoạn + rollback; khóa/chứng chỉ đứng tên BV | OTA không qua review store; nội dung an toàn cần CSO ký (NFR-066) | Đề xuất | Mục 3 |
+| ADR-017 | **Event-driven trong modular monolith**: module sở hữu dữ liệu, chỉ lộ facade + domain event có phiên bản (`packages/contracts/src/events/`), phát qua outbox → BullMQ, consumer idempotent | Liên kết lỏng để tách service sau này khi có số đo, không thêm hạ tầng ở V1 | Chốt 2026-12-22 (người dùng) — chờ hội đồng xác nhận | Mục 4.1, ARC-11 |
 
-### 10.1 Hồ sơ ADR-011…ADR-016 (trạng thái: Đề xuất — chờ hội đồng)
+### 10.1 Hồ sơ ADR-011…ADR-017 (trạng thái theo từng ADR — chờ hội đồng)
 
 #### ADR-011 — BFF cho web
 
@@ -607,6 +610,26 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
 - **Phương án khác:** tắt OTA (chậm sửa lỗi); OTA không ký, credential do Expo quản lý (rủi ro bàn giao và lưu giữ xuyên biên giới).
 - **Hệ quả:** thêm runbook OTA rollback; cần quy trình ký CSO; quản lý khóa thuộc sổ bí mật (OQ-016).
 - **Trạng thái:** Đề xuất.
+
+#### ADR-017 — Event-driven trong modular monolith (liên kết lỏng giữa module)
+
+- **Bối cảnh:** cần các module liên kết lỏng để có thể scale/tách riêng trong tương lai; quy mô V1 nhỏ (2.000 BN / 100 nhân viên đồng thời — NFR-006), vận hành bởi 1 IT kiêm nhiệm trên Docker Compose/VM; audit phải ghi cùng transaction với dữ liệu (NFR-012). Microservices ngay từ V1 vượt năng lực vận hành (ADR-004).
+- **Quyết định:**
+  1. Giữ một deployable (`apps/api` + entrypoint worker). Mỗi module NestJS là một bounded context (dự kiến: `identity`, `access` (grant/đồng ý/liên kết), `patients`, `triage`, `alerts`, `labs` (tài liệu + kết quả), `medications`, `appointments` (+ video), `messaging`, `notifications`, `audit`) và **sở hữu bảng của mình** (schema Drizzle đặt trong thư mục module).
+  2. Module khác chỉ dùng **facade** (`modules/<m>/index.ts`: service truy vấn/lệnh công khai + kiểu event). Cấm import file nội bộ và cấm đọc/ghi/join bảng của module khác; chặn bằng test kiến trúc (Vitest quét import của `apps/api`, không thêm dependency).
+  3. Thay đổi trạng thái có ý nghĩa nghiệp vụ phát **domain event** thì quá khứ, có phiên bản, ví dụ `symptom.reported.v1`, `triage.assessed.v1`, `alert.raised.v1`, `alert.acknowledged.v1`, `document.scanned.v1`, `lab.extracted.v1`, `lab.approved.v1`, `appointment.booked.v1`. Schema zod đặt ở `packages/contracts/src/events/`. Envelope chung: `id`, `type`, `version`, `occurredAt`, `aggregateId`, `patientId?`, `actor`, `correlationId`, `payload`. Payload tối thiểu, chỉ id và trạng thái, không giá trị lâm sàng thừa (ARC-05); consumer đọc chi tiết qua facade.
+  4. Event ghi bảng `outbox` **cùng transaction** nghiệp vụ (ADR-012). Relay đẩy sang BullMQ, mỗi consumer một queue (fan-out), giao ít nhất một lần (at-least-once). Consumer **idempotent** qua bảng `processed_events(consumer, eventId)`; có retry + backoff, và lỗi hết lượt thì vào hàng lỗi (DLQ) kèm cảnh báo vận hành.
+  5. **Không** đi qua event: kiểm tra phân quyền/phạm vi (facade đồng bộ), audit (ghi đồng bộ cùng transaction), kết quả cần trả ngay cho người dùng. Ví dụ triage được tính đồng bộ khi gửi triệu chứng, vì server là chuẩn (FR-209, ADR-013); thông báo/leo thang chạy sau qua `alert.raised.v1`. Leo thang vẫn lấy `DangerAlert.escalateAt` + bộ quét làm nguồn chuẩn (ADR-012).
+  6. Lộ trình tách: chỉ tách một module thành service khi có số đo (tải, nhịp phát hành, đội riêng). Khi tách, đổi đích relay sang broker (NATS JetStream/RabbitMQ — chọn lúc đó) mà producer/consumer giữ nguyên. Không làm ở V1.
+- **Phương án khác:** microservices + broker ngay (loại: nhiều container, transaction phân tán/saga, audit khó nhất quán, vượt năng lực vận hành); lai 2–3 service (hoãn tới khi có số đo); event sourcing (loại: phức tạp, PITR + audit append-only đã đủ); EventEmitter trong tiến trình (loại: mất event khi crash, không qua được restart).
+- **Hệ quả:**
+  - Thêm bảng `outbox` + `processed_events`.
+  - Nhất quán giữa các module là nhất quán sau (eventual consistency): độ trễ bằng chu kỳ relay; UI hiển thị trạng thái "đang xử lý" ở những chỗ phụ thuộc.
+  - Log/trace mang `correlationId` xuyên qua event.
+  - Đổi schema event theo kiểu phá vỡ thì ra phiên bản mới (`.v2`) chạy song song tới khi mọi consumer chuyển xong.
+  - Có contract test cho schema event; có test kiến trúc chặn import chéo.
+  - M1 mở rộng task outbox (T9) và thêm task ranh giới module.
+- **Trạng thái:** Chốt 2026-12-22 (người dùng) — chờ hội đồng xác nhận.
 
 ---
 
