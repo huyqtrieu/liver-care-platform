@@ -52,7 +52,13 @@ export function ListRow({
         ) : (
           title
         )}
-        {typeof sub === 'string' ? <Caption fontSize="$2" lineHeight="$2" numberOfLines={2}>{sub}</Caption> : sub}
+        {typeof sub === 'string' ? (
+          <Caption fontSize="$2" lineHeight="$2" numberOfLines={2}>
+            {sub}
+          </Caption>
+        ) : (
+          sub
+        )}
         {children}
       </YStack>
       {trailing}

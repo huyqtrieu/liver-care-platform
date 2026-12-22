@@ -1,9 +1,22 @@
-import { api, fmt, type Caregiver, type Patient } from '@liver-care/core'
-import { Body, Btn, Caption, Field, Heading, Notice, Num, Skeleton, Surface, TextField, useOptimistic, useQuery } from '@liver-care/ui'
-import { ScreenHeader } from '@/lib/ScreenHeader'
-import { useState, type ReactNode } from 'react'
+import { api, type Caregiver, fmt, type Patient } from '@liver-care/core'
+import {
+  Body,
+  Btn,
+  Caption,
+  Field,
+  Heading,
+  Notice,
+  Num,
+  Skeleton,
+  Surface,
+  TextField,
+  useOptimistic,
+  useQuery,
+} from '@liver-care/ui'
+import { type ReactNode, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { Page } from '@/lib/Page'
+import { ScreenHeader } from '@/lib/ScreenHeader'
 import { useCan, usePid } from '@/lib/session'
 import { isSelf } from '@/lib/who'
 
@@ -11,7 +24,14 @@ import { isSelf } from '@/lib/who'
 function KV({ label, value, num, first }: { label: string; value: ReactNode; num?: boolean; first?: boolean }) {
   const V = num ? Num : Body
   return (
-    <XStack justifyContent="space-between" alignItems="baseline" gap={12} paddingVertical={8} borderTopWidth={first ? 0 : 1} borderColor="$line">
+    <XStack
+      justifyContent="space-between"
+      alignItems="baseline"
+      gap={12}
+      paddingVertical={8}
+      borderTopWidth={first ? 0 : 1}
+      borderColor="$line"
+    >
       <Caption>{label}</Caption>
       <V textAlign="right" flexShrink={1}>
         {value}
@@ -34,7 +54,8 @@ export default function Profile() {
 
   const phoneError = draft && !phoneOk(draft.phone) ? phoneHint : undefined
   // The emergency contact is optional, but once a name is given the phone must be callable.
-  const ecPhoneError = draft && (draft.ec.phone.trim() || draft.ec.name.trim()) && !phoneOk(draft.ec.phone) ? phoneHint : undefined
+  const ecPhoneError =
+    draft && (draft.ec.phone.trim() || draft.ec.name.trim()) && !phoneOk(draft.ec.phone) ? phoneHint : undefined
   const ecNameError = draft && draft.ec.phone.trim() && !draft.ec.name.trim() ? 'Nhập họ tên người thân.' : undefined
 
   const save = () => {
@@ -66,14 +87,39 @@ export default function Profile() {
         </YStack>
       ) : draft ? (
         <YStack gap={16}>
-          <TextField label="Địa chỉ" value={draft.address} onChangeText={(address) => setDraft({ ...draft, address })} />
-          <TextField label="Số điện thoại liên hệ" value={draft.phone} onChangeText={(phone) => setDraft({ ...draft, phone })} inputMode="tel" error={phoneError} hint="Khoa gọi số này khi cần báo kết quả hoặc dời lịch." />
-          <TextField label="Số thẻ bảo hiểm y tế" value={draft.insuranceNo} onChangeText={(insuranceNo) => setDraft({ ...draft, insuranceNo })} />
+          <TextField
+            label="Địa chỉ"
+            value={draft.address}
+            onChangeText={(address) => setDraft({ ...draft, address })}
+          />
+          <TextField
+            label="Số điện thoại liên hệ"
+            value={draft.phone}
+            onChangeText={(phone) => setDraft({ ...draft, phone })}
+            inputMode="tel"
+            error={phoneError}
+            hint="Khoa gọi số này khi cần báo kết quả hoặc dời lịch."
+          />
+          <TextField
+            label="Số thẻ bảo hiểm y tế"
+            value={draft.insuranceNo}
+            onChangeText={(insuranceNo) => setDraft({ ...draft, insuranceNo })}
+          />
           {self && (
             <YStack gap={16}>
               <Heading>Người thân liên hệ khi khẩn cấp</Heading>
-              <TextField label="Họ tên" value={draft.ec.name} onChangeText={(name) => setDraft({ ...draft, ec: { ...draft.ec, name } })} error={ecNameError} />
-              <TextField label="Quan hệ" value={draft.ec.relation} onChangeText={(relation) => setDraft({ ...draft, ec: { ...draft.ec, relation } })} placeholder="Ví dụ: vợ, con trai" />
+              <TextField
+                label="Họ tên"
+                value={draft.ec.name}
+                onChangeText={(name) => setDraft({ ...draft, ec: { ...draft.ec, name } })}
+                error={ecNameError}
+              />
+              <TextField
+                label="Quan hệ"
+                value={draft.ec.relation}
+                onChangeText={(relation) => setDraft({ ...draft, ec: { ...draft.ec, relation } })}
+                placeholder="Ví dụ: vợ, con trai"
+              />
               <TextField
                 label="Số điện thoại"
                 value={draft.ec.phone}
@@ -103,7 +149,11 @@ export default function Profile() {
             <KV label="Mã hồ sơ" value={p.code} num />
           </Surface>
           <Surface paddingHorizontal={16} paddingVertical={8} gap={0}>
-            <KV first label={self ? 'Người dùng ứng dụng' : `Người liên hệ (${p.caregiver.relation.toLowerCase()})`} value={p.caregiver.name} />
+            <KV
+              first
+              label={self ? 'Người dùng ứng dụng' : `Người liên hệ (${p.caregiver.relation.toLowerCase()})`}
+              value={p.caregiver.name}
+            />
             <KV label="Số điện thoại" value={p.caregiver.phone} num />
             <KV label="Bảo hiểm y tế" value={p.insuranceNo} num />
             {/* Addresses are long, so this one stays a full-width stacked field. */}
@@ -114,7 +164,14 @@ export default function Profile() {
                   tone="secondary"
                   size="sm"
                   alignSelf="flex-start"
-                  onPress={() => setDraft({ address: p.address, phone: p.caregiver.phone, insuranceNo: p.insuranceNo, ec: p.emergencyContact ?? { name: '', relation: '', phone: '' } })}
+                  onPress={() =>
+                    setDraft({
+                      address: p.address,
+                      phone: p.caregiver.phone,
+                      insuranceNo: p.insuranceNo,
+                      ec: p.emergencyContact ?? { name: '', relation: '', phone: '' },
+                    })
+                  }
                 >
                   Sửa thông tin liên hệ
                 </Btn>

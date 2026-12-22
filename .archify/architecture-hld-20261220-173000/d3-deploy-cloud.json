@@ -64,182 +64,104 @@
       "label": "Người dùng / Internet",
       "sublabel": "web + mobile",
       "icon": "person",
-      "pos": [
-        20,
-        320
-      ],
-      "size": [
-        170,
-        64
-      ]
+      "pos": [20, 320],
+      "size": [170, 64]
     },
     {
       "id": "waf",
       "type": "security",
       "label": "WAF / vLB",
       "sublabel": "HTTPS · TLS · lưu lượng vào",
-      "pos": [
-        310,
-        320
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [310, 320],
+      "size": [200, 64]
     },
     {
       "id": "web",
       "type": "frontend",
       "label": "Web BFF ×2",
       "sublabel": "Next.js standalone (container)",
-      "pos": [
-        610,
-        170
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [610, 170],
+      "size": [200, 64]
     },
     {
       "id": "api",
       "type": "backend",
       "label": "API ×2",
       "sublabel": "NestJS 11 · /v1 · Docker Compose",
-      "pos": [
-        610,
-        320
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [610, 320],
+      "size": [200, 64]
     },
     {
       "id": "worker",
       "type": "backend",
       "label": "Worker BullMQ ×1–2",
       "sublabel": "outbox · push · AI · scan",
-      "pos": [
-        910,
-        320
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [910, 320],
+      "size": [200, 64]
     },
     {
       "id": "ai-extractor",
       "type": "backend",
       "label": "ai-extractor",
       "sublabel": "adapter OCR · không IP công khai",
-      "pos": [
-        1210,
-        470
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1210, 470],
+      "size": [200, 64]
     },
     {
       "id": "clamav",
       "type": "security",
       "label": "ClamAV (clamd ×1–2)",
       "sublabel": "scan virus · freshclam mirror",
-      "pos": [
-        1210,
-        320
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1210, 320],
+      "size": [200, 64]
     },
     {
       "id": "vdb",
       "type": "database",
       "label": "PostgreSQL 18 HA (vDB)",
       "sublabel": "PITR · outbox · PHI",
-      "pos": [
-        610,
-        470
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [610, 470],
+      "size": [200, 64]
     },
     {
       "id": "valkey",
       "type": "database",
       "label": "Valkey 8",
       "sublabel": "BullMQ · AOF · noeviction",
-      "pos": [
-        910,
-        470
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [910, 470],
+      "size": [200, 64]
     },
     {
       "id": "vstorage",
       "type": "cloud",
       "label": "vStorage S3",
       "sublabel": "endpoint public · presigned POST",
-      "pos": [
-        310,
-        470
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [310, 470],
+      "size": [200, 64]
     },
     {
       "id": "kms",
       "type": "security",
       "label": "KMS / secret manager",
       "sublabel": "khóa AES · JWT · VAPID · LiveKit",
-      "pos": [
-        910,
-        170
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [910, 170],
+      "size": [200, 64]
     },
     {
       "id": "monitoring",
       "type": "backend",
       "label": "Observability",
       "sublabel": "Prometheus · Grafana · Loki",
-      "pos": [
-        1510,
-        320
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1510, 320],
+      "size": [200, 64]
     },
     {
       "id": "egress",
       "type": "security",
       "label": "Proxy egress + NAT",
       "sublabel": "allowlist · HTTPS 443",
-      "pos": [
-        1210,
-        170
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1210, 170],
+      "size": [200, 64]
     },
     {
       "id": "livekit",
@@ -247,28 +169,16 @@
       "label": "LiveKit SFU + TURN",
       "sublabel": "vServer VN · IP công khai",
       "tag": "UDP 3478 · 50000–60000",
-      "pos": [
-        310,
-        170
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [310, 170],
+      "size": [200, 64]
     },
     {
       "id": "vpn",
       "type": "security",
       "label": "VPN site-to-site",
       "sublabel": "cloud ↔ BV · mTLS đề xuất",
-      "pos": [
-        1510,
-        470
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1510, 470],
+      "size": [200, 64]
     },
     {
       "id": "ocr",
@@ -277,14 +187,8 @@
       "sublabel": "CNTT BV sở hữu",
       "tag": "PHI",
       "explanation": "Server OCR nội bộ sẵn có của BV — do CNTT BV sở hữu và vận hành (hệ thống ngoài theo C4: chủ sở hữu, hợp đồng API, độ chính xác, đơn vị trả về và SLA riêng — chờ CNTT BV, spike M1). Nhận ảnh/PDF tài liệu lâm sàng (PHI) từ adapter ai-extractor. Phương án A: đi qua VPN site-to-site cloud ↔ BV; phương án B: trong mạng nội bộ BV. Không có egress AI ra nước ngoài.",
-      "pos": [
-        1510,
-        620
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1510, 620],
+      "size": [200, 64]
     },
     {
       "id": "dr",
@@ -292,98 +196,56 @@
       "label": "DR — NCC / vùng thứ hai",
       "sublabel": "backup mã hóa · trong nước",
       "tag": "khuyến nghị — chờ BGĐ",
-      "pos": [
-        310,
-        620
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [310, 620],
+      "size": [200, 64]
     },
     {
       "id": "expopush",
       "type": "external",
       "label": "Expo Push Service",
       "sublabel": "push mobile — không PHI",
-      "pos": [
-        1210,
-        30
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1210, 30],
+      "size": [200, 64]
     },
     {
       "id": "fcmapns",
       "type": "external",
       "label": "FCM / APNs",
       "sublabel": "Google · Apple",
-      "pos": [
-        1510,
-        30
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1510, 30],
+      "size": [200, 64]
     },
     {
       "id": "browserpush",
       "type": "external",
       "label": "Push service trình duyệt",
       "sublabel": "FCM · Apple · Mozilla",
-      "pos": [
-        610,
-        30
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [610, 30],
+      "size": [200, 64]
     },
     {
       "id": "sms",
       "type": "external",
       "label": "SMS / Zalo ZNS",
       "sublabel": "vendor CHƯA CHỌN",
-      "pos": [
-        910,
-        30
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [910, 30],
+      "size": [200, 64]
     },
     {
       "id": "ops",
       "type": "external",
       "label": "Egress build/ops",
       "sublabel": "GitHub · npm · registry · Expo CDN",
-      "pos": [
-        310,
-        30
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [310, 30],
+      "size": [200, 64]
     },
     {
       "id": "eas",
       "type": "external",
       "label": "EAS Build / Update",
       "sublabel": "CI/CD mobile (Expo)",
-      "pos": [
-        20,
-        30
-      ],
-      "size": [
-        170,
-        64
-      ]
+      "pos": [20, 30],
+      "size": [170, 64]
     }
   ],
   "boundaries": [
@@ -411,42 +273,25 @@
     {
       "kind": "security-group",
       "label": "Mạng riêng (private network)",
-      "wraps": [
-        "api",
-        "worker",
-        "clamav",
-        "vdb",
-        "valkey",
-        "ai-extractor"
-      ],
+      "wraps": ["api", "worker", "clamav", "vdb", "valkey", "ai-extractor"],
       "pad": 10
     },
     {
       "kind": "region",
       "label": "Mạng BV — CNTT BV",
-      "wraps": [
-        "ocr"
-      ],
+      "wraps": ["ocr"],
       "pad": 10
     },
     {
       "kind": "region",
       "label": "DR trong nước",
-      "wraps": [
-        "dr"
-      ],
+      "wraps": ["dr"],
       "pad": 10
     },
     {
       "kind": "region",
       "label": "Đích egress — allowlist, đánh giá xuyên biên giới",
-      "wraps": [
-        "expopush",
-        "fcmapns",
-        "browserpush",
-        "sms",
-        "ops"
-      ],
+      "wraps": ["expopush", "fcmapns", "browserpush", "sms", "ops"],
       "pad": 10
     }
   ],

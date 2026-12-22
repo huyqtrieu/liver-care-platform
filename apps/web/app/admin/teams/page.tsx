@@ -1,7 +1,23 @@
 'use client'
 
-import { api, normName, roleLabel, type CareTeam, type StaffUser } from '@liver-care/core'
-import { Avatar, Body, Btn, Caption, EmptyState, Heading, IconButton, Notice, Num, SearchField, Skeleton, Surface, TextField, useOptimistic, useQuery } from '@liver-care/ui'
+import { api, type CareTeam, normName, roleLabel, type StaffUser } from '@liver-care/core'
+import {
+  Avatar,
+  Body,
+  Btn,
+  Caption,
+  EmptyState,
+  Heading,
+  IconButton,
+  Notice,
+  Num,
+  SearchField,
+  Skeleton,
+  Surface,
+  TextField,
+  useOptimistic,
+  useQuery,
+} from '@liver-care/ui'
 import { Plus, Users, X } from 'lucide-react-native'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
@@ -19,7 +35,11 @@ export default function TeamsPage() {
   const { run, error, clearError } = useOptimistic(teams.data, teams.setData)
   const [draft, setDraft] = useState<string>()
 
-  const save = (t: Team) => run(teams.data!.map((x) => (x.id === t.id ? t : x)), () => api.saveTeam(t))
+  const save = (t: Team) =>
+    run(
+      teams.data!.map((x) => (x.id === t.id ? t : x)),
+      () => api.saveTeam(t),
+    )
   const loadError = teams.error ?? staff.error
 
   return (
@@ -45,7 +65,12 @@ export default function TeamsPage() {
           </XStack>
         ) : !teams.data?.length && draft === undefined ? (
           <Surface>
-            <EmptyState icon={Users} title="Chưa có nhóm điều trị" body="Tạo nhóm rồi thêm bác sĩ, điều dưỡng. Người bệnh được giao cho nhóm ở hồ sơ người bệnh." action={{ label: 'Tạo nhóm đầu tiên', onPress: () => setDraft('') }} />
+            <EmptyState
+              icon={Users}
+              title="Chưa có nhóm điều trị"
+              body="Tạo nhóm rồi thêm bác sĩ, điều dưỡng. Người bệnh được giao cho nhóm ở hồ sơ người bệnh."
+              action={{ label: 'Tạo nhóm đầu tiên', onPress: () => setDraft('') }}
+            />
           </Surface>
         ) : (
           <XStack flexWrap="wrap" gap={16} alignItems="flex-start">
@@ -86,7 +111,14 @@ function DraftCard({ onCancel, onSaved }: { onCancel: () => void; onSaved: (t: C
   }
   return (
     <Surface width={cardWidth} padding={20} gap={12}>
-      <TextField label="Tên nhóm" value={name} onChangeText={setName} placeholder="Ví dụ: Ghép gan người lớn" error={err} onSubmit={submit} />
+      <TextField
+        label="Tên nhóm"
+        value={name}
+        onChangeText={setName}
+        placeholder="Ví dụ: Ghép gan người lớn"
+        error={err}
+        onSubmit={submit}
+      />
       <XStack gap={8}>
         <Btn tone="secondary" size="sm" onPress={submit} disabled={busy}>
           {busy ? 'Đang lưu…' : 'Lưu'}
@@ -106,7 +138,15 @@ function TeamCard({ team, staff, onSave }: { team: Team; staff: StaffUser[]; onS
   const members = team.memberIds.map((id) => staff.find((s) => s.id === id)).filter((s): s is StaffUser => !!s)
   const needle = normName(q, false)
   const hits = needle
-    ? staff.filter((s) => s.status === 'active' && (s.role === 'doctor' || s.role === 'nurse') && !team.memberIds.includes(s.id) && normName(s.name, false).includes(needle)).slice(0, 5)
+    ? staff
+        .filter(
+          (s) =>
+            s.status === 'active' &&
+            (s.role === 'doctor' || s.role === 'nurse') &&
+            !team.memberIds.includes(s.id) &&
+            normName(s.name, false).includes(needle),
+        )
+        .slice(0, 5)
     : []
 
   const remove = (s: StaffUser) => {
@@ -114,7 +154,8 @@ function TeamCard({ team, staff, onSave }: { team: Team; staff: StaffUser[]; onS
     onSave({ ...team, memberIds: team.memberIds.filter((m) => m !== s.id) })
   }
   // Without a doctor, only the head of department still sees the team's patients.
-  const leavesNoDoctor = (s: StaffUser) => team.patientCount > 0 && s.role === 'doctor' && !members.some((m) => m.id !== s.id && m.role === 'doctor')
+  const leavesNoDoctor = (s: StaffUser) =>
+    team.patientCount > 0 && s.role === 'doctor' && !members.some((m) => m.id !== s.id && m.role === 'doctor')
   const askRemove = (s: StaffUser) => (leavesNoDoctor(s) ? setConfirm(s) : remove(s))
   const rename = () => {
     if (name?.trim() && name.trim() !== team.name) onSave({ ...team, name: name.trim() })
@@ -153,13 +194,22 @@ function TeamCard({ team, staff, onSave }: { team: Team; staff: StaffUser[]; onS
           <Caption paddingVertical={8}>Nhóm chưa có thành viên.</Caption>
         ) : (
           members.map((s, i) => (
-            <XStack key={s.id} gap={12} alignItems="center" paddingVertical={8} borderTopWidth={i ? 1 : 0} borderColor="$line">
+            <XStack
+              key={s.id}
+              gap={12}
+              alignItems="center"
+              paddingVertical={8}
+              borderTopWidth={i ? 1 : 0}
+              borderColor="$line"
+            >
               <Avatar name={s.name} size={36} />
               <YStack flex={1} minWidth={0}>
                 <Body small strong numberOfLines={1}>
                   {s.name}
                 </Body>
-                <Caption>{s.status === 'active' ? roleLabel[s.role] : `${roleLabel[s.role]} · tài khoản không hoạt động`}</Caption>
+                <Caption>
+                  {s.status === 'active' ? roleLabel[s.role] : `${roleLabel[s.role]} · tài khoản không hoạt động`}
+                </Caption>
               </YStack>
               <IconButton icon={X} label={`Bỏ ${s.name} khỏi nhóm`} onPress={() => askRemove(s)} />
             </XStack>
@@ -177,7 +227,12 @@ function TeamCard({ team, staff, onSave }: { team: Team; staff: StaffUser[]; onS
       )}
 
       <YStack gap={6}>
-        <SearchField value={q} onChangeText={setQ} placeholder="Thêm thành viên: tên bác sĩ, điều dưỡng" label={`Thêm thành viên vào ${team.name}`} />
+        <SearchField
+          value={q}
+          onChangeText={setQ}
+          placeholder="Thêm thành viên: tên bác sĩ, điều dưỡng"
+          label={`Thêm thành viên vào ${team.name}`}
+        />
         {needle && !hits.length ? <Caption>Không có bác sĩ hay điều dưỡng phù hợp ngoài nhóm.</Caption> : null}
         {hits.map((s) => (
           <XStack

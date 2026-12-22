@@ -37,9 +37,24 @@ export const labGroupLabel: Record<LabGroup, string> = {
   mienDich: 'Miễn dịch, tự miễn',
 }
 
-export const labGroupOrder: LabGroup[] = ['gan', 'dongMau', 'huyetHoc', 'than', 'chuyenHoa', 'nuocTieu', 'huyetThanh', 'mienDich']
+export const labGroupOrder: LabGroup[] = [
+  'gan',
+  'dongMau',
+  'huyetHoc',
+  'than',
+  'chuyenHoa',
+  'nuocTieu',
+  'huyetThanh',
+  'mienDich',
+]
 
-const g = (group: LabGroup, label: string, unit: string, digits: number, extra: Partial<LabDef> = {}): LabDef => ({ group, label, unit, digits, ...extra })
+const g = (group: LabGroup, label: string, unit: string, digits: number, extra: Partial<LabDef> = {}): LabDef => ({
+  group,
+  label,
+  unit,
+  digits,
+  ...extra,
+})
 const qual = (group: LabGroup, label: string): LabDef => ({ group, label, unit: '', digits: 2, qual: true })
 
 export const labMeta = {
@@ -165,7 +180,10 @@ export interface LabPoint {
   docId?: string
 }
 
-const range = (m: LabDef, adult: boolean) => ({ low: adult ? m.adultLow ?? m.low : m.low, high: adult ? m.adultHigh ?? m.high : m.high })
+const range = (m: LabDef, adult: boolean) => ({
+  low: adult ? (m.adultLow ?? m.low) : m.low,
+  high: adult ? (m.adultHigh ?? m.high) : m.high,
+})
 
 /** Fallback range for charts; adult = scoreKind(p) === 'MELD'. */
 export const labRange = (k: LabKey, adult = false): { low?: number; high?: number } => range(def(k), adult)
@@ -185,7 +203,10 @@ export function labStatus(k: LabKey, p: LabPoint, adult = false): LabFlag | unde
 export function labValueText(k: LabKey, p: Pick<LabPoint, 'value' | 'text'>, withUnit = true): string {
   const m = def(k)
   // Same as fmt.num; inlined because node --test needs .ts import paths that other packages' tsc rejects.
-  const n = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: m.qual ? 0 : m.digits, maximumFractionDigits: m.digits }).format(p.value)
+  const n = new Intl.NumberFormat('vi-VN', {
+    minimumFractionDigits: m.qual ? 0 : m.digits,
+    maximumFractionDigits: m.digits,
+  }).format(p.value)
   if (m.qual) return [p.text, p.value ? n : ''].filter(Boolean).join(' ') || n
   return withUnit && m.unit ? `${n} ${m.unit}` : n
 }

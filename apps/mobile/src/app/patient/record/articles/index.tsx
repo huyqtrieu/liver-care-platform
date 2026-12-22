@@ -1,11 +1,11 @@
-import { api, topicLabel, type ArticleTopic } from '@liver-care/core'
+import { type ArticleTopic, api, topicLabel } from '@liver-care/core'
 import { Caption, Chip, EmptyState, SkeletonList, Surface, useQuery } from '@liver-care/ui'
-import { ScreenHeader } from '@/lib/ScreenHeader'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { XStack } from 'tamagui'
 import { ListRow } from '@/lib/ListRow'
 import { Page } from '@/lib/Page'
+import { ScreenHeader } from '@/lib/ScreenHeader'
 import { usePid } from '@/lib/session'
 import { isChild } from '@/lib/who'
 
@@ -38,9 +38,23 @@ export default function Library() {
         {!list ? (
           <SkeletonList rows={3} label="Đang tải tài liệu" />
         ) : !list.length ? (
-          <EmptyState title="Chưa có bài cho chủ đề này" body="Khoa đang soạn thêm. Trong lúc chờ, hỏi điều dưỡng qua mục Tin nhắn." action={{ label: 'Nhắn cho khoa', onPress: () => router.push('/patient/messages') }} />
+          <EmptyState
+            title="Chưa có bài cho chủ đề này"
+            body="Khoa đang soạn thêm. Trong lúc chờ, hỏi điều dưỡng qua mục Tin nhắn."
+            action={{ label: 'Nhắn cho khoa', onPress: () => router.push('/patient/messages') }}
+          />
         ) : (
-          list.map((a, i) => <ListRow key={a.id} first={i === 0} label={a.title} title={a.title} sub={a.summary} chevron onPress={() => router.push(`/patient/record/articles/${a.id}`)} />)
+          list.map((a, i) => (
+            <ListRow
+              key={a.id}
+              first={i === 0}
+              label={a.title}
+              title={a.title}
+              sub={a.summary}
+              chevron
+              onPress={() => router.push(`/patient/record/articles/${a.id}`)}
+            />
+          ))
         )}
       </Surface>
       <Caption>Nội dung do khoa biên soạn. Không thay thế chỉ định của bác sĩ điều trị.</Caption>

@@ -1,70 +1,66 @@
-import { api, AuthError, demo, fmt } from "@liver-care/core";
-import { Btn, Caption, DemoPicker, Notice, TextField } from "@liver-care/ui";
-import { router } from "expo-router";
-import { useState } from "react";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { YStack } from "tamagui";
-import { OtpInput } from "@/lib/OtpInput";
-import { Page } from "@/lib/Page";
-import { ScreenHeader } from "@/lib/ScreenHeader";
-import { webOnly } from "@/lib/session";
+import { AuthError, api, demo, fmt } from '@liver-care/core'
+import { Btn, Caption, DemoPicker, Notice, TextField } from '@liver-care/ui'
+import { router } from 'expo-router'
+import { useState } from 'react'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { YStack } from 'tamagui'
+import { OtpInput } from '@/lib/OtpInput'
+import { Page } from '@/lib/Page'
+import { ScreenHeader } from '@/lib/ScreenHeader'
+import { webOnly } from '@/lib/session'
 
-const showDemo = __DEV__ || process.env.EXPO_PUBLIC_DEMO === "1";
+const showDemo = __DEV__ || process.env.EXPO_PUBLIC_DEMO === '1'
 
 /** Staff sign-in, same two steps as the web: password, then the 6-digit authenticator code. */
 export default function StaffSignIn() {
-  const insets = useSafeAreaInsets();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [challenge, setChallenge] = useState<string>();
-  const [attempt, setAttempt] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const [notice, setNotice] = useState<string>();
+  const insets = useSafeAreaInsets()
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [challenge, setChallenge] = useState<string>()
+  const [attempt, setAttempt] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
+  const [notice, setNotice] = useState<string>()
 
   const signIn = async () => {
-    if (!username.trim() || !password)
-      return setError("Nhập tên đăng nhập và mật khẩu.");
-    setBusy(true);
-    setError(undefined);
-    setNotice(undefined);
+    if (!username.trim() || !password) return setError('Nhập tên đăng nhập và mật khẩu.')
+    setBusy(true)
+    setError(undefined)
+    setNotice(undefined)
     try {
-      const r = await api.login(username, password);
-      if ("lockedUntil" in r)
-        setNotice(
-          `Tài khoản tạm khóa đến ${fmt.time(r.lockedUntil)} do nhập sai nhiều lần.`,
-        );
-      else setChallenge(r.challengeId);
+      const r = await api.login(username, password)
+      if ('lockedUntil' in r) setNotice(`Tài khoản tạm khóa đến ${fmt.time(r.lockedUntil)} do nhập sai nhiều lần.`)
+      else setChallenge(r.challengeId)
     } catch (e) {
-      setError((e as Error).message);
+      setError((e as Error).message)
     } finally {
-      setBusy(false);
+      setBusy(false)
     }
-  };
+  }
 
   const verify = async (code: string) => {
-    setBusy(true);
-    setError(undefined);
+    setBusy(true)
+    setError(undefined)
     try {
-      const me = await api.verifyMfa(challenge!, code);
+      const me = await api.verifyMfa(challenge!, code)
       // [backend] must refuse admin tokens for the mobile client id; this only keeps the UI honest.
       if (webOnly(me)) {
-        await api.logout();
-        setChallenge(undefined);
-        setPassword("");
-        setNotice("Tài khoản quản trị chỉ dùng trên web.");
-      } else router.replace("/staff");
+        await api.logout()
+        setChallenge(undefined)
+        setPassword('')
+        setNotice('Tài khoản quản trị chỉ dùng trên web.')
+      } else router.replace('/staff')
     } catch (e) {
       if (e instanceof AuthError) {
-        setChallenge(undefined); // challenge expired or account locked: start over
-        setPassword("");
+        setChallenge(undefined) // challenge expired or account locked: start over
+        setPassword('')
       }
-      setError((e as Error).message);
-      setAttempt((a) => a + 1);
+      setError((e as Error).message)
+      setAttempt((a) => a + 1)
     } finally {
-      setBusy(false);
+      setBusy(false)
     }
-  };
+  }
 
   return (
     <YStack flex={1}>
@@ -72,11 +68,7 @@ export default function StaffSignIn() {
         <ScreenHeader
           back="Đăng nhập"
           title="Nhân viên y tế"
-          description={
-            challenge
-              ? "Bước 2: mã xác thực"
-              : "Bước 1: tài khoản do quản trị khoa cấp"
-          }
+          description={challenge ? 'Bước 2: mã xác thực' : 'Bước 1: tài khoản do quản trị khoa cấp'}
         />
         {notice ? <Notice tone="caution" text={notice} /> : null}
 
@@ -85,12 +77,7 @@ export default function StaffSignIn() {
             <Caption fontSize="$2" lineHeight="$2">
               Nhập mã 6 số trong ứng dụng xác thực
             </Caption>
-            <OtpInput
-              key={attempt}
-              onComplete={verify}
-              disabled={busy}
-              label="Mã xác thực 6 số"
-            />
+            <OtpInput key={attempt} onComplete={verify} disabled={busy} label="Mã xác thực 6 số" />
             {error ? <Notice text={error} /> : null}
             <Btn
               tone="quiet"
@@ -98,8 +85,8 @@ export default function StaffSignIn() {
               paddingHorizontal={8}
               marginLeft={-8}
               onPress={() => {
-                setChallenge(undefined);
-                setError(undefined);
+                setChallenge(undefined)
+                setError(undefined)
               }}
             >
               Dùng tài khoản khác
@@ -125,7 +112,7 @@ export default function StaffSignIn() {
             />
             {error ? <Notice text={error} /> : null}
             <Btn onPress={signIn} disabled={busy}>
-              {busy ? "Đang kiểm tra" : "Đăng nhập"}
+              {busy ? 'Đang kiểm tra' : 'Đăng nhập'}
             </Btn>
           </YStack>
         )}
@@ -135,12 +122,12 @@ export default function StaffSignIn() {
           bottom={insets.bottom + 20}
           groups={[
             {
-              label: "Chọn vai trò để điền sẵn",
+              label: 'Chọn vai trò để điền sẵn',
               items: (
                 [
-                  ["lqbao", "Trưởng khoa", "BS. Lâm Quốc Bảo"],
-                  ["ttha", "Bác sĩ", "BS. Trịnh Thu Hà"],
-                  ["pttruc", "Điều dưỡng", "ĐD. Phan Thanh Trúc"],
+                  ['lqbao', 'Trưởng khoa', 'BS. Lâm Quốc Bảo'],
+                  ['ttha', 'Bác sĩ', 'BS. Trịnh Thu Hà'],
+                  ['pttruc', 'Điều dưỡng', 'ĐD. Phan Thanh Trúc'],
                 ] as const
               ).map(([u, role, who]) => ({
                 id: u,
@@ -148,11 +135,7 @@ export default function StaffSignIn() {
                 sub: who,
                 meta: u,
                 // Demo only: fill both fields so the tester just presses Đăng nhập.
-                onPick: () => (
-                  setChallenge(undefined),
-                  setUsername(u),
-                  setPassword(demo.password)
-                ),
+                onPick: () => (setChallenge(undefined), setUsername(u), setPassword(demo.password)),
               })),
             },
           ]}
@@ -164,5 +147,5 @@ export default function StaffSignIn() {
         />
       )}
     </YStack>
-  );
+  )
 }

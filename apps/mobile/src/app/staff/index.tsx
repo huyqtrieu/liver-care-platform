@@ -1,7 +1,24 @@
 import { api, can, fmt, score, simulateFailureOnce, symptomLabel, type TriageItem } from '@liver-care/core'
-import { Avatar, Body, Btn, Caption, Disclosure, EmptyState, IconButton, Notice, Num, ScoreValue, SeverityTag, SkeletonList, Surface, useMe, useOptimistic, useQuery } from '@liver-care/ui'
-import { Check } from 'lucide-react-native'
+import {
+  Avatar,
+  Body,
+  Btn,
+  Caption,
+  Disclosure,
+  EmptyState,
+  IconButton,
+  Notice,
+  Num,
+  ScoreValue,
+  SeverityTag,
+  SkeletonList,
+  Surface,
+  useMe,
+  useOptimistic,
+  useQuery,
+} from '@liver-care/ui'
 import { router } from 'expo-router'
+import { Check } from 'lucide-react-native'
 import { Text, XStack, YStack } from 'tamagui'
 import { ListRow } from '@/lib/ListRow'
 import { Page } from '@/lib/Page'
@@ -18,7 +35,15 @@ function ReportRow({ item, onReviewed, first }: { item: TriageItem; onReviewed?:
       leading={<Avatar name={patient.name} size={48} />}
       title={
         <XStack gap={6} alignItems="center" flexWrap="wrap">
-          <Text fontFamily="$body" fontSize="$3" lineHeight="$3" fontWeight="600" color="$ink" flexShrink={1} numberOfLines={1}>
+          <Text
+            fontFamily="$body"
+            fontSize="$3"
+            lineHeight="$3"
+            fontWeight="600"
+            color="$ink"
+            flexShrink={1}
+            numberOfLines={1}
+          >
             {patient.name}
           </Text>
           <SeverityTag severity={severity} />
@@ -35,11 +60,22 @@ function ReportRow({ item, onReviewed, first }: { item: TriageItem; onReviewed?:
       }
       trailing={
         <YStack alignItems="flex-end" gap={8} alignSelf="flex-start">
-          <YStack width={58} height={54} borderRadius={16} backgroundColor="$surfaceMuted" alignItems="center" justifyContent="center">
+          <YStack
+            width={58}
+            height={54}
+            borderRadius={16}
+            backgroundColor="$surfaceMuted"
+            alignItems="center"
+            justifyContent="center"
+          >
             <ScoreValue size="cell" kind={sc?.kind} value={sc?.value} />
           </YStack>
           {onReviewed && (
-            <IconButton icon={Check} label={`Đánh dấu đã xem báo cáo của ${patient.name}`} onPress={(e?: { stopPropagation?: () => void }) => (e?.stopPropagation?.(), onReviewed())} />
+            <IconButton
+              icon={Check}
+              label={`Đánh dấu đã xem báo cáo của ${patient.name}`}
+              onPress={(e?: { stopPropagation?: () => void }) => (e?.stopPropagation?.(), onReviewed())}
+            />
           )}
         </YStack>
       }
@@ -72,7 +108,22 @@ export default function Alerts() {
     <Page>
       <ScreenHeader
         title="Cảnh báo"
-        description={q.data ? <><Num scale="small" color={danger ? '$danger' : '$inkMuted'}>{danger}</Num> nguy hiểm, <Num scale="small" color="$inkMuted">{open.length}</Num> báo cáo mới</> : 'Đang tải cảnh báo'}
+        description={
+          q.data ? (
+            <>
+              <Num scale="small" color={danger ? '$danger' : '$inkMuted'}>
+                {danger}
+              </Num>{' '}
+              nguy hiểm,{' '}
+              <Num scale="small" color="$inkMuted">
+                {open.length}
+              </Num>{' '}
+              báo cáo mới
+            </>
+          ) : (
+            'Đang tải cảnh báo'
+          )
+        }
       />
 
       {opt.error && <Notice text={`${opt.error} Báo cáo đã được đưa lại vào danh sách.`} onClose={opt.clearError} />}
@@ -90,7 +141,14 @@ export default function Alerts() {
             />
           </YStack>
         ) : (
-          open.map((it, i) => <ReportRow key={it.report.id} item={it} first={i === 0} onReviewed={can(me, 'symptom:review', it.patient) ? () => markReviewed(it.report.id) : undefined} />)
+          open.map((it, i) => (
+            <ReportRow
+              key={it.report.id}
+              item={it}
+              first={i === 0}
+              onReviewed={can(me, 'symptom:review', it.patient) ? () => markReviewed(it.report.id) : undefined}
+            />
+          ))
         )}
       </Surface>
 

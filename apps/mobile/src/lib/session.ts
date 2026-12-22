@@ -4,12 +4,32 @@ import type { Href } from 'expo-router'
 
 /** [mock] Demo picker rows: api.demoLogin(userId) signs in without OTP. Shown only in dev or with EXPO_PUBLIC_DEMO=1. */
 export const demoAccounts: { userId: string; title: string; body: string; avatarName: string }[] = [
-  { userId: 'u1', title: 'Chị Nguyễn Thị Hạnh (mẹ bé Khang)', body: 'Bé 8 tháng, sau mổ Kasai, đang chuẩn bị ghép gan.', avatarName: 'Nguyễn Thị Hạnh' },
-  { userId: 'u8', title: 'Anh Lý Văn Thành', body: 'Người bệnh tự dùng app, xơ gan do viêm gan B, chờ ghép.', avatarName: 'Lý Văn Thành' },
+  {
+    userId: 'u1',
+    title: 'Chị Nguyễn Thị Hạnh (mẹ bé Khang)',
+    body: 'Bé 8 tháng, sau mổ Kasai, đang chuẩn bị ghép gan.',
+    avatarName: 'Nguyễn Thị Hạnh',
+  },
+  {
+    userId: 'u8',
+    title: 'Anh Lý Văn Thành',
+    body: 'Người bệnh tự dùng app, xơ gan do viêm gan B, chờ ghép.',
+    avatarName: 'Lý Văn Thành',
+  },
   // A relative of an adult patient, and a patient himself: the record picker case.
-  { userId: 'u9', title: 'Anh Phan Văn Lộc', body: 'Tự theo dõi sau ghép gan, và quản lý hồ sơ cho vợ (xơ gan mất bù).', avatarName: 'Phan Văn Lộc' },
+  {
+    userId: 'u9',
+    title: 'Anh Phan Văn Lộc',
+    body: 'Tự theo dõi sau ghép gan, và quản lý hồ sơ cho vợ (xơ gan mất bù).',
+    avatarName: 'Phan Văn Lộc',
+  },
   { userId: 'u2', title: 'Anh Trần Văn Hùng (bố bé Khang)', body: 'Người nhà chỉ xem.', avatarName: 'Trần Văn Hùng' },
-  { userId: 'u3', title: 'Anh Lê Văn Tùng (bố bé Bảo An)', body: 'Đăng nhập lần đầu: đồng ý điều khoản.', avatarName: 'Lê Văn Tùng' },
+  {
+    userId: 'u3',
+    title: 'Anh Lê Văn Tùng (bố bé Bảo An)',
+    body: 'Đăng nhập lần đầu: đồng ý điều khoản.',
+    avatarName: 'Lê Văn Tùng',
+  },
 ]
 
 export const demoStaff: { userId: string; title: string; body: string }[] = [

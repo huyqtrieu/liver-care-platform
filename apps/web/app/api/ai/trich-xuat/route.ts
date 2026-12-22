@@ -1,4 +1,4 @@
-import { labKeys, mockAiGate, type LabKey } from '@liver-care/core'
+import { type LabKey, labKeys, mockAiGate } from '@liver-care/core'
 import type { NextRequest } from 'next/server'
 import { z } from 'zod'
 
@@ -59,34 +59,48 @@ export async function POST(req: NextRequest) {
   if (!userId) return Response.json({ error: 'Phiên đăng nhập đã hết hạn.' }, { status: 401 })
 
   // Cast: React Native's global FormData typings shadow the DOM ones in this monorepo.
-  const form = (await req.formData().catch(() => null)) as unknown as { get(name: string): FormDataEntryValue | null } | null
+  const form = (await req.formData().catch(() => null)) as unknown as {
+    get(name: string): FormDataEntryValue | null
+  } | null
   // shortcut: the gate reads the server's own seed copy (the mock lives in the browser), replace with a real session lookup.
   const gate = mockAiGate(userId, String(form?.get('patientId') ?? ''))
   if (gate === 'unauth') return Response.json({ error: 'Phiên đăng nhập đã hết hạn.' }, { status: 401 })
-  if (gate === 'forbidden') return Response.json({ error: 'Bạn không phụ trách người bệnh này.', code: 'scope' }, { status: 403 })
-  if (gate === 'noConsent') return Response.json({ error: 'Người bệnh chưa đồng ý cho AI đọc.', code: 'consent' }, { status: 403 })
+  if (gate === 'forbidden')
+    return Response.json({ error: 'Bạn không phụ trách người bệnh này.', code: 'scope' }, { status: 403 })
+  if (gate === 'noConsent')
+    return Response.json({ error: 'Người bệnh chưa đồng ý cho AI đọc.', code: 'consent' }, { status: 403 })
   const file = form?.get('file')
   if (!(file instanceof File)) return Response.json({ error: 'Thiếu tệp kết quả.' }, { status: 400 })
-  if (file.size > MAX_BYTES) return Response.json({ error: 'Tệp lớn hơn 20 MB. Hãy chụp lại hoặc tách trang.' }, { status: 413 })
-  if (!ACCEPTED_TYPES.includes(file.type)) return Response.json({ error: 'Chỉ nhận ảnh JPG, PNG, WEBP hoặc tệp PDF.' }, { status: 415 })
+  if (file.size > MAX_BYTES)
+    return Response.json({ error: 'Tệp lớn hơn 20 MB. Hãy chụp lại hoặc tách trang.' }, { status: 413 })
+  if (!ACCEPTED_TYPES.includes(file.type))
+    return Response.json({ error: 'Chỉ nhận ảnh JPG, PNG, WEBP hoặc tệp PDF.' }, { status: 415 })
 
   const out = new FormData()
   out.append('file', file, file.name)
   out.append('kind', String(form?.get('kind') ?? 'khac'))
   let res: Response
   try {
-    res = await fetch(`${ocrUrl.replace(/\/+$/, '')}/extract`, { method: 'POST', body: out as unknown as BodyInit, signal: AbortSignal.timeout(OCR_TIMEOUT_MS) })
+    res = await fetch(`${ocrUrl.replace(/\/+$/, '')}/extract`, {
+      method: 'POST',
+      body: out as unknown as BodyInit,
+      signal: AbortSignal.timeout(OCR_TIMEOUT_MS),
+    })
   } catch {
     return Response.json({ error: 'Máy chủ OCR không phản hồi. Thử lại sau.' }, { status: 502 })
   }
-  if (res.status === 422) return Response.json({ error: 'Không đọc được tài liệu này. Bác sĩ đọc trực tiếp bản gốc.' }, { status: 422 })
-  if (res.status === 400 || res.status === 415) return Response.json({ error: 'Tệp không đọc được (có thể bị hỏng hoặc có mật khẩu).' }, { status: 400 })
-  if (res.status === 429) return Response.json({ error: 'Máy chủ OCR đang quá tải. Thử lại sau ít phút.' }, { status: 429 })
+  if (res.status === 422)
+    return Response.json({ error: 'Không đọc được tài liệu này. Bác sĩ đọc trực tiếp bản gốc.' }, { status: 422 })
+  if (res.status === 400 || res.status === 415)
+    return Response.json({ error: 'Tệp không đọc được (có thể bị hỏng hoặc có mật khẩu).' }, { status: 400 })
+  if (res.status === 429)
+    return Response.json({ error: 'Máy chủ OCR đang quá tải. Thử lại sau ít phút.' }, { status: 429 })
   if (!res.ok) return Response.json({ error: 'Máy chủ OCR tạm thời lỗi. Thử lại sau.' }, { status: 502 })
 
   // The OCR server is internal but still a trust boundary: never pass through an unchecked shape.
   const parsed = Extraction.safeParse(await res.json().catch(() => null))
-  if (!parsed.success) return Response.json({ error: 'Máy chủ OCR trả kết quả không hợp lệ. Thử lại hoặc đọc bản gốc.' }, { status: 502 })
+  if (!parsed.success)
+    return Response.json({ error: 'Máy chủ OCR trả kết quả không hợp lệ. Thử lại hoặc đọc bản gốc.' }, { status: 502 })
 
   const r = parsed.data
   return Response.json({

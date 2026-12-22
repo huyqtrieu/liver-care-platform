@@ -1,8 +1,25 @@
 'use client'
 
-import { api, can, canJoin, fmt, visitKindLabel, type Medication, type Patient, type VisitKind } from '@liver-care/core'
-import { Body, Btn, Caption, Chip, Disclosure, EmptyState, Notice, Num, Pill as StatusPill, Segmented, SkeletonList, Surface, TextField, useMe, useQuery, SectionHead } from '@liver-care/ui'
-import { Pill, CalendarClock, Video } from 'lucide-react-native'
+import { api, can, canJoin, fmt, type Medication, type Patient, type VisitKind, visitKindLabel } from '@liver-care/core'
+import {
+  Body,
+  Btn,
+  Caption,
+  Chip,
+  Disclosure,
+  EmptyState,
+  Notice,
+  Num,
+  SectionHead,
+  Segmented,
+  SkeletonList,
+  Pill as StatusPill,
+  Surface,
+  TextField,
+  useMe,
+  useQuery,
+} from '@liver-care/ui'
+import { CalendarClock, Pill, Video } from 'lucide-react-native'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
@@ -73,12 +90,29 @@ function Prescription({ patient }: { patient: Patient }) {
         {q.loading && !q.data ? (
           <SkeletonList rows={3} />
         ) : active.length === 0 ? (
-          <EmptyState title="Chưa kê thuốc" body="Thuốc kê ở đây sẽ hiện trong lịch uống thuốc của người bệnh trên app." action={canPrescribe ? { label: 'Kê thuốc đầu tiên', onPress: () => setEditing('new') } : undefined} />
+          <EmptyState
+            title="Chưa kê thuốc"
+            body="Thuốc kê ở đây sẽ hiện trong lịch uống thuốc của người bệnh trên app."
+            action={canPrescribe ? { label: 'Kê thuốc đầu tiên', onPress: () => setEditing('new') } : undefined}
+          />
         ) : (
           active.map((m, i) => (
-            <YStack key={m.id} paddingVertical={10} paddingHorizontal={14} gap={6} borderTopWidth={i ? 1 : 0} borderColor="$line">
+            <YStack
+              key={m.id}
+              paddingVertical={10}
+              paddingHorizontal={14}
+              gap={6}
+              borderTopWidth={i ? 1 : 0}
+              borderColor="$line"
+            >
               {editing === m.id ? (
-                <MedForm initial={m} lockName onCancel={() => setEditing(undefined)} onSave={(v) => act(() => api.changeMed(m.id, v))} submitLabel="Lưu thay đổi liều" />
+                <MedForm
+                  initial={m}
+                  lockName
+                  onCancel={() => setEditing(undefined)}
+                  onSave={(v) => act(() => api.changeMed(m.id, v))}
+                  submitLabel="Lưu thay đổi liều"
+                />
               ) : (
                 <XStack gap={16} alignItems="center" flexWrap="wrap">
                   <YStack flex={1} minWidth={220} gap={2}>
@@ -89,17 +123,21 @@ function Prescription({ patient }: { patient: Patient }) {
                         {m.times.join(' · ')}
                       </Num>
                     </XStack>
-                    {(m.note || m.startedAt) && <Caption>{[m.note, m.startedAt && `Từ ${fmt.date(m.startedAt)}`].filter(Boolean).join(' · ')}</Caption>}
+                    {(m.note || m.startedAt) && (
+                      <Caption>
+                        {[m.note, m.startedAt && `Từ ${fmt.date(m.startedAt)}`].filter(Boolean).join(' · ')}
+                      </Caption>
+                    )}
                   </YStack>
                   {canPrescribe && (
-                  <XStack gap={4}>
-                    <Btn tone="quiet" size="sm" onPress={() => setEditing(m.id)}>
-                      Đổi liều
-                    </Btn>
-                    <Btn tone="quiet" size="sm" color="$inkMuted" onPress={() => act(() => api.stopMed(m.id))}>
-                      Ngừng
-                    </Btn>
-                  </XStack>
+                    <XStack gap={4}>
+                      <Btn tone="quiet" size="sm" onPress={() => setEditing(m.id)}>
+                        Đổi liều
+                      </Btn>
+                      <Btn tone="quiet" size="sm" color="$inkMuted" onPress={() => act(() => api.stopMed(m.id))}>
+                        Ngừng
+                      </Btn>
+                    </XStack>
                   )}
                 </XStack>
               )}
@@ -153,14 +191,41 @@ function MedForm({
   const valid = name.trim() && dose.trim() && parsed.length > 0
   return (
     <Surface padding={16} gap={12} borderColor="$brand">
-      {lockName ? <Body strong>{name}</Body> : <TextField label="Tên thuốc, hàm lượng" value={name} onChangeText={setName} placeholder="Ví dụ: Spironolactone 25 mg" />}
+      {lockName ? (
+        <Body strong>{name}</Body>
+      ) : (
+        <TextField
+          label="Tên thuốc, hàm lượng"
+          value={name}
+          onChangeText={setName}
+          placeholder="Ví dụ: Spironolactone 25 mg"
+        />
+      )}
       <XStack gap={12} flexWrap="wrap">
         <TextField label="Liều mỗi lần" value={dose} onChangeText={setDose} width={180} placeholder="1 viên" />
-        <TextField label="Giờ uống" value={times} onChangeText={setTimes} width={220} hint="Cách nhau bằng dấu phẩy, ví dụ 07:00, 19:00" error={times && !parsed.length ? 'Nhập giờ dạng 07:00' : undefined} />
+        <TextField
+          label="Giờ uống"
+          value={times}
+          onChangeText={setTimes}
+          width={220}
+          hint="Cách nhau bằng dấu phẩy, ví dụ 07:00, 19:00"
+          error={times && !parsed.length ? 'Nhập giờ dạng 07:00' : undefined}
+        />
       </XStack>
-      <TextField label="Hướng dẫn cho người bệnh, người nhà" value={note} onChangeText={setNote} placeholder="Ví dụ: uống sau ăn" />
+      <TextField
+        label="Hướng dẫn cho người bệnh, người nhà"
+        value={note}
+        onChangeText={setNote}
+        placeholder="Ví dụ: uống sau ăn"
+      />
       <XStack gap={8}>
-        <Btn size="sm" disabled={!valid} onPress={() => onSave({ name: name.trim(), dose: dose.trim(), times: parsed, note: note.trim() || undefined })}>
+        <Btn
+          size="sm"
+          disabled={!valid}
+          onPress={() =>
+            onSave({ name: name.trim(), dose: dose.trim(), times: parsed, note: note.trim() || undefined })
+          }
+        >
           {submitLabel}
         </Btn>
         <Btn tone="quiet" size="sm" onPress={onCancel}>
@@ -192,14 +257,26 @@ function FollowUp({ patient }: { patient: Patient }) {
   const me = useMe()
   const canBook = can(me, 'appointment:manage', patient)
   // Today's unfinished visits stay (marked 'Quá giờ' once past) instead of vanishing an hour after the slot.
-  const upcoming = q.data?.filter((a) => a.status !== 'huy' && a.status !== 'hoanTat' && (fmt.todayKey(new Date(a.at)) >= fmt.todayKey() || a.at >= new Date(Date.now() - 3600_000).toISOString())) ?? []
+  const upcoming =
+    q.data?.filter(
+      (a) =>
+        a.status !== 'huy' &&
+        a.status !== 'hoanTat' &&
+        (fmt.todayKey(new Date(a.at)) >= fmt.todayKey() || a.at >= new Date(Date.now() - 3600_000).toISOString()),
+    ) ?? []
 
   async function book() {
     const [h, m] = time.split(':').map(Number)
     const at = new Date(day)
     at.setHours(h, m)
     try {
-      const saved = await api.bookAppointment({ patientId: patient.id, at: at.toISOString(), kind, mode, with: me?.name })
+      const saved = await api.bookAppointment({
+        patientId: patient.id,
+        at: at.toISOString(),
+        kind,
+        mode,
+        with: me?.name,
+      })
       await api.setAppointmentStatus(saved.id, 'daXacNhan') // booked by staff = confirmed
       setAdding(false)
       q.reload()
@@ -225,19 +302,46 @@ function FollowUp({ patient }: { patient: Patient }) {
       {error && <Notice text={error} onClose={() => setError(undefined)} />}
       {adding && (
         <Surface padding={16} gap={12} borderColor="$brand">
-          <Segmented label="Loại hẹn" options={(['taiKham', 'tuVanGhep', 'bilan', 'xetNghiem'] as VisitKind[]).map((k) => ({ value: k, label: visitKindLabel[k] }))} value={kind} onChange={setKind} />
-          <Segmented label="Hình thức" options={[{ value: 'trucTiep', label: 'Tại khoa' }, { value: 'video', label: 'Gọi video' }]} value={mode} onChange={setMode} />
+          <Segmented
+            label="Loại hẹn"
+            options={(['taiKham', 'tuVanGhep', 'bilan', 'xetNghiem'] as VisitKind[]).map((k) => ({
+              value: k,
+              label: visitKindLabel[k],
+            }))}
+            value={kind}
+            onChange={setKind}
+          />
+          <Segmented
+            label="Hình thức"
+            options={[
+              { value: 'trucTiep', label: 'Tại khoa' },
+              { value: 'video', label: 'Gọi video' },
+            ]}
+            value={mode}
+            onChange={setMode}
+          />
           <YStack gap={6}>
             <Caption>Ngày</Caption>
             <XStack gap={6} flexWrap="wrap">
               {nextDays.map((d) => (
-                <Chip key={d.toISOString()} role="radio" selected={d.toISOString() === day} onPress={() => setDay(d.toISOString())}>
+                <Chip
+                  key={d.toISOString()}
+                  role="radio"
+                  selected={d.toISOString() === day}
+                  onPress={() => setDay(d.toISOString())}
+                >
                   {`${weekday[d.getDay()]} ${fmt.date(d.toISOString()).slice(0, 5)}`}
                 </Chip>
               ))}
             </XStack>
           </YStack>
-          <TextField label="Giờ" value={time} onChangeText={setTime} width={120} error={/^\d{2}:\d{2}$/.test(time) ? undefined : 'Dạng 08:00'} />
+          <TextField
+            label="Giờ"
+            value={time}
+            onChangeText={setTime}
+            width={120}
+            error={/^\d{2}:\d{2}$/.test(time) ? undefined : 'Dạng 08:00'}
+          />
           <XStack gap={8}>
             <Btn size="sm" onPress={book} disabled={!/^\d{2}:\d{2}$/.test(time)}>
               Đặt lịch và gửi thông báo
@@ -252,19 +356,39 @@ function FollowUp({ patient }: { patient: Patient }) {
         {q.loading && !q.data ? (
           <SkeletonList rows={2} />
         ) : upcoming.length === 0 ? (
-          <EmptyState compact title="Chưa có lịch hẹn" body="Đặt lịch tái khám hoặc tư vấn video. Người bệnh hoặc người nhà nhận thông báo trong app." action={adding || !canBook ? undefined : { label: 'Hẹn lịch', onPress: () => setAdding(true) }} />
+          <EmptyState
+            compact
+            title="Chưa có lịch hẹn"
+            body="Đặt lịch tái khám hoặc tư vấn video. Người bệnh hoặc người nhà nhận thông báo trong app."
+            action={adding || !canBook ? undefined : { label: 'Hẹn lịch', onPress: () => setAdding(true) }}
+          />
         ) : (
           upcoming.map((a, i) => (
-            <XStack key={a.id} paddingVertical={10} paddingHorizontal={14} gap={12} alignItems="center" borderTopWidth={i ? 1 : 0} borderColor="$line">
+            <XStack
+              key={a.id}
+              paddingVertical={10}
+              paddingHorizontal={14}
+              gap={12}
+              alignItems="center"
+              borderTopWidth={i ? 1 : 0}
+              borderColor="$line"
+            >
               <ApptWhen a={a} withDate />
               <YStack flex={1} minWidth={0} gap={2}>
                 <Body strong>{visitKindLabel[a.kind]}</Body>
                 {(a.reason || a.with) && <Caption>{[a.reason, a.with].filter(Boolean).join(' · ')}</Caption>}
                 {a.status === 'choXacNhan' && <StatusPill tint="caution">Chờ xác nhận</StatusPill>}
-                {a.status === 'daXacNhan' && !canJoin(a) && new Date(a.at).getTime() < Date.now() && <StatusPill tint="caution">Quá giờ</StatusPill>}
+                {a.status === 'daXacNhan' && !canJoin(a) && new Date(a.at).getTime() < Date.now() && (
+                  <StatusPill tint="caution">Quá giờ</StatusPill>
+                )}
               </YStack>
               {a.mode === 'video' && canJoin(a) && (
-                <Btn size="sm" tone="secondary" icon={Video} onPress={() => router.push('/doctor/appointments/' + a.id)}>
+                <Btn
+                  size="sm"
+                  tone="secondary"
+                  icon={Video}
+                  onPress={() => router.push('/doctor/appointments/' + a.id)}
+                >
                   Vào phòng khám video
                 </Btn>
               )}

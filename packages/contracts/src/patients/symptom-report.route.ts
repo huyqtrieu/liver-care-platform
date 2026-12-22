@@ -1,5 +1,5 @@
-import { registry } from '../registry'
 import { errorEnvelopeSchema } from '../common/error'
+import { registry } from '../registry'
 import {
   createSymptomReportBodySchema,
   symptomReportParamsSchema,
@@ -24,8 +24,14 @@ registry.registerPath({
   responses: {
     201: { description: 'Đã lưu báo cáo.', content: { 'application/json': { schema: symptomReportSchema } } },
     400: { description: 'Dữ liệu không hợp lệ.', content: { 'application/json': { schema: errorEnvelopeSchema } } },
-    401: { description: 'Chưa đăng nhập / phiên hết hạn.', content: { 'application/json': { schema: errorEnvelopeSchema } } },
-    403: { description: 'Không có quyền trên hồ sơ này.', content: { 'application/json': { schema: errorEnvelopeSchema } } },
+    401: {
+      description: 'Chưa đăng nhập / phiên hết hạn.',
+      content: { 'application/json': { schema: errorEnvelopeSchema } },
+    },
+    403: {
+      description: 'Không có quyền trên hồ sơ này.',
+      content: { 'application/json': { schema: errorEnvelopeSchema } },
+    },
     404: { description: 'Không tìm thấy hồ sơ.', content: { 'application/json': { schema: errorEnvelopeSchema } } },
   },
 })

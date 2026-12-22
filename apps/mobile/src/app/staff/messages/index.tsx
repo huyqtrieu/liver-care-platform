@@ -1,11 +1,11 @@
 import { api, fmt } from '@liver-care/core'
 import { Avatar, Caption, EmptyState, Num, SeverityTag, SkeletonList, Surface, useQuery } from '@liver-care/ui'
-import { ScreenHeader } from '@/lib/ScreenHeader'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback } from 'react'
 import { Text, XStack } from 'tamagui'
 import { ListRow } from '@/lib/ListRow'
 import { Page } from '@/lib/Page'
+import { ScreenHeader } from '@/lib/ScreenHeader'
 
 export default function Inbox() {
   const q = useQuery(() => api.inbox(), [])
@@ -14,7 +14,21 @@ export default function Inbox() {
 
   return (
     <Page>
-      <ScreenHeader title="Tin nhắn" description={q.data ? <><Num scale="small" color={waiting ? '$caution' : '$inkMuted'}>{waiting}</Num> cuộc trò chuyện chờ trả lời</> : 'Đang tải'} />
+      <ScreenHeader
+        title="Tin nhắn"
+        description={
+          q.data ? (
+            <>
+              <Num scale="small" color={waiting ? '$caution' : '$inkMuted'}>
+                {waiting}
+              </Num>{' '}
+              cuộc trò chuyện chờ trả lời
+            </>
+          ) : (
+            'Đang tải'
+          )
+        }
+      />
 
       <Surface overflow="hidden">
         {!q.data ? (
@@ -31,7 +45,15 @@ export default function Inbox() {
               leading={<Avatar name={patient.name} size={48} />}
               title={
                 <XStack justifyContent="space-between" gap={8} alignItems="center">
-                  <Text flex={1} fontFamily="$body" fontSize="$3" lineHeight="$3" fontWeight="600" color="$ink" numberOfLines={1}>
+                  <Text
+                    flex={1}
+                    fontFamily="$body"
+                    fontSize="$3"
+                    lineHeight="$3"
+                    fontWeight="600"
+                    color="$ink"
+                    numberOfLines={1}
+                  >
                     {patient.name}
                   </Text>
                   {/* Unanswered threads say so in words, in the time slot, without an extra row. */}
@@ -41,7 +63,13 @@ export default function Inbox() {
                 </XStack>
               }
               sub={
-                <Caption fontSize="$2" lineHeight="$2" numberOfLines={2} color={unanswered ? '$ink' : '$inkMuted'} fontWeight={unanswered ? '500' : '400'}>
+                <Caption
+                  fontSize="$2"
+                  lineHeight="$2"
+                  numberOfLines={2}
+                  color={unanswered ? '$ink' : '$inkMuted'}
+                  fontWeight={unanswered ? '500' : '400'}
+                >
                   {`${last.from === 'staff' ? 'Khoa: ' : ''}${last.text}${last.photos ? ` (${last.photos} ảnh)` : ''}`}
                 </Caption>
               }

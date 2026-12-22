@@ -1,7 +1,21 @@
 'use client'
 
-import { api, canJoin, fmt, score, scoreBand, visitKindLabel, type Appointment, type Patient } from '@liver-care/core'
-import { Avatar, Body, Btn, Caption, EmptyState, Notice, Num, Pill, SkeletonList, Surface, useOptimistic, useQuery, SectionHead } from '@liver-care/ui'
+import { type Appointment, api, canJoin, fmt, type Patient, score, scoreBand, visitKindLabel } from '@liver-care/core'
+import {
+  Avatar,
+  Body,
+  Btn,
+  Caption,
+  EmptyState,
+  Notice,
+  Num,
+  Pill,
+  SectionHead,
+  SkeletonList,
+  Surface,
+  useOptimistic,
+  useQuery,
+} from '@liver-care/ui'
 import { CalendarDays, CalendarPlus, Video } from 'lucide-react-native'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -28,7 +42,12 @@ export default function AppointmentsPage() {
 
   const today = fmt.todayKey()
   // Today's unfinished visits stay listed whatever the hour (marked 'Quá giờ'), so none vanish unrecorded.
-  const live = (q.data ?? []).filter((a) => a.status !== 'huy' && a.status !== 'hoanTat' && (dayKey(a.at) >= today || new Date(a.at).getTime() > now - 2 * 3600_000))
+  const live = (q.data ?? []).filter(
+    (a) =>
+      a.status !== 'huy' &&
+      a.status !== 'hoanTat' &&
+      (dayKey(a.at) >= today || new Date(a.at).getTime() > now - 2 * 3600_000),
+  )
   const pending = live.filter((a) => a.status === 'choXacNhan')
   const confirmed = live.filter((a) => a.status === 'daXacNhan')
   const todayRows = confirmed.filter((a) => dayKey(a.at) <= today)
@@ -37,17 +56,39 @@ export default function AppointmentsPage() {
 
   return (
     <Shell>
-      <PageHead title="Lịch hẹn, khám video" description={q.data ? `Hôm nay ${todayCount} lịch, ${pending.length} chờ xác nhận` : q.error ? undefined : 'Đang tải lịch hẹn'} />
+      <PageHead
+        title="Lịch hẹn, khám video"
+        description={
+          q.data
+            ? `Hôm nay ${todayCount} lịch, ${pending.length} chờ xác nhận`
+            : q.error
+              ? undefined
+              : 'Đang tải lịch hẹn'
+        }
+      />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={32} gap={18} maxWidth={1280}>
         {error && <Notice text={`${error} Trạng thái lịch hẹn đã được hoàn lại.`} onClose={clearError} />}
 
         {/* Requests waiting on the department come first */}
         {pending.length > 0 && (
           <YStack gap={12}>
-            <SectionHead title="Yêu cầu hẹn từ app, chờ xác nhận" icon={CalendarPlus} tint="orange" count={pending.length} />
+            <SectionHead
+              title="Yêu cầu hẹn từ app, chờ xác nhận"
+              icon={CalendarPlus}
+              tint="orange"
+              count={pending.length}
+            />
             <Surface overflow="hidden">
               {pending.map((a, i) => (
-                <XStack key={a.id} padding={16} gap={16} alignItems="center" borderTopWidth={i ? 1 : 0} borderColor="$line" flexWrap="wrap">
+                <XStack
+                  key={a.id}
+                  padding={16}
+                  gap={16}
+                  alignItems="center"
+                  borderTopWidth={i ? 1 : 0}
+                  borderColor="$line"
+                  flexWrap="wrap"
+                >
                   <ApptWhen a={a} withDate />
                   <Who a={a} />
                   <XStack gap={8}>
@@ -70,11 +111,18 @@ export default function AppointmentsPage() {
           </Surface>
         ) : q.error ? (
           <Surface>
-            <EmptyState title="Không tải được lịch hẹn" body={q.error} action={{ label: 'Tải lại', onPress: q.reload }} />
+            <EmptyState
+              title="Không tải được lịch hẹn"
+              body={q.error}
+              action={{ label: 'Tải lại', onPress: q.reload }}
+            />
           </Surface>
         ) : confirmed.length === 0 ? (
           <Surface>
-            <EmptyState title="Chưa có lịch hẹn sắp tới" body="Đặt lịch tái khám hoặc tư vấn video trong tab Điều trị của hồ sơ bệnh nhân." />
+            <EmptyState
+              title="Chưa có lịch hẹn sắp tới"
+              body="Đặt lịch tái khám hoặc tư vấn video trong tab Điều trị của hồ sơ bệnh nhân."
+            />
           </Surface>
         ) : (
           <>
@@ -86,7 +134,16 @@ export default function AppointmentsPage() {
                     Không có lịch hẹn hôm nay.
                   </Body>
                 ) : (
-                  todayRows.map((a, i) => <ConfirmedRow key={a.id} a={a} border={i > 0} isToday onJoin={() => router.push(`/doctor/appointments/${a.id}`)} onDone={() => setStatus(a, 'hoanTat')} />)
+                  todayRows.map((a, i) => (
+                    <ConfirmedRow
+                      key={a.id}
+                      a={a}
+                      border={i > 0}
+                      isToday
+                      onJoin={() => router.push(`/doctor/appointments/${a.id}`)}
+                      onDone={() => setStatus(a, 'hoanTat')}
+                    />
+                  ))
                 )}
               </Surface>
             </YStack>
@@ -99,14 +156,25 @@ export default function AppointmentsPage() {
                     return (
                       <Fragment key={a.id}>
                         {newDay && (
-                          <XStack paddingHorizontal={16} paddingVertical={6} backgroundColor="$surfaceMuted" borderTopWidth={i ? 1 : 0} borderColor="$line">
+                          <XStack
+                            paddingHorizontal={16}
+                            paddingVertical={6}
+                            backgroundColor="$surfaceMuted"
+                            borderTopWidth={i ? 1 : 0}
+                            borderColor="$line"
+                          >
                             <Caption fontWeight="600" fontVariant={['tabular-nums']}>
                               {fmt.day(a.at)}
                             </Caption>
                           </XStack>
                         )}
                         {/* The day sub-row already separates it, so no top border right after one */}
-                        <ConfirmedRow a={a} border={!newDay} onJoin={() => router.push(`/doctor/appointments/${a.id}`)} onDone={() => setStatus(a, 'hoanTat')} />
+                        <ConfirmedRow
+                          a={a}
+                          border={!newDay}
+                          onJoin={() => router.push(`/doctor/appointments/${a.id}`)}
+                          onDone={() => setStatus(a, 'hoanTat')}
+                        />
                       </Fragment>
                     )
                   })}
@@ -120,11 +188,30 @@ export default function AppointmentsPage() {
   )
 }
 
-function ConfirmedRow({ a, border, isToday, onJoin, onDone }: { a: Row; border: boolean; isToday?: boolean; onJoin: () => void; onDone: () => void }) {
+function ConfirmedRow({
+  a,
+  border,
+  isToday,
+  onJoin,
+  onDone,
+}: {
+  a: Row
+  border: boolean
+  isToday?: boolean
+  onJoin: () => void
+  onDone: () => void
+}) {
   const join = canJoin(a)
   const overdue = !join && new Date(a.at).getTime() < Date.now()
   return (
-    <XStack padding={16} gap={16} alignItems="center" borderTopWidth={border ? 1 : 0} borderColor="$line" flexWrap="wrap">
+    <XStack
+      padding={16}
+      gap={16}
+      alignItems="center"
+      borderTopWidth={border ? 1 : 0}
+      borderColor="$line"
+      flexWrap="wrap"
+    >
       <ApptWhen a={a} />
       <Who a={a} />
       <XStack gap={8} alignItems="center">
@@ -151,7 +238,13 @@ function Who({ a }: { a: Row }) {
       <YStack flex={1} gap={2}>
         <XStack gap={8} alignItems="baseline" flexWrap="wrap">
           <Link href={`/doctor/patients/${a.patient.id}`} style={{ textDecoration: 'none' }}>
-            <Text fontFamily="$body" fontSize="$3" fontWeight="600" color="$ink" textDecorationLine={{ default: 'none', hover: 'underline' }}>
+            <Text
+              fontFamily="$body"
+              fontSize="$3"
+              fontWeight="600"
+              color="$ink"
+              textDecorationLine={{ default: 'none', hover: 'underline' }}
+            >
               {a.patient.name}
             </Text>
           </Link>

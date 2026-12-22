@@ -1,13 +1,32 @@
 import { api, appetiteLabel, fmt, type GrowthEntry, type Patient } from '@liver-care/core'
-import { Body, Btn, Caption, Disclosure, Heading, Notice, Num, parseDecimal, Segmented, Skeleton, Surface, TextField, TrendChart, useOptimistic, useQuery } from '@liver-care/ui'
-import { ScreenHeader } from '@/lib/ScreenHeader'
+import {
+  Body,
+  Btn,
+  Caption,
+  Disclosure,
+  Heading,
+  Notice,
+  Num,
+  parseDecimal,
+  Segmented,
+  Skeleton,
+  Surface,
+  TextField,
+  TrendChart,
+  useOptimistic,
+  useQuery,
+} from '@liver-care/ui'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { Page } from '@/lib/Page'
+import { ScreenHeader } from '@/lib/ScreenHeader'
 import { useCan, usePid } from '@/lib/session'
 import { isChild } from '@/lib/who'
 
-const appetiteOptions = (Object.keys(appetiteLabel) as NonNullable<GrowthEntry['appetite']>[]).map((value) => ({ value, label: appetiteLabel[value] }))
+const appetiteOptions = (Object.keys(appetiteLabel) as NonNullable<GrowthEntry['appetite']>[]).map((value) => ({
+  value,
+  label: appetiteLabel[value],
+}))
 
 export default function Nutrition() {
   const pid = usePid()
@@ -23,8 +42,12 @@ export default function Nutrition() {
 
   const w = parseDecimal(weight)
   const h = parseDecimal(height)
-  const wErr = weight.trim() && !(w !== undefined && w > 1 && w < 250) ? `Nhập cân nặng bằng kg, ví dụ ${p && isChild(p) ? '6,4' : '58,5'}.` : undefined
-  const hErr = height.trim() && !(h !== undefined && h > 30 && h < 230) ? 'Nhập chiều cao bằng cm, ví dụ 63.' : undefined
+  const wErr =
+    weight.trim() && !(w !== undefined && w > 1 && w < 250)
+      ? `Nhập cân nặng bằng kg, ví dụ ${p && isChild(p) ? '6,4' : '58,5'}.`
+      : undefined
+  const hErr =
+    height.trim() && !(h !== undefined && h > 30 && h < 230) ? 'Nhập chiều cao bằng cm, ví dụ 63.' : undefined
 
   const save = () => {
     if (!p || w === undefined || wErr || hErr) return
@@ -32,7 +55,15 @@ export default function Nutrition() {
     setWeight('')
     setHeight('')
     setNote('')
-    opt.run({ ...p, weightKg: w, heightCm: h ?? p.heightCm, growth: [...p.growth, { ...entry, at: new Date().toISOString() }] }, () => api.addGrowth(p.id, entry))
+    opt.run(
+      {
+        ...p,
+        weightKg: w,
+        heightCm: h ?? p.heightCm,
+        growth: [...p.growth, { ...entry, at: new Date().toISOString() }],
+      },
+      () => api.addGrowth(p.id, entry),
+    )
   }
 
   const last = p?.growth[p.growth.length - 1]
@@ -45,7 +76,15 @@ export default function Nutrition() {
 
   return (
     <Page>
-      <ScreenHeader back="Hồ sơ" title={p && isChild(p) ? 'Cân nặng, chiều cao và dinh dưỡng' : 'Cân nặng và dinh dưỡng'} description={p && isChild(p) ? 'Ghi mỗi lần cân để khoa theo dõi tăng trưởng' : 'Ghi mỗi lần cân để khoa theo dõi dinh dưỡng và tình trạng phù, báng'} />
+      <ScreenHeader
+        back="Hồ sơ"
+        title={p && isChild(p) ? 'Cân nặng, chiều cao và dinh dưỡng' : 'Cân nặng và dinh dưỡng'}
+        description={
+          p && isChild(p)
+            ? 'Ghi mỗi lần cân để khoa theo dõi tăng trưởng'
+            : 'Ghi mỗi lần cân để khoa theo dõi dinh dưỡng và tình trạng phù, báng'
+        }
+      />
       {opt.error && <Notice text={`${opt.error} Lần cân vừa nhập chưa được lưu.`} onClose={opt.clearError} />}
 
       {!p ? (
@@ -75,7 +114,8 @@ export default function Nutrition() {
               </XStack>
               {delta !== undefined && prev && (
                 <Body small color={warn ? '$caution' : '$inkMuted'}>
-                  {delta === 0 ? 'Không đổi' : `${delta > 0 ? 'Tăng' : 'Giảm'} ${fmt.num(Math.abs(delta), 1)} kg`} so với {fmt.date(prev.at)}
+                  {delta === 0 ? 'Không đổi' : `${delta > 0 ? 'Tăng' : 'Giảm'} ${fmt.num(Math.abs(delta), 1)} kg`} so
+                  với {fmt.date(prev.at)}
                 </Body>
               )}
               {gainWarn && (
@@ -95,26 +135,55 @@ export default function Nutrition() {
 
           {p.growth.length > 1 && (
             <Surface padding={16}>
-              <TrendChart label="Cân nặng" points={p.growth.map((g) => ({ at: g.at, value: g.weightKg }))} digits={1} unit="kg" height={120} />
+              <TrendChart
+                label="Cân nặng"
+                points={p.growth.map((g) => ({ at: g.at, value: g.weightKg }))}
+                digits={1}
+                unit="kg"
+                height={120}
+              />
             </Surface>
           )}
 
           {canLog && (
-          <YStack gap={14}>
-            <Heading>Thêm lần cân mới</Heading>
-            <XStack gap={12} flexWrap="wrap">
-              <TextField label="Cân nặng" value={weight} onChangeText={setWeight} inputMode="decimal" suffix="kg" error={wErr || undefined} width={150} />
-              {isChild(p) && <TextField label="Chiều cao" value={height} onChangeText={setHeight} inputMode="decimal" suffix="cm" error={hErr || undefined} width={150} />}
-            </XStack>
-            <YStack gap={6}>
-              <Caption>Ăn uống tuần này</Caption>
-              <Segmented label="Ăn uống" options={appetiteOptions} value={appetite} onChange={setAppetite} />
+            <YStack gap={14}>
+              <Heading>Thêm lần cân mới</Heading>
+              <XStack gap={12} flexWrap="wrap">
+                <TextField
+                  label="Cân nặng"
+                  value={weight}
+                  onChangeText={setWeight}
+                  inputMode="decimal"
+                  suffix="kg"
+                  error={wErr || undefined}
+                  width={150}
+                />
+                {isChild(p) && (
+                  <TextField
+                    label="Chiều cao"
+                    value={height}
+                    onChangeText={setHeight}
+                    inputMode="decimal"
+                    suffix="cm"
+                    error={hErr || undefined}
+                    width={150}
+                  />
+                )}
+              </XStack>
+              <YStack gap={6}>
+                <Caption>Ăn uống tuần này</Caption>
+                <Segmented label="Ăn uống" options={appetiteOptions} value={appetite} onChange={setAppetite} />
+              </YStack>
+              <TextField
+                label="Ghi chú (không bắt buộc)"
+                value={note}
+                onChangeText={setNote}
+                placeholder={isChild(p) ? 'Ví dụ: bé bú 6 cữ, mỗi cữ 90 ml.' : 'Ví dụ: ăn được nửa suất cơm mỗi bữa.'}
+              />
+              <Btn alignSelf="flex-start" disabled={w === undefined || !!wErr || !!hErr} onPress={save}>
+                Lưu lần cân
+              </Btn>
             </YStack>
-            <TextField label="Ghi chú (không bắt buộc)" value={note} onChangeText={setNote} placeholder={isChild(p) ? 'Ví dụ: bé bú 6 cữ, mỗi cữ 90 ml.' : 'Ví dụ: ăn được nửa suất cơm mỗi bữa.'} />
-            <Btn alignSelf="flex-start" disabled={w === undefined || !!wErr || !!hErr} onPress={save}>
-              Lưu lần cân
-            </Btn>
-          </YStack>
           )}
 
           {p.growth.length > 0 && (

@@ -19,7 +19,11 @@ export default function StaffThread() {
         <ScreenHeader
           back="tin nhắn"
           title={p?.name ?? 'Đang tải'}
-          description={p ? `${fmt.age(p.dob)}, ${p.caregiver.relation === 'Bản thân' ? 'người bệnh tự nhắn' : `${p.caregiver.relation.toLowerCase()} ${p.caregiver.name} nhắn`}` : undefined}
+          description={
+            p
+              ? `${fmt.age(p.dob)}, ${p.caregiver.relation === 'Bản thân' ? 'người bệnh tự nhắn' : `${p.caregiver.relation.toLowerCase()} ${p.caregiver.name} nhắn`}`
+              : undefined
+          }
           action={
             p ? (
               <YStack

@@ -57,7 +57,8 @@ export function IdleGuard({ inset = 24 }: { inset?: number }) {
     if (!locked) return
     const others: HTMLElement[] = []
     for (let el = document.getElementById('gan-lock'); el?.parentElement; el = el.parentElement)
-      for (const sib of el.parentElement.children) if (sib !== el && sib instanceof HTMLElement && !sib.inert) others.push(sib)
+      for (const sib of el.parentElement.children)
+        if (sib !== el && sib instanceof HTMLElement && !sib.inert) others.push(sib)
     others.forEach((el) => (el.inert = true))
     return () => others.forEach((el) => (el.inert = false))
   }, [locked])
@@ -94,13 +95,22 @@ export function IdleGuard({ inset = 24 }: { inset?: number }) {
   return (
     <>
       {(warnIdle || warnEnd) && (
-        <YStack paddingLeft={{ default: 12, md: 24 }} paddingRight={{ default: 12, md: 24, xl: inset }} paddingTop={12} gap={8}>
+        <YStack
+          paddingLeft={{ default: 12, md: 24 }}
+          paddingRight={{ default: 12, md: 24, xl: inset }}
+          paddingTop={12}
+          gap={8}
+        >
           {warnIdle && (
             <Notice
               tone="caution"
               text={
                 <>
-                  Phiên sẽ khóa sau <Num scale="small" color="$caution">{mmss(authPolicy.staffIdleMin * MIN - idle)}</Num> do không thao tác
+                  Phiên sẽ khóa sau{' '}
+                  <Num scale="small" color="$caution">
+                    {mmss(authPolicy.staffIdleMin * MIN - idle)}
+                  </Num>{' '}
+                  do không thao tác
                 </>
               }
               action={{ label: 'Tiếp tục làm việc', onPress: () => ((last.current = Date.now()), setNow(Date.now())) }}
@@ -111,7 +121,11 @@ export function IdleGuard({ inset = 24 }: { inset?: number }) {
               tone="caution"
               text={
                 <>
-                  Phiên làm việc kết thúc lúc <Num scale="small" color="$caution">{fmt.time(new Date(end).toISOString())}</Num>. Hãy lưu công việc đang dở.
+                  Phiên làm việc kết thúc lúc{' '}
+                  <Num scale="small" color="$caution">
+                    {fmt.time(new Date(end).toISOString())}
+                  </Num>
+                  . Hãy lưu công việc đang dở.
                 </>
               }
             />
@@ -139,10 +153,19 @@ export function IdleGuard({ inset = 24 }: { inset?: number }) {
             <YStack alignItems="center" gap={6}>
               <Avatar name={me.name} size={48} />
               <Body strong>{me.name}</Body>
-              <Caption textAlign="center">Phiên đã khóa do không thao tác. Nhập lại mật khẩu và mã xác thực để tiếp tục.</Caption>
+              <Caption textAlign="center">
+                Phiên đã khóa do không thao tác. Nhập lại mật khẩu và mã xác thực để tiếp tục.
+              </Caption>
             </YStack>
             {error && <Notice text={error} />}
-            <TextField label="Mật khẩu" value={pw} onChangeText={setPw} secure autoComplete="current-password" onSubmit={unlock} />
+            <TextField
+              label="Mật khẩu"
+              value={pw}
+              onChangeText={setPw}
+              secure
+              autoComplete="current-password"
+              onSubmit={unlock}
+            />
             <TextField
               label="Mã xác thực"
               value={code}

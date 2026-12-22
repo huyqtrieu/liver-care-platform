@@ -1,7 +1,21 @@
 'use client'
 
-import { api, canJoin, fmt, score, scoreKind, scoreSeries, visitKindLabel, type LabKey } from '@liver-care/core'
-import { Btn, Caption, EmptyState, Field, Heading, Icon, LabTrend, Notice, Pill, ScoreValue, Skeleton, TextField, useQuery } from '@liver-care/ui'
+import { api, canJoin, fmt, type LabKey, score, scoreKind, scoreSeries, visitKindLabel } from '@liver-care/core'
+import {
+  Btn,
+  Caption,
+  EmptyState,
+  Field,
+  Heading,
+  Icon,
+  LabTrend,
+  Notice,
+  Pill,
+  ScoreValue,
+  Skeleton,
+  TextField,
+  useQuery,
+} from '@liver-care/ui'
 import { ChevronLeft } from 'lucide-react-native'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
@@ -45,7 +59,11 @@ export default function CallPage() {
         setStream(m)
         if (video.current) video.current.srcObject = m
       })
-      .catch(() => setCamError('Trình duyệt chưa cho phép dùng camera và micro. Bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép.'))
+      .catch(() =>
+        setCamError(
+          'Trình duyệt chưa cho phép dùng camera và micro. Bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép.',
+        ),
+      )
     return () => s?.getTracks().forEach((t) => t.stop())
   }, [])
 
@@ -57,7 +75,8 @@ export default function CallPage() {
     if (appt) {
       // Stay in the room on failure so the typed note is not lost.
       try {
-        if (note.trim()) await api.addNote({ patientId: appt.patientId, kind: 'khamLamSang', text: `Khám video: ${note.trim()}` })
+        if (note.trim())
+          await api.addNote({ patientId: appt.patientId, kind: 'khamLamSang', text: `Khám video: ${note.trim()}` })
         await api.setAppointmentStatus(appt.id, 'hoanTat')
       } catch (e) {
         return setSaveError(`Chưa lưu được ghi chép: ${(e as Error).message}. Hãy thử lại.`)
@@ -75,13 +94,31 @@ export default function CallPage() {
       </YStack>
     )
   }
-  if (q.error) return <EmptyState title="Không mở được phòng khám" body={q.error} action={{ label: 'Về lịch hẹn', onPress: () => router.push('/doctor/appointments') }} />
-  if (!appt) return <EmptyState title="Không tìm thấy lịch hẹn" body="Lịch hẹn có thể đã bị hủy." action={{ label: 'Về lịch hẹn', onPress: () => router.push('/doctor/appointments') }} />
+  if (q.error)
+    return (
+      <EmptyState
+        title="Không mở được phòng khám"
+        body={q.error}
+        action={{ label: 'Về lịch hẹn', onPress: () => router.push('/doctor/appointments') }}
+      />
+    )
+  if (!appt)
+    return (
+      <EmptyState
+        title="Không tìm thấy lịch hẹn"
+        body="Lịch hẹn có thể đã bị hủy."
+        action={{ label: 'Về lịch hẹn', onPress: () => router.push('/doctor/appointments') }}
+      />
+    )
 
   const p = appt.patient
   const s = score(p)
   const adult = fmt.isAdult(p.dob)
-  const keyLabs = ((scoreKind(p) === 'MELD' ? ['bilirubin', 'inr', 'creatinine', 'sodium', 'albumin'] : ['bilirubin', 'inr', 'albumin']) as LabKey[]).filter((k) => p.labs[k]?.length)
+  const keyLabs = (
+    (scoreKind(p) === 'MELD'
+      ? ['bilirubin', 'inr', 'creatinine', 'sodium', 'albumin']
+      : ['bilirubin', 'inr', 'albumin']) as LabKey[]
+  ).filter((k) => p.labs[k]?.length)
   const prev = scoreSeries(p).at(-2)
   const isToday = fmt.todayKey(new Date(appt.at)) === fmt.todayKey()
 
@@ -102,7 +139,8 @@ export default function CallPage() {
               </XStack>
             </Link>
             <Text fontFamily="$body" fontSize="$5" fontWeight="600" color="$surface">
-              {visitKindLabel[appt.kind]} với {p.caregiver.relation === 'Bản thân' ? p.name : `${p.caregiver.relation} ${p.caregiver.name}`}
+              {visitKindLabel[appt.kind]} với{' '}
+              {p.caregiver.relation === 'Bản thân' ? p.name : `${p.caregiver.relation} ${p.caregiver.name}`}
             </Text>
             <XStack gap={8} alignItems="center">
               <Text fontFamily="$body" fontSize="$2" color="#AEB6C2">
@@ -115,20 +153,54 @@ export default function CallPage() {
         </XStack>
 
         {/* Remote participant: waiting state until a media server is wired in */}
-        <YStack flex={1} minHeight={360} borderRadius={8} backgroundColor="#1F2733" alignItems="center" justifyContent="center" gap={8} position="relative" overflow="hidden">
+        <YStack
+          flex={1}
+          minHeight={360}
+          borderRadius={8}
+          backgroundColor="#1F2733"
+          alignItems="center"
+          justifyContent="center"
+          gap={8}
+          position="relative"
+          overflow="hidden"
+        >
           <Text fontFamily="$body" fontSize="$4" color="$surface">
             Đang chờ {p.caregiver.relation === 'Bản thân' ? 'người bệnh' : 'gia đình'} vào phòng
           </Text>
           <Text fontFamily="$body" fontSize="$2" color="#AEB6C2">
             App đã gửi thông báo cho số {p.caregiver.phone}
           </Text>
-          <YStack position="absolute" right={16} bottom={16} width={220} height={150} borderRadius={6} overflow="hidden" backgroundColor="#0E131A" borderWidth={1} borderColor="#3A4556">
+          <YStack
+            position="absolute"
+            right={16}
+            bottom={16}
+            width={220}
+            height={150}
+            borderRadius={6}
+            overflow="hidden"
+            backgroundColor="#0E131A"
+            borderWidth={1}
+            borderColor="#3A4556"
+          >
             {camError ? (
               <Text fontFamily="$body" fontSize={12} color="#F3B3AD" padding={10}>
                 {camError}
               </Text>
             ) : (
-              <video ref={video} autoPlay muted playsInline style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', opacity: cam ? 1 : 0 }} aria-label="Hình của bạn" />
+              <video
+                ref={video}
+                autoPlay
+                muted
+                playsInline
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  transform: 'scaleX(-1)',
+                  opacity: cam ? 1 : 0,
+                }}
+                aria-label="Hình của bạn"
+              />
             )}
           </YStack>
         </YStack>
@@ -162,14 +234,28 @@ export default function CallPage() {
         )}
         {keyLabs.length > 0 && (
           <YStack gap={6}>
-            <Caption>Xét nghiệm gần nhất, {fmt.date(keyLabs.map((k) => p.labs[k]!.at(-1)!.at).sort().at(-1)!)}</Caption>
+            <Caption>
+              Xét nghiệm gần nhất,{' '}
+              {fmt.date(
+                keyLabs
+                  .map((k) => p.labs[k]!.at(-1)!.at)
+                  .sort()
+                  .at(-1)!,
+              )}
+            </Caption>
             {keyLabs.map((k) => (
               <LabTrend key={k} lab={k} points={p.labs[k]!} height={24} adult={adult} />
             ))}
           </YStack>
         )}
         {appt.reason && <Field label="Lý do hẹn">{appt.reason}</Field>}
-        <TextField label="Ghi chép buổi khám" hint="Lưu vào bệnh sử khi kết thúc buổi khám" value={note} onChangeText={setNote} multiline />
+        <TextField
+          label="Ghi chép buổi khám"
+          hint="Lưu vào bệnh sử khi kết thúc buổi khám"
+          value={note}
+          onChangeText={setNote}
+          multiline
+        />
       </YStack>
     </XStack>
   )

@@ -1,8 +1,8 @@
 import { AlertCircle, AlertTriangle, ChevronDown, ChevronUp, Inbox, Info, type LucideIcon } from 'lucide-react-native'
-import { useState, type ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
-import { Skeleton } from './skeleton'
 import { Body, Btn, Caption, Heading, Icon, IconBadge } from './primitives'
+import { Skeleton } from './skeleton'
 
 /** Same geometry as a list row: avatar, two text lines, trailing number. */
 export function SkeletonRow() {
@@ -34,7 +34,19 @@ export function SkeletonList({ rows = 5, label = 'Đang tải' }: { rows?: numbe
  * Empty screens say what will appear here and how to get it there.
  * `compact` is for a sub-panel inside a card, so an empty panel is not the loudest block in its row.
  */
-export function EmptyState({ title, body, action, icon = Inbox, compact }: { title: string; body: string; action?: { label: string; onPress: () => void }; icon?: LucideIcon; compact?: boolean }) {
+export function EmptyState({
+  title,
+  body,
+  action,
+  icon = Inbox,
+  compact,
+}: {
+  title: string
+  body: string
+  action?: { label: string; onPress: () => void }
+  icon?: LucideIcon
+  compact?: boolean
+}) {
   if (compact) {
     return (
       <YStack paddingVertical={14} paddingHorizontal={14} gap={2} alignItems="flex-start" alignSelf="stretch">
@@ -94,7 +106,16 @@ export function Notice({
 }) {
   const t = noticeTone[tone]
   return (
-    <XStack role={tone === 'danger' ? 'alert' : 'status'} backgroundColor={t.bg} borderRadius={12} paddingVertical={10} paddingHorizontal={14} gap={10} alignItems="center" flexWrap="wrap">
+    <XStack
+      role={tone === 'danger' ? 'alert' : 'status'}
+      backgroundColor={t.bg}
+      borderRadius={12}
+      paddingVertical={10}
+      paddingHorizontal={14}
+      gap={10}
+      alignItems="center"
+      flexWrap="wrap"
+    >
       <Icon as={t.icon} size={18} color={t.iconColor} />
       <Body small flex={1} minWidth={180} color={t.text}>
         {text}
@@ -119,7 +140,15 @@ export function Notice({
 }
 
 /** Progressive disclosure: the summary is always visible, details on request. */
-export function Disclosure({ label, children, defaultOpen = false }: { label: string; children: ReactNode; defaultOpen?: boolean }) {
+export function Disclosure({
+  label,
+  children,
+  defaultOpen = false,
+}: {
+  label: string
+  children: ReactNode
+  defaultOpen?: boolean
+}) {
   const [open, setOpen] = useState(defaultOpen)
   return (
     <YStack>

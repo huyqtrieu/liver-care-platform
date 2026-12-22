@@ -22,7 +22,12 @@ const KEY = 'gan_uid'
 const PID_KEY = 'gan_pid'
 
 export default function RootLayout() {
-  const [loaded, error] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold })
+  const [loaded, error] = useFonts({
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+  })
 
   // Restore before the first route renders, so a reload does not bounce through the login screen.
   const [restored, setRestored] = useState(!store?.getItem(KEY))

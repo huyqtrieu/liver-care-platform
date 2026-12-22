@@ -1,10 +1,26 @@
-import { api, fmt, visitKindLabel, type Appointment, type VisitKind } from '@liver-care/core'
-import { Btn, Caption, Chip, Disclosure, EmptyState, Heading, Notice, Num, Segmented, SkeletonList, Surface, TextField, useOptimistic, useQuery, elevation } from '@liver-care/ui'
-import { ScreenHeader } from '@/lib/ScreenHeader'
+import { type Appointment, api, fmt, type VisitKind, visitKindLabel } from '@liver-care/core'
+import {
+  Btn,
+  Caption,
+  Chip,
+  Disclosure,
+  EmptyState,
+  elevation,
+  Heading,
+  Notice,
+  Num,
+  Segmented,
+  SkeletonList,
+  Surface,
+  TextField,
+  useOptimistic,
+  useQuery,
+} from '@liver-care/ui'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { ApptRow } from '@/lib/ApptRow'
 import { Page } from '@/lib/Page'
+import { ScreenHeader } from '@/lib/ScreenHeader'
 import { useCan, usePid } from '@/lib/session'
 
 type Row = Awaited<ReturnType<typeof api.appointments>>[number]
@@ -22,7 +38,13 @@ function nextDays() {
   return out
 }
 
-function Booking({ patientId, onBook }: { patientId: string; onBook: (a: Omit<Appointment, 'id' | 'status'>) => void }) {
+function Booking({
+  patientId,
+  onBook,
+}: {
+  patientId: string
+  onBook: (a: Omit<Appointment, 'id' | 'status'>) => void
+}) {
   const days = nextDays()
   const [kind, setKind] = useState<VisitKind>('taiKham')
   const [mode, setMode] = useState<Appointment['mode']>('trucTiep')
@@ -62,7 +84,9 @@ function Booking({ patientId, onBook }: { patientId: string; onBook: (a: Omit<Ap
           value={mode}
           onChange={setMode}
         />
-        {mode === 'video' && <Caption>Lấy máu, siêu âm vẫn cần đến khoa. Gọi video phù hợp để xem kết quả, chỉnh thuốc, tư vấn.</Caption>}
+        {mode === 'video' && (
+          <Caption>Lấy máu, siêu âm vẫn cần đến khoa. Gọi video phù hợp để xem kết quả, chỉnh thuốc, tư vấn.</Caption>
+        )}
       </YStack>
       <YStack gap={8}>
         <Caption>Ngày</Caption>
@@ -86,7 +110,12 @@ function Booking({ patientId, onBook }: { patientId: string; onBook: (a: Omit<Ap
           </XStack>
         </YStack>
       )}
-      <TextField label="Lý do (không bắt buộc)" value={reason} onChangeText={setReason} placeholder="Ví dụ: muốn hỏi kết quả siêu âm tuần trước" />
+      <TextField
+        label="Lý do (không bắt buộc)"
+        value={reason}
+        onChangeText={setReason}
+        placeholder="Ví dụ: muốn hỏi kết quả siêu âm tuần trước"
+      />
       <Btn disabled={!ready} onPress={submit}>
         Gửi yêu cầu đặt lịch
       </Btn>
@@ -102,17 +131,23 @@ export default function Appointments() {
   const opt = useOptimistic(q.data, q.setData as (v: Row[]) => void)
   const [booking, setBooking] = useState(false)
 
-  const upcoming = q.data?.filter((a) => a.status !== 'huy' && a.status !== 'hoanTat' && new Date(a.at).getTime() > Date.now() - 3600_000) ?? []
+  const upcoming =
+    q.data?.filter(
+      (a) => a.status !== 'huy' && a.status !== 'hoanTat' && new Date(a.at).getTime() > Date.now() - 3600_000,
+    ) ?? []
   const past = q.data?.filter((a) => !upcoming.includes(a)) ?? []
 
   const book = (a: Omit<Appointment, 'id' | 'status'>) => {
     if (!q.data) return
     setBooking(false)
     const local = { ...a, id: `local-${Date.now()}`, status: 'choXacNhan' as const, patient: q.data[0]?.patient }
-    opt.run([...q.data, local as Row].sort((x, y) => x.at.localeCompare(y.at)), async () => {
-      await api.bookAppointment(a)
-      q.reload()
-    })
+    opt.run(
+      [...q.data, local as Row].sort((x, y) => x.at.localeCompare(y.at)),
+      async () => {
+        await api.bookAppointment(a)
+        q.reload()
+      },
+    )
   }
 
   return (
@@ -147,15 +182,31 @@ export default function Appointments() {
 
       <YStack gap={8}>
         <Heading>
-          Sắp tới {q.data && <Num fontSize="$4" color="$inkMuted">({upcoming.length})</Num>}
+          Sắp tới{' '}
+          {q.data && (
+            <Num fontSize="$4" color="$inkMuted">
+              ({upcoming.length})
+            </Num>
+          )}
         </Heading>
-        <YStack borderWidth={1} borderColor="$line" borderRadius={22} boxShadow={elevation.card} overflow="hidden" backgroundColor="$surface">
+        <YStack
+          borderWidth={1}
+          borderColor="$line"
+          borderRadius={22}
+          boxShadow={elevation.card}
+          overflow="hidden"
+          backgroundColor="$surface"
+        >
           {!q.data ? (
             <SkeletonList rows={2} label="Đang tải lịch hẹn" />
           ) : !upcoming.length ? (
             <EmptyState
               title="Chưa có lịch hẹn sắp tới"
-              body={canRequest ? 'Đặt lịch tái khám hoặc khám trực tuyến. Khoa sẽ xác nhận giờ.' : 'Lịch hẹn khoa đã xếp sẽ hiện ở đây.'}
+              body={
+                canRequest
+                  ? 'Đặt lịch tái khám hoặc khám trực tuyến. Khoa sẽ xác nhận giờ.'
+                  : 'Lịch hẹn khoa đã xếp sẽ hiện ở đây.'
+              }
               action={canRequest ? { label: 'Đặt lịch hẹn', onPress: () => setBooking(true) } : undefined}
             />
           ) : (
@@ -166,7 +217,14 @@ export default function Appointments() {
 
       {past.length > 0 && (
         <Disclosure label={`Xem lịch đã qua (${past.length})`}>
-          <YStack borderWidth={1} borderColor="$line" borderRadius={22} boxShadow={elevation.card} overflow="hidden" backgroundColor="$surface">
+          <YStack
+            borderWidth={1}
+            borderColor="$line"
+            borderRadius={22}
+            boxShadow={elevation.card}
+            overflow="hidden"
+            backgroundColor="$surface"
+          >
             {past.map((a, i) => (
               <ApptRow key={a.id} a={a} first={i === 0} />
             ))}

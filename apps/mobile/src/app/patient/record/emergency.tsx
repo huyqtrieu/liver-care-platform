@@ -1,9 +1,9 @@
 import { api, contacts, emergencySigns } from '@liver-care/core'
 import { Body, Btn, Caption, Heading, Num, SeverityTag, Skeleton, Surface, useQuery } from '@liver-care/ui'
-import { ScreenHeader } from '@/lib/ScreenHeader'
 import { Linking } from 'react-native'
 import { XStack, YStack } from 'tamagui'
 import { Page } from '@/lib/Page'
+import { ScreenHeader } from '@/lib/ScreenHeader'
 import { usePid } from '@/lib/session'
 import { isChild } from '@/lib/who'
 
@@ -23,7 +23,12 @@ export default function Emergency() {
   const p = q.data
   // Child-only and Kasai signs are added per patient, so an adult is not told about stool cards.
   const callNow = p
-    ? [...emergencySigns.callNow, ...(isChild(p) ? emergencySigns.child : []), ...(p.kasaiDate ? [emergencySigns.kasai] : []), ...(p.transplantedAt ? [emergencySigns.transplant] : [])]
+    ? [
+        ...emergencySigns.callNow,
+        ...(isChild(p) ? emergencySigns.child : []),
+        ...(p.kasaiDate ? [emergencySigns.kasai] : []),
+        ...(p.transplantedAt ? [emergencySigns.transplant] : []),
+      ]
     : []
 
   return (
@@ -39,7 +44,10 @@ export default function Emergency() {
           {`Gọi khoa ${contacts.department}`}
         </Btn>
         <Caption fontSize="$3" lineHeight="$3" color="$ink">
-          {contacts.departmentLabel}: <Num scale="small" fontSize="$3" fontWeight="700" color="$ink">{contacts.department}</Num>
+          {contacts.departmentLabel}:{' '}
+          <Num scale="small" fontSize="$3" fontWeight="700" color="$ink">
+            {contacts.department}
+          </Num>
         </Caption>
       </YStack>
 
@@ -50,30 +58,30 @@ export default function Emergency() {
           <Skeleton height={150} borderRadius={22} />
         </YStack>
       ) : (
-      <>
-      <Surface padding={16} gap={8} borderColor="$danger">
-        <XStack alignItems="center" gap={8}>
-          <SeverityTag severity="danger" />
-          <Heading>Đến cấp cứu ngay</Heading>
-        </XStack>
-        {signs(emergencySigns.danger)}
-      </Surface>
-      {/* Same tiers as the symptom result screen, so one sign never gets two instructions. */}
-      <Surface padding={16} gap={8} borderColor="$danger">
-        <XStack alignItems="center" gap={8}>
-          <SeverityTag severity="danger" />
-          <Heading>Gọi khoa ngay</Heading>
-        </XStack>
-        {signs(callNow)}
-      </Surface>
-      <Surface padding={16} gap={8}>
-        <XStack alignItems="center" gap={8}>
-          <SeverityTag severity="caution" />
-          <Heading>Báo khoa trong ngày</Heading>
-        </XStack>
-        {signs(emergencySigns.caution)}
-      </Surface>
-      </>
+        <>
+          <Surface padding={16} gap={8} borderColor="$danger">
+            <XStack alignItems="center" gap={8}>
+              <SeverityTag severity="danger" />
+              <Heading>Đến cấp cứu ngay</Heading>
+            </XStack>
+            {signs(emergencySigns.danger)}
+          </Surface>
+          {/* Same tiers as the symptom result screen, so one sign never gets two instructions. */}
+          <Surface padding={16} gap={8} borderColor="$danger">
+            <XStack alignItems="center" gap={8}>
+              <SeverityTag severity="danger" />
+              <Heading>Gọi khoa ngay</Heading>
+            </XStack>
+            {signs(callNow)}
+          </Surface>
+          <Surface padding={16} gap={8}>
+            <XStack alignItems="center" gap={8}>
+              <SeverityTag severity="caution" />
+              <Heading>Báo khoa trong ngày</Heading>
+            </XStack>
+            {signs(emergencySigns.caution)}
+          </Surface>
+        </>
       )}
       <Caption>{emergencySigns.bring}</Caption>
     </Page>

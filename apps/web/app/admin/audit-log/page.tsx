@@ -1,7 +1,39 @@
 'use client'
 
-import { api, auditGroupLabel, auditLabel, consentLabel, labMeta, linkBasisLabel, linkLevelLabel, normName, permLabel, roleLabel, type AuditEvent, type AuditGroup } from '@liver-care/core'
-import { Body, Btn, Caption, Chip, DataTable, EmptyState, Notice, Num, Pill, SearchField, Segmented, SkeletonList, Surface, TabBar, TextField, useMe, useQuery, type Col } from '@liver-care/ui'
+import {
+  type AuditEvent,
+  type AuditGroup,
+  api,
+  auditGroupLabel,
+  auditLabel,
+  consentLabel,
+  labMeta,
+  linkBasisLabel,
+  linkLevelLabel,
+  normName,
+  permLabel,
+  roleLabel,
+} from '@liver-care/core'
+import {
+  Body,
+  Btn,
+  Caption,
+  Chip,
+  type Col,
+  DataTable,
+  EmptyState,
+  Notice,
+  Num,
+  Pill,
+  SearchField,
+  Segmented,
+  SkeletonList,
+  Surface,
+  TabBar,
+  TextField,
+  useMe,
+  useQuery,
+} from '@liver-care/ui'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
@@ -35,7 +67,11 @@ function fold(events: Event[]): Row[] {
   for (const e of events) {
     const prev = out[out.length - 1]
     const joins =
-      prev && e.action === 'record.view' && prev.action === 'record.view' && prev.actorId === e.actorId && prev.patientId === e.patientId &&
+      prev &&
+      e.action === 'record.view' &&
+      prev.action === 'record.view' &&
+      prev.actorId === e.actorId &&
+      prev.patientId === e.patientId &&
       new Date(prev.at).getTime() - new Date(e.at).getTime() <= GROUP_WINDOW // rows are newest first; prev.at is the run's newest
     if (joins) prev.views.push(e)
     else out.push({ ...e, views: [e] })
@@ -44,12 +80,32 @@ function fold(events: Event[]): Row[] {
 }
 // Detail keys and values in words: the stored row keeps internal keys (never clinical values).
 const detailLabel: Record<string, string> = {
-  count: 'Số chỉ số', keys: 'Chỉ số', corrected: 'Đã sửa', dropped: 'Bỏ', perm: 'Quyền', purge: 'Xóa ảnh', pages: 'Số trang',
-  kind: 'Loại', from: 'Từ', to: 'Sang', elevated: 'Nâng quyền', columns: 'Cột', rows: 'Số dòng', fields: 'Mục', days: 'Số ngày',
-  basis: 'Cơ sở', level: 'Mức quyền',
+  count: 'Số chỉ số',
+  keys: 'Chỉ số',
+  corrected: 'Đã sửa',
+  dropped: 'Bỏ',
+  perm: 'Quyền',
+  purge: 'Xóa ảnh',
+  pages: 'Số trang',
+  kind: 'Loại',
+  from: 'Từ',
+  to: 'Sang',
+  elevated: 'Nâng quyền',
+  columns: 'Cột',
+  rows: 'Số dòng',
+  fields: 'Mục',
+  days: 'Số ngày',
+  basis: 'Cơ sở',
+  level: 'Mức quyền',
 }
 const words = (s: string, map: Record<string, string | { label: string } | undefined>) =>
-  s.split(',').map((x) => { const m = map[x]; return typeof m === 'string' ? m : m?.label ?? x }).join(', ')
+  s
+    .split(',')
+    .map((x) => {
+      const m = map[x]
+      return typeof m === 'string' ? m : (m?.label ?? x)
+    })
+    .join(', ')
 function detailValue(k: string, v: string | number | boolean): string {
   if (typeof v === 'boolean') return v ? 'Có' : 'Không'
   const s = String(v)
@@ -63,9 +119,12 @@ function detailValue(k: string, v: string | number | boolean): string {
 }
 /** A denied row names what was attempted, so the action column does not repeat the outcome pill. */
 const actionText = (r: Event) =>
-  r.action === 'access.denied' && typeof r.detail?.perm === 'string' ? `Không đủ quyền: ${words(r.detail.perm, permLabel)}` : auditLabel[r.action] ?? r.action
+  r.action === 'access.denied' && typeof r.detail?.perm === 'string'
+    ? `Không đủ quyền: ${words(r.detail.perm, permLabel)}`
+    : (auditLabel[r.action] ?? r.action)
 
-const minutes = (r: Row) => Math.round((new Date(r.at).getTime() - new Date(r.views[r.views.length - 1].at).getTime()) / 60_000)
+const minutes = (r: Row) =>
+  Math.round((new Date(r.at).getTime() - new Date(r.views[r.views.length - 1].at).getTime()) / 60_000)
 
 function AuditLog() {
   const search = useSearchParams()
@@ -74,7 +133,10 @@ function AuditLog() {
   const me = useMe()
   const review = search.get('xem-xet') === '1'
   const days = (['1', '7', '30'].includes(search.get('ngay') ?? '') ? search.get('ngay') : '7') as Days
-  const groups = (search.get('teams')?.split(',').filter((g) => g in auditGroupLabel) ?? []) as AuditGroup[]
+  const groups = (search
+    .get('teams')
+    ?.split(',')
+    .filter((g) => g in auditGroupLabel) ?? []) as AuditGroup[]
   const actorId = search.get('nguoi') ?? undefined
   const code = search.get('ho-so') ?? undefined
   const [q, setQ] = useState(code ?? '')
@@ -135,7 +197,8 @@ function AuditLog() {
       render: (r) =>
         r.views.length > 1 ? (
           <Body small>
-            {auditLabel['record.view'] ?? 'Xem hồ sơ'} <Num scale="small">×{r.views.length}</Num> trong <Num scale="small">{minutes(r)}</Num> phút
+            {auditLabel['record.view'] ?? 'Xem hồ sơ'} <Num scale="small">×{r.views.length}</Num> trong{' '}
+            <Num scale="small">{minutes(r)}</Num> phút
           </Body>
         ) : (
           <Body small numberOfLines={2}>
@@ -148,10 +211,25 @@ function AuditLog() {
       label: 'Đối tượng',
       width: 140,
       // Names come back only for head; admin sees codes.
-      render: (r) => <Body small numberOfLines={1}>{r.patientName ?? r.patientCode ?? r.targetName ?? '—'}</Body>,
+      render: (r) => (
+        <Body small numberOfLines={1}>
+          {r.patientName ?? r.patientCode ?? r.targetName ?? '—'}
+        </Body>
+      ),
     },
-    { key: 'outcome', label: 'Kết quả', width: 110, render: (r) => (r.outcome === 'denied' ? <Pill tint="danger">Bị từ chối</Pill> : <Pill>Thành công</Pill>) },
-    { key: 'device', label: 'Thiết bị', width: 130, hideBelow: 'lg', render: (r) => <Caption numberOfLines={1}>{r.device ?? '—'}</Caption> },
+    {
+      key: 'outcome',
+      label: 'Kết quả',
+      width: 110,
+      render: (r) => (r.outcome === 'denied' ? <Pill tint="danger">Bị từ chối</Pill> : <Pill>Thành công</Pill>),
+    },
+    {
+      key: 'device',
+      label: 'Thiết bị',
+      width: 130,
+      hideBelow: 'lg',
+      render: (r) => <Caption numberOfLines={1}>{r.device ?? '—'}</Caption>,
+    },
   ]
 
   return (
@@ -177,11 +255,23 @@ function AuditLog() {
               { value: '30', label: '30 ngày' },
             ]}
           />
-          <SearchField value={q} onChangeText={onSearch} placeholder="Người thực hiện hoặc mã hồ sơ" label="Lọc theo người thực hiện hoặc mã hồ sơ" width={300} />
+          <SearchField
+            value={q}
+            onChangeText={onSearch}
+            placeholder="Người thực hiện hoặc mã hồ sơ"
+            label="Lọc theo người thực hiện hoặc mã hồ sơ"
+            width={300}
+          />
         </XStack>
         <XStack gap={8} flexWrap="wrap" role="group" aria-label="Nhóm hành động">
           {(Object.keys(auditGroupLabel) as AuditGroup[]).map((g) => (
-            <Chip key={g} selected={groups.includes(g)} onPress={() => setParam('teams', (groups.includes(g) ? groups.filter((x) => x !== g) : [...groups, g]).join(','))}>
+            <Chip
+              key={g}
+              selected={groups.includes(g)}
+              onPress={() =>
+                setParam('teams', (groups.includes(g) ? groups.filter((x) => x !== g) : [...groups, g]).join(','))
+              }
+            >
               {auditGroupLabel[g]}
             </Chip>
           ))}
@@ -201,7 +291,10 @@ function AuditLog() {
             // Also on a filter change: stale rows from the other tab would show the review form on the wrong events.
             <SkeletonList rows={8} label="Đang tải nhật ký" />
           ) : !rows.length ? (
-            <EmptyState title="Không có sự kiện trong khoảng thời gian này" body="Chọn khoảng thời gian dài hơn hoặc bỏ bớt bộ lọc." />
+            <EmptyState
+              title="Không có sự kiện trong khoảng thời gian này"
+              body="Chọn khoảng thời gian dài hơn hoặc bỏ bớt bộ lọc."
+            />
           ) : (
             <DataTable
               label="Nhật ký truy cập"
@@ -216,7 +309,11 @@ function AuditLog() {
                   reviewable={review && canReview && !r.reviewedBy}
                   onReviewed={() => {
                     setOpen(undefined)
-                    log.setData({ ...log.data!, rows: log.data!.rows.filter((e) => e.id !== r.id), reviewCount: log.data!.reviewCount - 1 })
+                    log.setData({
+                      ...log.data!,
+                      rows: log.data!.rows.filter((e) => e.id !== r.id),
+                      reviewCount: log.data!.reviewCount - 1,
+                    })
                     refreshCounts()
                   }}
                 />
@@ -266,23 +363,36 @@ function Detail({ row, reviewable, onReviewed }: { row: Row; reviewable: boolean
       )}
       <XStack gap={6}>
         <Caption width={110}>Lý do</Caption>
-        <Body small flex={1}>{row.reason ?? 'Không ghi'}</Body>
+        <Body small flex={1}>
+          {row.reason ?? 'Không ghi'}
+        </Body>
       </XStack>
       {detail.map(([k, v]) => (
         <XStack key={k} gap={6}>
           <Caption width={110}>{detailLabel[k] ?? k}</Caption>
-          <Body small flex={1}>{detailValue(k, v)}</Body>
+          <Body small flex={1}>
+            {detailValue(k, v)}
+          </Body>
         </XStack>
       ))}
       {row.reviewNote ? (
         <XStack gap={6}>
           <Caption width={110}>Ghi chú xem xét</Caption>
-          <Body small flex={1}>{row.reviewNote}</Body>
+          <Body small flex={1}>
+            {row.reviewNote}
+          </Body>
         </XStack>
       ) : null}
       {reviewable && (
         <YStack gap={8} paddingTop={4}>
-          <TextField label="Ghi chú xem xét" value={note} onChangeText={setNote} placeholder="Ví dụ: đã xác nhận với BS trực" error={err} disabled={busy} />
+          <TextField
+            label="Ghi chú xem xét"
+            value={note}
+            onChangeText={setNote}
+            placeholder="Ví dụ: đã xác nhận với BS trực"
+            error={err}
+            disabled={busy}
+          />
           <Btn size="sm" alignSelf="flex-start" onPress={submit} disabled={busy}>
             {busy ? 'Đang lưu…' : 'Đánh dấu đã xem xét'}
           </Btn>

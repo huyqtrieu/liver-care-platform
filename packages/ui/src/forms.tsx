@@ -1,6 +1,6 @@
-import { useId, type ReactNode } from 'react'
-import { Input, Text, TextArea, XStack, YStack } from 'tamagui'
 import { Search } from 'lucide-react-native'
+import { type ReactNode, useId } from 'react'
+import { Input, Text, TextArea, XStack, YStack } from 'tamagui'
 import { Body, Caption, Icon, Num } from './primitives'
 
 const focusRing = {
@@ -70,7 +70,15 @@ export function TextField({
           // Explicit: Tamagui's default falls back to $color4/$color5, which this theme does not define.
           placeholderTextColor="$inkSubtle"
           inputMode={inputMode}
-          keyboardType={inputMode === 'decimal' ? 'decimal-pad' : inputMode === 'numeric' ? 'number-pad' : inputMode === 'tel' ? 'phone-pad' : 'default'}
+          keyboardType={
+            inputMode === 'decimal'
+              ? 'decimal-pad'
+              : inputMode === 'numeric'
+                ? 'number-pad'
+                : inputMode === 'tel'
+                  ? 'phone-pad'
+                  : 'default'
+          }
           minHeight={multiline ? 96 : 44}
           fontFamily="$body"
           fontSize="$3"
@@ -115,7 +123,17 @@ export function parseDecimal(s: string): number | undefined {
 }
 
 /** Square checkbox with its label; the whole row is the 44px hit area. */
-export function Checkbox({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; disabled?: boolean }) {
+export function Checkbox({
+  checked,
+  onChange,
+  label,
+  disabled,
+}: {
+  checked: boolean
+  onChange: (v: boolean) => void
+  label: ReactNode
+  disabled?: boolean
+}) {
   const toggle = () => !disabled && onChange(!checked)
   return (
     <XStack
@@ -164,7 +182,19 @@ export function Checkbox({ checked, onChange, label, disabled }: { checked: bool
 }
 
 /** Toggleable option. Selected state is shown by fill and weight, not colour alone. */
-export function Chip({ selected, onPress, children, tone = 'brand', role = 'checkbox' }: { selected: boolean; onPress: () => void; children: ReactNode; tone?: 'brand' | 'danger'; role?: 'checkbox' | 'radio' }) {
+export function Chip({
+  selected,
+  onPress,
+  children,
+  tone = 'brand',
+  role = 'checkbox',
+}: {
+  selected: boolean
+  onPress: () => void
+  children: ReactNode
+  tone?: 'brand' | 'danger'
+  role?: 'checkbox' | 'radio'
+}) {
   return (
     <XStack
       role={role}
@@ -179,7 +209,9 @@ export function Chip({ selected, onPress, children, tone = 'brand', role = 'chec
       borderRadius={9999}
       borderWidth={1}
       borderColor={selected ? `$${tone}` : '$line'}
-      backgroundColor={selected ? (tone === 'danger' ? '$dangerSoft' : '$brandSoft') : { default: '$surface', hover: '$paper' }}
+      backgroundColor={
+        selected ? (tone === 'danger' ? '$dangerSoft' : '$brandSoft') : { default: '$surface', hover: '$paper' }
+      }
       {...focusRing}
     >
       {selected && (
@@ -187,7 +219,13 @@ export function Chip({ selected, onPress, children, tone = 'brand', role = 'chec
           ✓
         </Text>
       )}
-      <Text fontFamily="$body" fontSize={{ default: '$2', touchable: 15 }} lineHeight={{ default: '$2', touchable: '20px' }} fontWeight={selected ? '600' : '400'} color={selected ? `$${tone}` : '$ink'}>
+      <Text
+        fontFamily="$body"
+        fontSize={{ default: '$2', touchable: 15 }}
+        lineHeight={{ default: '$2', touchable: '20px' }}
+        fontWeight={selected ? '600' : '400'}
+        color={selected ? `$${tone}` : '$ink'}
+      >
         {children}
       </Text>
     </XStack>
@@ -195,9 +233,33 @@ export function Chip({ selected, onPress, children, tone = 'brand', role = 'chec
 }
 
 /** One choice out of a few, all visible. */
-export function Segmented<T extends string>({ options, value, onChange, label }: { options: { value: T; label: string }[]; value?: T; onChange: (v: T) => void; label: string }) {
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: { value: T; label: string }[]
+  value?: T
+  onChange: (v: T) => void
+  label: string
+}) {
   return (
-    <XStack role="radiogroup" aria-label={label} backgroundColor="$surfaceMuted" borderWidth={1} borderColor="$line" borderRadius={10} padding={3} gap={2} alignSelf="flex-start" flexWrap="wrap" maxWidth="100%" flexShrink={1} minWidth={0}>
+    <XStack
+      role="radiogroup"
+      aria-label={label}
+      backgroundColor="$surfaceMuted"
+      borderWidth={1}
+      borderColor="$line"
+      borderRadius={10}
+      padding={3}
+      gap={2}
+      alignSelf="flex-start"
+      flexWrap="wrap"
+      maxWidth="100%"
+      flexShrink={1}
+      minWidth={0}
+    >
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -217,7 +279,13 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
             {...focusRing}
             outlineOffset={-2}
           >
-            <Text fontFamily="$body" fontSize={{ default: '$2', touchable: 15 }} lineHeight={{ default: '$2', touchable: '20px' }} fontWeight={on ? '600' : '500'} color={on ? '$brand' : '$inkMuted'}>
+            <Text
+              fontFamily="$body"
+              fontSize={{ default: '$2', touchable: 15 }}
+              lineHeight={{ default: '$2', touchable: '20px' }}
+              fontWeight={on ? '600' : '500'}
+              color={on ? '$brand' : '$inkMuted'}
+            >
               {o.label}
             </Text>
           </XStack>
@@ -282,7 +350,14 @@ export function TabBar<T extends string>({
             outlineStyle={{ 'focus-visible': 'solid' }}
             outlineOffset={2}
           >
-            <Text fontFamily="$body" fontSize="$2" lineHeight="$2" fontWeight={on ? '600' : '500'} color={on ? '$surface' : '$inkMuted'} numberOfLines={fill ? 1 : undefined}>
+            <Text
+              fontFamily="$body"
+              fontSize="$2"
+              lineHeight="$2"
+              fontWeight={on ? '600' : '500'}
+              color={on ? '$surface' : '$inkMuted'}
+              numberOfLines={fill ? 1 : undefined}
+            >
               {t.label}
             </Text>
             {t.count ? (
@@ -296,7 +371,13 @@ export function TabBar<T extends string>({
                 flexShrink={0}
                 backgroundColor={on ? 'rgba(255,255,255,0.25)' : danger ? '$dangerSoft' : '$surfaceMuted'}
               >
-                <Num scale="small" fontSize={11} lineHeight="13px" fontWeight="600" color={on ? '$surface' : danger ? '$danger' : '$inkMuted'}>
+                <Num
+                  scale="small"
+                  fontSize={11}
+                  lineHeight="13px"
+                  fontWeight="600"
+                  color={on ? '$surface' : danger ? '$danger' : '$inkMuted'}
+                >
                   {t.count}
                 </Num>
               </YStack>
@@ -309,7 +390,19 @@ export function TabBar<T extends string>({
 }
 
 /** Pill search box with a leading icon, as in the reference. */
-export function SearchField({ value, onChangeText, placeholder, label, width }: { value: string; onChangeText: (v: string) => void; placeholder: string; label: string; width?: number | string }) {
+export function SearchField({
+  value,
+  onChangeText,
+  placeholder,
+  label,
+  width,
+}: {
+  value: string
+  onChangeText: (v: string) => void
+  placeholder: string
+  label: string
+  width?: number | string
+}) {
   return (
     <XStack
       alignItems="center"

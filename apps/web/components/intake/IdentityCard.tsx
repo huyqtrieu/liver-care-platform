@@ -1,6 +1,6 @@
 'use client'
 
-import { type IdMatch, type IdentityCheck, type Patient, type ReadIdentity } from '@liver-care/core'
+import type { IdentityCheck, IdMatch, Patient, ReadIdentity } from '@liver-care/core'
 import { Caption, Heading, Pill, Surface } from '@liver-care/ui'
 import { Text, XStack, YStack } from 'tamagui'
 
@@ -14,7 +14,15 @@ const verdict: Record<IdMatch, { label: string; tint: 'stable' | 'neutral' | 'da
 const day = (d: string) => d.slice(0, 10).split('-').reverse().join('/')
 
 /** Identity verdict first: the sheet's patient block next to the record, field by field. */
-export function IdentityCard({ patient, identity, check }: { patient: Pick<Patient, 'name' | 'dob' | 'code'>; identity?: ReadIdentity; check: IdentityCheck }) {
+export function IdentityCard({
+  patient,
+  identity,
+  check,
+}: {
+  patient: Pick<Patient, 'name' | 'dob' | 'code'>
+  identity?: ReadIdentity
+  check: IdentityCheck
+}) {
   const rows = [
     { label: 'Họ tên', sheet: identity?.name, record: patient.name, v: check.name },
     {
@@ -29,9 +37,15 @@ export function IdentityCard({ patient, identity, check }: { patient: Pick<Patie
     <Surface padding={14} gap={6}>
       <Heading>Đối chiếu người bệnh</Heading>
       <XStack gap={12} paddingVertical={2}>
-        <Caption width={72} fontWeight="600">Mục</Caption>
-        <Caption flex={1} fontWeight="600">Trên phiếu</Caption>
-        <Caption flex={1} fontWeight="600">Hồ sơ</Caption>
+        <Caption width={72} fontWeight="600">
+          Mục
+        </Caption>
+        <Caption flex={1} fontWeight="600">
+          Trên phiếu
+        </Caption>
+        <Caption flex={1} fontWeight="600">
+          Hồ sơ
+        </Caption>
         <YStack width={96} />
       </XStack>
       {rows.map((r) => (
@@ -45,7 +59,11 @@ export function IdentityCard({ patient, identity, check }: { patient: Pick<Patie
           </Text>
           <YStack width={96} alignItems="flex-start">
             {/* Another lab's PID is printed but cannot be compared: say so instead of "Không ghi". */}
-            {r.outside ? <Caption>Mã của nơi xét nghiệm khác</Caption> : <Pill tint={verdict[r.v].tint}>{verdict[r.v].label}</Pill>}
+            {r.outside ? (
+              <Caption>Mã của nơi xét nghiệm khác</Caption>
+            ) : (
+              <Pill tint={verdict[r.v].tint}>{verdict[r.v].label}</Pill>
+            )}
           </YStack>
         </XStack>
       ))}

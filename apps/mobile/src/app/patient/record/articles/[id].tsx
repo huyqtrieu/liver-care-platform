@@ -2,8 +2,8 @@ import { api, topicLabel } from '@liver-care/core'
 import { Body, Caption, EmptyState, Skeleton, Title, useQuery } from '@liver-care/ui'
 import { router, useLocalSearchParams } from 'expo-router'
 import { YStack } from 'tamagui'
-import { ScreenHeader } from '@/lib/ScreenHeader'
 import { Page } from '@/lib/Page'
+import { ScreenHeader } from '@/lib/ScreenHeader'
 
 export default function ArticleView() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -12,7 +12,11 @@ export default function ArticleView() {
 
   return (
     <Page>
-      <ScreenHeader back="Tài liệu" title={a?.title ?? 'Tài liệu hướng dẫn'} description={a ? topicLabel[a.topic] : undefined} />
+      <ScreenHeader
+        back="Tài liệu"
+        title={a?.title ?? 'Tài liệu hướng dẫn'}
+        description={a ? topicLabel[a.topic] : undefined}
+      />
       {!q.data ? (
         <YStack gap={12}>
           {[0, 1, 2].map((i) => (
@@ -20,7 +24,11 @@ export default function ArticleView() {
           ))}
         </YStack>
       ) : !a ? (
-        <EmptyState title="Không tìm thấy bài" body="Bài này có thể đã được khoa gỡ hoặc thay bản mới." action={{ label: 'Về danh sách', onPress: () => router.back() }} />
+        <EmptyState
+          title="Không tìm thấy bài"
+          body="Bài này có thể đã được khoa gỡ hoặc thay bản mới."
+          action={{ label: 'Về danh sách', onPress: () => router.back() }}
+        />
       ) : (
         <YStack gap={16} maxWidth={560}>
           {/* Reading text: slightly larger leading for long paragraphs. */}

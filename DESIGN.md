@@ -5,12 +5,12 @@ and patients aged 12 and over (MELD band) — and the transplant workflow (Khoa 
 and does not replace, the hospital EMR/HIS. Scope sources: `PHÂN LOẠI CHỨC NĂNG APP CHO BN VÀ NVYT.docx` and the
 "App Ghép Gan" brief. Feature-to-screen map: `FEATURES.md`.
 
-| App | Users | Stack |
-|---|---|---|
-| `apps/web` | Doctors and nurses (triage, records, AI review), head, admin (overview, staff, export) | Next.js 16 + Tamagui |
-| `apps/mobile` | Caregivers, doctors, nurses | Expo SDK 58 + Expo Router + Tamagui |
-| `packages/ui` | Shared components and tokens. **The only component library.** | Tamagui 3 |
-| `packages/core` | Types, PELD, triage rules, formatting, mock API | Plain TS |
+| App             | Users                                                                                  | Stack                               |
+| --------------- | -------------------------------------------------------------------------------------- | ----------------------------------- |
+| `apps/web`      | Doctors and nurses (triage, records, AI review), head, admin (overview, staff, export) | Next.js 16 + Tamagui                |
+| `apps/mobile`   | Caregivers, doctors, nurses                                                            | Expo SDK 58 + Expo Router + Tamagui |
+| `packages/ui`   | Shared components and tokens. **The only component library.**                          | Tamagui 3                           |
+| `packages/core` | Types, PELD, triage rules, formatting, mock API                                        | Plain TS                            |
 
 ## Why Tamagui
 
@@ -27,17 +27,17 @@ pill search fields, chat bubbles, and on mobile a floating tab bar with a round 
 
 ## Tokens (`packages/ui/src/config.ts`)
 
-| Token | Hex | Use |
-|---|---|---|
-| `brand` | `#2563EB` | Primary actions, active nav, links. Darker than the reference's sky blue so white text keeps AA contrast. |
-| `brandSoft` / `brandTint` | `#EAF1FE` / `#D5E4FD` | Secondary buttons, selected rows, chart fill |
-| `ink` / `inkMuted` / `inkSubtle` | `#1B2437` / `#5F6B80` / `#5D6E64` | Text levels. `inkSubtle` clears AA on both surface and paper. |
-| `paper` | `#EEF2F7` | Ground |
-| `surface` / `surfaceMuted` | `#FFFFFF` / `#F4F7FB` | Cards / inner wells, sent chat bubbles |
-| `danger` | `#B42318` | Needs action now, out-of-range values. Clears AA on `dangerSoft`. Never decorative. |
-| `caution` | `#B45309` | Watch. Amber-brown on purpose: yellow means jaundice and stool colour here. |
-| `stable` | `#16A34A` | No concern |
-| `orange`, `pink`, `sky`, `mint` (+ `Soft`) | | Category icon chips only, never status |
+| Token                                      | Hex                               | Use                                                                                                       |
+| ------------------------------------------ | --------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `brand`                                    | `#2563EB`                         | Primary actions, active nav, links. Darker than the reference's sky blue so white text keeps AA contrast. |
+| `brandSoft` / `brandTint`                  | `#EAF1FE` / `#D5E4FD`             | Secondary buttons, selected rows, chart fill                                                              |
+| `ink` / `inkMuted` / `inkSubtle`           | `#1B2437` / `#5F6B80` / `#5D6E64` | Text levels. `inkSubtle` clears AA on both surface and paper.                                             |
+| `paper`                                    | `#EEF2F7`                         | Ground                                                                                                    |
+| `surface` / `surfaceMuted`                 | `#FFFFFF` / `#F4F7FB`             | Cards / inner wells, sent chat bubbles                                                                    |
+| `danger`                                   | `#B42318`                         | Needs action now, out-of-range values. Clears AA on `dangerSoft`. Never decorative.                       |
+| `caution`                                  | `#B45309`                         | Watch. Amber-brown on purpose: yellow means jaundice and stool colour here.                               |
+| `stable`                                   | `#16A34A`                         | No concern                                                                                                |
+| `orange`, `pink`, `sky`, `mint` (+ `Soft`) |                                   | Category icon chips only, never status                                                                    |
 
 Elevation: `card` (soft, wide), `raised` (hover, popovers), `chip` (round buttons, avatars), `glow` (blue
 shadow under primary buttons, active nav and the FAB). Radius: cards 22, inputs and tabs 14, buttons 12,
@@ -65,14 +65,14 @@ Controls follow the input, not the platform name. Tamagui's `touchable` media (`
 true on native) gets the generous size; pointer devices keep the compact desktop table. Set both
 `height` and `minHeight` in the primitive so the base Button `min-height` cannot win.
 
-| Control | Touch | Pointer |
-|---|---|---|
-| `Btn` primary / danger | 48 | 40 |
-| `Btn` secondary / quiet | 44 | 36 |
-| `Btn size="sm"` | 44 | 32 |
-| `Chip`, `Segmented`, record `TabBar` | 44 | 32 |
-| `SearchField` / `TextField` | at least 44 | 40 / 44 |
-| `IconButton` | 44 × 44, 20px glyph | 36 × 36, 18px glyph |
+| Control                              | Touch               | Pointer             |
+| ------------------------------------ | ------------------- | ------------------- |
+| `Btn` primary / danger               | 48                  | 40                  |
+| `Btn` secondary / quiet              | 44                  | 36                  |
+| `Btn size="sm"`                      | 44                  | 32                  |
+| `Chip`, `Segmented`, record `TabBar` | 44                  | 32                  |
+| `SearchField` / `TextField`          | at least 44         | 40 / 44             |
+| `IconButton`                         | 44 × 44, 20px glyph | 36 × 36, 18px glyph |
 
 `Btn` takes `size?: 'sm' | 'md'` (default `md`); `compact` is gone. Never set `height` or icon `size` at a
 call site — add a token instead. Keep the 56px tab/FAB, 66–67px medicine rows and focus-visible rings.

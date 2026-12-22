@@ -2,9 +2,14 @@ const nf = new Map<number, Intl.NumberFormat>()
 
 /** Vietnamese decimal comma, fixed digits so columns line up. */
 export function num(value: number, digits = 0): string {
-  if (!nf.has(digits)) nf.set(digits, new Intl.NumberFormat('vi-VN', { minimumFractionDigits: digits, maximumFractionDigits: digits }))
+  if (!nf.has(digits))
+    nf.set(digits, new Intl.NumberFormat('vi-VN', { minimumFractionDigits: digits, maximumFractionDigits: digits }))
   // True minus sign (U+2212) everywhere, and no '−0' when a small negative rounds to zero.
-  return nf.get(digits)!.format(value).replace(/^-/, '−').replace(/^−(?=[0,]+$)/, '')
+  return nf
+    .get(digits)!
+    .format(value)
+    .replace(/^-/, '−')
+    .replace(/^−(?=[0,]+$)/, '')
 }
 
 /** Change with its sign, rounded first: '+1,2', '−0,4', '±0'. */
@@ -27,7 +32,9 @@ export function time(iso: string): string {
 
 export function ageMonths(dob: string, now = new Date()): number {
   const d = new Date(dob)
-  return (now.getFullYear() - d.getFullYear()) * 12 + now.getMonth() - d.getMonth() - (now.getDate() < d.getDate() ? 1 : 0)
+  return (
+    (now.getFullYear() - d.getFullYear()) * 12 + now.getMonth() - d.getMonth() - (now.getDate() < d.getDate() ? 1 : 0)
+  )
 }
 
 /** 18 or older: adult lab limits and adult family-link rules. The score type (PELD/MELD) switches at 12, not here. */
@@ -86,7 +93,8 @@ export function parseDay(s: string, now = new Date()): string | undefined {
   const m = s.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
   if (!m) return undefined
   const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), 12)
-  const valid = d.getDate() === Number(m[1]) && d.getMonth() === Number(m[2]) - 1 && d.getTime() <= now.getTime() + 86400_000
+  const valid =
+    d.getDate() === Number(m[1]) && d.getMonth() === Number(m[2]) - 1 && d.getTime() <= now.getTime() + 86400_000
   return valid ? d.toISOString() : undefined
 }
 

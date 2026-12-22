@@ -12,17 +12,17 @@ Feature map: `FEATURES.md`. Tài liệu yêu cầu chuẩn hóa (BRD chuẩn BAB
 
 ## Layout
 
-| Folder | Role |
-|---|---|
-| `apps/web` | Doctor + admin dashboard (Next.js 16 + Tamagui) |
-| `apps/mobile` | Patient + staff app (Expo SDK 58 + Expo Router) |
-| `apps/api` | REST backend (NestJS 11) — gradually replaces the in-memory mock |
-| `packages/core` | Types, PELD/MELD, triage rules, formatting, mock API |
-| `packages/ui` | Shared component library (Tamagui). The only component library. |
-| `client-docs/` | Client-supplied documents (.docx). Not committed (Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 + Nghị định 356/2025/NĐ-CP). |
-| `docs/` | Tài liệu dự án — mục lục và thứ tự đọc tại `docs/README.md`: `01-requirements/` (BRD, SRS), `02-architecture/` (ARCHITECTURE, DEPLOYMENT, TECH-STACK, sơ đồ), `04-quality/` (TEST-STRATEGY, HAZARD-LOG, PROTOTYPE-GAPS), `decisions/` (OPEN-QUESTIONS), `archive/` (khảo sát lịch sử — không dùng để triển khai). Markdown source (Word export on demand via `scripts/md2docx.py`) |
-| `reports/` | Design reviews, implementation plan |
-| `scripts/` | Tooling, e.g. `md2docx.py` (Markdown → Word) |
+| Folder          | Role                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`      | Doctor + admin dashboard (Next.js 16 + Tamagui)                                                                                                                                                                                                                                                                                                                                    |
+| `apps/mobile`   | Patient + staff app (Expo SDK 58 + Expo Router)                                                                                                                                                                                                                                                                                                                                    |
+| `apps/api`      | REST backend (NestJS 11) — gradually replaces the in-memory mock                                                                                                                                                                                                                                                                                                                   |
+| `packages/core` | Types, PELD/MELD, triage rules, formatting, mock API                                                                                                                                                                                                                                                                                                                               |
+| `packages/ui`   | Shared component library (Tamagui). The only component library.                                                                                                                                                                                                                                                                                                                    |
+| `client-docs/`  | Client-supplied documents (.docx). Not committed (Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 + Nghị định 356/2025/NĐ-CP).                                                                                                                                                                                                                                                            |
+| `docs/`         | Tài liệu dự án — mục lục và thứ tự đọc tại `docs/README.md`: `01-requirements/` (BRD, SRS), `02-architecture/` (ARCHITECTURE, DEPLOYMENT, TECH-STACK, sơ đồ), `04-quality/` (TEST-STRATEGY, HAZARD-LOG, PROTOTYPE-GAPS), `decisions/` (OPEN-QUESTIONS), `archive/` (khảo sát lịch sử — không dùng để triển khai). Markdown source (Word export on demand via `scripts/md2docx.py`) |
+| `reports/`      | Design reviews, implementation plan                                                                                                                                                                                                                                                                                                                                                |
+| `scripts/`      | Tooling, e.g. `md2docx.py` (Markdown → Word)                                                                                                                                                                                                                                                                                                                                       |
 
 ## Docs
 
@@ -78,11 +78,11 @@ pnpm infra:down # stop local infrastructure
 
 NestJS 11, default port 3200 (override with `PORT`). Current endpoints:
 
-| Method | Path | Description |
-|---|---|---|
-| GET | `/health` | Liveness probe → `{ status: 'ok', uptime }` |
-| GET | `/patients` | In-memory seed list of patients |
-| GET | `/patients/:id` | One patient, 404 when missing |
+| Method | Path            | Description                                 |
+| ------ | --------------- | ------------------------------------------- |
+| GET    | `/health`       | Liveness probe → `{ status: 'ok', uptime }` |
+| GET    | `/patients`     | In-memory seed list of patients             |
+| GET    | `/patients/:id` | One patient, 404 when missing               |
 
 Build with `pnpm api:build` (→ `dist/`). The API serves seed data for now and will later replace the mock in
 `packages/core/src/api.ts`; web and mobile will call it. See `apps/api/README.md`.

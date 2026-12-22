@@ -76,14 +76,8 @@
           "label": "web app"
         }
       ],
-      "pos": [
-        200,
-        40
-      ],
-      "size": [
-        250,
-        64
-      ]
+      "pos": [200, 40],
+      "size": [250, 64]
     },
     {
       "id": "mobile",
@@ -96,14 +90,8 @@
           "label": "mobile app"
         }
       ],
-      "pos": [
-        620,
-        40
-      ],
-      "size": [
-        250,
-        64
-      ]
+      "pos": [620, 40],
+      "size": [250, 64]
     },
     {
       "id": "api",
@@ -117,14 +105,8 @@
           "label": "mặt API"
         }
       ],
-      "pos": [
-        370,
-        210
-      ],
-      "size": [
-        520,
-        90
-      ]
+      "pos": [370, 210],
+      "size": [520, 90]
     },
     {
       "id": "worker",
@@ -132,14 +114,8 @@
       "label": "Worker BullMQ",
       "sublabel": "outbox.relay · push · alerts · AI · scan",
       "tag": "entrypoint thứ 2 của apps/api",
-      "pos": [
-        500,
-        380
-      ],
-      "size": [
-        300,
-        72
-      ]
+      "pos": [500, 380],
+      "size": [300, 72]
     },
     {
       "id": "ai-extractor",
@@ -147,14 +123,8 @@
       "label": "ai-extractor",
       "sublabel": "adapter → server OCR nội bộ BV",
       "tag": "container riêng · chỉ nhận từ worker",
-      "pos": [
-        500,
-        540
-      ],
-      "size": [
-        300,
-        72
-      ]
+      "pos": [500, 540],
+      "size": [300, 72]
     },
     {
       "id": "livekit",
@@ -162,14 +132,8 @@
       "label": "LiveKit SFU + TURN",
       "sublabel": "self-host trong nước · E2EE",
       "tag": "nền tảng vận hành",
-      "pos": [
-        30,
-        210
-      ],
-      "size": [
-        210,
-        72
-      ]
+      "pos": [30, 210],
+      "size": [210, 72]
     },
     {
       "id": "postgres",
@@ -177,14 +141,8 @@
       "label": "PostgreSQL 18",
       "sublabel": "nghiệp vụ · LabResult · outbox · audit",
       "tag": "PHI",
-      "pos": [
-        920,
-        380
-      ],
-      "size": [
-        280,
-        72
-      ]
+      "pos": [920, 380],
+      "size": [280, 72]
     },
     {
       "id": "valkey",
@@ -192,14 +150,8 @@
       "label": "Valkey 8",
       "sublabel": "BullMQ 6.9 · bộ đếm auth",
       "tag": "AOF · noeviction",
-      "pos": [
-        180,
-        380
-      ],
-      "size": [
-        220,
-        64
-      ]
+      "pos": [180, 380],
+      "size": [220, 64]
     },
     {
       "id": "s3",
@@ -207,14 +159,8 @@
       "label": "S3 bucket",
       "sublabel": "vStorage (prod) · MinIO (dev)",
       "tag": "presigned POST policy",
-      "pos": [
-        1010,
-        210
-      ],
-      "size": [
-        220,
-        72
-      ]
+      "pos": [1010, 210],
+      "size": [220, 72]
     },
     {
       "id": "ocr",
@@ -223,14 +169,8 @@
       "sublabel": "CNTT BV sở hữu · SLA chờ chốt",
       "tag": "PHI",
       "explanation": "Server OCR nội bộ sẵn có của BV — do CNTT BV sở hữu và vận hành (hệ thống ngoài theo C4: chủ sở hữu, hợp đồng API, độ chính xác, đơn vị trả về và SLA riêng — chờ CNTT BV, spike M1). Nhận ảnh/PDF tài liệu lâm sàng (PHI) từ adapter ai-extractor. Phương án A: đi qua VPN site-to-site cloud ↔ BV; phương án B: trong mạng nội bộ BV. Không có egress AI ra nước ngoài.",
-      "pos": [
-        530,
-        710
-      ],
-      "size": [
-        240,
-        72
-      ]
+      "pos": [530, 710],
+      "size": [240, 72]
     },
     {
       "id": "expopush",
@@ -238,14 +178,8 @@
       "label": "Expo Push Service",
       "sublabel": "push mobile — không PHI",
       "tag": "nước ngoài",
-      "pos": [
-        860,
-        710
-      ],
-      "size": [
-        210,
-        64
-      ]
+      "pos": [860, 710],
+      "size": [210, 64]
     },
     {
       "id": "fcmapns",
@@ -253,14 +187,8 @@
       "label": "FCM / APNs",
       "sublabel": "Google · Apple",
       "tag": "nước ngoài",
-      "pos": [
-        860,
-        830
-      ],
-      "size": [
-        210,
-        64
-      ]
+      "pos": [860, 830],
+      "size": [210, 64]
     },
     {
       "id": "browserpush",
@@ -268,14 +196,8 @@
       "label": "Push service trình duyệt",
       "sublabel": "FCM (Chrome) · Apple · Mozilla",
       "tag": "nước ngoài",
-      "pos": [
-        1120,
-        710
-      ],
-      "size": [
-        220,
-        64
-      ]
+      "pos": [1120, 710],
+      "size": [220, 64]
     },
     {
       "id": "sms",
@@ -283,14 +205,8 @@
       "label": "SMS / Zalo ZNS",
       "sublabel": "OTP + dự phòng Nguy hiểm",
       "tag": "vendor CHƯA CHỌN",
-      "pos": [
-        1390,
-        710
-      ],
-      "size": [
-        220,
-        64
-      ]
+      "pos": [1390, 710],
+      "size": [220, 64]
     },
     {
       "id": "eas",
@@ -298,14 +214,8 @@
       "label": "EAS Build / Update",
       "sublabel": "CI/CD + OTA mobile",
       "tag": "nước ngoài",
-      "pos": [
-        1320,
-        40
-      ],
-      "size": [
-        210,
-        64
-      ]
+      "pos": [1320, 40],
+      "size": [210, 64]
     },
     {
       "id": "his",
@@ -313,50 +223,27 @@
       "label": "HIS/EMR bệnh viện",
       "sublabel": "FHIR R4 — tương lai",
       "tag": "NGOÀI phạm vi V1",
-      "pos": [
-        20,
-        710
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [20, 710],
+      "size": [200, 64]
     }
   ],
   "boundaries": [
     {
       "kind": "region",
       "label": "Liver Care Platform — runtime V1",
-      "wraps": [
-        "web",
-        "mobile",
-        "api",
-        "worker",
-        "ai-extractor",
-        "livekit",
-        "postgres",
-        "valkey",
-        "s3"
-      ],
+      "wraps": ["web", "mobile", "api", "worker", "ai-extractor", "livekit", "postgres", "valkey", "s3"],
       "pad": 16
     },
     {
       "kind": "region",
       "label": "Dịch vụ nước ngoài — đánh giá xuyên biên giới",
-      "wraps": [
-        "expopush",
-        "fcmapns",
-        "browserpush"
-      ],
+      "wraps": ["expopush", "fcmapns", "browserpush"],
       "pad": 10
     },
     {
       "kind": "region",
       "label": "Mạng BV — CNTT BV",
-      "wraps": [
-        "ocr",
-        "his"
-      ],
+      "wraps": ["ocr", "his"],
       "pad": 10
     }
   ],

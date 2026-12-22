@@ -1,6 +1,17 @@
 'use client'
 
-import { api, hasPerm, fmt, score, scoreKind, scoreSeries, simulateFailureOnce, symptomLabel, urineLabel, type TriageItem } from '@liver-care/core'
+import {
+  api,
+  fmt,
+  hasPerm,
+  score,
+  scoreKind,
+  scoreSeries,
+  simulateFailureOnce,
+  symptomLabel,
+  type TriageItem,
+  urineLabel,
+} from '@liver-care/core'
 import {
   Avatar,
   Body,
@@ -17,11 +28,20 @@ import {
   StatCard,
   StoolStrip,
   Surface,
-  useOptimistic,
   useMe,
+  useOptimistic,
   useQuery,
 } from '@liver-care/ui'
-import { CalendarClock, Camera, Check, ClipboardCheck, FileText, HeartHandshake, Inbox, WifiOff } from 'lucide-react-native'
+import {
+  CalendarClock,
+  Camera,
+  Check,
+  ClipboardCheck,
+  FileText,
+  HeartHandshake,
+  Inbox,
+  WifiOff,
+} from 'lucide-react-native'
 import { useRouter } from 'next/navigation'
 import { Text, XStack, YStack } from 'tamagui'
 import { PageHead, Shell } from '@/components/Shell'
@@ -38,7 +58,9 @@ export default function TriagePage() {
   const done = q.data?.filter((i) => i.report.status === 'reviewed') ?? []
   const dangerCount = open.filter((i) => i.severity === 'danger').length
   const today = fmt.todayKey()
-  const todayAppts = appts.data?.filter((a) => fmt.todayKey(new Date(a.at)) === today && a.status === 'daXacNhan').length
+  const todayAppts = appts.data?.filter(
+    (a) => fmt.todayKey(new Date(a.at)) === today && a.status === 'daXacNhan',
+  ).length
 
   const review = (id: string) =>
     run(
@@ -48,16 +70,26 @@ export default function TriagePage() {
 
   return (
     <Shell>
-      <PageHead
-        title="Cần xử lý"
-        description="Báo cáo nguy hiểm luôn ở đầu danh sách"
-      />
+      <PageHead title="Cần xử lý" description="Báo cáo nguy hiểm luôn ở đầu danh sách" />
 
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={32} gap={16} maxWidth={1680}>
         {/* Report counts live on the section head below; these cards point to the other queues */}
         <XStack gap={16} flexWrap="wrap">
-          <StatCard label="Kết quả chờ duyệt" value={stats.data?.pendingDocs} icon={ClipboardCheck} tint="orange" hint="AI đã đọc xong" onPress={() => router.push('/doctor/review')} />
-          <StatCard label="Lịch hẹn hôm nay" value={todayAppts} icon={CalendarClock} tint="mint" onPress={() => router.push('/doctor/appointments')} />
+          <StatCard
+            label="Kết quả chờ duyệt"
+            value={stats.data?.pendingDocs}
+            icon={ClipboardCheck}
+            tint="orange"
+            hint="AI đã đọc xong"
+            onPress={() => router.push('/doctor/review')}
+          />
+          <StatCard
+            label="Lịch hẹn hôm nay"
+            value={todayAppts}
+            icon={CalendarClock}
+            tint="mint"
+            onPress={() => router.push('/doctor/appointments')}
+          />
         </XStack>
 
         {error && <Notice text={`${error} Báo cáo đã được trả về danh sách.`} onClose={clearError} />}
@@ -75,11 +107,21 @@ export default function TriagePage() {
             {q.loading ? (
               <SkeletonList rows={4} label="Đang tải báo cáo" />
             ) : q.error ? (
-              <EmptyState title="Không tải được báo cáo" body={q.error} action={{ label: 'Tải lại', onPress: q.reload }} />
+              <EmptyState
+                title="Không tải được báo cáo"
+                body={q.error}
+                action={{ label: 'Tải lại', onPress: q.reload }}
+              />
             ) : open.length === 0 ? (
-              <EmptyState icon={Inbox} title="Không còn báo cáo mới" body="Khi người bệnh hoặc gia đình gửi triệu chứng, báo cáo nguy hiểm sẽ hiện đầu danh sách này." />
+              <EmptyState
+                icon={Inbox}
+                title="Không còn báo cáo mới"
+                body="Khi người bệnh hoặc gia đình gửi triệu chứng, báo cáo nguy hiểm sẽ hiện đầu danh sách này."
+              />
             ) : (
-              open.map((item, i) => <TriageRow key={item.report.id} item={item} first={i === 0} onReview={canReview ? review : undefined} />)
+              open.map((item, i) => (
+                <TriageRow key={item.report.id} item={item} first={i === 0} onReview={canReview ? review : undefined} />
+              ))
             )}
           </Surface>
           {done.length > 0 && (
@@ -97,7 +139,14 @@ export default function TriagePage() {
 
         {/* Dev-only: lets a tester see the optimistic rollback. Kept out of the page header. */}
         {process.env.NODE_ENV === 'development' && (
-          <Btn tone="quiet" size="sm" icon={WifiOff} alignSelf="flex-start" onPress={simulateFailureOnce} aria-label="Giả lập mất kết nối cho thao tác tiếp theo">
+          <Btn
+            tone="quiet"
+            size="sm"
+            icon={WifiOff}
+            alignSelf="flex-start"
+            onPress={simulateFailureOnce}
+            aria-label="Giả lập mất kết nối cho thao tác tiếp theo"
+          >
             Giả lập mất mạng
           </Btn>
         )}
@@ -119,7 +168,9 @@ function TriageRow({ item, first, onReview }: { item: TriageItem; first: boolean
     outlineStyle: { 'focus-visible': 'solid' },
   } as const
   // A row holding the "Đã xem" button cannot itself be role=link (no interactive nesting), so the name carries the link.
-  const rowLink = onReview ? {} : { role: 'link' as const, tabIndex: 0, 'aria-label': `Mở hồ sơ ${patient.name}`, ...focusRing, outlineOffset: -2 }
+  const rowLink = onReview
+    ? {}
+    : { role: 'link' as const, tabIndex: 0, 'aria-label': `Mở hồ sơ ${patient.name}`, ...focusRing, outlineOffset: -2 }
   return (
     <XStack
       {...rowLink}
@@ -163,8 +214,15 @@ function TriageRow({ item, first, onReview }: { item: TriageItem; first: boolean
             {severity !== 'stable' && <SeverityTag severity={severity} />}
             <Caption>{fmt.ago(report.at)}</Caption>
           </XStack>
-          <Body small strong={severity === 'danger'} color={severity === 'danger' ? '$danger' : '$ink'} numberOfLines={2}>
-            {reasons.length ? reasons.join('. ') : report.symptoms.map((k) => symptomLabel[k]).join(', ') || 'Không ghi nhận triệu chứng'}
+          <Body
+            small
+            strong={severity === 'danger'}
+            color={severity === 'danger' ? '$danger' : '$ink'}
+            numberOfLines={2}
+          >
+            {reasons.length
+              ? reasons.join('. ')
+              : report.symptoms.map((k) => symptomLabel[k]).join(', ') || 'Không ghi nhận triệu chứng'}
           </Body>
           {(report.note || report.photoCount > 0) && (
             <XStack gap={6} alignItems="flex-start">
@@ -198,7 +256,11 @@ function TriageRow({ item, first, onReview }: { item: TriageItem; first: boolean
           )
         ) : (
           <Caption color="$inkSubtle">
-            {report.urine ? `Nước tiểu: ${urineLabel[report.urine]}` : report.temperature ? `${fmt.num(report.temperature, 1)} °C` : '–'}
+            {report.urine
+              ? `Nước tiểu: ${urineLabel[report.urine]}`
+              : report.temperature
+                ? `${fmt.num(report.temperature, 1)} °C`
+                : '–'}
           </Caption>
         )}
       </YStack>
@@ -234,7 +296,16 @@ function ConsultRequests() {
       <SectionHead title="Đăng ký nghe tư vấn ghép gan" icon={HeartHandshake} tint="pink" count={rows.length} />
       <Surface overflow="hidden">
         {rows.map((p, i) => (
-          <XStack key={p.id} paddingVertical={10} paddingHorizontal={16} gap={12} alignItems="center" borderTopWidth={i ? 1 : 0} borderColor="$line" flexWrap="wrap">
+          <XStack
+            key={p.id}
+            paddingVertical={10}
+            paddingHorizontal={16}
+            gap={12}
+            alignItems="center"
+            borderTopWidth={i ? 1 : 0}
+            borderColor="$line"
+            flexWrap="wrap"
+          >
             <Avatar name={p.name} size={36} />
             <YStack flex={1} minWidth={240} gap={1}>
               <XStack gap={10} alignItems="center" flexWrap="wrap">
@@ -249,7 +320,10 @@ function ConsultRequests() {
                 “{p.consultRequest!.note}”
               </Body>
               <Caption>
-                {p.caregiver.relation === 'Bản thân' ? 'Người bệnh tự đăng ký' : `${p.caregiver.relation} ${p.caregiver.name}`}, {p.caregiver.phone}
+                {p.caregiver.relation === 'Bản thân'
+                  ? 'Người bệnh tự đăng ký'
+                  : `${p.caregiver.relation} ${p.caregiver.name}`}
+                , {p.caregiver.phone}
               </Caption>
             </YStack>
             <Caption width={92} textAlign="right" display={{ default: 'none', md: 'flex' }}>

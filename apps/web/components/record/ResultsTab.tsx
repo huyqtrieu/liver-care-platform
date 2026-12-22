@@ -1,14 +1,42 @@
 'use client'
 
-import { api, can, docKindLabel, fmt, labMeta, labRange, labStatus, labValueText, scoreKind, type LabKey, type MedicalDocument, type Patient } from '@liver-care/core'
-import { Body, Caption, EmptyState, flagMark, Notice, Num, Pill, SectionHead, SkeletonList, Surface, TrendChart, useMe, useQuery, type Tint } from '@liver-care/ui'
+import {
+  api,
+  can,
+  docKindLabel,
+  fmt,
+  type LabKey,
+  labMeta,
+  labRange,
+  labStatus,
+  labValueText,
+  type MedicalDocument,
+  type Patient,
+  scoreKind,
+} from '@liver-care/core'
+import {
+  Body,
+  Caption,
+  EmptyState,
+  flagMark,
+  Notice,
+  Num,
+  Pill,
+  SectionHead,
+  SkeletonList,
+  Surface,
+  type Tint,
+  TrendChart,
+  useMe,
+  useQuery,
+} from '@liver-care/ui'
 import { FileText, ScanText } from 'lucide-react-native'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { Intake } from '../intake/Intake'
-import { LabTable } from './LabTable'
 import { refreshCounts } from '../Shell'
+import { LabTable } from './LabTable'
 
 // Only these state pills carry a tint (scan spec §2).
 const statusPill: Record<MedicalDocument['ai'], { label: string; tint: Tint }> = {
@@ -60,17 +88,34 @@ export function ResultsTab({ patient, onChanged }: { patient: Patient; onChanged
           <SectionHead title="Tài liệu chờ duyệt" icon={ScanText} tint="neutral" count={pending.length} />
           <Surface overflow="hidden">
             {pending.map((d, i) => (
-              <XStack key={d.id} minHeight={52} paddingHorizontal={14} paddingVertical={6} gap={12} alignItems="center" borderTopWidth={i ? 1 : 0} borderColor="$line" flexWrap="wrap">
+              <XStack
+                key={d.id}
+                minHeight={52}
+                paddingHorizontal={14}
+                paddingVertical={6}
+                gap={12}
+                alignItems="center"
+                borderTopWidth={i ? 1 : 0}
+                borderColor="$line"
+                flexWrap="wrap"
+              >
                 <YStack flex={1} minWidth={200}>
                   <Text fontFamily="$body" fontSize="$2" lineHeight="$2" color="$ink" numberOfLines={1}>
                     {d.title}
                   </Text>
                   <Caption numberOfLines={1}>
-                    {docKindLabel[d.kind]} · <Num scale="small" fontSize="$1" lineHeight="$1" color="$inkMuted">{fmt.date(d.sheetDate ?? d.at)}</Num>
+                    {docKindLabel[d.kind]} ·{' '}
+                    <Num scale="small" fontSize="$1" lineHeight="$1" color="$inkMuted">
+                      {fmt.date(d.sheetDate ?? d.at)}
+                    </Num>
                   </Caption>
                 </YStack>
                 {d.reader === 'demo' && <Pill>Số liệu mẫu</Pill>}
-                {d.blocked ? <Pill tint="danger">Sai người</Pill> : <Pill tint={statusPill[d.ai].tint}>{statusPill[d.ai].label}</Pill>}
+                {d.blocked ? (
+                  <Pill tint="danger">Sai người</Pill>
+                ) : (
+                  <Pill tint={statusPill[d.ai].tint}>{statusPill[d.ai].label}</Pill>
+                )}
                 <Link href={`/doctor/review/${d.id}`} style={{ textDecoration: 'none' }}>
                   <Text fontFamily="$body" fontSize="$2" fontWeight="600" color="$brand">
                     Mở để duyệt
@@ -101,7 +146,14 @@ export function ResultsTab({ patient, onChanged }: { patient: Patient; onChanged
         alignItems={wide ? 'flex-start' : 'stretch'}
         onLayout={(e) => setWide(e.nativeEvent.layout.width >= SIDE_BY_SIDE)}
       >
-        <Surface padding={16} gap={8} width={wide ? 380 : undefined} flexShrink={0} position={wide ? ('sticky' as never) : 'relative'} top={wide ? 16 : undefined}>
+        <Surface
+          padding={16}
+          gap={8}
+          width={wide ? 380 : undefined}
+          flexShrink={0}
+          position={wide ? ('sticky' as never) : 'relative'}
+          top={wide ? 16 : undefined}
+        >
           <Caption>
             {labMeta[lab].label}
             {labMeta[lab].unit ? ` (${labMeta[lab].unit})` : ''}
@@ -127,7 +179,10 @@ export function ResultsTab({ patient, onChanged }: { patient: Patient; onChanged
           {docs.loading && !docs.data ? (
             <SkeletonList rows={3} />
           ) : rest.length === 0 ? (
-            <EmptyState title="Chưa có tài liệu" body="Kết quả do người bệnh, người nhà hoặc khoa tải lên sẽ hiện ở đây. AI đọc trước, nhân viên y tế duyệt rồi mới lưu vào hồ sơ." />
+            <EmptyState
+              title="Chưa có tài liệu"
+              body="Kết quả do người bệnh, người nhà hoặc khoa tải lên sẽ hiện ở đây. AI đọc trước, nhân viên y tế duyệt rồi mới lưu vào hồ sơ."
+            />
           ) : (
             rest.map((d, i) => (
               <YStack key={d.id} borderTopWidth={i ? 1 : 0} borderColor="$line">
@@ -170,15 +225,34 @@ export function ResultsTab({ patient, onChanged }: { patient: Patient; onChanged
                           const unit = l.unit ?? m.unit
                           return (
                             <XStack key={k} gap={12} alignItems="baseline" paddingVertical={4}>
-                              <Text flex={1} minWidth={140} fontFamily="$body" fontSize="$2" color="$ink" numberOfLines={1}>
+                              <Text
+                                flex={1}
+                                minWidth={140}
+                                fontFamily="$body"
+                                fontSize="$2"
+                                color="$ink"
+                                numberOfLines={1}
+                              >
                                 {m.label}
                                 {unit && !m.qual ? <Text color="$inkSubtle"> {unit}</Text> : null}
                               </Text>
-                              <XStack width={150} justifyContent="flex-end" gap={4} aria-label={mark ? `${labValueText(k, l)}, ${mark.word}` : undefined}>
+                              <XStack
+                                width={150}
+                                justifyContent="flex-end"
+                                gap={4}
+                                aria-label={mark ? `${labValueText(k, l)}, ${mark.word}` : undefined}
+                              >
                                 <Num scale="small" fontWeight={mark ? '600' : '500'} color={mark?.color ?? '$ink'}>
                                   {labValueText(k, l, false)}
                                 </Num>
-                                <Text width={12} fontFamily="$body" fontSize="$2" fontWeight="600" color={mark?.color ?? 'transparent'} aria-hidden>
+                                <Text
+                                  width={12}
+                                  fontFamily="$body"
+                                  fontSize="$2"
+                                  fontWeight="600"
+                                  color={mark?.color ?? 'transparent'}
+                                  aria-hidden
+                                >
                                   {mark?.sign ?? ''}
                                 </Text>
                               </XStack>

@@ -1,7 +1,21 @@
 'use client'
 
 import { api, docKindLabel, fmt } from '@liver-care/core'
-import { Avatar, Btn, Caption, EmptyState, Icon, Notice, Num, Pill, SkeletonList, Surface, TabBar, useOptimistic, useQuery } from '@liver-care/ui'
+import {
+  Avatar,
+  Btn,
+  Caption,
+  EmptyState,
+  Icon,
+  Notice,
+  Num,
+  Pill,
+  SkeletonList,
+  Surface,
+  TabBar,
+  useOptimistic,
+  useQuery,
+} from '@liver-care/ui'
 import { ChevronRight } from 'lucide-react-native'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -35,7 +49,11 @@ function Inbox() {
   const opt = useOptimistic(q.data, q.setData)
   const handled = search.get('da-xu-ly')
   useEffect(() => {
-    if (handled && q.data?.some((d) => d.id === handled)) opt.run(q.data.filter((d) => d.id !== handled), async () => {})
+    if (handled && q.data?.some((d) => d.id === handled))
+      opt.run(
+        q.data.filter((d) => d.id !== handled),
+        async () => {},
+      )
   }, [handled, q.data]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const rows = q.data ?? []
@@ -101,7 +119,14 @@ function Inbox() {
                 >
                   <Avatar name={d.patient.name} size={28} />
                   <YStack width={{ default: 140, md: 220 }} minWidth={0}>
-                    <Text fontFamily="$body" fontSize="$2" lineHeight="$2" fontWeight="600" color="$ink" numberOfLines={1}>
+                    <Text
+                      fontFamily="$body"
+                      fontSize="$2"
+                      lineHeight="$2"
+                      fontWeight="600"
+                      color="$ink"
+                      numberOfLines={1}
+                    >
                       {d.patient.name}
                     </Text>
                     <Caption numberOfLines={1}>
@@ -124,7 +149,13 @@ function Inbox() {
                       ) : null}
                     </Caption>
                   </YStack>
-                  <Num scale="small" width={64} textAlign="right" color="$inkMuted" display={{ default: 'none', md: 'flex' }}>
+                  <Num
+                    scale="small"
+                    width={64}
+                    textAlign="right"
+                    color="$inkMuted"
+                    display={{ default: 'none', md: 'flex' }}
+                  >
                     {`${d.pages} trang`}
                   </Num>
                   <XStack width={{ default: 'auto', md: 200 }} gap={6} justifyContent="flex-end" flexWrap="wrap">

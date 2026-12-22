@@ -1,6 +1,6 @@
-import { registry } from '../registry'
 import { errorEnvelopeSchema } from '../common/error'
 import { activityHeaderSchema, bearerAuth } from '../common/security'
+import { registry } from '../registry'
 import { patientDetailSchema, patientListQuerySchema, patientListSchema, patientParamsSchema } from './patient.schema'
 
 const err = (description: string) => ({ description, content: { 'application/json': { schema: errorEnvelopeSchema } } })

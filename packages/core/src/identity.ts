@@ -25,14 +25,20 @@ export function normName(s: string, sheetHasDiacritics: boolean): string {
 
 const OUR_CODE = /^G[NH]-\d{4}$/
 
-export function identityCheck(p: Pick<Patient, 'name' | 'dob' | 'code' | 'caregiver'>, r?: ReadIdentity): IdentityCheck {
+export function identityCheck(
+  p: Pick<Patient, 'name' | 'dob' | 'code' | 'caregiver'>,
+  r?: ReadIdentity,
+): IdentityCheck {
   let name: IdMatch = 'unsure'
   if (r?.name?.trim()) {
     const dia = /[^\x00-\x7F]/.test(r.name)
     const sheet = normName(r.name, dia)
     // Infant sheets often print the mother's name instead: "CON BÀ NGUYỄN THỊ HẠNH".
     const parent = sheet.match(/^con (?:bà|chị|của|ba|chi|cua) (.+)$/)?.[1]
-    name = sheet === normName(p.name, dia) || (parent !== undefined && parent === normName(p.caregiver.name, dia)) ? 'match' : 'mismatch'
+    name =
+      sheet === normName(p.name, dia) || (parent !== undefined && parent === normName(p.caregiver.name, dia))
+        ? 'match'
+        : 'mismatch'
   }
 
   let dob: IdMatch = 'unsure'

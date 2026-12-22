@@ -1,7 +1,37 @@
 'use client'
 
-import { api, can, consentLabel, fmt, linkBasisLabel, linkLevelLabel, type Consent, type ConsentKind, type LinkBasis, type Patient, type PatientLink } from '@liver-care/core'
-import { Avatar, Body, Btn, Caption, Chip, Disclosure, EmptyState, Notice, Num, Pill, SectionHead, Segmented, SkeletonList, Surface, TextField, useMe, useQuery } from '@liver-care/ui'
+import {
+  api,
+  type Consent,
+  type ConsentKind,
+  can,
+  consentLabel,
+  fmt,
+  type LinkBasis,
+  linkBasisLabel,
+  linkLevelLabel,
+  type Patient,
+  type PatientLink,
+} from '@liver-care/core'
+import {
+  Avatar,
+  Body,
+  Btn,
+  Caption,
+  Chip,
+  Disclosure,
+  EmptyState,
+  Notice,
+  Num,
+  Pill,
+  SectionHead,
+  Segmented,
+  SkeletonList,
+  Surface,
+  TextField,
+  useMe,
+  useQuery,
+} from '@liver-care/ui'
 import { Users } from 'lucide-react-native'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
@@ -14,7 +44,11 @@ const BASIS: { value: LinkBasis; label: string }[] = [
   { value: 'authorised', label: 'Người bệnh đồng ý trực tiếp' },
   { value: 'legalRep', label: 'Quyết định đại diện pháp lý' },
 ]
-const STATUS: Partial<Record<PatientLink['status'], string>> = { pending: 'Chờ xác minh', invited: 'Đã mời', reconfirm: 'Cần xác nhận lại' }
+const STATUS: Partial<Record<PatientLink['status'], string>> = {
+  pending: 'Chờ xác minh',
+  invited: 'Đã mời',
+  reconfirm: 'Cần xác nhận lại',
+}
 const KINDS: ConsentKind[] = ['care', 'aiReading', 'research']
 
 /**
@@ -29,7 +63,11 @@ export function FamilyAccessCard({ patient }: { patient: Patient }) {
   const shown = links.data?.filter((l) => l.status !== 'revoked' && l.status !== 'expired') ?? []
 
   // Latest decision per kind.
-  const latest = KINDS.map((k) => (consents.data ?? []).filter((c) => c.kind === k).reduce<Consent | undefined>((a, c) => (!a || c.at > a.at ? c : a), undefined))
+  const latest = KINDS.map((k) =>
+    (consents.data ?? [])
+      .filter((c) => c.kind === k)
+      .reduce<Consent | undefined>((a, c) => (!a || c.at > a.at ? c : a), undefined),
+  )
   const newest = latest.reduce<Consent | undefined>((a, c) => (c && (!a || c.at > a.at) ? c : a), undefined)
 
   return (
@@ -45,9 +83,25 @@ export function FamilyAccessCard({ patient }: { patient: Patient }) {
         ) : shown.length === 0 ? (
           <EmptyState compact title="Chưa có người nhà" body="Chưa có người nhà nào được cấp quyền." />
         ) : (
-          shown.map((l, i) => <LinkRow key={l.id} link={l} first={i === 0} manage={manage && l.basis !== 'self'} onRevoked={links.reload} />)
+          shown.map((l, i) => (
+            <LinkRow
+              key={l.id}
+              link={l}
+              first={i === 0}
+              manage={manage && l.basis !== 'self'}
+              onRevoked={links.reload}
+            />
+          ))
         )}
-        <XStack paddingVertical={10} paddingHorizontal={14} gap={8} borderTopWidth={1} borderColor="$line" flexWrap="wrap" alignItems="baseline">
+        <XStack
+          paddingVertical={10}
+          paddingHorizontal={14}
+          gap={8}
+          borderTopWidth={1}
+          borderColor="$line"
+          flexWrap="wrap"
+          alignItems="baseline"
+        >
           <Caption fontWeight="600">Đồng ý</Caption>
           {consents.loading && !consents.data ? (
             <Caption>Đang tải…</Caption>
@@ -55,7 +109,9 @@ export function FamilyAccessCard({ patient }: { patient: Patient }) {
             <Caption>Chưa ghi nhận</Caption>
           ) : (
             <>
-              <Body small>{KINDS.map((k, i) => `${consentLabel[k]} ${latest[i]?.granted ? '✓' : '✗'}`).join(' · ')}</Body>
+              <Body small>
+                {KINDS.map((k, i) => `${consentLabel[k]} ${latest[i]?.granted ? '✓' : '✗'}`).join(' · ')}
+              </Body>
               <Caption>
                 {newest.noticeVersion} · {fmt.date(newest.at)}
               </Caption>
@@ -69,7 +125,17 @@ export function FamilyAccessCard({ patient }: { patient: Patient }) {
 }
 
 // manage is false on the patient's own row: revoking 'self' would lock an adult out of their own record.
-function LinkRow({ link: l, first, manage, onRevoked }: { link: PatientLink & { userName: string; phoneMasked: string; userLocked?: boolean }; first: boolean; manage: boolean; onRevoked: () => void }) {
+function LinkRow({
+  link: l,
+  first,
+  manage,
+  onRevoked,
+}: {
+  link: PatientLink & { userName: string; phoneMasked: string; userLocked?: boolean }
+  first: boolean
+  manage: boolean
+  onRevoked: () => void
+}) {
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
@@ -106,7 +172,12 @@ function LinkRow({ link: l, first, manage, onRevoked }: { link: PatientLink & { 
       {manage && (
         <Disclosure label="Thu hồi">
           <YStack gap={10} paddingTop={4}>
-            <TextField label="Lý do thu hồi" value={reason} onChangeText={setReason} placeholder="Ví dụ: người bệnh yêu cầu" />
+            <TextField
+              label="Lý do thu hồi"
+              value={reason}
+              onChangeText={setReason}
+              placeholder="Ví dụ: người bệnh yêu cầu"
+            />
             {error && <Notice text={error} onClose={() => setError(undefined)} />}
             <Btn tone="secondary" size="sm" alignSelf="flex-start" disabled={!reason.trim() || busy} onPress={revoke}>
               {busy ? 'Đang thu hồi…' : `Thu hồi quyền của ${l.userName}`}
@@ -165,16 +236,44 @@ function AddLink({ patient, onAdded }: { patient: Patient; onAdded: () => void }
             ))}
           </XStack>
         </YStack>
-        <TextField label="Số điện thoại" value={phone} onChangeText={setPhone} inputMode="tel" autoComplete="tel" width={220} error={phone && !phoneOk ? 'Cần 10 số, bắt đầu bằng 0.' : undefined} />
+        <TextField
+          label="Số điện thoại"
+          value={phone}
+          onChangeText={setPhone}
+          inputMode="tel"
+          autoComplete="tel"
+          width={220}
+          error={phone && !phoneOk ? 'Cần 10 số, bắt đầu bằng 0.' : undefined}
+        />
         <YStack gap={6}>
           <Caption>Quyền</Caption>
-          <Segmented label="Quyền" options={[{ value: 'full', label: linkLevelLabel.full }, { value: 'view', label: linkLevelLabel.view }]} value={level} onChange={setLevel} />
+          <Segmented
+            label="Quyền"
+            options={[
+              { value: 'full', label: linkLevelLabel.full },
+              { value: 'view', label: linkLevelLabel.view },
+            ]}
+            value={level}
+            onChange={setLevel}
+          />
         </YStack>
         <YStack gap={6}>
           <Caption>Căn cứ</Caption>
-          <Segmented label="Căn cứ" options={BASIS.filter((b) => (adult ? b.value !== 'guardian' : b.value !== 'self'))} value={basis} onChange={setBasis} />
+          <Segmented
+            label="Căn cứ"
+            options={BASIS.filter((b) => (adult ? b.value !== 'guardian' : b.value !== 'self'))}
+            value={basis}
+            onChange={setBasis}
+          />
         </YStack>
-        {needEvidence && <TextField label="Ghi chú giấy tờ" hint="Bắt buộc. Giấy tờ đã đối chiếu, ví dụ số giấy khai sinh" value={evidence} onChangeText={setEvidence} />}
+        {needEvidence && (
+          <TextField
+            label="Ghi chú giấy tờ"
+            hint="Bắt buộc. Giấy tờ đã đối chiếu, ví dụ số giấy khai sinh"
+            value={evidence}
+            onChangeText={setEvidence}
+          />
+        )}
         {error && <Notice text={error} onClose={() => setError(undefined)} />}
         <Btn tone="secondary" size="sm" alignSelf="flex-start" disabled={!valid || busy} onPress={add}>
           {busy ? 'Đang thêm…' : 'Thêm'}

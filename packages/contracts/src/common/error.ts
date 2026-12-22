@@ -7,9 +7,22 @@ import { z } from 'zod'
  */
 /** Machine-readable reason; clients branch on this, never on `message`. */
 export const errorCodeSchema = z.enum([
-  'AUTH_REQUIRED', 'MFA_REQUIRED', 'SCOPE_DENIED', 'CONSENT_REQUIRED', 'RATE_LIMITED', 'VALIDATION_FAILED', 'SERVICE_UNAVAILABLE',
-  'ACCOUNT_LOCKED', 'VIDEO_WINDOW_CLOSED', 'DOCUMENT_NOT_CLEAN', 'OTP_EXPIRED', 'LINK_RECONFIRM_REQUIRED',
-  'NOT_FOUND', 'VERSION_CONFLICT', 'INVALID_TRANSITION', 'INTERNAL_ERROR',
+  'AUTH_REQUIRED',
+  'MFA_REQUIRED',
+  'SCOPE_DENIED',
+  'CONSENT_REQUIRED',
+  'RATE_LIMITED',
+  'VALIDATION_FAILED',
+  'SERVICE_UNAVAILABLE',
+  'ACCOUNT_LOCKED',
+  'VIDEO_WINDOW_CLOSED',
+  'DOCUMENT_NOT_CLEAN',
+  'OTP_EXPIRED',
+  'LINK_RECONFIRM_REQUIRED',
+  'NOT_FOUND',
+  'VERSION_CONFLICT',
+  'INVALID_TRANSITION',
+  'INTERNAL_ERROR',
 ])
 export type ErrorCode = z.infer<typeof errorCodeSchema>
 
@@ -18,9 +31,7 @@ export const errorEnvelopeSchema = z.object({
   message: z.union([z.string(), z.array(z.string())]),
   error: z.string(), // reason phrase: "Bad Request", "Not Found"…
   code: errorCodeSchema,
-  details: z
-    .array(z.object({ path: z.string(), code: z.string(), message: z.string() }))
-    .optional(),
+  details: z.array(z.object({ path: z.string(), code: z.string(), message: z.string() })).optional(),
   retryAfter: z.number().int().optional(), // seconds, on 429
 })
 export type ErrorEnvelope = z.infer<typeof errorEnvelopeSchema>

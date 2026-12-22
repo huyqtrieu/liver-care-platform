@@ -1,6 +1,12 @@
-import { registry } from '../registry'
 import { errorEnvelopeSchema } from '../common/error'
-import { authTokensSchema, mfaChallengeSchema, refreshBodySchema, staffLoginBodySchema, staffMfaBodySchema } from './staff-auth.schema'
+import { registry } from '../registry'
+import {
+  authTokensSchema,
+  mfaChallengeSchema,
+  refreshBodySchema,
+  staffLoginBodySchema,
+  staffMfaBodySchema,
+} from './staff-auth.schema'
 
 const err = (description: string) => ({ description, content: { 'application/json': { schema: errorEnvelopeSchema } } })
 const json = <T>(schema: T) => ({ content: { 'application/json': { schema } } })
@@ -9,7 +15,8 @@ registry.registerPath({
   method: 'post',
   path: '/auth/staff/login',
   summary: 'Đăng nhập nhân viên — bước 1 (mật khẩu)',
-  description: 'Sai mật khẩu, không có tài khoản, tài khoản khóa: cùng một lỗi 401 (FR-1001). Thành công trả challenge MFA, chưa cấp JWT.',
+  description:
+    'Sai mật khẩu, không có tài khoản, tài khoản khóa: cùng một lỗi 401 (FR-1001). Thành công trả challenge MFA, chưa cấp JWT.',
   tags: ['Auth'],
   security: [],
   request: { body: json(staffLoginBodySchema) },

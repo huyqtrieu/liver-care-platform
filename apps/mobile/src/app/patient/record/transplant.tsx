@@ -1,10 +1,25 @@
 import { api, fmt, type Patient } from '@liver-care/core'
-import { Body, Btn, Caption, Disclosure, Heading, Notice, Num, Pill, Skeleton, StepList, Surface, TextField, useOptimistic, useQuery } from '@liver-care/ui'
-import { ScreenHeader } from '@/lib/ScreenHeader'
+import {
+  Body,
+  Btn,
+  Caption,
+  Disclosure,
+  Heading,
+  Notice,
+  Num,
+  Pill,
+  Skeleton,
+  StepList,
+  Surface,
+  TextField,
+  useOptimistic,
+  useQuery,
+} from '@liver-care/ui'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { Page } from '@/lib/Page'
+import { ScreenHeader } from '@/lib/ScreenHeader'
 import { useCan, usePid } from '@/lib/session'
 import { isChild, isSelf, who, whoTitle } from '@/lib/who'
 
@@ -23,7 +38,9 @@ export default function Transplant() {
   const request = () => {
     if (!p) return
     const text = note.trim()
-    opt.run({ ...p, consultRequest: { at: new Date().toISOString(), note: text, status: 'moi' } }, () => api.requestConsult(p.id, text))
+    opt.run({ ...p, consultRequest: { at: new Date().toISOString(), note: text, status: 'moi' } }, () =>
+      api.requestConsult(p.id, text),
+    )
   }
 
   if (!p) {
@@ -50,7 +67,11 @@ export default function Transplant() {
           <YStack gap={2}>
             <Body strong>Đã ghép gan ngày {fmt.date(p.transplantedAt)}</Body>
             <Body muted>
-              Ngày thứ <Num scale="body" color="$inkMuted">{day}</Num> sau ghép
+              Ngày thứ{' '}
+              <Num scale="body" color="$inkMuted">
+                {day}
+              </Num>{' '}
+              sau ghép
             </Body>
             {p.donor && (
               <Caption>
@@ -90,7 +111,12 @@ export default function Transplant() {
                 ? `Gửi lúc ${fmt.time(p.consultRequest.at)} ${fmt.date(p.consultRequest.at)}. Điều dưỡng điều phối ghép sẽ gọi số ${p.caregiver.phone} để hẹn buổi tư vấn.`
                 : 'Lịch tư vấn sẽ hiện trong mục Lịch hẹn.'}
             </Body>
-            <Btn tone="secondary" size="sm" alignSelf="flex-start" onPress={() => router.push('/patient/record/appointments')}>
+            <Btn
+              tone="secondary"
+              size="sm"
+              alignSelf="flex-start"
+              onPress={() => router.push('/patient/record/appointments')}
+            >
               Xem lịch hẹn
             </Btn>
           </Surface>
@@ -108,10 +134,18 @@ export default function Transplant() {
                   value={note}
                   onChangeText={setNote}
                   multiline
-                  placeholder={isChild(p) ? 'Ví dụ: bố có thể hiến gan, muốn biết cần làm xét nghiệm gì.' : 'Ví dụ: vợ hoặc em trai có thể hiến gan, cần làm xét nghiệm gì?'}
+                  placeholder={
+                    isChild(p)
+                      ? 'Ví dụ: bố có thể hiến gan, muốn biết cần làm xét nghiệm gì.'
+                      : 'Ví dụ: vợ hoặc em trai có thể hiến gan, cần làm xét nghiệm gì?'
+                  }
                 />
                 <Btn onPress={request}>Đăng ký nghe tư vấn ghép gan</Btn>
-                <Caption>{self ? 'Đăng ký không ràng buộc. Có thể dừng bất cứ lúc nào.' : 'Đăng ký không ràng buộc. Gia đình có thể dừng bất cứ lúc nào.'}</Caption>
+                <Caption>
+                  {self
+                    ? 'Đăng ký không ràng buộc. Có thể dừng bất cứ lúc nào.'
+                    : 'Đăng ký không ràng buộc. Gia đình có thể dừng bất cứ lúc nào.'}
+                </Caption>
               </>
             )}
           </YStack>
@@ -121,9 +155,19 @@ export default function Transplant() {
           {/* Where we are now, then what is still missing, then the full sequence. */}
           <YStack gap={4}>
             <Caption>
-              Đã xong <Num scale="small" fontSize="$1" color="$inkMuted">{done}</Num>/<Num scale="small" fontSize="$1" color="$inkMuted">{p.transplant.length}</Num> bước
+              Đã xong{' '}
+              <Num scale="small" fontSize="$1" color="$inkMuted">
+                {done}
+              </Num>
+              /
+              <Num scale="small" fontSize="$1" color="$inkMuted">
+                {p.transplant.length}
+              </Num>{' '}
+              bước
             </Caption>
-            <Heading fontSize="$5" lineHeight="$5">{active ? active.title : 'Đã hoàn tất chuẩn bị'}</Heading>
+            <Heading fontSize="$5" lineHeight="$5">
+              {active ? active.title : 'Đã hoàn tất chuẩn bị'}
+            </Heading>
           </YStack>
 
           {missing.length > 0 && (
@@ -136,7 +180,12 @@ export default function Transplant() {
                   {m}
                 </Body>
               ))}
-              <Btn tone="secondary" size="sm" alignSelf="flex-start" onPress={() => router.push('/patient/record/upload')}>
+              <Btn
+                tone="secondary"
+                size="sm"
+                alignSelf="flex-start"
+                onPress={() => router.push('/patient/record/upload')}
+              >
                 Tải kết quả lên
               </Btn>
             </Surface>
@@ -152,12 +201,24 @@ export default function Transplant() {
                   </Body>
                   <Caption>
                     {/* Recipient's group beside the donor's, since the donor status depends on both. */}
-                    Nhóm máu {p.donor.bloodGroup} ({who(p)} {p.bloodGroup}), <Num scale="small" fontSize="$1" color="$inkMuted">{p.donor.age}</Num> tuổi
+                    Nhóm máu {p.donor.bloodGroup} ({who(p)} {p.bloodGroup}),{' '}
+                    <Num scale="small" fontSize="$1" color="$inkMuted">
+                      {p.donor.age}
+                    </Num>{' '}
+                    tuổi
                   </Caption>
                 </YStack>
-                <Pill tint={p.donor.status === 'phuHop' ? 'stable' : p.donor.status === 'khongPhuHop' ? 'danger' : 'neutral'}>{donorStatus[p.donor.status]}</Pill>
+                <Pill
+                  tint={
+                    p.donor.status === 'phuHop' ? 'stable' : p.donor.status === 'khongPhuHop' ? 'danger' : 'neutral'
+                  }
+                >
+                  {donorStatus[p.donor.status]}
+                </Pill>
               </XStack>
-              <Disclosure label={`Xem xét nghiệm, khám của người hiến (${p.donor.stepsDone.length}/${p.donor.stepsDone.length + p.donor.stepsLeft.length})`}>
+              <Disclosure
+                label={`Xem xét nghiệm, khám của người hiến (${p.donor.stepsDone.length}/${p.donor.stepsDone.length + p.donor.stepsLeft.length})`}
+              >
                 <YStack gap={4}>
                   {p.donor.stepsDone.map((s) => (
                     <Body key={s} small>

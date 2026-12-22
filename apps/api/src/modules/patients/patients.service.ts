@@ -1,5 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { Patient } from './patient.interface';
+import { Injectable, NotFoundException } from '@nestjs/common'
+import { Patient } from './patient.interface'
 
 const patients: Patient[] = [
   {
@@ -42,19 +42,19 @@ const patients: Patient[] = [
     diagnosis: 'Suy gan cấp',
     severity: 'danger',
   },
-];
+]
 
 @Injectable()
 export class PatientsService {
   findAll(): Patient[] {
-    return patients;
+    return patients
   }
 
   findOne(id: string): Patient {
-    const patient = patients.find((p) => p.id === id);
+    const patient = patients.find((p) => p.id === id)
     if (!patient) {
-      throw new NotFoundException(`Không tìm thấy hồ sơ người bệnh có id "${id}".`);
+      throw new NotFoundException(`Không tìm thấy hồ sơ người bệnh có id "${id}".`)
     }
-    return patient;
+    return patient
   }
 }

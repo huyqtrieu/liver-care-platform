@@ -37,12 +37,21 @@ export function BreakGlass({ pid, onOpened }: { pid: string; onOpened: () => voi
 
   return (
     <Surface maxWidth={640}>
-      <EmptyState icon={ShieldAlert} title="Người bệnh không thuộc nhóm của bạn" body="Chỉ mở khi cần cấp cứu, trực thay hoặc hội chẩn. Mọi thao tác được ghi lại." />
+      <EmptyState
+        icon={ShieldAlert}
+        title="Người bệnh không thuộc nhóm của bạn"
+        body="Chỉ mở khi cần cấp cứu, trực thay hoặc hội chẩn. Mọi thao tác được ghi lại."
+      />
       {can(me, 'access:breakGlass') && (
         <YStack borderTopWidth={1} borderColor="$line" paddingHorizontal={16} paddingVertical={8}>
           <Disclosure label="Truy cập khẩn cấp">
             <YStack gap={14} paddingTop={4}>
-              <Segmented label="Tình huống" options={PRESETS.map((p) => ({ value: p, label: p }))} value={preset} onChange={setPreset} />
+              <Segmented
+                label="Tình huống"
+                options={PRESETS.map((p) => ({ value: p, label: p }))}
+                value={preset}
+                onChange={setPreset}
+              />
               <TextField
                 label="Lý do"
                 value={reason}
@@ -83,7 +92,11 @@ export function BreakGlassNotice({ pid }: { pid: string }) {
       tone="caution"
       text={
         <>
-          Bạn đang truy cập khẩn cấp, còn <Num scale="small" color="$caution">{left}</Num>. Mọi thao tác được ghi lại.
+          Bạn đang truy cập khẩn cấp, còn{' '}
+          <Num scale="small" color="$caution">
+            {left}
+          </Num>
+          . Mọi thao tác được ghi lại.
         </>
       }
     />

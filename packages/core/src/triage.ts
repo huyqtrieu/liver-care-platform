@@ -4,7 +4,9 @@ import type { Severity, SymptomReport } from './types.ts'
  * Rule-based triage for caregiver reports. Order of checks = clinical priority.
  * shortcut: thresholds are placeholders; the department must sign off before go-live.
  */
-export function triage(r: Pick<SymptomReport, 'symptoms' | 'temperature' | 'stoolColor'> & { urine?: SymptomReport['urine'] }): {
+export function triage(
+  r: Pick<SymptomReport, 'symptoms' | 'temperature' | 'stoolColor'> & { urine?: SymptomReport['urine'] },
+): {
   severity: Severity
   reasons: string[]
   /** Danger without a 115 sign: call the department now (pale stool, high fever, no urine, missed anti-rejection dose). */
@@ -22,7 +24,8 @@ export function triage(r: Pick<SymptomReport, 'symptoms' | 'temperature' | 'stoo
   if (r.urine === 'ratIt') danger.push('Gần như không tiểu')
   if (r.stoolColor !== undefined && r.stoolColor <= 3) danger.push(`Phân bạc màu (thẻ số ${r.stoolColor})`)
   else if (r.symptoms.includes('phanBac')) danger.push('Phân bạc màu') // same weight as card 1–3
-  if (r.temperature !== undefined && r.temperature >= 38.5) danger.push(`Sốt ${r.temperature.toFixed(1).replace(".", ",")} °C`)
+  if (r.temperature !== undefined && r.temperature >= 38.5)
+    danger.push(`Sốt ${r.temperature.toFixed(1).replace('.', ',')} °C`)
   else if (r.symptoms.includes('sot')) caution.push('Sốt')
 
   if (r.symptoms.includes('vangDa')) caution.push('Vàng da tăng')

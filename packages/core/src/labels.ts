@@ -1,5 +1,23 @@
-import type { AccountStatus, Appointment, ArticleTopic, Assessment, AuditGroup, ConsentKind, DocKind, LinkBasis, MedicalDocument, NoteKind, PageQuality, PatientLink, Role, Severity, SymptomKey, UrineAmount, VisitKind } from './types'
 import type { Perm } from './access'
+import type {
+  AccountStatus,
+  Appointment,
+  ArticleTopic,
+  Assessment,
+  AuditGroup,
+  ConsentKind,
+  DocKind,
+  LinkBasis,
+  MedicalDocument,
+  NoteKind,
+  PageQuality,
+  PatientLink,
+  Role,
+  Severity,
+  SymptomKey,
+  UrineAmount,
+  VisitKind,
+} from './types'
 
 export const severityLabel: Record<Severity, string> = {
   danger: 'Nguy hiểm',
@@ -148,7 +166,19 @@ export const permLabel: Record<Perm, string> = {
 
 /** Row groups of the roles screen; together they list every perm once. */
 export const permGroups: { label: string; perms: Perm[] }[] = [
-  { label: 'Hồ sơ', perms: ['record:read', 'note:read', 'record:edit', 'profile:edit', 'patient:assign', 'patient:create', 'access:breakGlass', 'access:review'] },
+  {
+    label: 'Hồ sơ',
+    perms: [
+      'record:read',
+      'note:read',
+      'record:edit',
+      'profile:edit',
+      'patient:assign',
+      'patient:create',
+      'access:breakGlass',
+      'access:review',
+    ],
+  },
   { label: 'Triệu chứng', perms: ['symptom:report', 'symptom:review', 'alert:ack', 'ruleset:approve'] },
   { label: 'Thuốc', perms: ['med:log', 'med:prescribe'] },
   { label: 'Tài liệu và AI', perms: ['document:upload', 'document:approve'] },
@@ -157,10 +187,18 @@ export const permGroups: { label: string; perms: Perm[] }[] = [
   { label: 'Tin nhắn', perms: ['message:send'] },
   { label: 'Người nhà và đồng ý', perms: ['link:manage', 'consent:manage'] },
   { label: 'Báo cáo', perms: ['report:view', 'report:export'] },
-  { label: 'Quản trị', perms: ['user:read', 'user:manage', 'account:manage', 'team:manage', 'audit:read', 'staff:approve'] },
+  {
+    label: 'Quản trị',
+    perms: ['user:read', 'user:manage', 'account:manage', 'team:manage', 'audit:read', 'staff:approve'],
+  },
 ]
 
-export const qualityLabel: Record<PageQuality, string> = { ok: 'Rõ', blurry: 'Ảnh mờ', glare: 'Lóa sáng', cut: 'Mất góc phiếu' }
+export const qualityLabel: Record<PageQuality, string> = {
+  ok: 'Rõ',
+  blurry: 'Ảnh mờ',
+  glare: 'Lóa sáng',
+  cut: 'Mất góc phiếu',
+}
 
 /** "người nhà (Mẹ) tải lên": who sent a document, without assuming a parent or the patient. */
 export function uploaderText(d: Pick<MedicalDocument, 'uploadedBy' | 'uploaderRelation'>): string {
@@ -274,7 +312,12 @@ export const historyCountLabel: Record<'giBleeds' | 'endoscopies' | 'cholangitis
 
 /** Emergency signs by tier, structured for the emergency screen; the nh1 article keeps its own prose. */
 export const emergencySigns = {
-  danger: ['Nôn ra máu, đi cầu phân đen hoặc có máu', 'Lú lẫn, nói nhảm, lơ mơ hoặc li bì, khó đánh thức', 'Co giật', 'Khó thở'],
+  danger: [
+    'Nôn ra máu, đi cầu phân đen hoặc có máu',
+    'Lú lẫn, nói nhảm, lơ mơ hoặc li bì, khó đánh thức',
+    'Co giật',
+    'Khó thở',
+  ],
   /** Same split as triage() callNow: call the department now, not 115. Unsigned clinical decision. */
   callNow: ['Sốt từ 38,5 °C', 'Tiểu rất ít hoặc không tiểu trong 12 giờ'],
   caution: ['Vàng da tăng nhanh', 'Bụng chướng to nhanh'],
@@ -284,5 +327,6 @@ export const emergencySigns = {
   kasai: 'Đã mổ Kasai mà sốt: gọi khoa ngay, không chờ',
   /** Shown after a transplant. */
   transplant: 'Quên một liều thuốc chống thải ghép',
-  bring: 'Mang theo sổ khám, danh sách thuốc đang dùng; báo bác sĩ trực người bệnh đang theo dõi bệnh gan tại khoa (nói rõ nếu đang chờ ghép hoặc đã ghép gan).',
+  bring:
+    'Mang theo sổ khám, danh sách thuốc đang dùng; báo bác sĩ trực người bệnh đang theo dõi bệnh gan tại khoa (nói rõ nếu đang chờ ghép hoặc đã ghép gan).',
 }

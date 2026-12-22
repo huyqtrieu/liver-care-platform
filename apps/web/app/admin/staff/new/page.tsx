@@ -1,7 +1,7 @@
 'use client'
 
 import { api, roleLabel, type StaffRole } from '@liver-care/core'
-import { Btn, Caption, Chip, Notice, Skeleton, Surface, TextField, Segmented, useQuery } from '@liver-care/ui'
+import { Btn, Caption, Chip, Notice, Segmented, Skeleton, Surface, TextField, useQuery } from '@liver-care/ui'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
@@ -53,7 +53,14 @@ export default function InviteStaff() {
     setBusy(true)
     setError(undefined)
     try {
-      const r = await api.inviteStaff({ name, title, username: user, phone, role, teamIds: clinical(role) ? teamIds : [] })
+      const r = await api.inviteStaff({
+        name,
+        title,
+        username: user,
+        phone,
+        role,
+        teamIds: clinical(role) ? teamIds : [],
+      })
       setSent({ name: r.user.name, token: r.demoToken })
     } catch (e) {
       setError((e as Error).message)
@@ -64,21 +71,38 @@ export default function InviteStaff() {
 
   return (
     <Shell need="user:manage">
-      <PageHead title="Mời nhân sự" description="Tạo tài khoản và gửi liên kết kích hoạt" back={{ href: '/admin/staff', label: 'Nhân sự' }} />
+      <PageHead
+        title="Mời nhân sự"
+        description="Tạo tài khoản và gửi liên kết kích hoạt"
+        back={{ href: '/admin/staff', label: 'Nhân sự' }}
+      />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48}>
         <Surface padding={24} gap={16} maxWidth={560}>
           {sent ? (
             <>
               {/* [mock] a real backend sends this link only by SMS to the invitee; the admin never sees it.
                   Client navigation keeps the in-memory invite; pasting the URL (full reload) would lose it. */}
-              <Notice tone="info" text={`Đã gửi lời mời đến ${sent.name}.`} action={{ label: 'Mở liên kết kích hoạt (bản thử)', onPress: () => router.push(`/activate/${sent.token}`) }} />
+              <Notice
+                tone="info"
+                text={`Đã gửi lời mời đến ${sent.name}.`}
+                action={{
+                  label: 'Mở liên kết kích hoạt (bản thử)',
+                  onPress: () => router.push(`/activate/${sent.token}`),
+                }}
+              />
               <Btn alignSelf="flex-start" onPress={() => router.push('/admin/staff?trang-thai=da-moi')}>
                 Về danh sách
               </Btn>
             </>
           ) : (
             <>
-              <TextField label="Họ tên" value={name} onChangeText={setName} placeholder="BS. Nguyễn Văn An" error={tried ? errors.name : undefined} />
+              <TextField
+                label="Họ tên"
+                value={name}
+                onChangeText={setName}
+                placeholder="BS. Nguyễn Văn An"
+                error={tried ? errors.name : undefined}
+              />
               <TextField label="Chức danh" value={title} onChangeText={setTitle} placeholder="Bác sĩ điều trị" />
               <TextField
                 label="Tên đăng nhập"
@@ -101,8 +125,15 @@ export default function InviteStaff() {
                 <Text fontFamily="$body" fontSize="$2" lineHeight="$2" fontWeight="500" color="$ink">
                   Vai trò
                 </Text>
-                <Segmented label="Vai trò" options={roles.map((r) => ({ value: r, label: roleLabel[r] }))} value={role} onChange={setRole} />
-                {!clinical(role) && <Caption color="$caution">Vai trò có quyền rộng. Thay đổi này được đưa vào mục cần xem xét.</Caption>}
+                <Segmented
+                  label="Vai trò"
+                  options={roles.map((r) => ({ value: r, label: roleLabel[r] }))}
+                  value={role}
+                  onChange={setRole}
+                />
+                {!clinical(role) && (
+                  <Caption color="$caution">Vai trò có quyền rộng. Thay đổi này được đưa vào mục cần xem xét.</Caption>
+                )}
               </YStack>
               {clinical(role) && (
                 <YStack gap={6}>
@@ -112,7 +143,13 @@ export default function InviteStaff() {
                   {teams.data ? (
                     <XStack gap={8} flexWrap="wrap">
                       {teams.data.map((t) => (
-                        <Chip key={t.id} selected={teamIds.includes(t.id)} onPress={() => setTeamIds(teamIds.includes(t.id) ? teamIds.filter((x) => x !== t.id) : [...teamIds, t.id])}>
+                        <Chip
+                          key={t.id}
+                          selected={teamIds.includes(t.id)}
+                          onPress={() =>
+                            setTeamIds(teamIds.includes(t.id) ? teamIds.filter((x) => x !== t.id) : [...teamIds, t.id])
+                          }
+                        >
                           {t.name}
                         </Chip>
                       ))}
@@ -129,7 +166,10 @@ export default function InviteStaff() {
                   )}
                 </YStack>
               )}
-              <Caption>Liên kết kích hoạt gửi qua SMS, hết hạn sau 72 giờ. Người được mời tự đặt mật khẩu và bật xác thực 2 bước.</Caption>
+              <Caption>
+                Liên kết kích hoạt gửi qua SMS, hết hạn sau 72 giờ. Người được mời tự đặt mật khẩu và bật xác thực 2
+                bước.
+              </Caption>
               {error && <Notice text={error} onClose={() => setError(undefined)} />}
               <Btn alignSelf="flex-start" onPress={submit} disabled={busy}>
                 {busy ? 'Đang gửi…' : 'Gửi lời mời'}

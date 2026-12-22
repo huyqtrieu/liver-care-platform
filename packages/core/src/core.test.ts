@@ -1,8 +1,8 @@
-import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { labStatus, labValueText } from './labs.ts'
 import { peld } from './peld.ts'
 import { triage } from './triage.ts'
-import { labStatus, labValueText } from './labs.ts'
 
 test('peld: healthy labs score below zero (albumin term dominates)', () => {
   assert.equal(peld({ bilirubinUmol: 10, albuminGL: 40, inr: 1.0, ageMonths: 30, growthZ: 0 }), -10)
@@ -36,7 +36,10 @@ test('meld3: all values at floor/ceiling bounds gives the constant 6', () => {
 test('meld3: matches hand calculation', () => {
   // bili 3 mg/dL (51.3), Cr 1.5 mg/dL (132.6), alb 2.8 g/dL, Na 130, INR 1.8, female
   // 1.33 + 4.56ln3 + 0.82*7 - 0.24*7*ln3 + 9.09ln1.8 + 11.14ln1.5 + 1.85*0.7 - 1.83*0.7*ln1.5 + 6 = 26.87 → 27
-  assert.equal(meld3({ bilirubinUmol: 51.3, creatinineUmol: 132.6, albuminGL: 28, sodium: 130, inr: 1.8, female: true }), 27)
+  assert.equal(
+    meld3({ bilirubinUmol: 51.3, creatinineUmol: 132.6, albuminGL: 28, sodium: 130, inr: 1.8, female: true }),
+    27,
+  )
 })
 
 test('meld3: dialysis sets creatinine to 3.0 mg/dL', () => {
@@ -94,7 +97,9 @@ test('canJoin: video, confirmed, from 10 min before to 1 h after', () => {
 })
 
 // shortcut: api.ts and mock.ts use extensionless imports (other packages' tsc needs them), so map them to .ts for the api tests.
-let loaded: Promise<typeof import('./api.ts') & { seed: typeof import('./mock.ts'); session: typeof import('./session.ts') }> | undefined
+let loaded:
+  | Promise<typeof import('./api.ts') & { seed: typeof import('./mock.ts'); session: typeof import('./session.ts') }>
+  | undefined
 const load = () =>
   (loaded ??= (async () => {
     const { registerHooks } = await import('node:module')
@@ -111,7 +116,11 @@ test('adminStats: PELD and MELD medians are kept apart', async () => {
   await as('d1')
   const s = await api.adminStats()
   const med = (k: string) => {
-    const v = seed.patients.map((p) => score(p)).filter((x) => x?.kind === k).map((x) => x!.value).sort((a, b) => a - b)
+    const v = seed.patients
+      .map((p) => score(p))
+      .filter((x) => x?.kind === k)
+      .map((x) => x!.value)
+      .sort((a, b) => a - b)
     return v[Math.floor(v.length / 2)]
   }
   assert.equal(s.medianPeld, med('PELD'))
@@ -123,7 +132,12 @@ test('adminStats: PELD and MELD medians are kept apart', async () => {
 import { identityCheck } from './identity.ts'
 
 test('identityCheck: name, dob and code rules', () => {
-  const p = { name: 'Trần Minh Khang', dob: '2026-04-02', code: 'GN-2411', caregiver: { name: 'Nguyễn Thị Hạnh', relation: 'Mẹ', phone: '' } }
+  const p = {
+    name: 'Trần Minh Khang',
+    dob: '2026-04-02',
+    code: 'GN-2411',
+    caregiver: { name: 'Nguyễn Thị Hạnh', relation: 'Mẹ', phone: '' },
+  }
   assert.equal(identityCheck(p, { name: 'TRAN MINH KHANG' }).name, 'match')
   assert.equal(identityCheck({ ...p, name: 'Lý Văn Thành' }, { name: 'Lý Văn Thanh' }).name, 'mismatch')
   assert.equal(identityCheck(p, { name: 'CON BÀ NGUYỄN THỊ HẠNH' }).name, 'match')
@@ -176,8 +190,28 @@ import { can, canManageUser, grants, hasPerm, PATIENT_SCOPED, PERMS } from './ac
 import { auditGroupOf, permGroups, uploaderText } from './labels.ts'
 import type { Me, PatientLink } from './types.ts'
 
-const link = (l: Partial<PatientLink>): PatientLink => ({ id: 'l', userId: 'u', patientId: 'p1', relation: 'Mẹ', basis: 'guardian', level: 'full', status: 'active', createdAt: '', ...l })
-const mk = (m: Partial<Me>): Me => ({ id: 'x', kind: 'staff', name: '', role: 'doctor', status: 'active', teamIds: [], links: [], grants: [], ...m })
+const link = (l: Partial<PatientLink>): PatientLink => ({
+  id: 'l',
+  userId: 'u',
+  patientId: 'p1',
+  relation: 'Mẹ',
+  basis: 'guardian',
+  level: 'full',
+  status: 'active',
+  createdAt: '',
+  ...l,
+})
+const mk = (m: Partial<Me>): Me => ({
+  id: 'x',
+  kind: 'staff',
+  name: '',
+  role: 'doctor',
+  status: 'active',
+  teamIds: [],
+  links: [],
+  grants: [],
+  ...m,
+})
 const p1 = { id: 'p1', teamId: 't1' }
 
 test('can: patient side is cut by link level and basis', () => {
@@ -191,7 +225,10 @@ test('can: patient side is cut by link level and basis', () => {
   assert.equal(can(authorised, 'symptom:report', p1), true)
   const self = mk({ kind: 'patient', role: 'caregiver', links: [link({ basis: 'self', relation: 'Bản thân' })] })
   assert.equal(can(self, 'consent:manage', p1), true)
-  assert.equal(can(mk({ kind: 'patient', role: 'caregiver', links: [link({ status: 'revoked' })] }), 'record:read', p1), false)
+  assert.equal(
+    can(mk({ kind: 'patient', role: 'caregiver', links: [link({ status: 'revoked' })] }), 'record:read', p1),
+    false,
+  )
 })
 
 test('can: staff scope by team, break-glass grant and role', () => {
@@ -199,7 +236,10 @@ test('can: staff scope by team, break-glass grant and role', () => {
   const expiresAt = new Date(2026, 11, 15, 12).toISOString()
   const doc = mk({ teamIds: ['t2'] })
   assert.equal(can(doc, 'record:read', p1, now), false)
-  const withGrant = mk({ teamIds: ['t2'], grants: [{ id: 'g', userId: 'x', patientId: 'p1', reason: 'Cấp cứu', at: '', expiresAt }] })
+  const withGrant = mk({
+    teamIds: ['t2'],
+    grants: [{ id: 'g', userId: 'x', patientId: 'p1', reason: 'Cấp cứu', at: '', expiresAt }],
+  })
   assert.equal(can(withGrant, 'record:read', p1, now), true)
   assert.equal(can(withGrant, 'record:read', p1, new Date(new Date(expiresAt).getTime() + 3600_000)), false)
   assert.equal(can(mk({ role: 'admin' }), 'record:read', p1), false)
@@ -209,20 +249,33 @@ test('can: staff scope by team, break-glass grant and role', () => {
   assert.equal(can(nurse, 'document:approve', { id: 'p7', teamId: 't2' }), false)
   assert.equal(can(nurse, 'med:prescribe', p1), false)
   const locked = mk({ role: 'head', status: 'locked' })
-  assert.equal(PERMS.some((perm) => can(locked, perm) || can(locked, perm, p1)), false)
+  assert.equal(
+    PERMS.some((perm) => can(locked, perm) || can(locked, perm, p1)),
+    false,
+  )
   assert.equal(can(undefined, 'record:read'), false)
 })
 
 test('can: break-glass never changes consent or links; revoked grants give nothing', () => {
   const now = new Date(2026, 11, 15, 10)
-  const g = { id: 'g', userId: 'x', patientId: 'p1', reason: 'Cấp cứu', at: '', expiresAt: new Date(2026, 11, 15, 12).toISOString() }
+  const g = {
+    id: 'g',
+    userId: 'x',
+    patientId: 'p1',
+    reason: 'Cấp cứu',
+    at: '',
+    expiresAt: new Date(2026, 11, 15, 12).toISOString(),
+  }
   for (const role of ['doctor', 'nurse'] as const) {
     const bg = mk({ role, teamIds: ['t2'], grants: [g] })
     assert.equal(can(bg, 'record:read', p1, now), true)
     assert.equal(can(bg, 'consent:manage', p1, now), false)
     assert.equal(can(bg, 'link:manage', p1, now), false)
     assert.equal(can(mk({ role, teamIds: ['t1'] }), 'consent:manage', p1, now), true) // own team still records consent
-    assert.equal(can(mk({ role, teamIds: ['t2'], grants: [{ ...g, revokedAt: now.toISOString() }] }), 'record:read', p1, now), false)
+    assert.equal(
+      can(mk({ role, teamIds: ['t2'], grants: [{ ...g, revokedAt: now.toISOString() }] }), 'record:read', p1, now),
+      false,
+    )
   }
 })
 
@@ -236,7 +289,8 @@ test('can: patient-scoped perms need a patient; hasPerm answers for nav', () => 
 })
 
 test('new perms go to the right roles', () => {
-  const who = (perm: (typeof PERMS)[number]) => (Object.keys(grants) as (keyof typeof grants)[]).filter((r) => grants[r].includes(perm)).sort()
+  const who = (perm: (typeof PERMS)[number]) =>
+    (Object.keys(grants) as (keyof typeof grants)[]).filter((r) => grants[r].includes(perm)).sort()
   assert.deepEqual(who('patient:create'), ['doctor', 'head', 'nurse'])
   assert.deepEqual(who('alert:ack'), ['doctor', 'head', 'nurse'])
   assert.deepEqual(who('ruleset:approve'), ['head'])
@@ -283,9 +337,14 @@ test('seed: links, teams and demo documents hold together', async () => {
   const uids = ids(seed.patientUsers)
   assert.ok(seed.patients.every((p) => seed.teams.some((t) => t.id === p.teamId)))
   assert.ok(seed.links.every((l) => pids.has(l.patientId) && uids.has(l.userId)))
-  assert.ok(seed.audit.every((e, i) => i === 0 || seed.audit[i - 1].at <= e.at), 'audit is newest last')
+  assert.ok(
+    seed.audit.every((e, i) => i === 0 || seed.audit[i - 1].at <= e.at),
+    'audit is newest last',
+  )
   // Every patient has a granted care consent.
-  assert.ok(seed.patients.every((p) => seed.consents.some((c) => c.patientId === p.id && c.kind === 'care' && c.granted)))
+  assert.ok(
+    seed.patients.every((p) => seed.consents.some((c) => c.patientId === p.id && c.kind === 'care' && c.granted)),
+  )
   const doc = (id: string) => seed.documents.find((d) => d.id === id)!
   const pat = (id: string) => seed.patients.find((p) => p.id === id)!
   const check = (id: string) => identityCheck(pat(doc(id).patientId), doc(id).identity)
@@ -305,7 +364,10 @@ test('seed: links, teams and demo documents hold together', async () => {
 test('api scope: d2 lists only team t1; reading p7 is denied and logged', async () => {
   const { api, seed, session } = await load()
   await as('d2')
-  const t1 = seed.patients.filter((p) => p.teamId === 't1').map((p) => p.id).sort()
+  const t1 = seed.patients
+    .filter((p) => p.teamId === 't1')
+    .map((p) => p.id)
+    .sort()
   assert.deepEqual((await api.patients()).map((p) => p.id).sort(), t1)
   await assert.rejects(api.patient('p7'), session.ForbiddenError)
   await as('d1')
@@ -335,7 +397,10 @@ test('api upload: no AI consent means manual entry, never a model', async () => 
   const doc = { patientId: 'p7', kind: 'xetNghiem' as const, title: 'XN', at: new Date().toISOString(), pages: 1 }
   await assert.rejects(api.uploadDocument(doc, { labs: [] }), /chưa đồng ý/)
   const saved = await api.uploadDocument(doc)
-  assert.deepEqual([saved.reader, saved.ai, saved.uploadedBy, saved.uploaderRelation], ['manual', 'extracted', 'caregiver', 'Bản thân'])
+  assert.deepEqual(
+    [saved.reader, saved.ai, saved.uploadedBy, saved.uploaderRelation],
+    ['manual', 'extracted', 'caregiver', 'Bản thân'],
+  )
 })
 
 test('api break-glass: d3 opens p1 only after a reasoned grant', async () => {
@@ -352,12 +417,28 @@ test('api admin: no self-change, last active admin cannot be demoted', async () 
   await as('a1')
   await assert.rejects(api.setStaffStatus('a1', 'deactivated', 'thử'), session.ForbiddenError)
   await api.revokeLink('l2', 'Bố đề nghị gỡ liên kết') // account:manage, no record access needed
-  const { user, demoToken } = await api.inviteStaff({ name: 'Admin Hai', title: 'Quản trị', username: 'admin2', phone: '0903 100 299', role: 'admin', teamIds: [] })
+  const { user, demoToken } = await api.inviteStaff({
+    name: 'Admin Hai',
+    title: 'Quản trị',
+    username: 'admin2',
+    phone: '0903 100 299',
+    role: 'admin',
+    teamIds: [],
+  })
   await assert.rejects(api.activate(demoToken, 'ngắn', '123456'), /12 ký tự/)
   await api.activate(demoToken, 'Mat-khau-dai-2026', '123456') // signs in as the new admin
   await api.updateStaff('a1', { role: 'head' }, 'Chuyển sang trưởng khoa') // a second admin exists
   // A principal outside the staff list (stale token) still cannot remove the last admin.
-  session.auth.set({ id: 'ghost', kind: 'staff', name: '', role: 'admin', status: 'active', teamIds: [], links: [], grants: [] })
+  session.auth.set({
+    id: 'ghost',
+    kind: 'staff',
+    name: '',
+    role: 'admin',
+    status: 'active',
+    teamIds: [],
+    links: [],
+    grants: [],
+  })
   await assert.rejects(api.updateStaff(user.id, { role: 'doctor' }, 'thử'), /ít nhất một quản trị/)
   await assert.rejects(api.setStaffStatus(user.id, 'locked', 'thử'), /ít nhất một quản trị/)
 })
@@ -397,8 +478,21 @@ test('api audit: only flagged events can be reviewed; addLink basis follows age'
   const plain = seed.audit.find((e) => e.action === 'document.approve')!
   await assert.rejects(api.reviewEvent(plain.id, ''), /không cần xem xét/)
   const p1 = seed.patients.find((p) => p.id === 'p1')!
-  await assert.rejects(api.addLink(p1.id, { name: 'A', phone: '0900000001', relation: 'Con', basis: 'self', level: 'view' }), /dưới 18/)
-  await assert.rejects(api.addLink('p7', { name: 'B', phone: '0900000002', relation: 'Mẹ', basis: 'guardian', level: 'view', evidence: 'x' }), /đủ 18/)
+  await assert.rejects(
+    api.addLink(p1.id, { name: 'A', phone: '0900000001', relation: 'Con', basis: 'self', level: 'view' }),
+    /dưới 18/,
+  )
+  await assert.rejects(
+    api.addLink('p7', {
+      name: 'B',
+      phone: '0900000002',
+      relation: 'Mẹ',
+      basis: 'guardian',
+      level: 'view',
+      evidence: 'x',
+    }),
+    /đủ 18/,
+  )
 })
 
 test('api report: a no-symptoms check-in stays out of the triage queue but stays in the record', async () => {
@@ -409,7 +503,13 @@ test('api report: a no-symptoms check-in stays out of the triage queue but stays
   const before = await api.triageQueue()
   const statsBefore = await api.adminStats()
   await as('u8')
-  const saved = await api.submitReport({ patientId: pid, at: new Date().toISOString(), symptoms: [], noSymptoms: true, photoCount: 0 })
+  const saved = await api.submitReport({
+    patientId: pid,
+    at: new Date().toISOString(),
+    symptoms: [],
+    noSymptoms: true,
+    photoCount: 0,
+  })
   await as('d1')
   const after = await api.triageQueue()
   const statsAfter = await api.adminStats()
@@ -426,15 +526,32 @@ test('score: labs are paired by sample date, not array index', async () => {
   const d = (day: number) => new Date(Date.UTC(2026, 10, day, 7)).toISOString()
   // albumin has an extra early point, so index pairing would mix samples; inr is missing on day 10.
   const p = {
-    dob: '2025-01-01', sex: 'nam', growthZ: 0,
+    dob: '2025-01-01',
+    sex: 'nam',
+    growthZ: 0,
     labs: {
-      bilirubin: [{ at: d(1), value: 100 }, { at: d(10), value: 200 }, { at: d(20), value: 300 }],
-      albumin: [{ at: d(0), value: 20 }, { at: d(1), value: 30 }, { at: d(10), value: 25 }, { at: d(20), value: 28 }],
-      inr: [{ at: d(1), value: 1.2 }, { at: new Date(Date.UTC(2026, 10, 20, 20)).toISOString(), value: 1.8 }],
+      bilirubin: [
+        { at: d(1), value: 100 },
+        { at: d(10), value: 200 },
+        { at: d(20), value: 300 },
+      ],
+      albumin: [
+        { at: d(0), value: 20 },
+        { at: d(1), value: 30 },
+        { at: d(10), value: 25 },
+        { at: d(20), value: 28 },
+      ],
+      inr: [
+        { at: d(1), value: 1.2 },
+        { at: new Date(Date.UTC(2026, 10, 20, 20)).toISOString(), value: 1.8 },
+      ],
     },
   } as unknown as Parameters<typeof score>[0]
   const series = scoreSeries(p)
-  assert.deepEqual(series.map((s) => s.at), [d(1), d(20)]) // day 10 has no inr in the window → no score
+  assert.deepEqual(
+    series.map((s) => s.at),
+    [d(1), d(20)],
+  ) // day 10 has no inr in the window → no score
   const { peld } = await import('./peld.ts')
   assert.equal(series[0].value, peld({ bilirubinUmol: 100, albuminGL: 30, inr: 1.2, ageMonths: 22, growthZ: 0 }))
   assert.equal(series[1].value, peld({ bilirubinUmol: 300, albuminGL: 28, inr: 1.8, ageMonths: 22, growthZ: 0 }))
@@ -444,10 +561,14 @@ test('score: labs are paired by sample date, not array index', async () => {
 test('score: age and PELD/MELD kind use the sample date (12th birthday)', async () => {
   const { score } = await load()
   const labs = (at: string) => ({
-    bilirubin: [{ at, value: 50 }], albumin: [{ at, value: 30 }], inr: [{ at, value: 1.3 }],
-    creatinine: [{ at, value: 60 }], sodium: [{ at, value: 135 }],
+    bilirubin: [{ at, value: 50 }],
+    albumin: [{ at, value: 30 }],
+    inr: [{ at, value: 1.3 }],
+    creatinine: [{ at, value: 60 }],
+    sodium: [{ at, value: 135 }],
   })
-  const p = (at: string) => ({ dob: '2010-06-15', sex: 'nu', growthZ: 0, labs: labs(at) }) as unknown as Parameters<typeof score>[0]
+  const p = (at: string) =>
+    ({ dob: '2010-06-15', sex: 'nu', growthZ: 0, labs: labs(at) }) as unknown as Parameters<typeof score>[0]
   // Sampled the day before the 12th birthday → PELD, even though the child is older today.
   assert.equal(score(p(new Date(2022, 5, 14, 9).toISOString()))?.kind, 'PELD')
   assert.equal(score(p(new Date(2022, 5, 15, 9).toISOString()))?.kind, 'MELD')

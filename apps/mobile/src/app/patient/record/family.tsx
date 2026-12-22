@@ -1,5 +1,18 @@
 import { api, linkLevelLabel, type Patient } from '@liver-care/core'
-import { Avatar, Btn, Caption, Disclosure, EmptyState, Notice, Pill, SkeletonList, Surface, TextField, useMe, useQuery } from '@liver-care/ui'
+import {
+  Avatar,
+  Btn,
+  Caption,
+  Disclosure,
+  EmptyState,
+  Notice,
+  Pill,
+  SkeletonList,
+  Surface,
+  TextField,
+  useMe,
+  useQuery,
+} from '@liver-care/ui'
 import { Users } from 'lucide-react-native'
 import { useState } from 'react'
 import { YStack } from 'tamagui'
@@ -10,7 +23,8 @@ import { useCan, usePid } from '@/lib/session'
 import { isSelf, who } from '@/lib/who'
 
 /** "Anh Thành" / "Chị Hoa": how a relative refers to the adult patient who granted them access. */
-const owner = (p: Pick<Patient, 'name' | 'sex'>, start = false) => `${p.sex === 'nam' ? (start ? 'Anh' : 'anh') : start ? 'Chị' : 'chị'} ${p.name.trim().split(/\s+/).pop()}`
+const owner = (p: Pick<Patient, 'name' | 'sex'>, start = false) =>
+  `${p.sex === 'nam' ? (start ? 'Anh' : 'anh') : start ? 'Chị' : 'chị'} ${p.name.trim().split(/\s+/).pop()}`
 
 /** Pessimistic: the row disappears only after the server confirms. */
 function Revoke({ linkId, onDone, whom }: { linkId: string; onDone: () => void; whom: string }) {
@@ -31,7 +45,14 @@ function Revoke({ linkId, onDone, whom }: { linkId: string; onDone: () => void; 
   return (
     <Disclosure label="Thu hồi">
       <YStack gap={10} alignSelf="stretch">
-        <TextField label="Lý do thu hồi" value={reason} onChangeText={setReason} placeholder={`Ví dụ: không còn chăm sóc ${whom}`} disabled={busy} error={error} />
+        <TextField
+          label="Lý do thu hồi"
+          value={reason}
+          onChangeText={setReason}
+          placeholder={`Ví dụ: không còn chăm sóc ${whom}`}
+          disabled={busy}
+          error={error}
+        />
         <Btn tone="danger" alignSelf="flex-start" onPress={revoke} disabled={busy || !reason.trim()}>
           {busy ? 'Đang thu hồi' : 'Thu hồi quyền xem'}
         </Btn>
@@ -53,7 +74,10 @@ export default function Relatives() {
   const authorised = mine?.basis === 'authorised'
   const p = q.data?.p
   // An authorised relative sees only their own row (the api filters too); owners see everyone else.
-  const rows = q.data?.links.filter((l) => (l.status === 'active' || l.status === 'pending') && (authorised ? l.userId === me?.id : l.userId !== me?.id))
+  const rows = q.data?.links.filter(
+    (l) =>
+      (l.status === 'active' || l.status === 'pending') && (authorised ? l.userId === me?.id : l.userId !== me?.id),
+  )
 
   const intro = !p
     ? 'Đang tải'
@@ -71,7 +95,11 @@ export default function Relatives() {
       ) : !rows ? (
         <SkeletonList rows={2} label="Đang tải người nhà" />
       ) : !rows.length ? (
-        <EmptyState icon={Users} title="Chưa có người nhà nào được cấp quyền." body="Muốn thêm người nhà, hãy cùng họ đến quầy điều dưỡng của khoa, mang theo giấy tờ tùy thân." />
+        <EmptyState
+          icon={Users}
+          title="Chưa có người nhà nào được cấp quyền."
+          body="Muốn thêm người nhà, hãy cùng họ đến quầy điều dưỡng của khoa, mang theo giấy tờ tùy thân."
+        />
       ) : (
         <Surface overflow="hidden">
           {rows.map((l, i) => (
@@ -81,15 +109,23 @@ export default function Relatives() {
               leading={<Avatar name={l.userName} size={44} />}
               title={authorised ? `${l.userName} (bạn)` : l.userName}
               sub={`${l.relation} · ${l.phoneMasked}`}
-              trailing={<Pill tint={l.status === 'pending' ? 'caution' : 'neutral'}>{l.status === 'pending' ? 'Chờ xác minh' : linkLevelLabel[l.level]}</Pill>}
+              trailing={
+                <Pill tint={l.status === 'pending' ? 'caution' : 'neutral'}>
+                  {l.status === 'pending' ? 'Chờ xác minh' : linkLevelLabel[l.level]}
+                </Pill>
+              }
             >
               {/* Self links are never revoked here; only owners (self, guardian, legal rep) see the action. */}
-              {canManage && !authorised && l.basis !== 'self' ? <Revoke linkId={l.id} onDone={q.reload} whom={p ? who(p) : 'người bệnh'} /> : null}
+              {canManage && !authorised && l.basis !== 'self' ? (
+                <Revoke linkId={l.id} onDone={q.reload} whom={p ? who(p) : 'người bệnh'} />
+              ) : null}
             </ListRow>
           ))}
         </Surface>
       )}
-      {canManage && !authorised && !!rows?.length && <Caption>Muốn thêm người nhà, hãy cùng họ đến quầy điều dưỡng của khoa, mang theo giấy tờ tùy thân.</Caption>}
+      {canManage && !authorised && !!rows?.length && (
+        <Caption>Muốn thêm người nhà, hãy cùng họ đến quầy điều dưỡng của khoa, mang theo giấy tờ tùy thân.</Caption>
+      )}
       {authorised ? <Caption>Muốn đổi quyền, hãy nhờ {p ? owner(p) : 'người bệnh'} báo với khoa.</Caption> : null}
     </Page>
   )

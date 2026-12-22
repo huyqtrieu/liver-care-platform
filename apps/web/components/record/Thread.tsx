@@ -1,7 +1,20 @@
 'use client'
 
-import { api, can, fmt, score, type Message, type Patient } from '@liver-care/core'
-import { Avatar, Body, Btn, Caption, EmptyState, Icon, IconButton, Notice, SkeletonList, Surface, useMe, useQuery } from '@liver-care/ui'
+import { api, can, fmt, type Message, type Patient, score } from '@liver-care/core'
+import {
+  Avatar,
+  Body,
+  Btn,
+  Caption,
+  EmptyState,
+  Icon,
+  IconButton,
+  Notice,
+  SkeletonList,
+  Surface,
+  useMe,
+  useQuery,
+} from '@liver-care/ui'
 import { MessagesSquare, Paperclip, SendHorizontal } from 'lucide-react-native'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -11,7 +24,15 @@ import { Input, Text, XStack, YStack } from 'tamagui'
  * Family ↔ staff thread for one patient. Sent messages appear at once and are marked until saved.
  * `withContext` adds a header with clinical context for the inbox; the record tab already has one.
  */
-export function Thread({ patient, onSent, withContext }: { patient: Patient; onSent?: () => void; withContext?: boolean }) {
+export function Thread({
+  patient,
+  onSent,
+  withContext,
+}: {
+  patient: Patient
+  onSent?: () => void
+  withContext?: boolean
+}) {
   const router = useRouter()
   const q = useQuery(() => api.messages(patient.id), [patient.id])
   const [text, setText] = useState('')
@@ -23,7 +44,14 @@ export function Thread({ patient, onSent, withContext }: { patient: Patient; onS
     if (!body || !q.data || !me) return
     const draft = { patientId: patient.id, text: body }
     // The API stamps sender and author; the bubble shows the signed-in name until it lands.
-    const temp: Message = { ...draft, from: 'staff', author: me.name, id: `tmp${Date.now()}`, at: new Date().toISOString(), pending: true }
+    const temp: Message = {
+      ...draft,
+      from: 'staff',
+      author: me.name,
+      id: `tmp${Date.now()}`,
+      at: new Date().toISOString(),
+      pending: true,
+    }
     setText('')
     setFailed(undefined)
     q.setData((d) => [...(d ?? []), temp])
@@ -43,7 +71,8 @@ export function Thread({ patient, onSent, withContext }: { patient: Patient; onS
   const dayKey = (iso: string) => fmt.todayKey(new Date(iso))
   const today = fmt.todayKey(now)
   const yesterday = fmt.todayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))
-  const dayLabel = (iso: string) => (dayKey(iso) === today ? 'Hôm nay' : dayKey(iso) === yesterday ? 'Hôm qua' : fmt.date(iso))
+  const dayLabel = (iso: string) =>
+    dayKey(iso) === today ? 'Hôm nay' : dayKey(iso) === yesterday ? 'Hôm qua' : fmt.date(iso)
   const waiting = q.data?.at(-1)?.from === 'caregiver'
 
   return (
@@ -69,7 +98,11 @@ export function Thread({ patient, onSent, withContext }: { patient: Patient; onS
       {q.loading && !q.data ? (
         <SkeletonList rows={2} />
       ) : !q.data?.length ? (
-        <EmptyState icon={MessagesSquare} title="Chưa có trao đổi" body={`Tin nhắn của ${self ? 'người bệnh' : 'gia đình'} và phản hồi của khoa hiện ở đây.${can(me, 'message:send', patient) ? ' Gửi lời nhắn đầu tiên bên dưới.' : ''}`} />
+        <EmptyState
+          icon={MessagesSquare}
+          title="Chưa có trao đổi"
+          body={`Tin nhắn của ${self ? 'người bệnh' : 'gia đình'} và phản hồi của khoa hiện ở đây.${can(me, 'message:send', patient) ? ' Gửi lời nhắn đầu tiên bên dưới.' : ''}`}
+        />
       ) : (
         <YStack>
           {q.data.map((m, i, all) => {
@@ -88,7 +121,12 @@ export function Thread({ patient, onSent, withContext }: { patient: Patient; onS
                     {dayLabel(m.at)}
                   </Caption>
                 )}
-                <YStack alignSelf={mine ? 'flex-end' : 'flex-start'} maxWidth="82%" gap={4} alignItems={mine ? 'flex-end' : 'flex-start'}>
+                <YStack
+                  alignSelf={mine ? 'flex-end' : 'flex-start'}
+                  maxWidth="82%"
+                  gap={4}
+                  alignItems={mine ? 'flex-end' : 'flex-start'}
+                >
                   <YStack
                     backgroundColor={mine ? '$brandSoft' : '$surface'}
                     borderWidth={mine ? 0 : 1}
@@ -103,7 +141,13 @@ export function Thread({ patient, onSent, withContext }: { patient: Patient; onS
                   >
                     <Body>{m.text}</Body>
                     {m.photos ? (
-                      <XStack gap={8} alignItems="center" padding={10} borderRadius={12} backgroundColor={mine ? '$surface' : '$surfaceMuted'}>
+                      <XStack
+                        gap={8}
+                        alignItems="center"
+                        padding={10}
+                        borderRadius={12}
+                        backgroundColor={mine ? '$surface' : '$surfaceMuted'}
+                      >
                         <Icon as={Paperclip} size={16} color="$brand" />
                         {/* shortcut: no photo viewer for messages yet, so no "Xem" button that does nothing. */}
                         <Body small flex={1} color="$ink">
@@ -129,25 +173,41 @@ export function Thread({ patient, onSent, withContext }: { patient: Patient; onS
           })}
         </YStack>
       )}
-      {failed && <Notice text="Tin nhắn chưa gửi được. Nội dung vẫn ở ô soạn." onRetry={() => send(failed)} onClose={() => setFailed(undefined)} />}
-      {can(me, 'message:send', patient) && (
-      <XStack gap={10} alignItems="center" height={56} paddingLeft={16} paddingRight={6} borderRadius={18} backgroundColor="$surfaceMuted" borderWidth={1} borderColor="$line">
-        <Input
-          flex={1}
-          value={text}
-          onChangeText={setText}
-          placeholder={`Nhắn ${self ? 'người bệnh' : 'gia đình'}…`}
-          placeholderTextColor="$inkSubtle"
-          aria-label="Soạn tin nhắn"
-          fontFamily="$body"
-          fontSize="$3"
-          backgroundColor="transparent"
-          borderWidth={0}
-          outlineWidth={0}
-          onSubmitEditing={() => send()}
+      {failed && (
+        <Notice
+          text="Tin nhắn chưa gửi được. Nội dung vẫn ở ô soạn."
+          onRetry={() => send(failed)}
+          onClose={() => setFailed(undefined)}
         />
-        <IconButton icon={SendHorizontal} label="Gửi tin nhắn" tone="brand" onPress={() => send()} />
-      </XStack>
+      )}
+      {can(me, 'message:send', patient) && (
+        <XStack
+          gap={10}
+          alignItems="center"
+          height={56}
+          paddingLeft={16}
+          paddingRight={6}
+          borderRadius={18}
+          backgroundColor="$surfaceMuted"
+          borderWidth={1}
+          borderColor="$line"
+        >
+          <Input
+            flex={1}
+            value={text}
+            onChangeText={setText}
+            placeholder={`Nhắn ${self ? 'người bệnh' : 'gia đình'}…`}
+            placeholderTextColor="$inkSubtle"
+            aria-label="Soạn tin nhắn"
+            fontFamily="$body"
+            fontSize="$3"
+            backgroundColor="transparent"
+            borderWidth={0}
+            outlineWidth={0}
+            onSubmitEditing={() => send()}
+          />
+          <IconButton icon={SendHorizontal} label="Gửi tin nhắn" tone="brand" onPress={() => send()} />
+        </XStack>
       )}
       <Caption marginTop={-8}>Chỉ nhân viên phụ trách {patient.name} xem được cuộc trao đổi này</Caption>
     </Surface>

@@ -1,5 +1,5 @@
 import { carePalette, useMe } from '@liver-care/ui'
-import { Redirect, Tabs, router } from 'expo-router'
+import { Redirect, router, Tabs } from 'expo-router'
 import { FolderHeart, Home, MessageCircle, Pill } from 'lucide-react-native'
 import { Platform } from 'react-native'
 import { Theme, YStack } from 'tamagui'
@@ -39,7 +39,15 @@ export default function PatientTabs() {
           key={me.patientId}
           screenOptions={{ headerShown: false }}
           tabBar={(props) => (
-            <FloatingTabBar {...props} tabs={tabs} fab={canReport ? { label: 'Ghi triệu chứng', onPress: () => router.navigate('/patient/symptoms') } : undefined} />
+            <FloatingTabBar
+              {...props}
+              tabs={tabs}
+              fab={
+                canReport
+                  ? { label: 'Ghi triệu chứng', onPress: () => router.navigate('/patient/symptoms') }
+                  : undefined
+              }
+            />
           )}
         >
           <Tabs.Screen name="index" options={{ title: 'Hôm nay' }} />
