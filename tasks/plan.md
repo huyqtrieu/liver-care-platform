@@ -17,6 +17,7 @@ Lập kế hoạch kiểu **cuốn chiếu**: chỉ giai đoạn đang làm có 
 - Contract-first: shape API mới vào `packages/contracts` trước, `openapi/openapi.json` commit và diff được.
 - `packages/core` build bằng tsup để `apps/api` dùng chung `can()`, triage, PELD/MELD (một nguồn logic lâm sàng).
 - Deny-by-default (`APP_GUARD` + `@Public()`), envelope lỗi có `code` bắt buộc (16 mã).
+- **Event-driven trong modular monolith (ADR-017, ARC-11 — quyết định 2026-12-22):** module `apps/api/src/modules/<m>/` sở hữu bảng riêng, chỉ lộ facade `index.ts` + domain event (`packages/contracts/src/events/`, có phiên bản); lệnh xuyên module qua outbox → BullMQ, consumer idempotent; phân quyền + audit đồng bộ. Không thêm hạ tầng.
 - Drizzle 0.45 + PostgreSQL 18; argon2id (`@node-rs/argon2`); BullMQ trên Valkey (spike backend PG — ADR-008).
 - `apps/ai-extractor` độc lập, port `OcrProvider` + `MockOcrAdapter`/`BvOcrAdapter` (ADR-015, OQ-064).
 - Test: `apps/api` Vitest (OQ-062), `packages/*` `node --test`. Repo local, kiểm tra chạy local trước commit (OQ-060).
@@ -26,12 +27,13 @@ Lập kế hoạch kiểu **cuốn chiếu**: chỉ giai đoạn đang làm có 
 ## Đồ thị phụ thuộc M1
 
 ```
-T1 guard + envelope (gần xong) ─┐
+E1 khung module + event envelope ─┐
+T1 guard + envelope (xong) ───────┤
 T2 build core (tsup) ───────────┼─→ T8 /v1/patients từ DB + guard phạm vi (IDOR)
 T3 contracts M1 + OpenAPI ──────┤        ▲
 T4 Drizzle schema + migration ──┼─→ T6 login nhân viên ─→ T7 idle/X-Activity
         ├─→ T5 audit append-only ┘
-        └─→ T9 outbox
+        └─→ T9 outbox + event bus (cần E1)
 S1 ai-extractor + MockOcrAdapter   (độc lập, chạy song song)
 S2 spike BullMQ backend PG         (độc lập, chạy song song)
 ```
@@ -49,8 +51,8 @@ Rủi ro cao làm sớm: S1, S2 (spike) chạy song song từ đầu M1; T2 trư
 - [ ] Gửi CNTT BV yêu cầu spec API OCR (OQ-009/OQ-023); đề cử CSO (OQ-003); chọn vendor SMS (OQ-006, trước M2).
 
 ### M1 — Nền móng (task chi tiết: `tasks/todo.md`)
-T1 guard/envelope · T2 build core · T3 contracts M1 · T4 Drizzle + migration · T5 audit · T6 login nhân viên ·
-T7 idle · T8 `/v1/patients` + IDOR · T9 outbox · S1 ai-extractor · S2 spike BullMQ PG.
+T1 guard/envelope · T2 build core · T3 contracts M1 · E1 khung module + event envelope · T4 Drizzle + migration · T5 audit · T6 login nhân viên ·
+T7 idle · T8 `/v1/patients` + IDOR · T9 outbox + event bus · S1 ai-extractor · S2 spike BullMQ PG.
 Thoát M1 (BRD 13.2): build contracts sạch, `openapi.json` commit, migration chạy trên Docker Compose local, kết luận
 spike OCR (hoặc mock theo spec giả định nếu BV chưa cấp spec — spike thật dời M3). "CI xanh" thay bằng kiểm tra local
 cho tới khi có remote (OQ-060).
@@ -99,10 +101,10 @@ Go/no-go BGĐ + khoa; helpdesk + bên nhận bàn giao vận hành sẵn sàng.
 
 | Checkpoint | Sau | Điều kiện |
 |---|---|---|
-| CP1 Nền | T1–T3 | `pnpm typecheck && pnpm test && pnpm lint` xanh; api import `@liver-care/core`; `openapi.json` sinh lại không diff |
+| CP1 Nền | T1–T3, E1 | `pnpm typecheck && pnpm test && pnpm lint` xanh; api import `@liver-care/core`; `openapi.json` sinh lại không diff |
 | CP2 Dữ liệu | T4–T5 | migration chạy trên `pnpm infra:up`; UPDATE/DELETE `audit_events` bị DB từ chối |
 | CP3 Lát cắt đầu | T6–T8 | login → access/refresh → `GET /v1/patients` chỉ trả BN cùng nhóm; khác nhóm 403 `SCOPE_DENIED` |
-| CP4 Thoát M1 | T9, S1, S2 | đủ điều kiện thoát M1 (BRD 13.2); kết luận spike ghi ADR-008/ADR-015/OQ-009; người duyệt xem lại trước khi tách task M2 |
+| CP4 Thoát M1 | T9, S1, S2 | đủ điều kiện thoát M1 (BRD 13.2); một event mẫu đi đủ đường producer → outbox → relay → consumer idempotent; kết luận spike ghi ADR-008/ADR-015/OQ-009; người duyệt xem lại trước khi tách task M2 |
 
 ## Rủi ro và giảm thiểu
 
@@ -114,6 +116,8 @@ Go/no-go BGĐ + khoa; helpdesk + bên nhận bàn giao vận hành sẵn sàng.
 | Logic lâm sàng lệch giữa core và api | Cao (an toàn BN) | T2 dùng chung `@liver-care/core`, không chép công thức sang api |
 | Repo local không CI, mất dữ liệu | Trung bình | Kiểm tra local trước commit; `git bundle` định kỳ (OQ-060) |
 | MoSCoW chưa duyệt → phạm vi M2–M5 trôi | Trung bình | M1 không phụ thuộc OQ-076; tách task M2 chỉ sau khi duyệt |
+| Ranh giới module bị vi phạm dần (import chéo, join bảng chéo) | Trung bình | Test kiến trúc E1 chạy trong `pnpm test`; review PR |
+| Nhất quán sau giữa module gây hiển thị lệch | Trung bình | Việc cần đúng ngay (triage, quyền, audit) làm đồng bộ (ADR-017 §5); UI hiển thị "đang xử lý" |
 | Node local < sàn engines (26.14 < 26.15) | Thấp | `nvm use` (.nvmrc = 24) |
 
 ## Câu hỏi mở chặn kế hoạch

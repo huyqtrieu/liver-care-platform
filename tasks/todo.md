@@ -46,13 +46,29 @@ Build tsup → dist ESM+CJS+d.ts, exports map, giữ `main`/`types` top-level nh
 **File:** `packages/contracts/src/patients/*.ts`, `packages/contracts/src/auth/*.ts` (mới), `src/index.ts`, `openapi/openapi.json`
 **Quy mô:** M
 
-## Checkpoint CP1 (sau T1–T3)
+## Task E1: Khung module + event envelope (ADR-017)
+
+**Mô tả:** Quy ước `apps/api/src/modules/<m>/` (facade `index.ts`, phần còn lại là nội bộ); chuyển `patients` vào
+`modules/patients`. Envelope domain event zod ở `packages/contracts/src/events/envelope.ts` (`id`, `type`, `version`,
+`occurredAt`, `aggregateId`, `patientId?`, `actor`, `correlationId`, `payload`). Test kiến trúc chặn import chéo.
+
+**Tiêu chí chấp nhận:**
+- [ ] Test kiến trúc (Vitest, quét import trong `apps/api/src`) đỏ khi module A import file nội bộ của module B, xanh khi chỉ qua `modules/<b>/index.ts`
+- [ ] Envelope + helper `defineEvent(type, version, payloadSchema)` có test parse; `type` dạng `<module>.<việc>.v<n>`
+- [ ] `/health`, test hiện có vẫn xanh
+
+**Kiểm tra:** `pnpm contracts:build && pnpm typecheck && pnpm test`
+**Phụ thuộc:** T3
+**File:** `apps/api/src/modules/patients/*` (di chuyển), `apps/api/src/app.module.ts`, `apps/api/test/architecture.test.mjs`, `packages/contracts/src/events/envelope.ts`, `packages/contracts/src/index.ts`
+**Quy mô:** M
+
+## Checkpoint CP1 (sau T1–T3, E1)
 - [ ] Kiểm tra mặc định xanh; api import `@liver-care/core`; `openapi.json` ổn định
 - [ ] Người duyệt xem lại trước khi làm DB
 
 ## Task T4: Drizzle + migration đầu tiên
 
-**Mô tả:** Schema Drizzle 0.45 cho `users`, `staff_sessions`, `teams`, `patients`, `access_grants` (SRS mục 4) + migration
+**Mô tả:** Schema Drizzle 0.45 cho `users`, `staff_sessions`, `teams`, `patients`, `access_grants` (SRS mục 4) — mỗi bảng đặt trong thư mục module sở hữu (`modules/identity`, `modules/patients`, `modules/access`; ADR-017) + migration
 + seed dữ liệu giả (không dữ liệu thật). `audit_events` tách sang T5, `outbox` sang T9.
 
 **Tiêu chí chấp nhận:**
@@ -62,7 +78,7 @@ Build tsup → dist ESM+CJS+d.ts, exports map, giữ `main`/`types` top-level nh
 
 **Kiểm tra:** `pnpm infra:up && pnpm --filter @liver-care/api db:migrate && pnpm --filter @liver-care/api db:seed`
 **Phụ thuộc:** CP1
-**File:** `apps/api/drizzle.config.ts`, `apps/api/src/db/schema.ts`, `apps/api/src/db/seed.ts`, `apps/api/drizzle/*` (sinh), `apps/api/package.json`
+**File:** `apps/api/drizzle.config.ts`, `apps/api/src/modules/*/schema.ts`, `apps/api/src/db/{client,seed}.ts`, `apps/api/drizzle/*` (sinh), `apps/api/package.json`
 **Quy mô:** M
 
 ## Task T5: Audit append-only
@@ -76,7 +92,7 @@ Hash chain là đề xuất — không làm ở M1.
 
 **Kiểm tra:** `pnpm --filter @liver-care/api test` (test tích hợp, cần `pnpm infra:up`)
 **Phụ thuộc:** T4
-**File:** `apps/api/src/db/schema.ts`, migration mới, `apps/api/src/audit/audit.service.ts`, test
+**File:** `apps/api/src/modules/audit/{schema,audit.service,index}.ts`, migration mới, test
 **Quy mô:** S
 
 ## Checkpoint CP2 (sau T4–T5)
@@ -131,18 +147,19 @@ với scope `teamId` + grants (SRS 6.7); resolver tài nguyên → `patientId`; 
 - [ ] Luồng đầu–cuối: login → refresh → list BN đúng phạm vi → audit có dòng
 - [ ] Cập nhật PROTOTYPE-GAPS (GAP API scaffold không auth đã đóng)
 
-## Task T9: Outbox (NFR-035, ADR-012)
+## Task T9: Outbox + event bus (NFR-035, ADR-012, ADR-017)
 
-**Mô tả:** Bảng `outbox` ghi cùng transaction nghiệp vụ; relay tối thiểu đẩy sang BullMQ với `jobId` = id outbox.
+**Mô tả:** Bảng `outbox` ghi cùng transaction nghiệp vụ (`publish(tx, event)` nhận envelope E1); relay đẩy sang BullMQ, mỗi consumer một queue, `jobId` = `<consumer>:<eventId>`; bảng `processed_events(consumer, eventId)` + helper `subscribe(type, handler)` bỏ qua event đã xử lý; hết lượt retry → DLQ.
 
 **Tiêu chí chấp nhận:**
 - [ ] API dừng sau commit DB → relay chạy lại vẫn phát job đúng 1 lần (jobId idempotent)
 - [ ] Rollback transaction → không có dòng outbox
+- [ ] Cùng event giao 2 lần → handler chạy 1 lần; event mẫu (fixture test) tới đủ 2 consumer
 
 **Kiểm tra:** `pnpm --filter @liver-care/api test` (cần Valkey)
-**Phụ thuộc:** T4 (backend hàng đợi theo kết luận S2 nếu đã có)
-**File:** `apps/api/src/db/schema.ts`, migration, `apps/api/src/outbox/outbox.relay.ts`, test
-**Quy mô:** S
+**Phụ thuộc:** E1, T4 (backend hàng đợi theo kết luận S2 nếu đã có)
+**File:** `apps/api/src/events/{schema,publish,relay,subscribe}.ts`, migration, test
+**Quy mô:** M
 
 ## Task S1: Scaffold `apps/ai-extractor` + `MockOcrAdapter` (song song)
 
