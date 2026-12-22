@@ -54,3 +54,21 @@ test('unknown route returns 404 with NOT_FOUND envelope', () =>
     assert.equal(body.code, 'NOT_FOUND');
     assert.equal(body.error, 'Not Found');
   }));
+
+test('unhandled error returns 500 INTERNAL_ERROR without leaking the message', () => {
+  const { HttpExceptionFilter } = require('../dist/common/http-exception.filter.js');
+  const filter = new HttpExceptionFilter();
+  filter.logger = { error() {} }; // keep test output clean
+  let status;
+  let body;
+  const res = { status(s) { status = s; return this; }, json(b) { body = b; } };
+  const host = { switchToHttp: () => ({ getResponse: () => res }) };
+  filter.catch(new Error('db password=hunter2'), host);
+  assert.equal(status, 500);
+  assert.deepEqual(body, {
+    statusCode: 500,
+    code: 'INTERNAL_ERROR',
+    message: 'Internal server error',
+    error: 'Internal Server Error',
+  });
+});
