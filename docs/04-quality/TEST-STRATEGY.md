@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.3 |
+| Phiên bản | 1.4 |
 | Trạng thái | Bản nháp — chờ PM, QA Lead đề xuất; Trưởng khoa + CNTT BV phê duyệt |
 | Tham chiếu | BRD 2.7, SRS 2.7 (mục 3.2, 3.3, 3.5, 5.1, 5.2, Phụ lục 6.1–6.8), ARCHITECTURE 1.8, DEPLOYMENT 1.3, TECH-STACK 1.3, `docs/04-quality/HAZARD-LOG.md` 1.1, `docs/04-quality/PROTOTYPE-GAPS.md`; CI `.github/workflows/ci.yml`; hạ tầng local `docker-compose.yml` |
 | Khung tham khảo | ISO/IEC/IEEE 29119-3 (cấu trúc tài liệu kiểm thử), OWASP ASVS / MASVS (bảo mật), WCAG 2.2 AA (truy cập) |
@@ -13,6 +13,7 @@
 |---|---|---|
 | 1.0 | 2026-12-22 | Tạo mới. Áp dụng audit đa vai trò vòng 1 (2026-12-22): QA-01…QA-34, quyết định E17. |
 | 1.1 | 2026-12-22 | Áp dụng audit đa vai trò vòng 2 (2026-12-22): công cụ khớp repo (`node --test` cho packages; runner `apps/api` chốt ở Sprint 0, đề xuất Vitest — F14); cổng CI ca lâm sàng không chặn cho tới khi khoa/CSO ký (F14, PM-17); tham chiếu `.github/workflows/ci.yml` và `docker-compose.yml`; chính sách dữ liệu kiểm thử chi tiết; mục 12 kiểm thử phát hành mobile & OTA (NFR-066, F7); ca bắt buộc mới (break-glass, `onCall`, leo thang bền vững, idle, SMS khi chưa ack, triage offline — F2/F3/F4/F11/F12); thí điểm M8 dùng dữ liệu thật (F1); prototype không phải oracle (`docs/04-quality/PROTOTYPE-GAPS.md`). |
+| 1.4 | 2026-12-22 | Áp dụng review kiến trúc CP1 đa vai trò (2026-12-22): ca leo thang tách tắt Valkey / tắt worker (HZ-43, HZ-52, dead-man switch OQ-081), ca tắt Valkey trước khi nộp báo cáo `danger` (HZ-01, FR-1207 tạo cảnh báo đồng bộ); NFR-035 kiểm bằng `processed_events` + replay outbox thay cho "đúng một lần theo `jobId`" (HZ-48, HZ-49). |
 | 1.3 | 2026-12-22 | Quyết định người dùng 2026-12-22: runner `apps/api` = **Vitest** (OQ-062 đóng); giai đoạn đầu repo local — các cổng mục 11 chạy local trước mỗi commit, workflow CI giữ sẵn chưa chạy (OQ-060 quyết định tạm); `apps/ai-extractor` test bằng `MockOcrAdapter` (OQ-064). |
 | 1.2 | 2026-12-22 | Trỏ backlog M1 `tasks/plan.md` (mục 1 #6) là nơi theo dõi việc theo sprint. |
 
@@ -47,7 +48,7 @@ Ca bắt buộc có ở mức contract/tích hợp (từ audit R1):
 - Giá trị xét nghiệm ≤ 0, NaN, sai đơn vị → bị chặn hoặc quy đổi có audit (FR-409).
 - PELD/MELD: thiếu chỉ số trong cửa sổ ghép mẫu → "thiếu dữ liệu"; tuổi tính tại ngày lấy mẫu (E6).
 - Danger chưa ack quá T phút → leo thang đúng chuỗi, có audit (FR-1207; T chờ khoa). Đồng thời gửi kênh SMS/ZNS khi push không khả dụng **hoặc** chưa ack sau T phút — không dựa vào biên nhận push (FR-1206, F3).
-- Leo thang bền vững (F4, HZ-43): tắt Valkey/worker khi cảnh báo đang mở → bộ quét theo `DangerAlert.escalateAt` vẫn leo thang đúng hạn; không gửi trùng. Hành vi khi hết chuỗi: chờ CSO.
+- Leo thang bền vững (F4, HZ-43, HZ-52): hai ca tách riêng — (a) tắt Valkey khi cảnh báo đang mở → bộ quét theo `DangerAlert.escalateAt` vẫn leo thang đúng hạn, kênh giao chạy lại khi Valkey về, không gửi trùng; (b) tắt worker (bộ quét chạy trong worker) → dead-man switch ngoài tiến trình báo vận hành trong ngưỡng OQ-081, worker lên lại thì leo thang bù. Thêm: tắt Valkey trước khi nộp báo cáo `danger` → `DangerAlert` vẫn được tạo cùng transaction (HZ-01, FR-1207). Hành vi khi hết chuỗi: chờ CSO.
 - Quyền tạm thời `onCall` (F4, HZ-44 — đề xuất, chờ khoa): bác sĩ trực khác nhóm mở được đúng BN bị cảnh báo; BN khác → 403; hết hiệu lực khi cảnh báo đóng; có audit.
 - Phạm vi `can()` (F2, SRS 6.7): grant break-glass không có `consent:manage`/`link:manage`; grant đã thu hồi hoặc hết hạn → từ chối; quyền gắn BN không có patient → `false`; vai trò × quyền sinh tự động từ `grants` (33 quyền).
 - Quyền mới: `alert:ack`, `patient:create`, `ruleset:approve`, `staff:approve`, `access:review` — chỉ vai trò được cấp mới qua (ca âm cho `admin`).
@@ -121,7 +122,7 @@ Chính sách dữ liệu:
 | NFR-004 (LCP web) | Lighthouse CI / Playwright trace | Các trang hàng chờ, danh sách BN, hồ sơ; cấu hình mạng chuẩn ghi trong kế hoạch |
 | NFR-005 (OCR) | Đo trên server OCR nội bộ với bộ phiếu chuẩn | Theo SLA CNTT BV cung cấp |
 | NFR-034 (khả dụng) | Giám sát uptime tổng hợp | Báo cáo tháng |
-| NFR-035 (không mất sự kiện) | Test lỗi: kill worker/Valkey giữa chừng, kiểm sự kiện outbox được gửi đúng một lần theo `jobId` | Tích hợp + staging |
+| NFR-035 (không mất sự kiện) | Test lỗi: kill worker/Valkey giữa chừng và xóa sạch Valkey sau khi relay đã phát → replay outbox; mỗi consumer xử lý đúng một lần nhờ `processed_events` (`jobId` chỉ là tối ưu); event `aggregateVersion` cũ bị bỏ qua (HZ-48, HZ-49) | Tích hợp + staging |
 | Chuỗi an toàn danger | Đo thời gian báo cáo danger → hiện ở hàng chờ → thông báo → ack → leo thang (FR-1207) | Staging, ngưỡng chờ khoa |
 | NFR-010…NFR-017 (bảo mật web/API) | Kiểm theo **OWASP ASVS** (mức đề xuất L2), SAST + kiểm phụ thuộc trong CI, DAST trên staging | Mỗi phát hành |
 | NFR-019 (mobile) | Kiểm theo **OWASP MASVS** (L1 tối thiểu, L2 cho dữ liệu sức khỏe — đề xuất): SecureStore, khóa app khi ở nền, nội dung thông báo màn hình khóa, chặn chụp màn hình | Thiết bị thật iOS + Android |
