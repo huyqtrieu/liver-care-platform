@@ -9,3 +9,15 @@ pre-commit:
     - name: typecheck
       glob: "*.{ts,tsx,mts,cts}"
       run: pnpm typecheck
+
+# CodeGraph index refresh (incremental, ~1 s) after pull (merge / rebase), branch switch and every commit.
+# No-op when codegraph is not installed or the clone has no index (`codegraph init -y` creates it); never blocks git.
+codegraph-sync: &codegraph-sync
+  jobs:
+    - name: codegraph sync
+      run: '[ -d .codegraph ] && command -v codegraph >/dev/null 2>&1 && codegraph sync -q || true'
+
+post-merge: *codegraph-sync
+post-rewrite: *codegraph-sync
+post-checkout: *codegraph-sync
+post-commit: *codegraph-sync

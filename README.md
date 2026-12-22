@@ -49,6 +49,7 @@ pnpm infra:up                # Postgres 18, Valkey, MinIO (+bucket), ClamAV — 
                              # host ports overridable, e.g. VALKEY_PORT=6380 pnpm infra:up
                              # LiveKit dev: docker compose --profile video up -d
 pnpm contracts:build && pnpm core:build && pnpm typecheck && pnpm test && pnpm lint
+codegraph init -y            # optional: local code index for agents (brew/npm `codegraph`); git hooks keep it synced
 ```
 
 The repo has a GitHub remote (`origin`); the owner pushes, keeps it private, and decides the long-term remote (OQ-060).
