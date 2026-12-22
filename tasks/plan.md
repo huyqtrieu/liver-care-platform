@@ -1,46 +1,121 @@
-# Kế hoạch triển khai — Sprint 0 + M1 (Nền móng)
+# Kế hoạch triển khai V1 — Sprint 0 → M9
 
-Nguồn: BRD 13.2 dòng M1, SRS 2.7+, ARCHITECTURE (ADR-001…016), `docs/decisions/OPEN-QUESTIONS.md`.
-Quy ước: mỗi task xong khi đạt **Xong khi** và lệnh **Kiểm tra** chạy xanh (giai đoạn đầu: chạy local `pnpm typecheck && pnpm test && pnpm lint` trước mỗi commit — OQ-060). Task lớn hơn ~5 file → tách.
-Ngày: chưa có — chờ kế hoạch dự án (OQ-001, OQ-002).
+Nguồn: BRD 13.2 (milestone V1), SRS 2.8 (FR/NFR, Phụ lục 6.7 grants, 6.8 hằng số), ARCHITECTURE 1.10 (ADR-001…016),
+TECH-STACK 1.5, `docs/decisions/OPEN-QUESTIONS.md`. Danh sách task chi tiết: `tasks/todo.md`.
+Ngày: chưa có — chờ kế hoạch dự án (OQ-001, OQ-002, OQ-005).
 
-## Sprint 0 — quyết định chặn M1 (không phải code)
+## Tổng quan
 
-- [~] OQ-060 — quyết định tạm 2026-12-22: repo local, chưa push; kiểm tra chạy local trước mỗi commit; `.github/workflows/ci.yml` giữ sẵn chưa chạy. Còn: chọn remote (GitHub vs Git nội địa) trước khi thêm thành viên thứ hai → push repo, bật CI; backup định kỳ `git bundle` ra ổ BV/nhà thầu (đề xuất). Chủ: pháp chế + CNTT BV.
-- [ ] Chốt OQ-061 (bundle ID, tài khoản store, D-U-N-S đứng tên BV). Chủ: BV. (2026-12-22: chưa có thông tin từ BV.)
-- [x] OQ-062 — đóng 2026-12-22: **Vitest** cho `apps/api` (`packages/*` giữ `node --test`). Chủ: Tech lead.
-- [x] OQ-064 — đóng 2026-12-22: `apps/ai-extractor` độc lập (package, Dockerfile, container riêng; chỉ phụ thuộc `@liver-care/contracts`), port `OcrProvider` + `BvOcrAdapter`/`MockOcrAdapter`, TypeScript (ADR-015). Chủ: Tech lead.
-- [ ] Chốt OQ-076 (phân tầng lại MoSCoW) trước khi ký baseline — đang xử lý: đề xuất tại `docs/01-requirements/MOSCOW-PROPOSAL.md` (93 → 75 Must; 18 FR hạ, cần duyệt kỹ FR-502/FR-1203 vì liên quan thuốc chống thải ghép), chờ PO + khoa duyệt. Chủ: PO + khoa.
-- [ ] Gửi CNTT BV yêu cầu spec API server OCR (OQ-009/OQ-023); đề cử CSO; chọn vendor SMS (cần trước M2).
+10 giai đoạn: Sprint 0 (quyết định, không code) → M1 nền móng → M2–M5 tính năng kỹ thuật (song song với lát cắt dọc
+nghiệp vụ lõi) → M6 ký duyệt lâm sàng/pháp lý (chạy song song từ đầu) → M7 UAT → M8 thí điểm dữ liệu thật → M9 go-live.
+Lập kế hoạch kiểu **cuốn chiếu**: chỉ giai đoạn đang làm có task chi tiết (hiện là M1); giai đoạn sau có khung lát cắt,
+được tách task chi tiết khi qua checkpoint cuối giai đoạn trước.
 
-## M1 — task
+## Quyết định kiến trúc áp dụng cho kế hoạch
 
-1. [ ] **Guard mặc định từ chối + envelope lỗi** — đã có khung (2026-12-22): `APP_GUARD` + `@Public()`, filter trả envelope có `code`.
-   - Xong khi: mọi route mới mặc định 401 `AUTH_REQUIRED`; `/health` public; 404/500 có `code`.
-   - Kiểm tra: `pnpm test` (apps/api/test).
-2. [ ] **Build `packages/core` (tsup → dist)** để `apps/api` import được (ADR-002/TECH-STACK).
-   - Xong khi: `apps/api` import `can`, `triage`, `peld`, `meld` từ `@liver-care/core` và build chạy.
-   - Kiểm tra: `pnpm typecheck && pnpm --filter @liver-care/api build`.
-3. [ ] **Drizzle + migration đầu tiên** cho bảng lõi: `users`, `staff_sessions`, `patients`, `teams`, `access_grants`, `audit_events` (SRS mục 4).
-   - Xong khi: `pnpm infra:up` rồi chạy migration trên Postgres local thành công; seed dữ liệu giả.
-   - Kiểm tra: lệnh migrate trong CI với service Postgres.
-4. [ ] **Audit append-only** (`audit_events`, thu hồi UPDATE/DELETE cho role ứng dụng; hash chain = đề xuất).
-   - Xong khi: test ghi audit cho thao tác đọc/ghi hồ sơ; UPDATE bị DB từ chối.
-5. [ ] **Khung auth nhân viên** (FR-1001/1002/1004 phần khung): đăng nhập mật khẩu argon2id, phiên có `lastActivityAt`, idle theo SRS 6.8; MFA TOTP để M2.
-   - Xong khi: login → access + refresh; idle quá hạn → 401 `AUTH_REQUIRED`; header `X-Activity: passive` không gia hạn.
-   - Kiểm tra: test tích hợp apps/api.
-6. [ ] **Guard phạm vi BN từ tài nguyên** (ADR, SRS 6.7): resolver `documentId/appointmentId → patientId`; `can()` false khi thiếu patient.
-   - Xong khi: test IDOR — nhân viên khác nhóm gọi `/v1/patients/:id` → 403 `SCOPE_DENIED`.
-7. [ ] **Contract-first cho endpoint M1**: `GET /v1/patients`, `GET /v1/patients/:id`, `POST /v1/auth/staff/login`, `POST /v1/auth/refresh` trong `packages/contracts`; OpenAPI commit.
-   - Xong khi: `pnpm contracts:openapi` không đổi file ngoài ý muốn trên CI (diff gate).
-8. [ ] **Scaffold `apps/ai-extractor` rồi spike OCR** (ADR-015, OQ-064): trước tiên tạo app độc lập (package, Dockerfile) với port `OcrProvider` (`extract(file, kind)` → schema `@liver-care/contracts`) + `MockOcrAdapter`; sau đó `BvOcrAdapter` gọi server OCR nội bộ khi CNTT BV cấp spec → kết luận hợp đồng API, đơn vị, mã lỗi.
-   - Xong khi: `MockOcrAdapter` qua test của app; không module nào ngoài `@liver-care/contracts` import/được import; kết luận spike ghi vào OQ-009/OQ-023 và ADR-015.
-   - Kiểm tra: `pnpm typecheck && pnpm test && pnpm lint`.
-9. [ ] **Spike BullMQ backend PostgreSQL** (ADR-008, FR-1205): job enqueue/consume trên Valkey và trên PG; runbook chuyển thủ công.
-   - Xong khi: kết luận ghi vào ADR-008 (giữ hay đổi sang pg-boss).
-10. [ ] **Outbox** (NFR-035, ADR-012) — bảng `outbox` + relay tối thiểu, `jobId` idempotent.
-    - Xong khi: test API crash sau commit DB → job vẫn được phát khi relay chạy lại.
+- SRS là đích; code hiện tại là prototype — sai lệch ghi `docs/04-quality/PROTOTYPE-GAPS.md`, không sửa spec theo code.
+- Contract-first: shape API mới vào `packages/contracts` trước, `openapi/openapi.json` commit và diff được.
+- `packages/core` build bằng tsup để `apps/api` dùng chung `can()`, triage, PELD/MELD (một nguồn logic lâm sàng).
+- Deny-by-default (`APP_GUARD` + `@Public()`), envelope lỗi có `code` bắt buộc (16 mã).
+- Drizzle 0.45 + PostgreSQL 18; argon2id (`@node-rs/argon2`); BullMQ trên Valkey (spike backend PG — ADR-008).
+- `apps/ai-extractor` độc lập, port `OcrProvider` + `MockOcrAdapter`/`BvOcrAdapter` (ADR-015, OQ-064).
+- Test: `apps/api` Vitest (OQ-062), `packages/*` `node --test`. Repo local, kiểm tra chạy local trước commit (OQ-060).
+- Thêm dependency đã có trong TECH-STACK (drizzle, pg, argon2, tsup, bullmq) không cần hỏi lại; dependency ngoài
+  TECH-STACK → hỏi Tech lead trước.
 
-## Ngoài M1 (đã biết, không làm bây giờ)
-Auth OTP người bệnh (M2, cần SMS), FR-109 tạo hồ sơ (M2), upload/scan/OCR (M3), push/cảnh báo/leo thang FR-1207 (M5),
-video LiveKit (M4). Danh sách đầy đủ: BRD 13.2; khoảng cách prototype: `docs/04-quality/PROTOTYPE-GAPS.md`.
+## Đồ thị phụ thuộc M1
+
+```
+T1 guard + envelope (gần xong) ─┐
+T2 build core (tsup) ───────────┼─→ T8 /v1/patients từ DB + guard phạm vi (IDOR)
+T3 contracts M1 + OpenAPI ──────┤        ▲
+T4 Drizzle schema + migration ──┼─→ T6 login nhân viên ─→ T7 idle/X-Activity
+        ├─→ T5 audit append-only ┘
+        └─→ T9 outbox
+S1 ai-extractor + MockOcrAdapter   (độc lập, chạy song song)
+S2 spike BullMQ backend PG         (độc lập, chạy song song)
+```
+
+Rủi ro cao làm sớm: S1, S2 (spike) chạy song song từ đầu M1; T2 trước mọi task API dùng `can()`.
+
+## Danh sách giai đoạn
+
+### Sprint 0 — quyết định chặn M1 (không phải code)
+- [~] OQ-060 repo local (tạm); còn chọn remote trước thành viên thứ hai → bật CI. Chủ: pháp chế + CNTT BV.
+- [ ] OQ-061 bundle ID, tài khoản store, D-U-N-S đứng tên BV — chưa có thông tin. Chủ: BV.
+- [x] OQ-062 Vitest cho `apps/api` (đóng 2026-12-22).
+- [x] OQ-064 `apps/ai-extractor` độc lập + adapter (đóng 2026-12-22).
+- [ ] OQ-076 MoSCoW: `docs/01-requirements/MOSCOW-PROPOSAL.md` (93 → 75 Must; duyệt kỹ FR-502/FR-1203) chờ PO + khoa.
+- [ ] Gửi CNTT BV yêu cầu spec API OCR (OQ-009/OQ-023); đề cử CSO (OQ-003); chọn vendor SMS (OQ-006, trước M2).
+
+### M1 — Nền móng (task chi tiết: `tasks/todo.md`)
+T1 guard/envelope · T2 build core · T3 contracts M1 · T4 Drizzle + migration · T5 audit · T6 login nhân viên ·
+T7 idle · T8 `/v1/patients` + IDOR · T9 outbox · S1 ai-extractor · S2 spike BullMQ PG.
+Thoát M1 (BRD 13.2): build contracts sạch, `openapi.json` commit, migration chạy trên Docker Compose local, kết luận
+spike OCR (hoặc mock theo spec giả định nếu BV chưa cấp spec — spike thật dời M3). "CI xanh" thay bằng kiểm tra local
+cho tới khi có remote (OQ-060).
+
+### M2 — Xác thực & phân quyền (khung, tách task khi qua checkpoint M1)
+- MFA TOTP + reauth (FR-1003, FR-1009 hoàn chỉnh) · khóa tài khoản `ACCOUNT_LOCKED` (FR-1005)
+- OTP SMS người bệnh/người nhà (cần vendor SMS + brandname — OQ-006) · kích hoạt lời mời
+- `can()`/33 PERMS áp vào mọi endpoint, scope `teamId`, break-glass + `access:review`
+- FR-109 tạo hồ sơ (`patient:create`) — lát cắt dọc API + web
+- BFF web giữ token cookie httpOnly (ADR-011) — thay demo cookie
+- Thoát: 100% endpoint ngoài danh sách công khai yêu cầu xác thực; test phân quyền khớp SRS 6.7.
+
+### M3 — Upload + AI chuỗi cổng + nhập tay
+- Presigned POST/GET (MinIO) cả 3 phía · ClamAV `scanStatus`, `DOCUMENT_NOT_CLEAN`
+- Worker tạo job trích xuất sau scan sạch → `ai-extractor` (`BvOcrAdapter` nếu có spec) · cổng `aiReading`
+- Duyệt kết quả (`document:approve`) · FR-408 nhập tay · FR-409 chuẩn hóa đơn vị + kiểm tra hợp lý
+- Thoát: upload chạy cả web/mobile/api; chuỗi cổng có test 503/401/403.
+
+### M4 — Video LiveKit self-host trong nước
+- Token theo lịch hẹn (`video:join`, `VIDEO_WINDOW_CLOSED`) · LiveKit + TURN tự host (profile `video`) · UI web/mobile
+- Thoát: gọi video thật theo lịch hẹn. E2EE chờ OQ-029.
+
+### M5 — Push + kênh dự phòng + ack/leo thang
+- Expo Push/Web Push qua worker, payload không PHI · `DangerAlert.escalateAt` + bộ quét mỗi phút (ADR-012)
+- `alert:ack` UI web/mobile · SMS/ZNS dự phòng (FR-1206) · `onCall` tạm thời (OQ-033)
+- Cần trước: giá trị T + lịch trực (OQ-032). Thoát: cảnh báo Nguy hiểm tới nurse/doctor qua ≥ 1 kênh; ack/leo thang có test.
+
+### Nghiệp vụ lõi — lát cắt dọc song song M2–M5
+Triage server + bộ luật phiên bản (FR-209, ADR-013), hồ sơ, thuốc, lịch hẹn, tin nhắn, ghép gan, liên kết/đồng ý — mỗi
+lát cắt: contract → migration → endpoint → thay mock trong web/mobile. Thứ tự release chờ PO + BGĐ (OQ-005) và OQ-076.
+
+### M6 — Ký duyệt lâm sàng & pháp lý (song song từ đầu, không phải code)
+Bộ luật triage ký (`ruleset:approve`), DPIA (OQ-053), kết luận SaMD (OQ-052), hồ sơ ATTT cấp độ (OQ-013, chốt trước M2),
+pentest, quy trình OCR + đồng ý `aiReading`, đánh giá xuyên biên giới Expo Push/EAS. Là cổng vào M8.
+
+### M7 — UAT + ký duyệt lâm sàng
+UAT 5 vai trò theo TEST-STRATEGY; bộ ca lâm sàng độc lập do khoa ký (cổng CI chuyển sang chặn); hazard log CSO ký.
+
+### M8 — Thí điểm dữ liệu thật
+Chỉ khi đủ "Điều kiện tiên quyết trước khi dùng dữ liệu thật" (BRD 13.2). Một nhóm điều trị, đo baseline BR-16/17/43.
+
+### M9 — Go-live
+Go/no-go BGĐ + khoa; helpdesk + bên nhận bàn giao vận hành sẵn sàng.
+
+## Checkpoint
+
+| Checkpoint | Sau | Điều kiện |
+|---|---|---|
+| CP1 Nền | T1–T3 | `pnpm typecheck && pnpm test && pnpm lint` xanh; api import `@liver-care/core`; `openapi.json` sinh lại không diff |
+| CP2 Dữ liệu | T4–T5 | migration chạy trên `pnpm infra:up`; UPDATE/DELETE `audit_events` bị DB từ chối |
+| CP3 Lát cắt đầu | T6–T8 | login → access/refresh → `GET /v1/patients` chỉ trả BN cùng nhóm; khác nhóm 403 `SCOPE_DENIED` |
+| CP4 Thoát M1 | T9, S1, S2 | đủ điều kiện thoát M1 (BRD 13.2); kết luận spike ghi ADR-008/ADR-015/OQ-009; người duyệt xem lại trước khi tách task M2 |
+
+## Rủi ro và giảm thiểu
+
+| Rủi ro | Ảnh hưởng | Giảm thiểu |
+|---|---|---|
+| CNTT BV chưa cấp spec OCR | Cao | S1 chạy với `MockOcrAdapter` theo spec giả định; spike thật dời M3; FR-408 nhập tay là dự phòng |
+| Vendor SMS/brandname trễ | Cao (chặn M2 OTP) | Chọn vendor ở Sprint 0; M2 làm auth nhân viên trước, OTP sau; mock SMS trong dev |
+| BullMQ trên PG không đạt | Trung bình | S2 sớm; phương án pg-boss (ADR-008) |
+| Logic lâm sàng lệch giữa core và api | Cao (an toàn BN) | T2 dùng chung `@liver-care/core`, không chép công thức sang api |
+| Repo local không CI, mất dữ liệu | Trung bình | Kiểm tra local trước commit; `git bundle` định kỳ (OQ-060) |
+| MoSCoW chưa duyệt → phạm vi M2–M5 trôi | Trung bình | M1 không phụ thuộc OQ-076; tách task M2 chỉ sau khi duyệt |
+| Node local < sàn engines (26.14 < 26.15) | Thấp | `nvm use` (.nvmrc = 24) |
+
+## Câu hỏi mở chặn kế hoạch
+OQ-001/002/005 (đội, nhịp sprint, ngày), OQ-061 (store), OQ-076 (MoSCoW), OQ-009/023 (spec OCR), OQ-006 (SMS),
+OQ-003 (CSO), OQ-012 (phương án hạ tầng → staging), OQ-032 (T + lịch trực, trước M5), OQ-013 (cấp độ ATTT, trước M2).
