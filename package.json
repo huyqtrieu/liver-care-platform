@@ -19,6 +19,13 @@
     "typecheck": "pnpm -r typecheck",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down",
-    "lint": "pnpm -r --if-present lint"
+    "lint": "biome check",
+    "format": "biome check --write",
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@typescript/native": "catalog:",
+    "lefthook": "2.3.3"
   }
 }

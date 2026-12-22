@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.4 |
+| Phiên bản | 1.5 |
 | Trạng thái | Bản nháp — chờ PM, QA Lead đề xuất; Trưởng khoa + CNTT BV phê duyệt |
 | Tham chiếu | BRD 2.7, SRS 2.7 (mục 3.2, 3.3, 3.5, 5.1, 5.2, Phụ lục 6.1–6.8), ARCHITECTURE 1.8, DEPLOYMENT 1.3, TECH-STACK 1.3, `docs/04-quality/HAZARD-LOG.md` 1.1, `docs/04-quality/PROTOTYPE-GAPS.md`; CI `.github/workflows/ci.yml`; hạ tầng local `docker-compose.yml` |
 | Khung tham khảo | ISO/IEC/IEEE 29119-3 (cấu trúc tài liệu kiểm thử), OWASP ASVS / MASVS (bảo mật), WCAG 2.2 AA (truy cập) |
@@ -14,6 +14,7 @@
 | 1.0 | 2026-12-22 | Tạo mới. Áp dụng audit đa vai trò vòng 1 (2026-12-22): QA-01…QA-34, quyết định E17. |
 | 1.1 | 2026-12-22 | Áp dụng audit đa vai trò vòng 2 (2026-12-22): công cụ khớp repo (`node --test` cho packages; runner `apps/api` chốt ở Sprint 0, đề xuất Vitest — F14); cổng CI ca lâm sàng không chặn cho tới khi khoa/CSO ký (F14, PM-17); tham chiếu `.github/workflows/ci.yml` và `docker-compose.yml`; chính sách dữ liệu kiểm thử chi tiết; mục 12 kiểm thử phát hành mobile & OTA (NFR-066, F7); ca bắt buộc mới (break-glass, `onCall`, leo thang bền vững, idle, SMS khi chưa ack, triage offline — F2/F3/F4/F11/F12); thí điểm M8 dùng dữ liệu thật (F1); prototype không phải oracle (`docs/04-quality/PROTOTYPE-GAPS.md`). |
 | 1.4 | 2026-12-22 | Áp dụng review kiến trúc CP1 đa vai trò (2026-12-22): ca leo thang tách tắt Valkey / tắt worker (HZ-43, HZ-52, dead-man switch OQ-081), ca tắt Valkey trước khi nộp báo cáo `danger` (HZ-01, FR-1207 tạo cảnh báo đồng bộ); NFR-035 kiểm bằng `processed_events` + replay outbox thay cho "đúng một lần theo `jobId`" (HZ-48, HZ-49). |
+| 1.5 | 2026-12-22 | Công cụ: `pnpm typecheck` chạy TypeScript 7 (TS 6 giữ cho công cụ cần compiler API — TECH-STACK 1.8); `pnpm lint` = Biome cho cả repo (thay `expo lint`); hook pre-commit lefthook. |
 | 1.3 | 2026-12-22 | Quyết định người dùng 2026-12-22: runner `apps/api` = **Vitest** (OQ-062 đóng); giai đoạn đầu repo local — các cổng mục 11 chạy local trước mỗi commit, workflow CI giữ sẵn chưa chạy (OQ-060 quyết định tạm); `apps/ai-extractor` test bằng `MockOcrAdapter` (OQ-064). |
 | 1.2 | 2026-12-22 | Trỏ backlog M1 `tasks/plan.md` (mục 1 #6) là nơi theo dõi việc theo sprint. |
 
@@ -164,7 +165,7 @@ Quy trình: (1) khoa ký bộ ca lâm sàng và số trực thật; (2) kiểm t
 Workflow: `.github/workflows/ci.yml` (job `check`, chạy trên PR và push `main`, Node theo `.nvmrc`, pnpm theo `packageManager`). Nhãn **hiện có** phản ánh workflow ngày 2026-12-22; cổng chưa có thêm vào cùng workflow theo milestone ghi kèm.
 
 Mỗi PR vào `main` phải qua:
-1. `pnpm typecheck`, `pnpm lint` — **hiện có** (`lint` chạy `--if-present`; package chưa có script lint được bổ sung ở M1).
+1. `pnpm typecheck` (TypeScript 7), `pnpm lint` (Biome — lint + format toàn repo) — **hiện có**; local thêm hook pre-commit lefthook.
 2. `pnpm test` (`pnpm -r --if-present test`): unit `packages/core` (`node --test`), test `apps/api` (Vitest) — **hiện có**. Package mới phải khai báo script `test`; không dùng script giả luôn pass.
 3. Test tích hợp API với service container Postgres/Valkey — bổ sung M1.
 4. `pnpm contracts:build` + `pnpm contracts:openapi` — **hiện có**; so diff `openapi/openapi.json` với bản đã commit, thay đổi phá vỡ contract cần duyệt rõ (FR-1402) — bổ sung M1.

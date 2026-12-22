@@ -68,8 +68,9 @@ pnpm contracts:build   # @liver-care/contracts → dist/ (run before api typeche
 pnpm core:build        # @liver-care/core → dist/ (CJS for apps/api; web/mobile read src/)
 pnpm contracts:openapi # regenerate openapi/openapi.json (committed for review)
 pnpm test       # all packages: core unit tests (PELD, MELD 3.0, triage, access), apps/api tests on Vitest (no contract tests yet)
-pnpm typecheck  # tsc --noEmit for every package
-pnpm lint       # packages that define lint (mobile today)
+pnpm typecheck  # tsc --noEmit (TypeScript 7) for every package
+pnpm lint       # Biome: lint + format + import order, whole repo
+pnpm format     # Biome: apply format + safe fixes, whole repo
 pnpm infra:down # stop local infrastructure
 ```
 

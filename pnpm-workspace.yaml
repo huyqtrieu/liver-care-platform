@@ -1,3 +1,9 @@
 packages:
   - apps/*
   - packages/*
+
+# TypeScript 7 (native) side by side with 6: `tsc` = TS 7 for typecheck; package `typescript` = TS 6 API for tools that
+# still need it (nest build, tsup dts, next build, expo). Drop the alias when they support TS 7's API.
+catalog:
+  typescript: npm:@typescript/typescript6@6.0.2
+  "@typescript/native": npm:typescript@7.1.2

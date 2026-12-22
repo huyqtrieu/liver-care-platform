@@ -30,3 +30,24 @@ Liver-transplant outpatient follow-up platform (Bệnh viện Nhi Đồng 2). pn
 - No external data egress beyond the allowlist in DEPLOYMENT (no foreign AI APIs; OCR is the hospital's internal server).
 - Docs are Vietnamese; when editing a versioned doc, bump its version and add a history row.
 - `apps/web/AGENTS.md` and `apps/mobile/AGENTS.md` hold framework-specific rules — read them before touching those apps.
+
+## Code style
+
+Biome (`biome.json`) owns formatting, import order and lint; the lefthook pre-commit hook formats staged files and runs
+`pnpm typecheck`. Don't hand-format or argue style — run `pnpm format`. Formatter output: no semicolons, single quotes
+(double in JSX), trailing commas, 2 spaces, 120 columns. Rules Biome can't check:
+
+- TypeScript strict. `tsc` is TypeScript 7; the `typescript` package is a TS 6 alias for tools (nest build, tsup, next,
+  expo) — keep `"typescript": "catalog:"`, never bump it per package. No `any`: use `unknown` and narrow.
+- `import type` for type-only imports, except in `apps/api`: Nest DI reads constructor types from decorator metadata,
+  so injected classes must be value imports (Biome `useImportType` is off there).
+- Names: types/classes/components `PascalCase`; functions/variables `camelCase`; constants and DI tokens `UPPER_SNAKE`;
+  zod schemas end in `Schema` with types from `z.infer`. Files: api `<name>.<kind>.ts` (`patients.service.ts`),
+  React components `PascalCase.tsx`, everything else `camelCase.ts`.
+- Small pure helpers as `const` arrows; exported entry points as `function`. Early returns over nested `if`.
+  No classes outside Nest providers/modules.
+- Errors: throw Nest `HttpException`s carrying a contract `code`; never log or echo values that may hold PHI or secrets.
+- Comments: only the why, one line. Keep existing comments.
+- Tests: `apps/api/test/*.test.mjs` on Vitest against `dist/`; `packages/*` on `node --test`.
+- Prototype code (web, mobile, core, ui) has lint debt downgraded to warnings in `biome.json`; don't add new warnings,
+  and fix the ones in code you touch.
