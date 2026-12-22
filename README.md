@@ -51,7 +51,8 @@ pnpm infra:up                # Postgres 18, Valkey, MinIO (+bucket), ClamAV — 
 pnpm contracts:build && pnpm typecheck && pnpm test && pnpm lint
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same steps on every push/PR. Never put real patient data in local, CI or
+For now the repo is local-only (no remote; OQ-060): run these checks locally before every commit. CI
+(`.github/workflows/ci.yml`) is kept ready but not running until a remote is chosen. Never put real patient data in local, CI or
 staging (`docs/04-quality/TEST-STRATEGY.md`); `client-docs/` is never used as test data.
 
 ## Run
@@ -62,7 +63,7 @@ pnpm mobile     # Expo dev server: caregiver, doctor, nurse app
 pnpm api        # http://localhost:3200  NestJS backend (start:dev)
 pnpm contracts:build   # @liver-care/contracts → dist/ (run before api typecheck)
 pnpm contracts:openapi # regenerate openapi/openapi.json (committed for review)
-pnpm test       # all packages: core unit tests (PELD, MELD 3.0, triage, access) + api /health smoke test (no contract tests yet)
+pnpm test       # all packages: core unit tests (PELD, MELD 3.0, triage, access), apps/api tests on Vitest (no contract tests yet)
 pnpm typecheck  # tsc --noEmit for every package
 pnpm lint       # packages that define lint (mobile today)
 pnpm infra:down # stop local infrastructure
@@ -94,7 +95,8 @@ prescriptions, transplant work-up, messages), `/doctor/review` (AI-read results 
 `apps/web/app/api/ai/trich-xuat/route.ts` sends an uploaded image or PDF to the hospital's **internal OCR server**
 (inside the hospital / domestic network) at `OCR_SERVICE_URL` and returns lab values with confidence plus a findings
 summary. No AI traffic leaves the country. Without `OCR_SERVICE_URL` the route returns 503 and the UI falls back to a
-demo reader. Production `ai-extractor` is an adapter to that server (API contract, accuracy, units and SLA: open
+demo reader. Production `apps/ai-extractor` is a standalone app with an `OcrProvider` port (`BvOcrAdapter` for that server,
+`MockOcrAdapter` for dev/CI — ADR-015) (API contract, accuracy, units and SLA: open
 question for CNTT BV — `docs/decisions/OPEN-QUESTIONS.md` OQ-009, OQ-023).
 
 Staff with `document:approve` (doctor, nurse) approve every value before it enters the record. Every value, OCR or

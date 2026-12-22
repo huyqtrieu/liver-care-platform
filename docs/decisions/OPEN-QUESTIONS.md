@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.2 (thêm OQ-076; ưu tiên tuần chặn M1) |
+| Phiên bản | 1.3 (quyết định 2026-12-22: OQ-060 tạm, OQ-062, OQ-064 đóng) |
 | Ngày | 2026-12-22 |
 | Chủ sở hữu sổ | PM (cập nhật); BA rà soát vết truy |
 | Phạm vi | Mọi câu hỏi mở / mục chờ chốt của BRD, SRS, ARCHITECTURE, DEPLOYMENT, TECH-STACK, HAZARD-LOG, TEST-STRATEGY |
@@ -11,12 +11,13 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 1.3 | 2026-12-22 | Ghi quyết định người dùng 2026-12-22: OQ-060 quyết định tạm (repo local, kiểm tra local trước commit; còn mở phần chọn remote); OQ-062 đóng (Vitest cho `apps/api`); OQ-064 đóng (`apps/ai-extractor` độc lập + adapter pattern); OQ-061 ghi chú chưa có thông tin; OQ-076 đang xử lý; cập nhật dòng ưu tiên tuần. |
 | 1.2 | 2026-12-22 | Thêm OQ-076 (phân tầng lại MoSCoW — audit sẵn sàng phát triển); dòng ưu tiên tuần chặn M1; bỏ nhắc "TRD" (OQ-008, OQ-029). |
 | 1.1 | 2026-12-22 | Thêm OQ-060…OQ-075 và mở rộng OQ-032 theo audit R2. |
 
 ## Cách dùng
 
-- **Ưu tiên tuần này (chặn M1): OQ-060, OQ-061, OQ-062, OQ-064, OQ-076.**
+- **Ưu tiên tuần này (chặn M1): OQ-061, OQ-076; OQ-060 còn phần chọn remote (trước khi thêm thành viên thứ hai). OQ-062, OQ-064 đã đóng 2026-12-22.**
 
 - Đây là **sổ câu hỏi mở duy nhất** của dự án (thay BRD mục 14 + 13.3, SRS 2.5.1, ARCHITECTURE mục 12, DEPLOYMENT mục 11, TECH-STACK mục 10, HAZARD-LOG mục 6 và "sổ quyết định" ở TEST-STRATEGY). Tài liệu khác chỉ trỏ tới mã `OQ-xxx`, không giữ danh sách riêng.
 - **ID ổn định**: `OQ-001…` không đánh lại số, không tái sử dụng. Câu mới thêm vào cuối dải (OQ-060 trở đi) và đặt đúng nhóm milestone khi hiển thị.
@@ -36,17 +37,17 @@
 | OQ-004 | **Phân tầng MoSCoW V1** (BRD mục 6.0) | BRD 6.0 (mọi FR) | PO đề xuất, khoa duyệt | Sprint 0 | Mở | BRD §14 #34 |
 | OQ-005 | **Kế hoạch dự án và ngân sách**: ngày M7–M9, thứ tự release, ước lượng chi phí (phát triển, hạ tầng, vendor, nhân sự vận hành); ngân sách capex/opex, báo giá VNG/FPT, VM + băng thông LiveKit self-host, VPN cloud ↔ BV, SMS — cần báo giá chính thức | BRD 13.2 (M1–M9) | BGĐ + CNTT BV + PO | Sprint 0 | Mở | BRD §14 #30 (phần kế hoạch/chi phí); DEPLOYMENT #3 |
 | OQ-006 | **Nhà cung cấp SMS/Zalo ZNS** cho (a) OTP đăng nhập người bệnh (FR-1005, Must — phụ thuộc cứng V1) và (b) kênh dự phòng cảnh báo "Nguy hiểm" (FR-1206; Should — nâng thành Must khi chốt; trước đó điều dưỡng trực gọi điện thủ công). Chọn vendor ở Sprint 0; đăng ký SMS brandname/Zalo OA **cần xong trước M2**; phương án tạm kích hoạt tài khoản qua nhân viên tại khoa — đề xuất | FR-1005, FR-1206 | CNTT BV + pháp chế (khoa duyệt phương án tạm) | Sprint 0 | Mở | BRD §14 #5; DEPLOYMENT #4; TECH-STACK #6 |
-| OQ-060 | **Nơi lưu mã nguồn và CI/CD**: GitHub (máy chủ nước ngoài) hay hệ thống Git/CI nội địa (GitLab tự host…); ảnh hưởng egress build và chuyển dữ liệu xuyên biên giới (mã nguồn, secret CI) | Vận hành (DEPLOYMENT), BR-45 | Pháp chế + CNTT BV | Sprint 0 | Mở | Mới (audit R2); DEPLOYMENT 1.3 §11 |
-| OQ-061 | **Định danh và tài khoản phát hành app**: bundle ID / application ID, tài khoản Apple App Store + Google Play và số D-U-N-S **đứng tên BV** (pháp nhân); khóa ký APNs/FCM thuộc tài khoản BV (chi tiết hóa phần tài khoản store của OQ-047) | NFR-066, BR-74 | BV (pháp nhân) | Sprint 0 | Mở | Mới (audit R2); DEPLOYMENT 1.3 §11 |
-| OQ-062 | **Test runner cho `apps/api`** (đề xuất Vitest để thống nhất với các gói khác, hoặc Jest) | TEST-STRATEGY | Tech lead | Sprint 0 | Mở | Mới (audit R2) |
-| OQ-076 | **Phân tầng lại MoSCoW: 93/102 FR đang là Must** — mục tiêu ~60% Must trước khi ký baseline | BRD 6.0 (mọi FR), OQ-004 | PO + khoa | Sprint 0 | Mở | Mới (audit sẵn sàng phát triển) |
+| OQ-060 | **Nơi lưu mã nguồn và CI/CD**: GitHub (máy chủ nước ngoài) hay hệ thống Git/CI nội địa (GitLab tự host…); ảnh hưởng egress build và chuyển dữ liệu xuyên biên giới (mã nguồn, secret CI). **Quyết định tạm 2026-12-22:** giai đoạn đầu repo chỉ lưu local, chưa đẩy lên remote; kiểm tra chạy local bằng `pnpm typecheck && pnpm test && pnpm lint` trước mỗi commit; workflow `.github/workflows/ci.yml` giữ sẵn nhưng chưa chạy. Chọn remote (GitHub vs Git nội địa) trước khi thêm thành viên thứ hai vào nhóm. **Xử lý nếu mất máy** (đề xuất): backup định kỳ repo (`git bundle`) ra ổ của BV/nhà thầu | Vận hành (DEPLOYMENT), BR-45 | Pháp chế + CNTT BV | Sprint 0 | Quyết định tạm 2026-12-22; còn mở phần chọn remote | Mới (audit R2); DEPLOYMENT 1.3 §11 |
+| OQ-061 | **Định danh và tài khoản phát hành app**: bundle ID / application ID, tài khoản Apple App Store + Google Play và số D-U-N-S **đứng tên BV** (pháp nhân); khóa ký APNs/FCM thuộc tài khoản BV (chi tiết hóa phần tài khoản store của OQ-047). 2026-12-22: chưa có thông tin từ BV | NFR-066, BR-74 | BV (pháp nhân) | Sprint 0 | Mở | Mới (audit R2); DEPLOYMENT 1.3 §11 |
+| OQ-062 | **Test runner cho `apps/api`** (đề xuất Vitest để thống nhất với các gói khác, hoặc Jest). **Chốt 2026-12-22: Vitest** cho `apps/api` (`packages/*` giữ `node --test`) | TEST-STRATEGY | Tech lead | Sprint 0 | Đóng (2026-12-22) | Mới (audit R2) |
+| OQ-076 | **Phân tầng lại MoSCoW: 93/102 FR đang là Must** — mục tiêu ~60% Must trước khi ký baseline. Đang xử lý: đề xuất tại [MOSCOW-PROPOSAL.md](../01-requirements/MOSCOW-PROPOSAL.md) (đang soạn), chờ PO + khoa duyệt | BRD 6.0 (mọi FR), OQ-004 | PO + khoa | Sprint 0 | Mở (đang xử lý) | Mới (audit sẵn sàng phát triển) |
 | OQ-007 | **Hội đồng xác nhận stack**: ma trận stack, 3 shared packages, contract-first; ORM Drizzle 0.45 (dự phòng Prisma 7); mobile giữ Expo (không Kotlin/KMP) — đã chốt kỹ thuật, chờ HĐ xác nhận | ADR-003, ADR-009 | Hội đồng | M1 | Mở | BRD §14 #6; ARCH #9, #10; TECH-STACK #1, #2, #5 |
 | OQ-008 | **Tên endpoint AI đích** (dưới `/v1`) và giao thức gọi `ai-extractor` (HTTP/gRPC nội bộ) — chốt trong PR triển khai (contract-first) | FR-402 | Nhóm dự án | M1 | Mở | BRD §14 #7 |
 | OQ-009 | **Server OCR nội bộ BV — hợp đồng tích hợp**: hợp đồng API (endpoint, định dạng, **đơn vị** trả về, confidence), độ chính xác trên phiếu xét nghiệm của BV (bộ đánh giá, chỉ tiêu, hiệu chỉnh ngưỡng độ tin cậy 0,8). Gửi yêu cầu chính thức ở Sprint 0; cần cho spike M1 | FR-402, NFR-071, BR-78 | CNTT BV (khoa duyệt chỉ tiêu độ chính xác) | M1 | Mở | BRD §14 #4; ARCH #12; SRS O-14; DEPLOYMENT #14; TECH-STACK #7 |
 | OQ-010 | **BullMQ backend PostgreSQL**: spike xác minh ở M1; trước đó dự phòng queue là chuyển thủ công theo runbook (ADR-008) | FR-1205 | Nhóm dự án | M1 | Mở | SRS O-19 |
 | OQ-011 | **Mức kiểm chứng bảo mật**: OWASP ASVS Level 2 cho web/API (đề xuất); MASVS L2 cho dữ liệu sức khỏe trên mobile, chặn chụp màn hình (đề xuất) | NFR-019 | Hội đồng + CNTT BV | M1 | Mở | ARCH #11; SRS O-16; BRD §14 #31 (phần MASVS) |
 | OQ-063 | **VNG vStorage có hỗ trợ presigned POST policy với điều kiện `content-length-range`** không; nếu không, phương án thay (kiểm tra kích thước sau upload + xóa) | FR-401 | CNTT BV | M1 | Mở | Mới (audit R2) |
-| OQ-064 | **Vị trí mã nguồn `ai-extractor` trong monorepo** (`apps/ai-extractor` hay `services/…`), ngôn ngữ và cách build container riêng | FR-402 | Tech lead | M1 | Mở | Mới (audit R2) |
+| OQ-064 | **Vị trí mã nguồn `ai-extractor` trong monorepo** (`apps/ai-extractor` hay `services/…`), ngôn ngữ và cách build container riêng. **Chốt 2026-12-22:** `apps/ai-extractor` — ứng dụng **độc lập** (package, Dockerfile, container riêng), không import/không bị import bởi module khác ngoài `@liver-care/contracts`; **adapter pattern**: port `OcrProvider` (`extract(file, kind)` → kết quả theo schema contracts) với `BvOcrAdapter` (server OCR nội bộ BV) và `MockOcrAdapter` (dev/CI); đổi server OCR chỉ thay adapter; TypeScript (Node, cùng toolchain). Hợp đồng API OCR vẫn ở OQ-009/OQ-023 (ADR-015) | FR-402 | Tech lead | M1 | Đóng (2026-12-22) | Mới (audit R2) |
 | OQ-065 | **VNG vCache (managed) có bật được AOF + `maxmemory-policy noeviction`** cho Valkey hàng đợi; nếu không, tự host Valkey trên VM | FR-1205, FR-1207 | CNTT BV | M1 | Mở | Mới (audit R2); DEPLOYMENT 1.3 §11 |
 | OQ-066 | **Sản phẩm object storage cho phương án B (on-prem)**: giấy phép/phân phối MinIO đã thay đổi, image `minio/minio` không còn kéo ẩn danh từ Docker Hub (môi trường dev local đang dùng image Chainguard) — chọn sản phẩm S3-compatible có hỗ trợ dài hạn | FR-401, NFR-017 | CNTT BV | M1 | Mở | Mới (audit R2); DEPLOYMENT 1.3 §11 |
 | OQ-012 | **Phương án triển khai**: Cloud nội địa (A) / On-prem (B) / Hybrid (C — khuyến nghị); staging dựng khi chốt phương án | Hạ tầng V1 (DEPLOYMENT) | BGĐ + CNTT BV | M2 | Mở | DEPLOYMENT #1 |
