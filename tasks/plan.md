@@ -10,7 +10,7 @@ Ngày: chưa có — chờ kế hoạch dự án (OQ-001, OQ-002).
 - [ ] Chốt OQ-061 (bundle ID, tài khoản store, D-U-N-S đứng tên BV). Chủ: BV. (2026-12-22: chưa có thông tin từ BV.)
 - [x] OQ-062 — đóng 2026-12-22: **Vitest** cho `apps/api` (`packages/*` giữ `node --test`). Chủ: Tech lead.
 - [x] OQ-064 — đóng 2026-12-22: `apps/ai-extractor` độc lập (package, Dockerfile, container riêng; chỉ phụ thuộc `@liver-care/contracts`), port `OcrProvider` + `BvOcrAdapter`/`MockOcrAdapter`, TypeScript (ADR-015). Chủ: Tech lead.
-- [ ] Chốt OQ-076 (phân tầng lại MoSCoW) trước khi ký baseline — đang xử lý: đề xuất tại `docs/01-requirements/MOSCOW-PROPOSAL.md` (đang soạn), chờ PO + khoa duyệt. Chủ: PO + khoa.
+- [ ] Chốt OQ-076 (phân tầng lại MoSCoW) trước khi ký baseline — đang xử lý: đề xuất tại `docs/01-requirements/MOSCOW-PROPOSAL.md` (93 → 75 Must; 18 FR hạ, cần duyệt kỹ FR-502/FR-1203 vì liên quan thuốc chống thải ghép), chờ PO + khoa duyệt. Chủ: PO + khoa.
 - [ ] Gửi CNTT BV yêu cầu spec API server OCR (OQ-009/OQ-023); đề cử CSO; chọn vendor SMS (cần trước M2).
 
 ## M1 — task
