@@ -72,3 +72,8 @@ test('unhandled error returns 500 INTERNAL_ERROR without leaking the message', (
     error: 'Internal Server Error',
   });
 });
+
+test('apps/api resolves @liver-care/core (CJS dist) — one source of clinical logic', () => {
+  const core = require('@liver-care/core');
+  for (const fn of ['can', 'triage', 'peld', 'meld3']) assert.equal(typeof core[fn], 'function', fn);
+});

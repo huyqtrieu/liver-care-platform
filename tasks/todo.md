@@ -17,15 +17,15 @@ Task > ~5 file → tách. Thứ tự: T1→T3 trước; S1, S2 song song từ đ
 **File:** `apps/api/test/health.test.mjs`, có thể `apps/api/src/common/http-exception.filter.ts`
 **Quy mô:** XS
 
-## Task T2: Build `packages/core` bằng tsup
+## Task T2: Build `packages/core` bằng tsup ✅
 
 **Mô tả:** `apps/api` (CommonJS, tsc decorator metadata) chưa import được `@liver-care/core` (đang `main: src/index.ts`).
 Build tsup → dist ESM+CJS+d.ts, exports map, giữ `main`/`types` top-level như `packages/contracts` (TECH-STACK).
 
 **Tiêu chí chấp nhận:**
-- [ ] `apps/api` import `can`, `triage`, `peld`, `meld` từ `@liver-care/core`, `nest build` chạy
-- [ ] web/mobile vẫn typecheck và chạy (không vỡ import hiện có)
-- [ ] test core 39/39 vẫn xanh
+- [x] `apps/api` import `can`, `triage`, `peld`, `meld3` từ `@liver-care/core`, `nest build` chạy
+- [x] web/mobile vẫn typecheck và chạy (không vỡ import hiện có)
+- [x] test core 39/39 vẫn xanh
 
 **Kiểm tra:** `pnpm typecheck && pnpm --filter @liver-care/api build && pnpm test`
 **Phụ thuộc:** Không
