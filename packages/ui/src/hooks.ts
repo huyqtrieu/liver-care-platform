@@ -1,4 +1,4 @@
-import { auth } from '@gan/core'
+import { auth } from '@liver-care/core'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { AccessibilityInfo } from 'react-native'
 

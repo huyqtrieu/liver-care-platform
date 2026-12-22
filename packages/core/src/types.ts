@@ -130,6 +130,8 @@ export interface SymptomReport {
   patientId: string
   at: string
   symptoms: SymptomKey[]
+  /** Explicit “no symptoms today” check-in; stays in the record, out of the clinician review queue. */
+  noSymptoms?: boolean
   temperature?: number
   stoolColor?: StoolColor
   urine?: UrineAmount
@@ -213,7 +215,7 @@ export interface PatientUser {
   phone: string
   status: AccountStatus
   lastLoginAt?: string
-  noticeAcceptedAt?: string // unset = first login, send to kich-hoat
+  noticeAcceptedAt?: string // unset = first login, send to activate
 }
 
 export type LinkBasis = 'self' | 'guardian' | 'authorised' | 'legalRep'
@@ -239,6 +241,7 @@ export interface AccessGrant {
   reason: string
   at: string
   expiresAt: string
+  revokedAt?: string
   reviewedBy?: string
   reviewNote?: string
 }
@@ -270,7 +273,7 @@ export interface Me {
   links: PatientLink[] // active only
   grants: AccessGrant[] // unexpired
   patientId?: string // selected record (patient side)
-  needsConsent?: boolean // patient side: first login, send to kich-hoat
+  needsConsent?: boolean // patient side: first login, send to activate
 }
 
 export type AuditGroup = 'auth' | 'view' | 'edit' | 'document' | 'export' | 'admin' | 'alert'

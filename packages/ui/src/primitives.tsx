@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react-native'
 import type { ComponentProps, ReactNode } from 'react'
-import { fmt } from '@gan/core'
-import { Button, getTokens, Separator, styled, Text, XStack, YStack } from 'tamagui'
+import { fmt } from '@liver-care/core'
+import { Button, getTokens, isWeb, Separator, styled, Text, useMedia, XStack, YStack } from 'tamagui'
 import { elevation } from './config'
 import { Skeleton } from './skeleton'
 
@@ -55,8 +55,8 @@ export const Body = styled(Text, {
 export const Caption = styled(Text, {
   name: 'Caption',
   fontFamily: '$body',
-  fontSize: '$1',
-  lineHeight: '$1',
+  fontSize: 13,
+  lineHeight: '18px',
   color: '$inkMuted',
 })
 
@@ -93,6 +93,8 @@ export const Divider = styled(Separator, { borderColor: '$line' })
 /** Resolve "$token" to a raw colour for non-Tamagui children (SVG icons, charts). */
 export function tokenColor(c: string): string {
   if (!c.startsWith('$')) return c
+  // Let SVG fills/strokes inherit the active theme on web; raw tokens bypass the Care theme.
+  if (isWeb) return `var(--c-color-${c.slice(1)})`
   const t = (getTokens().color as Record<string, { val: string } | undefined>)[c.slice(1)]
   return t?.val ?? c
 }
@@ -126,7 +128,11 @@ export function IconBadge({ icon, tint: requested = 'brand', size = 40 }: { icon
 }
 
 /** Round icon-only button (bell, back, call). Always named for screen readers. */
-export function IconButton({ icon, label, onPress, tone = 'plain', size = 44, badge }: { icon: LucideIcon; label: string; onPress?: () => void; tone?: 'plain' | 'brand'; size?: number; badge?: number }) {
+export function IconButton({ icon, label, onPress, tone = 'plain', badge }: { icon: LucideIcon; label: string; onPress?: () => void; tone?: 'plain' | 'brand'; badge?: number }) {
+  const media = useMedia()
+  const touch = !!media.touchable
+  const size = touch ? 44 : 36
+  const glyph = touch ? 20 : 18
   return (
     <YStack
       role="button"
@@ -148,7 +154,7 @@ export function IconButton({ icon, label, onPress, tone = 'plain', size = 44, ba
       outlineOffset={2}
       position="relative"
     >
-      <Icon as={icon} size={Math.round(size * 0.45)} color={tone === 'brand' ? '$surface' : '$brand'} />
+      <Icon as={icon} size={glyph} color={tone === 'brand' ? '$surface' : '$brand'} />
       {badge ? (
         <YStack position="absolute" top={-2} right={-2} minWidth={18} height={18} paddingHorizontal={4} borderRadius={9999} backgroundColor="$danger" alignItems="center" justifyContent="center" borderWidth={2} borderColor="$surface">
           <Text fontFamily="$body" fontSize={10} lineHeight="12px" fontWeight="600" color="$surface">
@@ -185,7 +191,7 @@ export function Pill({ tint = 'neutral', children, icon }: { tint?: Tint; childr
   return (
     <XStack backgroundColor={tintBg[tint]} borderRadius={9999} paddingHorizontal={10} paddingVertical={3} alignItems="center" gap={5} alignSelf="flex-start">
       {icon && <Icon as={icon} size={13} color={tintFg[tint]} strokeWidth={2.25} />}
-      <Text fontFamily="$body" fontSize="$1" lineHeight="$1" fontWeight="600" color={tintFg[tint]}>
+      <Text fontFamily="$body" fontSize={13} lineHeight="16px" fontWeight="600" color={tintFg[tint]}>
         {children}
       </Text>
     </XStack>
@@ -227,6 +233,7 @@ export function StatCard({ label, value, icon, tint = 'brand', hint, onPress }: 
 }
 
 type Tone = 'primary' | 'secondary' | 'quiet' | 'danger'
+type BtnSize = 'sm' | 'md'
 const tones: Record<Tone, ComponentProps<typeof Button>> = {
   primary: {
     backgroundColor: { default: '$brand', hover: '$brandHover', press: '$brandPress' },
@@ -244,7 +251,7 @@ const tones: Record<Tone, ComponentProps<typeof Button>> = {
     borderWidth: 0,
   },
   danger: {
-    backgroundColor: { default: '$danger', hover: '#A82C22', press: '#8F241C' },
+    backgroundColor: { default: '$danger', hover: '#A02016', press: '#8B1A12' },
     color: '$surface',
     borderWidth: 0,
   },
@@ -253,17 +260,44 @@ const iconColor: Record<Tone, string> = { primary: '$surface', secondary: '$bran
 
 export function Btn({
   tone = 'primary',
-  compact,
+  size = 'md',
   icon,
   ...props
-}: Omit<ComponentProps<typeof Button>, 'icon'> & { tone?: Tone; compact?: boolean; icon?: LucideIcon }) {
+}: Omit<ComponentProps<typeof Button>, 'icon' | 'size'> & { tone?: Tone; size?: BtnSize; icon?: LucideIcon }) {
+  const dense = size === 'sm'
+  const strong = tone === 'primary' || tone === 'danger'
+  // Two densities: touch follows the thumb, pointer keeps the desktop table compact.
+  const metrics = dense
+    ? {
+        height: { default: 32, touchable: 44 },
+        minHeight: { default: 32, touchable: 44 },
+        paddingHorizontal: 12,
+        paddingVertical: { default: 6, touchable: 11 },
+        fontSize: { default: '$2', touchable: 15 },
+        lineHeight: { default: '$2', touchable: '20px' },
+      }
+    : strong
+      ? {
+          height: { default: 40, touchable: 48 },
+          minHeight: { default: 40, touchable: 48 },
+          paddingHorizontal: 20,
+          paddingVertical: { default: 8, touchable: 12 },
+          fontSize: '$3',
+          lineHeight: '$3',
+        }
+      : {
+          height: { default: 36, touchable: 44 },
+          minHeight: { default: 36, touchable: 44 },
+          paddingHorizontal: { default: 14, touchable: 16 },
+          paddingVertical: { default: 8, touchable: 11 },
+          fontSize: { default: '$2', touchable: 15 },
+          lineHeight: { default: '$2', touchable: '22px' },
+        }
   return (
     <Button
       fontFamily="$body"
       fontWeight="600"
-      fontSize={compact ? '$2' : '$3'}
-      height={compact ? 34 : 42}
-      paddingHorizontal={compact ? 12 : 18}
+      {...metrics}
       gap={8}
       borderRadius={12}
       outlineColor={{ 'focus-visible': '$brand' }}
@@ -271,7 +305,7 @@ export function Btn({
       outlineStyle={{ 'focus-visible': 'solid' }}
       outlineOffset={2}
       opacity={{ disabled: 0.5 }}
-      icon={icon ? <Icon as={icon} size={compact ? 16 : 18} color={iconColor[tone]} /> : undefined}
+      icon={icon ? <Icon as={icon} size={dense ? 16 : 18} color={iconColor[tone]} /> : undefined}
       {...tones[tone]}
       {...props}
     />
@@ -300,8 +334,8 @@ export function Field({ label, unit, at, children }: { label: string; unit?: str
 /** Section header: icon badge, heading, optional count and action. */
 export function SectionHead({ title, icon, tint = 'brand', action, count }: { title: string; icon?: LucideIcon; tint?: Tint; action?: ReactNode; count?: number }) {
   return (
-    // minHeight matches a compact Btn, so heads with and without an action line up across columns.
-    <XStack alignItems="center" justifyContent="space-between" gap={12} flexWrap="wrap" minHeight={34}>
+    // minHeight matches a small Btn, so heads with and without an action line up across columns.
+    <XStack alignItems="center" justifyContent="space-between" gap={12} flexWrap="wrap" minHeight={{ default: 32, touchable: 44 }}>
       <XStack alignItems="center" gap={10} flexShrink={1}>
         {icon && <IconBadge icon={icon} tint={tint} size={30} />}
         <Heading>{title}</Heading>

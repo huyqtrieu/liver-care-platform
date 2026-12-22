@@ -1,5 +1,5 @@
-import { api, docKindLabel, fmt, ForbiddenError, type DocKind } from '@gan/core'
-import { Avatar, Body, Btn, Caption, Chip, EmptyState, Heading, Icon, IconButton, Notice, Pill, Skeleton, Surface, TextField, useQuery } from '@gan/ui'
+import { api, docKindLabel, fmt, ForbiddenError, type DocKind } from '@liver-care/core'
+import { Avatar, Body, Btn, Caption, Chip, EmptyState, Heading, Icon, IconButton, Notice, Pill, Skeleton, Surface, TextField, useQuery } from '@liver-care/ui'
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
 import { Camera, FileText, ImageIcon, Plus, X } from 'lucide-react-native'
@@ -72,7 +72,7 @@ export function PageViewer({ uri, label, onClose, children }: { uri?: string; la
       <YStack className="font_body" flex={1} backgroundColor="$paper" paddingTop={top + 8} paddingBottom={bottom + 12} paddingHorizontal={16} gap={12}>
         <XStack alignItems="center" justifyContent="space-between" gap={12}>
           <Heading>{label}</Heading>
-          <IconButton icon={X} label="Đóng" size={48} onPress={onClose} />
+          <IconButton icon={X} label="Đóng" onPress={onClose} />
         </XStack>
         <YStack flex={1} borderRadius={16} overflow="hidden" backgroundColor="$surface" alignItems="center" justifyContent="center" gap={8}>
           {viewable(uri) ? (
@@ -153,7 +153,7 @@ export function ScanFlow({ patientId, staff, initialKind }: { patientId: string;
       // `at` is required; with no typed date it is the send time, and the sheet date stays unset for staff to fill.
       await api.uploadDocument({ patientId, kind, title: docKindLabel[kind], at: at ?? new Date().toISOString(), pages: pages.length, pageList: pages, source: 'camera' })
       // Replace, not back: opened from a link or notification, back would skip the list that shows the new row.
-      router.replace(staff ? `/nhan-vien/benh-nhan/${patientId}` : `/nguoi-benh/ho-so/ket-qua?da-gui=${pages.length}`)
+      router.replace(staff ? `/staff/patients/${patientId}` : `/patient/record/results?da-gui=${pages.length}`)
     } catch (e) {
       // A permission error will not pass on retry; anything else might.
       setError(e instanceof ForbiddenError ? { text: e.message, retry: false } : { text: 'Gửi lỗi. Ảnh vẫn còn, bấm gửi lại.', retry: true })
@@ -174,7 +174,7 @@ export function ScanFlow({ patientId, staff, initialKind }: { patientId: string;
       footer={
         pages.length ? (
           <YStack paddingHorizontal={16} paddingVertical={8}>
-            <Btn height={48} disabled={busy || !!dateError} onPress={submit}>
+            <Btn disabled={busy || !!dateError} onPress={submit}>
               {busy ? 'Đang gửi…' : `Gửi ${pages.length} trang cho khoa`}
             </Btn>
           </YStack>
@@ -219,10 +219,10 @@ export function ScanFlow({ patientId, staff, initialKind }: { patientId: string;
       {pages.length === 0 ? (
         <Surface padding={16} gap={10}>
           <EmptyState icon={Camera} title="Chụp phiếu kết quả" body="Chụp từng trang: thẳng, đủ sáng, thấy rõ họ tên, ngày sinh, ngày lấy mẫu" />
-          <Btn height={48} icon={Camera} onPress={() => shoot()}>
+          <Btn icon={Camera} onPress={() => shoot()}>
             Chụp trang
           </Btn>
-          <Btn height={48} tone="secondary" icon={ImageIcon} onPress={pick}>
+          <Btn tone="secondary" icon={ImageIcon} onPress={pick}>
             Chọn từ thư viện
           </Btn>
         </Surface>
@@ -238,10 +238,10 @@ export function ScanFlow({ patientId, staff, initialKind }: { patientId: string;
             ))}
           </ScrollView>
           <XStack gap={8} flexWrap="wrap">
-            <Btn height={48} tone="secondary" icon={Plus} disabled={full} onPress={() => shoot()}>
+            <Btn tone="secondary" icon={Plus} disabled={full} onPress={() => shoot()}>
               Chụp thêm trang
             </Btn>
-            <Btn height={48} tone="quiet" icon={ImageIcon} disabled={full} onPress={pick}>
+            <Btn tone="quiet" icon={ImageIcon} disabled={full} onPress={pick}>
               Chọn từ thư viện
             </Btn>
           </XStack>
@@ -275,26 +275,26 @@ export function ScanFlow({ patientId, staff, initialKind }: { patientId: string;
         <PageViewer uri={shown.uri} label={`Trang ${open.i + 1}/${pages.length}`} onClose={() => setOpen(undefined)}>
           {open.loop && (
             <XStack gap={8}>
-              <Btn flex={1} height={48} icon={Camera} disabled={full} onPress={() => shoot()}>
+              <Btn flex={1} icon={Camera} disabled={full} onPress={() => shoot()}>
                 Chụp trang tiếp
               </Btn>
-              <Btn flex={1} height={48} tone="secondary" onPress={() => setOpen(undefined)}>
+              <Btn flex={1} tone="secondary" onPress={() => setOpen(undefined)}>
                 Xong
               </Btn>
             </XStack>
           )}
           <XStack gap={8} flexWrap="wrap">
-            <Btn height={48} tone="quiet" onPress={() => shoot(open.i)}>
+            <Btn tone="quiet" onPress={() => shoot(open.i)}>
               Chụp lại
             </Btn>
-            <Btn height={48} tone="quiet" disabled={open.i === 0} onPress={() => move(open.i, -1)}>
+            <Btn tone="quiet" disabled={open.i === 0} onPress={() => move(open.i, -1)}>
               Lên
             </Btn>
-            <Btn height={48} tone="quiet" disabled={open.i === pages.length - 1} onPress={() => move(open.i, 1)}>
+            <Btn tone="quiet" disabled={open.i === pages.length - 1} onPress={() => move(open.i, 1)}>
               Xuống
             </Btn>
             {/* Destructive but quiet: the filled button stays for the safe next step. */}
-            <Btn height={48} tone="quiet" color="$danger" marginLeft="auto" onPress={() => remove(open.i)}>
+            <Btn tone="quiet" color="$danger" marginLeft="auto" onPress={() => remove(open.i)}>
               Xóa trang
             </Btn>
           </XStack>

@@ -1,7 +1,7 @@
 'use client'
 
-import { api, authPolicy, demo, fmt } from '@gan/core'
-import { Avatar, Body, Btn, Caption, Notice, Num, Surface, TextField, useMe } from '@gan/ui'
+import { api, authPolicy, demo, fmt } from '@liver-care/core'
+import { Avatar, Body, Btn, Caption, Notice, Num, Surface, TextField, useMe } from '@liver-care/ui'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { YStack } from 'tamagui'
@@ -156,7 +156,7 @@ export function IdleGuard({ inset = 24 }: { inset?: number }) {
             <Btn onPress={unlock} disabled={busy || !pw || code.length !== 6}>
               {busy ? 'Đang kiểm tra…' : 'Mở khóa'}
             </Btn>
-            <Btn tone="quiet" compact alignSelf="center" onPress={() => signOut(router)}>
+            <Btn tone="quiet" size="sm" alignSelf="center" onPress={() => signOut(router)}>
               Đăng nhập tài khoản khác
             </Btn>
             {showDemo && (

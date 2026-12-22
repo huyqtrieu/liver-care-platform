@@ -6,13 +6,13 @@ import { NextResponse, type NextRequest } from 'next/server'
  * [backend] verify the session server-side; the AI route does its own check.
  */
 export function proxy(request: NextRequest) {
-  if (request.cookies.get('gan_demo')?.value) return NextResponse.next()
+  if (request.cookies.get('lc_demo')?.value) return NextResponse.next()
   const { pathname, search } = request.nextUrl
-  const url = new URL('/dang-nhap', request.url)
+  const url = new URL('/login', request.url)
   if (pathname !== '/') url.searchParams.set('next', pathname + search)
   return NextResponse.redirect(url)
 }
 
 export const config = {
-  matcher: ['/((?!dang-nhap|kich-hoat|api|_next|icon\\.svg|apple-icon\\.png|demo-docs|favicon\\.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico|txt|pdf)$).*)'],
+  matcher: ['/((?!login|activate|api|_next|icon\\.svg|apple-icon\\.png|demo-docs|favicon\\.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico|txt|pdf)$).*)'],
 }

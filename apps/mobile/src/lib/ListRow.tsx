@@ -1,4 +1,4 @@
-import { Caption, Icon } from '@gan/ui'
+import { Caption, Icon } from '@liver-care/ui'
 import { ChevronRight } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { Text, XStack, YStack } from 'tamagui'

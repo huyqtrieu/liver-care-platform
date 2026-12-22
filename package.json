@@ -2,10 +2,22 @@
   "name": "liver-care-platform",
   "private": true,
   "packageManager": "pnpm@10.0.0",
+  "engines": {
+    "node": "^24.23.0 || >=26.15.0",
+    "pnpm": ">=10.0.0 <11"
+  },
   "scripts": {
     "web": "pnpm --filter web dev",
     "mobile": "pnpm --filter mobile start",
-    "test": "pnpm --filter @gan/core test",
-    "typecheck": "pnpm -r typecheck"
+    "api": "pnpm --filter @liver-care/api start:dev",
+    "api:build": "pnpm --filter @liver-care/api build",
+    "contracts:build": "pnpm --filter @liver-care/contracts build",
+    "contracts:dev": "pnpm --filter @liver-care/contracts dev",
+    "contracts:openapi": "pnpm --filter @liver-care/contracts openapi",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r typecheck",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "lint": "pnpm -r --if-present lint"
   }
 }

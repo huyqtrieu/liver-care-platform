@@ -1,0 +1,1510 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>More human, not less clinical — Ghép Gan design review</title>
+  <meta name="description" content="A design review of the Ghép Gan liver-care platform: a practical wellness direction and a measured button system.">
+  <style>
+    @font-face {
+      font-family: "Plus Jakarta Sans";
+      src: url("assets/fonts/PlusJakartaSans-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Plus Jakarta Sans";
+      src: url("assets/fonts/PlusJakartaSans-Medium.ttf") format("truetype");
+      font-weight: 500;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Plus Jakarta Sans";
+      src: url("assets/fonts/PlusJakartaSans-SemiBold.ttf") format("truetype");
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Plus Jakarta Sans";
+      src: url("assets/fonts/PlusJakartaSans-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --ground: #d8d3c8;
+      --paper: #f4f0e7;
+      --sheet: #fffdf8;
+      --ink: #1d2c24;
+      --pine: #1f5b47;
+      --pine-deep: #173f34;
+      --sage: #e4efe8;
+      --sage-line: #c8d9ce;
+      --muted: #5a6b62;
+      --faint: #78877e;
+      --line: #d8d2c4;
+      --clay: #9e4f2c;
+      --clay-wash: #f7e9df;
+      --amber: #8f4e0b;
+      --amber-wash: #fbf1e2;
+      --danger: #b42318;
+      --danger-wash: #fbe9e7;
+      --blue: #2563eb;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.52;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body { padding: 28px 0 48px; }
+    img { max-width: 100%; }
+    p { margin: 0 0 0.7em; }
+    strong { font-weight: 600; }
+    code {
+      font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      font-size: 0.88em;
+      letter-spacing: -0.01em;
+    }
+    a { color: var(--pine); text-underline-offset: 0.15em; }
+    a:focus-visible { outline: 2px solid var(--pine); outline-offset: 3px; }
+
+    .skip {
+      position: absolute;
+      left: -999px;
+      top: 0;
+      z-index: 20;
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 16px;
+    }
+    .skip:focus { left: 10px; top: 10px; }
+
+    .toolbar {
+      width: 210mm;
+      margin: 0 auto 10px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 14px;
+      color: var(--muted);
+      font-size: 9pt;
+    }
+    .toolbar a {
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 600;
+      background: var(--sheet);
+      border: 1px solid var(--line);
+      padding: 7px 12px;
+      border-radius: 999px;
+    }
+
+    .sheet {
+      width: 210mm;
+      height: 297mm;
+      margin: 0 auto;
+      padding: 13mm 17mm 10mm;
+      background: var(--sheet);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 14px 44px rgba(38, 43, 36, 0.14);
+    }
+    .sheet + .sheet { margin-top: 6mm; }
+
+    .running {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8mm;
+      padding-bottom: 3mm;
+      border-bottom: 0.35pt solid var(--line);
+      margin-bottom: 7mm;
+      color: var(--muted);
+      font-size: 8pt;
+      line-height: 1.2;
+    }
+    .running span:first-child { font-weight: 600; color: var(--ink); }
+    .page-body { flex: 1; min-height: 0; }
+
+    .folio {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8mm;
+      border-top: 0.35pt solid var(--line);
+      padding-top: 2.6mm;
+      margin-top: 4mm;
+      font-size: 7.8pt;
+      line-height: 1.2;
+      color: var(--muted);
+    }
+    .folio span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    h1, h2, h3, p, figure, ul, ol, dl, dd { margin-top: 0; }
+    h2 {
+      font-size: 27pt;
+      line-height: 1.05;
+      letter-spacing: -0.037em;
+      font-weight: 600;
+      margin: 0 0 4.5mm;
+      max-width: 156mm;
+      text-wrap: balance;
+    }
+    h3 {
+      font-size: 11.2pt;
+      line-height: 1.3;
+      letter-spacing: -0.012em;
+      font-weight: 600;
+      margin: 0 0 1.2mm;
+    }
+    .label {
+      font-size: 8.3pt;
+      line-height: 1.3;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--pine);
+    }
+    .label.clay { color: var(--clay); }
+    .lede {
+      font-size: 13pt;
+      line-height: 1.42;
+      letter-spacing: -0.016em;
+      color: var(--ink);
+      max-width: 155mm;
+      margin-bottom: 5mm;
+    }
+    .lede.muted { color: var(--muted); }
+    .small { font-size: 9pt; line-height: 1.48; color: var(--muted); }
+    .tiny { font-size: 7.9pt; line-height: 1.42; color: var(--muted); }
+    .source {
+      font-size: 7.7pt;
+      line-height: 1.35;
+      color: var(--faint);
+    }
+    .nowrap { white-space: nowrap; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* cover */
+    .cover {
+      padding: 17mm 17mm 13mm;
+      background: var(--paper);
+    }
+    .cover .running { border-color: var(--line); margin-bottom: 0; }
+    .cover-grid {
+      display: grid;
+      grid-template-columns: 1fr 73mm;
+      gap: 8mm;
+      align-items: center;
+      flex: 1;
+      min-height: 0;
+    }
+    .cover h1 {
+      font-size: 51pt;
+      line-height: 0.98;
+      letter-spacing: -0.055em;
+      font-weight: 700;
+      margin: 0 0 8mm;
+      max-width: 105mm;
+    }
+    .cover h1 span { color: var(--pine); }
+    .cover-deck {
+      font-size: 12.8pt;
+      line-height: 1.45;
+      color: var(--muted);
+      max-width: 86mm;
+      margin-bottom: 0;
+    }
+    .cover-shot {
+      margin: 0;
+      align-self: center;
+    }
+    .cover-shot .frame {
+      overflow: hidden;
+      border: 1px solid #d1cbbd;
+      border-radius: 8mm;
+      background: #eef2f7;
+      box-shadow: 0 22px 46px rgba(34, 47, 38, 0.16);
+    }
+    .cover-shot img { display: block; width: 100%; height: auto; }
+    .cover-shot figcaption { margin-top: 3mm; text-align: center; }
+    .cover-meta {
+      display: grid;
+      grid-template-columns: 1.1fr 1.15fr 0.9fr;
+      gap: 7mm;
+      border-top: 1px solid var(--line);
+      padding-top: 4.5mm;
+      margin-top: 7mm;
+    }
+    .cover-meta div { min-width: 0; }
+    .cover-meta .k {
+      display: block;
+      font-size: 7.8pt;
+      line-height: 1.35;
+      color: var(--muted);
+      margin-bottom: 1.4mm;
+    }
+    .cover-meta .v {
+      display: block;
+      font-size: 9pt;
+      line-height: 1.4;
+      font-weight: 500;
+    }
+
+    /* generic page pieces */
+    .verdicts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      margin: 5mm 0 5.5mm;
+    }
+    .verdict {
+      padding: 5mm 5.5mm 5mm 0;
+      border-right: 1px solid var(--line);
+    }
+    .verdict:last-child { border-right: 0; padding-right: 0; padding-left: 5.5mm; }
+    .verdict:nth-child(2) { padding-left: 5.5mm; }
+    .verdict .verb {
+      display: block;
+      font-size: 16pt;
+      line-height: 1.1;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      margin-bottom: 2mm;
+      color: var(--pine);
+    }
+    .verdict.shift .verb { color: var(--clay); }
+    .verdict.fix .verb { color: var(--ink); }
+    .verdict p { font-size: 9.5pt; line-height: 1.48; color: var(--muted); margin: 0; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.22fr 0.78fr;
+      gap: 11mm;
+      align-items: start;
+    }
+    .access-two-col { grid-template-columns: 1.05fr 0.95fr; }
+    .principles { margin: 0; padding: 0; list-style: none; }
+    .principles li {
+      display: grid;
+      grid-template-columns: 6mm 1fr;
+      gap: 2mm;
+      padding: 0 0 3.2mm;
+      margin-bottom: 3.2mm;
+      border-bottom: 1px solid var(--line);
+    }
+    .principles li:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+    .principles .n {
+      padding-top: 0.3mm;
+      font-size: 9pt;
+      font-weight: 600;
+      color: var(--pine);
+      font-variant-numeric: tabular-nums;
+    }
+    .principles h3 { font-size: 10.5pt; margin-bottom: 1mm; }
+    .principles p { font-size: 9.3pt; line-height: 1.48; color: var(--muted); margin: 0; }
+
+    .protect {
+      background: var(--pine);
+      color: #f9fbf7;
+      border-radius: 3.5mm;
+      padding: 6mm 6mm 5.5mm;
+    }
+    .protect .label { color: #bcd7c8; }
+    .protect h3 { color: #fff; font-size: 11.5pt; margin: 1.5mm 0 3mm; }
+    .protect ul { margin: 0; padding: 0; list-style: none; }
+    .protect li {
+      position: relative;
+      padding-left: 5mm;
+      margin-bottom: 2.7mm;
+      font-size: 9.2pt;
+      line-height: 1.42;
+      color: #edf4ee;
+    }
+    .protect li:last-child { margin-bottom: 0; }
+    .protect li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.48em;
+      width: 2.2mm;
+      height: 0.55mm;
+      background: #bcd7c8;
+    }
+
+    .callout {
+      background: var(--sage);
+      border-left: 1.6mm solid var(--pine);
+      border-radius: 0 3mm 3mm 0;
+      padding: 4.2mm 6mm;
+      margin-top: 4mm;
+    }
+    .callout h3 { margin-bottom: 1.5mm; }
+    .callout p { margin: 0; font-size: 9.6pt; line-height: 1.5; color: var(--muted); }
+    .callout p + p { margin-top: 2mm; }
+
+    .review-grid {
+      display: grid;
+      grid-template-columns: 62mm 1fr;
+      gap: 9mm;
+      align-items: start;
+    }
+    .shot {
+      margin: 0;
+      border: 1px solid #cfc9bc;
+      border-radius: 4.5mm;
+      overflow: hidden;
+      background: #eef2f7;
+      box-shadow: 0 9px 24px rgba(37, 45, 37, 0.09);
+    }
+    .shot img { display: block; width: 100%; height: auto; }
+    .shot-caption { margin-top: 2.3mm; }
+    .finding { padding-bottom: 3.1mm; margin-bottom: 3.1mm; border-bottom: 1px solid var(--line); }
+    .finding:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+    .finding h3 { margin-bottom: 1mm; }
+    .finding p { font-size: 9.8pt; line-height: 1.5; color: var(--muted); margin: 0; }
+    .finding .figure {
+      display: inline-block;
+      padding: 0.05em 0.28em;
+      background: var(--sage);
+      border-radius: 1mm;
+      color: var(--pine-deep);
+      font-weight: 600;
+    }
+
+    .guardrail {
+      display: grid;
+      grid-template-columns: 32mm 1fr;
+      align-items: center;
+      gap: 6mm;
+      border-top: 1px solid var(--line);
+      margin-top: 6mm;
+      padding-top: 5mm;
+    }
+    .guardrail .crop {
+      height: 41mm;
+      overflow: hidden;
+      border: 1px solid #d3867b;
+      border-radius: 3mm;
+      background: #fff;
+    }
+    .guardrail .crop img { display: block; width: 100%; height: auto; }
+    .guardrail h3 { color: var(--danger); margin-bottom: 1.5mm; }
+    .guardrail p { margin: 0; font-size: 9.4pt; color: var(--muted); line-height: 1.48; }
+    .guardrail .source { margin-top: 1.5mm; }
+
+    /* direction concept */
+    .concept-grid {
+      display: grid;
+      grid-template-columns: 84mm 1fr;
+      gap: 9mm;
+      align-items: start;
+    }
+    .blueprint {
+      background: #f8faf6;
+      border: 1px solid var(--sage-line);
+      border-radius: 4mm;
+      padding: 5.5mm 5.5mm 5mm;
+      position: relative;
+    }
+    .blueprint-tag {
+      display: inline-block;
+      font-size: 7.6pt;
+      line-height: 1.2;
+      color: var(--pine);
+      background: var(--sage);
+      border-radius: 999px;
+      padding: 1.2mm 2.4mm;
+      margin-bottom: 4.5mm;
+      font-weight: 600;
+    }
+    .bp-date { font-size: 8pt; color: var(--muted); margin-bottom: 1.2mm; }
+    .bp-name { font-size: 15pt; line-height: 1.2; font-weight: 600; letter-spacing: -0.025em; margin-bottom: 2.5mm; }
+    .bp-summary {
+      background: var(--sage);
+      color: var(--pine-deep);
+      border-radius: 2.3mm;
+      padding: 3.4mm 3.8mm;
+      font-size: 9.6pt;
+      line-height: 1.4;
+      font-weight: 500;
+      margin-bottom: 3.5mm;
+    }
+    .bp-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 2.5mm;
+      padding: 3.6mm 3.8mm;
+      margin-bottom: 3.2mm;
+    }
+    .bp-kicker { font-size: 7.7pt; line-height: 1.3; color: var(--muted); margin-bottom: 1mm; }
+    .bp-title { font-size: 10.5pt; line-height: 1.3; font-weight: 600; letter-spacing: -0.015em; }
+    .bp-sub { font-size: 8.3pt; line-height: 1.4; color: var(--muted); margin-top: 0.8mm; }
+    .bp-button {
+      background: var(--pine);
+      color: #fff;
+      text-align: center;
+      border-radius: 2.2mm;
+      padding: 2.7mm 4mm;
+      margin-top: 3mm;
+      font-size: 9.7pt;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    .bp-soft {
+      background: transparent;
+      border-top: 1px solid var(--line);
+      border-radius: 0;
+      padding: 3.2mm 0 0;
+      margin-bottom: 0;
+    }
+    .bp-soft .bp-title { color: var(--pine); font-size: 9.5pt; }
+    .bp-soft .bp-link { font-size: 8.6pt; color: var(--pine); margin-top: 1mm; font-weight: 500; }
+    .bp-foot { border-top: 1px solid var(--line); margin-top: 3mm; padding-top: 2.5mm; }
+
+    .moves { margin: 0; padding: 0; list-style: none; }
+    .moves li {
+      display: grid;
+      grid-template-columns: 6mm 1fr;
+      gap: 2mm;
+      padding-bottom: 3.3mm;
+      margin-bottom: 3.3mm;
+      border-bottom: 1px solid var(--line);
+    }
+    .moves li:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+    .moves .n { color: var(--pine); font-weight: 600; font-size: 9pt; font-variant-numeric: tabular-nums; }
+    .moves h3 { font-size: 10.2pt; margin-bottom: 0.9mm; }
+    .moves p { font-size: 9.1pt; line-height: 1.47; color: var(--muted); margin: 0; }
+
+    .palette {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 7mm;
+      border-top: 1px solid var(--line);
+      padding-top: 3.5mm;
+      margin-top: 4mm;
+      align-items: start;
+    }
+    .palette h3 { margin-bottom: 1.5mm; }
+    .palette p { margin: 0; font-size: 9pt; line-height: 1.46; color: var(--muted); }
+    .swatches { display: flex; gap: 2mm; margin-top: 2.5mm; flex-wrap: wrap; }
+    .swatch { width: 20mm; }
+    .swatch .chip { height: 11mm; border-radius: 2mm; border: 1px solid rgba(30, 40, 30, 0.12); }
+    .swatch .name { margin-top: 1.2mm; font-size: 7.2pt; line-height: 1.28; color: var(--muted); }
+    .swatch .name b { display: block; color: var(--ink); font-weight: 600; }
+
+    /* symptom + library */
+    .symptom-grid {
+      display: grid;
+      grid-template-columns: 61mm 1fr;
+      gap: 9mm;
+      align-items: start;
+    }
+    .library-strip {
+      display: grid;
+      grid-template-columns: 30mm 1fr;
+      gap: 6mm;
+      align-items: center;
+      border-top: 1px solid var(--line);
+      padding-top: 3.5mm;
+      margin-top: 3.5mm;
+    }
+    .library-strip .crop {
+      width: 30mm;
+      height: 39mm;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 3mm;
+      background: #eef2f7;
+    }
+    .library-strip .crop img { display: block; width: 100%; height: auto; }
+    .library-strip h3 { margin-bottom: 1.3mm; }
+    .library-strip p { margin: 0; font-size: 9.5pt; line-height: 1.48; color: var(--muted); }
+
+    /* button audit */
+    .scale-chart {
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 5mm 0 4mm;
+      margin: 4mm 0 5mm;
+    }
+    .chart-plot {
+      position: relative;
+      height: 36mm;
+      display: flex;
+      align-items: flex-end;
+      gap: 3mm;
+      padding: 0 2mm;
+    }
+    .chart-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; min-width: 0; }
+    .bar {
+      height: calc(var(--h) * 0.59mm);
+      min-height: 12mm;
+      background: var(--clay);
+      border-radius: 1.4mm 1.4mm 0 0;
+      position: relative;
+    }
+    .bar.good { background: var(--pine); }
+    .bar.mid { background: #917449; }
+    .bar b {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: -5.2mm;
+      text-align: center;
+      font-size: 10pt;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .chart-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 0.8px dashed rgba(31, 91, 71, 0.52);
+      pointer-events: none;
+    }
+    .chart-line::after {
+      display: none;
+    }
+    .chart-labels { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3mm; padding: 2.5mm 2mm 0; }
+    .chart-labels div { font-size: 7.6pt; line-height: 1.32; color: var(--muted); text-align: center; }
+    .chart-legend { display: flex; gap: 5mm; align-items: center; font-size: 7.8pt; color: var(--muted); margin-top: 2mm; padding: 0 2mm; }
+    .dot { display: inline-block; width: 2.2mm; height: 2.2mm; border-radius: 50%; margin-right: 1.4mm; vertical-align: -0.15em; }
+    .dot.pine { background: var(--pine); }
+    .dot.mid { background: #917449; }
+    .dot.clay { background: var(--clay); }
+    .chart-note { font-size: 8.4pt; line-height: 1.45; color: var(--muted); margin: 2mm 0 0; }
+
+    table.measure {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8.8pt;
+      line-height: 1.38;
+      margin: 3mm 0 3mm;
+    }
+    table.measure caption { text-align: left; font-size: 10pt; font-weight: 600; margin-bottom: 2mm; }
+    table.measure th {
+      text-align: left;
+      font-size: 7.7pt;
+      font-weight: 600;
+      color: var(--muted);
+      border-bottom: 1px solid var(--ink);
+      padding: 1.8mm 2mm 1.5mm 0;
+    }
+    table.measure td { border-bottom: 1px solid var(--line); padding: 1.8mm 2mm 1.8mm 0; vertical-align: top; }
+    table.measure tr:last-child td { border-bottom: 0; }
+    table.measure td:last-child, table.measure th:last-child { padding-right: 0; }
+    table.measure .r { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+    table.measure .bad { color: var(--clay); }
+    table.measure .ok { color: var(--pine); }
+    .good-base {
+      background: var(--sage);
+      border-radius: 2.7mm;
+      padding: 3.8mm 4.5mm;
+      font-size: 8.9pt;
+      line-height: 1.45;
+      color: var(--pine-deep);
+    }
+    .good-base strong { display: inline; }
+    .note-rule { border-top: 1px solid var(--line); margin-top: 5mm; padding-top: 3.5mm; }
+
+    /* button spec + accessibility */
+    table.spec {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8.8pt;
+      line-height: 1.37;
+      margin-bottom: 3.5mm;
+    }
+    table.spec th {
+      text-align: left;
+      font-size: 7.7pt;
+      font-weight: 600;
+      color: var(--muted);
+      border-bottom: 1px solid var(--ink);
+      padding: 1.6mm 2mm 1.5mm 0;
+    }
+    table.spec td { border-bottom: 1px solid var(--line); padding: 1.65mm 2mm 1.65mm 0; vertical-align: top; }
+    table.spec th:first-child, table.spec td:first-child { width: 30mm; font-weight: 600; }
+    table.spec th:nth-child(2), table.spec td:nth-child(2) { width: 67mm; }
+    .spec-note { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 8mm; align-items: start; }
+    .spec-note h3 { margin-bottom: 1.4mm; }
+    .spec-note p, .spec-note li { font-size: 9pt; line-height: 1.48; color: var(--muted); }
+    .spec-note ul { margin: 0; padding-left: 4.5mm; }
+    .spec-note li { margin-bottom: 2mm; padding-left: 0.8mm; }
+    .contrast-table { margin-top: 1mm; }
+    .contrast-table td:nth-child(2) { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .contrast-table td:nth-child(3) { font-size: 8.2pt; }
+    .contrast-table tr:last-child td { border-bottom: 0; }
+    .contrast-table .fail { color: var(--clay); }
+    .contrast-table .pass { color: var(--pine); }
+    .fix-text { margin-top: 2.5mm; }
+    .desktop-note {
+      display: grid;
+      grid-template-columns: 56mm 1fr;
+      gap: 6mm;
+      align-items: center;
+      border-top: 1px solid var(--line);
+      margin-top: 5mm;
+      padding-top: 4mm;
+    }
+    .desktop-note .crop {
+      width: 56mm;
+      aspect-ratio: 1440 / 1000;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 3mm;
+      background: #eef2f7;
+    }
+    .desktop-note .crop img { display: block; width: 100%; height: auto; }
+    .desktop-note h3 { font-size: 10.4pt; margin-bottom: 1.2mm; }
+    .desktop-note p { margin: 0; font-size: 8.9pt; line-height: 1.46; color: var(--muted); }
+
+    /* roadmap */
+    .passes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; margin-top: 5mm; }
+    .passes .pass { border-top: 2.2pt solid var(--pine); padding-top: 3.5mm; }
+    .passes .pass:nth-child(2) { border-top-color: #917449; }
+    .passes .pass:nth-child(3) { border-top-color: var(--clay); }
+    .passes .pass .when { font-size: 8pt; color: var(--muted); margin-bottom: 1.3mm; font-weight: 500; }
+    .passes .pass h3 { font-size: 12pt; margin-bottom: 2.2mm; }
+    .passes .pass ul { margin: 0; padding-left: 4mm; }
+    .passes .pass li { font-size: 9pt; line-height: 1.48; margin-bottom: 2.2mm; color: var(--muted); }
+    .passes .pass li::marker { color: var(--pine); font-weight: 600; }
+    .dont {
+      background: var(--clay-wash);
+      border-radius: 2.5mm;
+      padding: 3.6mm 4mm;
+      margin-top: 5mm;
+      font-size: 8.9pt;
+      line-height: 1.45;
+      color: #693b26;
+    }
+    .dont strong { color: var(--clay); }
+    .decisions { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-top: 5mm; }
+    .decisions h3 { margin-bottom: 2mm; }
+    .decisions ol, .done ul { margin: 0; padding-left: 4.5mm; }
+    .decisions li, .done li { font-size: 8.8pt; line-height: 1.44; margin-bottom: 1.8mm; color: var(--muted); }
+    .done { border-top: 1px solid var(--line); margin-top: 5mm; padding-top: 3.8mm; }
+    .done ul { columns: 2; column-gap: 8mm; }
+    .done li { break-inside: avoid; }
+
+    /* appendix */
+    .method-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 9mm; align-items: start; }
+    .method-grid h3 { margin-bottom: 1.4mm; }
+    .method-grid p, .method-grid li { font-size: 9.1pt; line-height: 1.48; color: var(--muted); }
+    .method-grid ul { margin: 0; padding-left: 4.3mm; }
+    .method-grid li { margin-bottom: 1.5mm; }
+    table.sources {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8.3pt;
+      line-height: 1.36;
+      margin-top: 4mm;
+    }
+    table.sources caption { text-align: left; font-size: 10.3pt; font-weight: 600; margin-bottom: 2mm; }
+    table.sources th {
+      text-align: left;
+      font-size: 7.5pt;
+      color: var(--muted);
+      border-bottom: 1px solid var(--ink);
+      padding: 1.5mm 2mm 1.4mm 0;
+    }
+    table.sources td { border-bottom: 1px solid var(--line); padding: 1.15mm 2mm 1.15mm 0; vertical-align: top; }
+    table.sources tr:last-child td { border-bottom: 0; }
+    table.sources td:first-child { width: 68mm; font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 7.8pt; }
+    .limitations { background: var(--paper); border-radius: 2.8mm; padding: 3.8mm 4.2mm; margin-top: 4mm; font-size: 8.6pt; line-height: 1.46; color: var(--muted); }
+    .limitations strong { color: var(--ink); }
+
+    table.spec caption {
+      text-align: left;
+      font-size: 9.6pt;
+      line-height: 1.3;
+      font-weight: 600;
+      margin-bottom: 2mm;
+    }
+    .contrast-demos {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5mm;
+      margin-top: 4.5mm;
+    }
+    .contrast-demo {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 3mm;
+      padding: 4.3mm 4.8mm 4mm;
+    }
+    .contrast-demo .label { font-size: 7.6pt; }
+    .demo-line {
+      font-size: 12.2pt;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      font-weight: 500;
+      margin: 2.2mm 0 0.5mm;
+    }
+    .demo-meta {
+      font-size: 7.4pt;
+      line-height: 1.35;
+      margin: 0 0 2.2mm;
+    }
+    .plain-list { margin: 0; padding-left: 4.3mm; }
+    .plain-list li { font-size: 8.9pt; line-height: 1.45; color: var(--muted); margin-bottom: 1.5mm; }
+
+    .only-mobile { display: none; }
+
+    @media print {
+      @page { size: A4; margin: 0; }
+      html, body { background: #fff; padding: 0; margin: 0; }
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .toolbar, .skip { display: none !important; }
+      .sheet {
+        margin: 0;
+        height: 297mm;
+        box-shadow: none;
+        break-after: page;
+        page-break-after: always;
+      }
+      .sheet + .sheet { margin-top: 0; }
+      .sheet:last-child { break-after: auto; page-break-after: auto; }
+      a { color: inherit; text-decoration: none; }
+    }
+
+    @media screen and (max-width: 860px) {
+      html, body { background: #f0ede5; font-size: 16px; }
+      body { padding: 0; }
+      .toolbar { width: 100%; padding: 10px 16px; margin: 0; justify-content: space-between; }
+      .sheet {
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        margin: 0;
+        padding: 28px 20px 24px;
+        overflow: visible;
+        box-shadow: none;
+        border-bottom: 1px solid var(--line);
+      }
+      .cover { padding-top: 30px; }
+      .cover-grid { grid-template-columns: 1fr; gap: 30px; }
+      .cover h1 { font-size: clamp(42px, 14vw, 68px); max-width: 100%; }
+      .cover-deck { max-width: 36em; }
+      .cover-shot { width: min(100%, 330px); justify-self: center; }
+      .cover-meta, .verdicts, .two-col, .review-grid, .concept-grid, .palette, .contrast-demos, .desktop-note,
+      .symptom-grid, .passes, .decisions, .method-grid, .spec-note { grid-template-columns: 1fr; }
+      .cover-meta { gap: 14px; }
+      .verdict { border-right: 0; border-bottom: 1px solid var(--line); padding: 20px 0 !important; }
+      .verdict:last-child { border-bottom: 0; }
+      .review-grid { gap: 20px; }
+      .shot { width: min(100%, 330px); justify-self: center; }
+      .guardrail { grid-template-columns: 90px 1fr; }
+      .guardrail .crop { height: 116px; }
+      .concept-grid { gap: 24px; }
+      h2 { font-size: 31px; }
+      .lede { font-size: 18px; }
+      .page-body { width: 100%; max-width: 100%; min-width: 0; }
+      .scale-chart { width: 100%; max-width: 100%; overflow-x: auto; }
+      .chart-plot { gap: 8px; min-width: 640px; }
+      .chart-labels, .chart-legend { min-width: 640px; }
+      .chart-col { min-width: 34px; }
+      .chart-labels div { font-size: 10px; }
+      .chart-line::after { font-size: 10px; }
+      table.measure, table.spec, table.sources { font-size: 12px; }
+      table.measure, table.spec, table.sources { display: block; max-width: 100%; overflow-x: auto; }
+      table.measure th, table.spec th, table.sources th { font-size: 10px; }
+      .library-strip { grid-template-columns: 90px 1fr; }
+      .library-strip .crop { width: 90px; height: 118px; }
+      .done ul { columns: 1; }
+      .sheet + .sheet { margin-top: 0; }
+      .page-body { min-height: auto; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#verdict">Skip to the verdict</a>
+
+  <div class="toolbar">
+    <span>Design review · Ghép Gan · 19 December 2026</span>
+    <a href="liver-care-design-review.pdf">Open print-ready PDF</a>
+  </div>
+
+  <main>
+    <section class="sheet cover" aria-labelledby="cover-title">
+      <header class="running">
+        <span>Ghép Gan · Design review</span>
+        <span>19 December 2026</span>
+      </header>
+
+      <div class="cover-grid">
+        <div>
+          <h1 id="cover-title">More human,<br><span>not less</span><br>clinical.</h1>
+          <p class="cover-deck">A design review of Ghép Gan’s patient app and clinician web experience — with a practical wellness direction and a button system that fits both a caregiver’s thumb and a clinician’s mouse.</p>
+        </div>
+
+        <figure class="cover-shot">
+          <div class="frame">
+            <img src="assets/patient-home-adult.png" alt="Live adult patient home screen showing a 06:00 medication card, an appointment and a weight chart.">
+          </div>
+          <figcaption class="tiny">Live patient home · adult demo account · 390 × 844</figcaption>
+        </figure>
+      </div>
+
+      <div class="cover-meta">
+        <div>
+          <span class="k">For</span>
+          <span class="v">Product and clinical team<br>Khoa Gan mật tụy &amp; Ghép gan</span>
+        </div>
+        <div>
+          <span class="k">Evidence</span>
+          <span class="v">Live UI at 360 × 800, 390 × 844 and 1440 × 1000<br>Source review of the shared UI package</span>
+        </div>
+        <div>
+          <span class="k">Scope</span>
+          <span class="v">Patient mobile app · shared controls<br>Clinician web for context</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet" id="verdict" aria-labelledby="verdict-title">
+      <header class="running">
+        <span>Ghép Gan · Design review</span>
+        <span>The verdict</span>
+      </header>
+
+      <div class="page-body">
+        <h2 id="verdict-title">The product is thoughtful. The ordinary day still feels like a queue.</h2>
+        <p class="lede">Ghép Gan is already clinically literate and visually crafted. Its gap is not polish. It is the centre of gravity: on a day without an urgent sign, the patient home still opens with a countdown, a shortage and a search field. Wellness has to be designed into that ordinary state — without touching the warning state.</p>
+
+        <div class="verdicts">
+          <div class="verdict">
+            <span class="verb">Keep</span>
+            <p><strong>Clinical hierarchy.</strong> The pale-stool alert, danger-first triage and explicit emergency paths are the strongest parts of the product. They are also the boundary of this redesign.</p>
+          </div>
+          <div class="verdict shift">
+            <span class="verb">Shift</span>
+            <p><strong>The everyday tone.</strong> Make the next action the headline, make “overdue” language neutral, add a plain daily summary and bring one existing care guide into view.</p>
+          </div>
+          <div class="verdict fix">
+            <span class="verb">Fix</span>
+            <p><strong>The control system.</strong> Eight rendered heights, no shared ladder. Primary mobile buttons are 42px, compact 38px, segments 34px; sign-in already uses 48px.</p>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div>
+            <span class="label">What “wellness” should mean here</span>
+            <ul class="principles" style="margin-top: 3.5mm;">
+              <li>
+                <span class="n">1</span>
+                <div>
+                  <h3>A calm baseline, not a lighter warning.</h3>
+                  <p>Keep danger red, keep it at the top, keep the call button. The ordinary state should feel quieter and more spacious; the urgent state should change not at all.</p>
+                </div>
+              </li>
+              <li>
+                <span class="n">2</span>
+                <div>
+                  <h3>Daily support, not gamification.</h3>
+                  <p>No streaks, points, confetti or moralising. A good day should be easy to say, and a small care habit should be easy to find. The voice is on the patient’s side.</p>
+                </div>
+              </li>
+              <li>
+                <span class="n">3</span>
+                <div>
+                  <h3>A human voice, not a spa.</h3>
+                  <p>Warmth comes from hierarchy, wording and room to breathe — not leaves, botanical marks, “journey” copy or pastel alerts.</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <aside class="protect" aria-labelledby="protect-title">
+            <span class="label">Guardrails</span>
+            <h3 id="protect-title">Protect these before adding wellness</h3>
+            <ul>
+              <li>The child’s pale-stool alert taking over the opening.</li>
+              <li>Danger-first triage and the explicit emergency paths.</li>
+              <li>Red = danger, amber = caution, green = stable; colour is never the only signal.</li>
+              <li>One primary action per surface, and the clear five-position tab bar.</li>
+              <li>Large row-level targets such as the 66–67px medicine rows.</li>
+            </ul>
+          </aside>
+        </div>
+
+        <div class="callout">
+          <h3>Recommended sequence</h3>
+          <p><strong>First</strong>, repair the control and contrast tokens — no clinical decision needed. <strong>Then</strong> add a calm patient “Today” layer around the current data: summary → next action → one approved care note. <strong>After clinical sign-off</strong>, let a symptom-free day be reportable and test a patient-only Care theme.</p>
+        </div>
+      </div>
+
+      <footer class="folio"><span>More human, not less clinical.</span><span>02 / 10</span></footer>
+    </section>
+
+    <section class="sheet" id="ordinary-day" aria-labelledby="ordinary-title">
+      <header class="running">
+        <span>Ghép Gan · Design review</span>
+        <span>Evidence · The patient home</span>
+      </header>
+
+      <div class="page-body">
+        <h2 id="ordinary-title">The ordinary day is the design gap.</h2>
+        <p class="lede muted">The alert state earns its drama. The calm state needs a hierarchy of its own.</p>
+
+        <div class="review-grid">
+          <figure class="shot">
+            <img src="assets/patient-home-adult.png" alt="The adult patient home at 390 by 844: a medication card with 4 liều quá giờ and 06:00 in large amber type, then an appointment and weight chart.">
+          </figure>
+
+          <div>
+            <div class="finding">
+              <h3>The clock is the hero.</h3>
+              <p>The time is set at <span class="figure">30px</span> in amber; the medicine name and primary action are 16px. The eye lands on <strong>06:00</strong>, not on the medicine. Lead with the medicine and the action; keep the time as attached metadata.</p>
+            </div>
+            <div class="finding">
+              <h3>Shortfall is written twice.</h3>
+              <p>“4 liều quá giờ” and “Xem cả 4 liều quá giờ” both point at the same gap. A neutral lead such as <strong>“4 liều chưa ghi hôm nay”</strong> carries the same fact without the debt; keep a small “Quá giờ” once for precision. Copy change only — same logic.</p>
+            </div>
+            <div class="finding">
+              <h3>Search gets the opening move.</h3>
+              <p>The 40px search field sits between the header and the next dose. Search is secondary on a home screen. Demote it to an icon in the header or move it below today’s actions — don’t remove it.</p>
+            </div>
+            <div class="finding">
+              <h3>There is no “today” line.</h3>
+              <p>The header gives name, age and date, then goes straight to tasks. A factual summary would orient the day without a greeting: <strong>“Hôm nay: 1 lịch hẹn lúc 15:00 · 5 liều thuốc.”</strong> It uses only data already on the screen.</p>
+            </div>
+            <p class="source">Measured in the live adult patient home (Lý Văn Thành), 390 × 844. The counts and times quoted are the rendered demo data.</p>
+          </div>
+        </div>
+
+        <div class="guardrail">
+          <div class="crop">
+            <img src="assets/patient-home-child-alert.png" alt="Top of the child's patient home showing the red pale-stool alert above the medicine card.">
+          </div>
+          <div>
+            <h3>When there is a real warning, this is the right behaviour.</h3>
+            <p>The child’s pale-stool threshold takes the entire opening, with a red border, plain instruction and a single next step. Do not soften it, relocate it, or let a wellness module render above it. Keep the alert branch as it is; the calm layer appears underneath it, and disappears whenever the warning is active.</p>
+            <p class="source">Live child-caregiver home (Nguyễn Thị Hạnh), 390 × 844. The alert is driven by the existing pale-stool rule.</p>
+          </div>
+        </div>
+      </div>
+
+      <footer class="folio"><span>More human, not less clinical.</span><span>03 / 10</span></footer>
+    </section>
+
+    <section class="sheet" id="direction" aria-labelledby="direction-title">
+      <header class="running">
+        <span>Ghép Gan · Design review</span>
+        <span>Direction · A calm everyday layer</span>
+      </header>
+
+      <div class="page-body">
+        <h2 id="direction-title">Build a calm layer for ordinary days.</h2>
+        <p class="lede muted">Composition before colour: an overview, the next action leading, and room for one care note.</p>
+
+        <div class="concept-grid">
+          <aside class="blueprint" aria-label="Illustrative direction for a calmer patient home">
+            <span class="blueprint-tag">Illustrative direction · not implemented</span>
+            <p class="bp-date">Hôm nay · 19/12</p>
+            <p class="bp-name">Lý Văn Thành</p>
+            <p class="bp-summary">Hôm nay có 1 lịch hẹn lúc 15:00.<br>Còn 5 liều thuốc.</p>
+
+            <div class="bp-card">
+              <p class="bp-kicker">Việc tiếp theo</p>
+              <p class="bp-title">Uống Entecavir 0,5 mg · 1 viên</p>
+              <p class="bp-sub">Lúc đói · 06:00</p>
+              <div class="bp-button">Đã uống</div>
+            </div>
+
+            <div class="bp-card">
+              <p class="bp-kicker">Một việc nhỏ để chăm hôm nay</p>
+              <p class="bp-title">Ăn uống khi bị xơ gan</p>
+              <p class="bp-link">Đọc trong Tài liệu hướng dẫn →</p>
+            </div>
+
+            <div class="bp-card bp-soft">
+              <p class="bp-title">Hôm nay có gì khác không?</p>
+              <p class="bp-sub">Ghi triệu chứng →</p>
+            </div>
+
+            <p class="bp-foot source">All data, actions and article titles already exist in the product. The Vietnamese strings here are illustrative, not final copy.</p>
+          </aside>
+
+          <div>
+            <span class="label">Five moves</span>
+            <ol class="moves" style="margin-top: 3.5mm;">
+              <li>
+                <span class="n">1</span>
+                <div>
+                  <h3>Give the day a summary.</h3>
+                  <p>One factual line — appointment count, medicine count — gives orientation without a greeting. Omit any part that has no data.</p>
+                </div>
+              </li>
+              <li>
+                <span class="n">2</span>
+                <div>
+                  <h3>Lead with the action, not the clock.</h3>
+                  <p>Medicine and instruction become the headline. The time drops to a quiet line beside “Lúc đói”. The action label stays as it is: “Đã uống”.</p>
+                </div>
+              </li>
+              <li>
+                <span class="n">3</span>
+                <div>
+                  <h3>Take the blame out of “overdue”.</h3>
+                  <p>Lead with “4 liều chưa ghi hôm nay”; keep “Quá giờ” once, small, if the clinical team wants the lateness explicit. Same fact, no repeated shortfall.</p>
+                </div>
+              </li>
+              <li>
+                <span class="n">4</span>
+                <div>
+                  <h3>Surface one approved care note.</h3>
+                  <p>The patient library already holds nutrition and home-care articles. Show one relevant article title, or omit the block. Never invent wellness advice to fill it.</p>
+                </div>
+              </li>
+              <li>
+                <span class="n">5</span>
+                <div>
+                  <h3>Let a good day be reportable.</h3>
+                  <p>Add “Hôm nay không có dấu hiệu bất thường” as an explicit, not-preselected choice. Clinical must define whether it records a low-acuity report or a check-in.</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="palette">
+          <div>
+            <span class="label">A possible Care theme</span>
+            <h3 style="margin-top: 2mm;">The colour comes last.</h3>
+            <p>Warm the patient ground, lower the glare and move routine actions to a deep pine. This is an exploration, not a token change: <strong>keep danger, caution and stable as they are</strong>, and test whether pine is ever confused with the green stable state. If so, keep brand blue and warm the ground only.</p>
+            <p class="source" style="margin-top: 2mm;">Proposed pairs: pine / white 7.94:1; #B42318 on #FDEEEE 5.84:1; #8F4E0B on #FEF4E6 5.91:1 — all clear AA.</p>
+          </div>
+          <div class="swatches" aria-label="Proposed patient Care palette">
+            <div class="swatch">
+              <div class="chip" style="background:#f6f3ec;"></div>
+              <p class="name"><b>Warm ground</b>#F6F3EC</p>
+            </div>
+            <div class="swatch">
+              <div class="chip" style="background:#1f5b47;"></div>
+              <p class="name"><b>Pine</b>#1F5B47</p>
+            </div>
+            <div class="swatch">
+              <div class="chip" style="background:#e4efe8;"></div>
+              <p class="name"><b>Sage wash</b>#E4EFE8</p>
+            </div>
+            <div class="swatch">
+              <div class="chip" style="background:#23402f;"></div>
+              <p class="name"><b>Body ink</b>#23402F</p>
+            </div>
+            <div class="swatch">
+              <div class="chip" style="background:#b42318;"></div>
+              <p class="name"><b>Danger</b>#B42318</p>
+            </div>
+            <div class="swatch">
+              <div class="chip" style="background:#8f4e0b;"></div>
+              <p class="name"><b>Caution</b>#8F4E0B</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="folio"><span>More human, not less clinical.</span><span>04 / 10</span></footer>
+    </section>
+
+    <section class="sheet" id="good-day" aria-labelledby="goodday-title">
+      <header class="running">
+        <span>Ghép Gan · Design review</span>
+        <span>Evidence · The symptom check-in</span>
+      </header>
+
+      <div class="page-body">
+        <h2 id="goodday-title">Let a good day be sayable.</h2>
+        <p class="lede muted">The screen asks “Anh hôm nay thế nào?” but only accepts a problem. It is the clearest place where the product’s model of a day is still purely clinical.</p>
+
+        <div class="symptom-grid">
+          <figure class="shot">
+            <img src="assets/symptom-report-adult.png" alt="The adult symptom report at 390 by 844: a long wrapping list of symptom chips, urine questions, appetite segments and a disabled Gửi cho khoa button.">
+          </figure>
+
+          <div>
+            <div class="finding">
+              <h3>One flat list of 13.</h3>
+              <p>On the adult form, 13 symptom chips share one ungrouped grid. Urgent signs have a danger tone in code, but that red appears only after selection. It avoids a wall of alarm; it also asks the patient to do the triage reading. Group <strong>Thường gặp</strong> and <strong>Cần gọi khoa ngay</strong>, using the existing symptom wording and thresholds.</p>
+            </div>
+            <div class="finding">
+              <h3>The form has no “I’m fine today” path.</h3>
+              <p>“Gửi cho khoa” stays disabled until stool, a symptom, urine, a note, a photo, weight or appetite is present. Add an explicit, not-preselected <strong>“Hôm nay không có dấu hiệu bất thường”</strong> choice. Clinicians must define whether that creates a low-acuity report or simply a check-in acknowledgement.</p>
+            </div>
+            <div class="finding">
+              <h3>The reassurance already works.</h3>
+              <p>“Chỉ cần chọn những gì đang gặp. Khoa đọc mọi báo cáo.” is the right voice: brief, direct and on the patient’s side. Keep it, and use it as the tone reference for the medicine and overdue copy.</p>
+            </div>
+            <div class="finding">
+              <h3>The most consequential form has the smallest controls.</h3>
+              <p>The chips are <strong>40px</strong>, the appetite segments <strong>34px</strong>, the photo button <strong>38px</strong> and the sticky submit <strong>42px</strong>. If a button gets the 44–48px touch treatment anywhere, it should be here.</p>
+            </div>
+            <p class="source">Measured on the live adult symptom report, 390 × 844. The child form adds the stool-colour card and removes age-inappropriate symptom choices.</p>
+          </div>
+        </div>
+
+        <div class="library-strip">
+          <div class="crop">
+            <img src="assets/library-default.png" alt="Tài liệu hướng dẫn screen with Dấu hiệu nguy hiểm selected and the next article about when to go to hospital.">
+          </div>
+          <div>
+            <span class="label">Content already in the product</span>
+            <h3 style="margin-top: 1.5mm;">The care shelf is stocked — behind a danger-first door.</h3>
+            <p>Tài liệu hướng dẫn opens with <strong>Dấu hiệu nguy hiểm</strong> selected. Dinh dưỡng and Chăm sóc tại nhà sit one tap away, with articles such as “Ăn uống khi bị xơ gan” already written. Default to an everyday topic, keep danger prominent and one tap away. It is the cheapest wellness improvement here: no new claims, no new content, just a different first question.</p>
+            <p class="source" style="margin-top: 1.8mm;">Default state: apps/mobile/src/app/nguoi-benh/ho-so/tai-lieu/index.tsx:20. Care content: packages/core/src/articles.ts.</p>
+          </div>
+        </div>
+      </div>
+
+      <footer class="folio"><span>More human, not less clinical.</span><span>05 / 10</span></footer>
+    </section>
+
+    <section class="sheet" id="button-audit" aria-labelledby="audit-title">
+      <header class="running">
+        <span>Ghép Gan · Design review</span>
+        <span>Controls · What the live build does</span>
+      </header>
+
+      <div class="page-body">
+        <h2 id="audit-title">Eight heights, no clear ladder.</h2>
+        <p class="lede muted">This is not a case for making every button bigger. It is a case for a deliberate scale: 48/44 on touch, compact density on desktop, and no local height overrides.</p>
+
+        <div class="scale-chart" role="img" aria-label="Bar chart of rendered mobile control heights: 56 for tab items and the floating action button, 48 for sign-in, scan and 48px icon buttons, 44 for default icon buttons and text fields, 42 for primary buttons, 40 for chips and back buttons, 38 for compact buttons and search inputs, 36 for the staff mark-seen icon button, and 34 for segmented options.">
+          <div class="chart-plot">
+            <div class="chart-line" data-label="48 px · Material" style="bottom: calc(48 * 0.59mm);"></div>
+            <div class="chart-line" data-label="44 px · Apple" style="bottom: calc(44 * 0.59mm);"></div>
+            <div class="chart-col"><div class="bar good" style="--h:56"><b>56</b></div></div>
+            <div class="chart-col"><div class="bar good" style="--h:48"><b>48</b></div></div>
+            <div class="chart-col"><div class="bar mid" style="--h:44"><b>44</b></div></div>
+            <div class="chart-col"><div class="bar" style="--h:42"><b>42</b></div></div>
+            <div class="chart-col"><div class="bar" style="--h:40"><b>40</b></div></div>
+            <div class="chart-col"><div class="bar" style="--h:38"><b>38</b></div></div>
+            <div class="chart-col"><div class="bar" style="--h:36"><b>36</b></div></div>
+            <div class="chart-col"><div class="bar" style="--h:34"><b>34</b></div></div>
+          </div>
+          <div class="chart-labels">
+            <div>Tab item<br>FAB</div>
+            <div>Sign-in · scan<br>48px icons</div>
+            <div>IconButton<br>text field</div>
+            <div>Primary<br>Btn</div>
+            <div>Chip · back<br>search shell</div>
+            <div>Compact Btn<br>search input</div>
+            <div>Staff mark-seen<br>icon</div>
+            <div>Segmented<br>option</div>
+          </div>
+          <div class="chart-legend">
+            <span><i class="dot pine"></i>At or above 48</span>
+            <span><i class="dot mid"></i>44</span>
+            <span><i class="dot clay"></i>Below 44</span>
+            <span style="margin-left: auto;">Dashed guides: 44 / 48px</span>
+          </div>
+        </div>
+
+        <table class="measure">
+          <caption>Where the ladder breaks</caption>
+          <thead>
+            <tr><th>Control</th><th>Declared</th><th>Rendered</th><th>What it affects</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Btn, default</strong></td><td class="r">height 42</td><td class="r bad">42</td><td>“Đã uống”, “Gửi cho khoa”; the main patient action</td></tr>
+            <tr><td><strong>Btn, compact</strong></td><td class="r">height 34</td><td class="r bad">38</td><td>“Ghi cân nặng”, “Xem chẩn đoán”, edit and filter actions</td></tr>
+            <tr><td><strong>SearchField</strong></td><td class="r">40 outer / 38 input</td><td class="r bad">38</td><td>The patient home search field</td></tr>
+            <tr><td><strong>Chip / Segmented</strong></td><td class="r">40 / 34</td><td class="r bad">40 / 34</td><td>Symptoms, urine amount, appetite</td></tr>
+            <tr><td><strong>ScreenHeader back</strong></td><td class="r">40 × 40</td><td class="r bad">40 × 40</td><td>Back out of every subpage</td></tr>
+            <tr><td><strong>IconButton</strong></td><td class="r">size 44; local 36, 40 &amp; 48</td><td class="r bad">36 / 40 / 44 / 48</td><td>Notifications, call, message and staff “mark seen” actions</td></tr>
+            <tr><td><strong>Local Btn overrides</strong></td><td class="r">48 × 21 calls; 44 × 1</td><td class="r ok">48 / 44</td><td>Sign-in, activation, scan flow and “Xem cả 4 liều quá giờ”</td></tr>
+          </tbody>
+        </table>
+
+        <div class="good-base"><strong>Already right — protect it:</strong> tab targets are 56px, the central FAB is 56px, the whole medicine row is tappable at 66–67px, text fields are 44px, and focus-visible rings are present on the shared buttons. Those controls should not be shrunk to match the rest.</div>
+
+        <p class="chart-note"><strong>Why compact renders at 38:</strong> the shared Btn asks for 34px, but the base Button component still carries a computed <code>min-height: 38px</code>. The declaration loses. A size system has to set <code>minHeight</code> itself — not just <code>height</code> — or it will keep producing these quiet overrides at call sites. All heights were measured at 390 × 844.</p>
+      </div>
+
+      <footer class="folio"><span>More human, not less clinical.</span><span>06 / 10</span></footer>
+    </section>
+
+    <section class="sheet" id="control-spec" aria-labelledby="spec-title">
+      <header class="running">
+        <span>Ghép Gan · Design review</span>
+        <span>Recommendation · Controls and contrast</span>
+      </header>
+
+      <div class="page-body">
+        <h2 id="spec-title">A small control ladder, with two densities.</h2>
+        <p class="lede muted">Mobile gets the generous size. Desktop keeps its density. The component should not need a height prop to know which one it is in.</p>
+
+        <table class="spec">
+          <caption>Proposed shared control tokens</caption>
+          <thead>
+            <tr><th>Role</th><th>Touch · native or coarse pointer</th><th>Desktop · pointer</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Primary action</td><td><strong>48px</strong> high · 16/24 semibold · 20px side</td><td><strong>40px</strong> high · 16/24 semibold · 18px side</td></tr>
+            <tr><td>Secondary / quiet</td><td><strong>44px</strong> high · 15/22 semibold · 16px side</td><td><strong>36px</strong> high · 14/20 semibold · 14px side</td></tr>
+            <tr><td>Dense / inline</td><td><strong>44px target</strong>; 36px visual allowed inside it</td><td><strong>32px</strong> high · 14/20 semibold · 12px side</td></tr>
+            <tr><td>Icon only</td><td><strong>44 × 44</strong> target · 20px icon</td><td><strong>36 × 36</strong> · 18px icon</td></tr>
+            <tr><td>Choice · Chip / Segmented</td><td><strong>44px</strong> high · 15/20</td><td><strong>32px</strong> high · 14/20</td></tr>
+            <tr><td>Field / search</td><td><strong>44px</strong> high · 16/24</td><td><strong>40px</strong> high · 16/24</td></tr>
+          </tbody>
+        </table>
+        <p class="source" style="margin-top: -1.8mm;">Height means <code>minHeight</code>. Keep the 12px button radius and the 8px segmented radius. Tone (primary, secondary, quiet, danger) stays a separate decision.</p>
+
+        <div class="spec-note" style="margin-top: 4mm;">
+          <div>
+            <span class="label">Implement once, in the primitives</span>
+            <h3 style="margin-top: 1.5mm;">Remove the local patchwork.</h3>
+            <ul>
+              <li>Replace the boolean <code>compact</code> with explicit sizes and a density. Set both <code>minHeight</code> and vertical padding; never rely on <code>height</code> alone.</li>
+              <li>After the tokens exist, delete the call-site height overrides: 21 mobile <code>Btn</code> calls use <code>height={48}</code> and one uses <code>height={44}</code>.</li>
+              <li>Bring ScreenHeader back, SearchField, Chip, Segmented and IconButton onto the same ladder. Replace 36/40px icon targets on touch with 44px targets.</li>
+              <li>If a visual must stay compact, grow the hit area — <code>hitSlop</code> on native, a padded hit box on web — without crowding the control next to it.</li>
+            </ul>
+          </div>
+          <div>
+            <span class="label">Done means</span>
+            <h3 style="margin-top: 1.5mm;">Check the rendered box, not the prop.</h3>
+            <ul>
+              <li>At 360 and 390 widths, every button, tab, checkbox, radio and input measures at least 44 × 44. Primary buttons are at least 48px high.</li>
+              <li>Eight rendered heights collapse into the declared roles; no <code>height=</code> props remain at usage sites.</li>
+              <li>The longest labels — “Ghi màu phân hôm nay”, the symptom chips — still fit or wrap without clipping.</li>
+              <li>The 56px tab/FAB and 66–67px medicine rows stay exactly as they are; desktop triage gets no larger.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="desktop-note">
+          <div class="crop">
+            <img src="assets/clinician-triage.png" alt="The clinician triage screen at 1440 pixels wide, dense with reports, scores and stool strips.">
+          </div>
+          <div>
+            <span class="label">Desktop context</span>
+            <h3 style="margin-top: 1.2mm;">Desktop is dense on purpose.</h3>
+            <p>The triage table and compact pointer actions are doing their job. The new ladder keeps this surface at 32–40px; only coarse pointers get 44–48px. Do not import mobile sizes into the staff web.</p>
+          </div>
+        </div>
+
+      </div>
+
+      <footer class="folio"><span>More human, not less clinical.</span><span>07 / 10</span></footer>
+    </section>
+
+    <section class="sheet" id="accessibility" aria-labelledby="access-title">
+      <header class="running">
+        <span>Ghép Gan · Design review</span>
+        <span>Recommendation · Contrast and reading</span>
+      </header>
+
+      <div class="page-body">
+        <h2 id="access-title">The quiet grey fails the contrast test.</h2>
+        <p class="lede muted">Three token pairs miss WCAG AA at the sizes they are used. This is a token-level repair, not a restyle: no layout, hierarchy or clinical meaning needs to move.</p>
+
+        <table class="measure contrast-table">
+          <caption>Current pairs, measured against WCAG relative luminance</caption>
+          <thead>
+            <tr><th>Current pair</th><th>Ratio</th><th>Where it appears</th><th>Result</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>#98A2B3</code> on <code>#FFFFFF</code></td><td>2.58:1</td><td>Placeholders, helper text, inactive tab icons</td><td class="fail">Fails 4.5:1 text and 3:1 icons</td></tr>
+            <tr><td><code>#98A2B3</code> on <code>#EEF2F7</code></td><td>2.29:1</td><td>Metadata set directly on the ground</td><td class="fail">Fails 4.5:1</td></tr>
+            <tr><td><code>#DC2626</code> on <code>#FDEEEE</code></td><td>4.29:1</td><td>Danger copy at 12–14px</td><td class="fail">Fails 4.5:1 for normal text</td></tr>
+            <tr><td><code>#5F6B80</code> on <code>#FFFFFF</code></td><td>5.38:1</td><td>Secondary body copy</td><td class="pass">Passes</td></tr>
+            <tr><td><code>#FFFFFF</code> on <code>#2563EB</code></td><td>5.17:1</td><td>Primary buttons</td><td class="pass">Passes</td></tr>
+          </tbody>
+        </table>
+
+        <div class="contrast-demos" aria-label="Before and after contrast examples">
+          <div class="contrast-demo">
+            <p class="label" style="color:var(--muted);">Secondary text and icons</p>
+            <p class="demo-line" style="color:#98A2B3;">Tìm thuốc, kết quả</p>
+            <p class="demo-meta" style="color:#98A2B3;">Before · #98A2B3 on white · 2.58:1</p>
+            <p class="demo-line" style="color:#5D6E64;">Tìm thuốc, kết quả</p>
+            <p class="demo-meta" style="color:#5D6E64;">After · #5D6E64 on white · 5.41:1</p>
+          </div>
+          <div class="contrast-demo" style="background:#FDEEEE; border-color:#f1c7c2;">
+            <p class="label" style="color:#7A2A21;">Danger copy on the danger wash</p>
+            <p class="demo-line" style="color:#DC2626;">3 trong 3 ngày gần nhất phân bạc màu</p>
+            <p class="demo-meta" style="color:#DC2626;">Before · #DC2626 on #FDEEEE · 4.29:1</p>
+            <p class="demo-line" style="color:#B42318;">3 trong 3 ngày gần nhất phân bạc màu</p>
+            <p class="demo-meta" style="color:#B42318;">After · #B42318 on #FDEEEE · 5.84:1</p>
+          </div>
+        </div>
+
+        <div class="callout" style="margin-top: 4mm;">
+          <h3>A two-token repair for three failing pairs.</h3>
+          <p><strong>#98A2B3 → #5D6E64</strong> for small text and icons (5.41:1 on white; 4.81:1 on the current ground). <strong>#DC2626 → #B42318</strong> on the danger wash (5.84:1). Keep <strong>#5F6B80</strong> for secondary body copy; it already passes 5.38:1. In implementation terms: change the <code>inkSubtle</code> token and the danger-on-soft pair. Do not change the alert colour family or the hierarchy.</p>
+        </div>
+
+        <div class="two-col access-two-col" style="margin-top: 5mm;">
+          <div>
+            <span class="label">After colour</span>
+            <h3 style="margin-top:1.5mm;">Reading size is the next weak token.</h3>
+            <p class="small">The type scale reads well at body size: 16px body, 21px screen titles, and a strong 30px clock. But tab labels are 11px and many informative captions are 12px. The reviewed adult patient is 48; 11–12px instructions are a poor fit for older adults. Raise informative patient text to 13px or more; keep 12px only for non-essential metadata. Test tab labels at 12–13px at 360px width before rollout.</p>
+          </div>
+          <div>
+            <span class="label">Already right</span>
+            <h3 style="margin-top:1.5mm;">Keep the accessibility that exists.</h3>
+            <ul class="plain-list">
+              <li>Focus-visible rings on shared buttons and icon buttons.</li>
+              <li>ARIA labels on icon-only controls; roles and selection states on chips and tabs.</li>
+              <li>State conveyed by words and shape as well as colour.</li>
+              <li>44px text fields, 56px tab targets and 66–67px medicine rows.</li>
+            </ul>
+            <p class="source" style="margin-top:2mm;">Native screen-reader order, font scaling and safe areas still need a device pass; see the appendix.</p>
+          </div>
+        </div>
+      </div>
+
+      <footer class="folio"><span>More human, not less clinical.</span><span>08 / 10</span></footer>
+    </section>
+
+    <section class="sheet" id="roadmap" aria-labelledby="roadmap-title">
+      <header class="running">
+        <span>Ghép Gan · Design review</span>
+        <span>Delivery · Sequence and sign-off</span>
+      </header>
+
+      <div class="page-body">
+        <h2 id="roadmap-title">Three passes, four decisions.</h2>
+        <p class="lede muted">Control sizes and contrast are reversible and need no clinical ruling. Wellness copy and a no-symptoms path do. Name an owner before work starts.</p>
+
+        <div class="passes">
+          <div class="pass">
+            <p class="when">Now · before adding UI</p>
+            <h3>Repair the grammar.</h3>
+            <ul>
+              <li>Replace the shared control tokens; set <code>minHeight</code>; remove local height overrides.</li>
+              <li>Update ScreenHeader, SearchField, Chip, Segmented and IconButton to the same ladder.</li>
+              <li>Fix the three contrast pairs and raise informative patient text.</li>
+              <li>Leave every alert, emergency path and clinical threshold untouched. Test at 360, 390 and 1440.</li>
+            </ul>
+          </div>
+          <div class="pass">
+            <p class="when">Next · one patient release</p>
+            <h3>Make room for the day.</h3>
+            <ul>
+              <li>Add the one-line daily summary; demote search; let the medicine and action lead; change the overdue lead to “chưa ghi hôm nay”.</li>
+              <li>Group symptoms as common and urgent; add “Hôm nay không có dấu hiệu bất thường” after clinical sign-off.</li>
+              <li>Default the patient library to a home-care topic; show one relevant existing care article on the calmer home screen.</li>
+            </ul>
+          </div>
+          <div class="pass">
+            <p class="when">Explore · after brand sign-off</p>
+            <h3>Test the Care layer.</h3>
+            <ul>
+              <li>Pilot a patient-only warm-ground / pine theme against the current blue; leave the staff screens dense and blue.</li>
+              <li>Test comprehension with caregivers and adult patients: “What matters most here?” and “What would you do next?”</li>
+              <li>Rewrite DESIGN.md to describe the calm everyday layer, the two densities and the boundary around clinical signals.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="dont"><strong>Stop list:</strong> pastel danger, a “wellness score”, streaks, confetti, giant pills, decorative leaves, a greeting that hides the task, or any change to clinical thresholds made in a design review. If it cannot pass a clinical review, it is not wellness — it is decoration.</div>
+
+        <div class="decisions">
+          <div>
+            <span class="label">Decisions to close</span>
+            <h3 style="margin-top: 1.5mm;">Who answers what</h3>
+            <ol>
+              <li><strong>No-symptoms day:</strong> does it create a low-acuity report, a check-in acknowledgement, or nothing? — clinical lead.</li>
+              <li><strong>Lateness wording:</strong> is “chưa ghi hôm nay” acceptable next to a smaller “Quá giờ”? — clinical lead + Vietnamese copy reviewer.</li>
+              <li><strong>Patient theme:</strong> may patient screens diverge from the current medical-blue brand reference? — product + client brand owner.</li>
+              <li><strong>Home care note:</strong> which existing article is approved for the home screen, and until when? — patient education lead.</li>
+            </ol>
+          </div>
+          <div>
+            <span class="label">Definition of done</span>
+            <h3 style="margin-top: 1.5mm;">The next review can close these</h3>
+            <ul class="done-list" style="margin:0; padding-left:4.3mm;">
+              <li>DOM boxes, not props, meet the target sizes at 360 and 390.</li>
+              <li>All changed text pairs meet 4.5:1; icons meet 3:1.</li>
+              <li>The daily summary reconciles with the underlying list after a dose is marked or undone.</li>
+              <li>A screenshot of every alert state is unchanged.</li>
+              <li>All new copy has a named clinical approver and the no-symptoms path has a defined outcome.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <footer class="folio"><span>More human, not less clinical.</span><span>09 / 10</span></footer>
+    </section>
+
+    <section class="sheet" id="method" aria-labelledby="method-title">
+      <header class="running">
+        <span>Ghép Gan · Design review</span>
+        <span>Appendix · Method and sources</span>
+      </header>
+
+      <div class="page-body">
+        <h2 id="method-title">Method, coverage and source map.</h2>
+        <p class="lede muted">A small review with direct evidence: the running product, its rendered boxes and the shared code that produced them.</p>
+
+        <div class="method-grid">
+          <div>
+            <span class="label">How this was reviewed</span>
+            <h3 style="margin-top: 1.5mm;">Live UI, rendered measurements, source.</h3>
+            <ul>
+              <li>Walked the patient app at 390 × 844 and 360 × 800, and the clinician web at 1440 × 1000, on 19 December 2026. Accounts: a child’s caregiver, an adult patient and the head physician.</li>
+              <li>Covered patient home in both its alert and ordinary states, medicines, symptom report, record hub, message inbox and the patient library; staff triage, patient record, document queue, appointments and department overview.</li>
+              <li>Measured rendered element boxes with <code>getBoundingClientRect()</code> and computed styles. Contrast ratios use WCAG relative luminance; ratios quoted in this report are rounded to two decimals.</li>
+              <li>Read the shared primitives and the patient screens that set the hierarchy, wording and defaults. No product source files were changed for this review.</li>
+            </ul>
+          </div>
+          <div>
+            <span class="label">What this is not</span>
+            <h3 style="margin-top: 1.5mm;">Boundaries of the evidence.</h3>
+            <ul>
+              <li>No native iOS or Android build was tested. Safe areas, gestures, haptics, platform font rendering and screen-reader announcements need a device pass. Expo web is a layout proxy.</li>
+              <li>One mock dataset and its Vietnamese copy. No patient interviews, analytics or clinical validation were available.</li>
+              <li>“Keep / Shift / Fix” are design judgements, not clinical ratings. Any copy, threshold or symptom flow change named here needs a named clinical approver before release.</li>
+            </ul>
+          </div>
+        </div>
+
+        <table class="sources">
+          <caption>Where the main findings come from</caption>
+          <thead>
+            <tr><th>Source reference</th><th>What it supports</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>packages/ui/src/primitives.tsx:254–279</td><td><code>Btn</code> default 42px, compact 34px; no explicit <code>minHeight</code>; <code>compact</code> is a boolean beside tone.</td></tr>
+            <tr><td>packages/ui/src/forms.tsx:167–227</td><td><code>Chip</code> at 40px; <code>Segmented</code> at 34px; the selected state carries the danger tone.</td></tr>
+            <tr><td>packages/ui/src/forms.tsx:312–343</td><td><code>SearchField</code>: 40px shell, 38px input, 14px placeholder; quiet search icon.</td></tr>
+            <tr><td>apps/mobile/src/lib/ScreenHeader.tsx:16–32</td><td>Back control is a custom 40 × 40 target.</td></tr>
+            <tr><td>apps/mobile/src/app/nguoi-benh/index.tsx:185–243</td><td>Home dose card: 30px amber time, two “quá giờ” phrases, unmodified 42px primary CTA, 44px override on the expansion link.</td></tr>
+            <tr><td>apps/mobile/src/app/nguoi-benh/trieu-chung.tsx:45, 183–212</td><td>Submit requires content; 13 symptoms appear in one grid; appetite segments use the 34px control.</td></tr>
+            <tr><td>apps/mobile/src/app/nguoi-benh/ho-so/tai-lieu/index.tsx:20</td><td>Patient library defaults to <code>nguyHiem</code> (danger signs) although nutrition and home-care topics exist.</td></tr>
+            <tr><td>packages/core/src/articles.ts</td><td>Existing patient education content used as the source for the home-care note recommendation; no new claims added.</td></tr>
+          </tbody>
+        </table>
+
+        <div class="limitations"><strong>Reading the screenshots.</strong> All screenshots are from the running demo; labels in evidence sections are product copy. The Vietnamese strings in the “Illustrative direction” on page 4 are proposals, not shipped UI or approved clinical wording. The PDF and HTML share the same source.</div>
+      </div>
+
+      <footer class="folio"><span>More human, not less clinical.</span><span>10 / 10</span></footer>
+    </section>
+  </main>
+</body>
+</html>

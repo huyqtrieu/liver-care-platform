@@ -1,0 +1,70 @@
+# Local dev infrastructure (DP-06 / NFR-062). Start: `pnpm infra:up`. Stop: `pnpm infra:down`.
+# Ports bind to 127.0.0.1 only; override a busy host port with e.g. `VALKEY_PORT=6380 pnpm infra:up`. Credentials here are dev-only placeholders; never reuse them elsewhere.
+name: liver-care
+
+services:
+  # PostgreSQL 18: main database `liver_care`.
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: liver_care
+      POSTGRES_USER: liver_care
+      POSTGRES_PASSWORD: liver_care
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U liver_care -d liver_care"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Valkey 8: cache + BullMQ queue; AOF on and noeviction so queued jobs are never dropped.
+  valkey:
+    image: valkey/valkey:8
+    command: ["valkey-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports: ["127.0.0.1:${VALKEY_PORT:-6379}:6379"]
+    volumes: [valkeydata:/data]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # MinIO: S3-compatible object storage (API :9000, console :9001).
+  # Upstream stopped publishing minio/minio images (see OPS-28); Chainguard's build only ships :latest, so pin by digest.
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:c20251e189233dc49ed79646784d8ffa01ce5571f9a77754d2a53af0447ab904
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: liver-care-dev
+      MINIO_ROOT_PASSWORD: liver-care-dev-secret
+    ports: ["127.0.0.1:${MINIO_PORT:-9000}:9000", "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"]
+    volumes: [miniodata:/data]
+
+  # One-shot: create bucket `liver-care` (retries until MinIO accepts connections, then exits 0).
+  minio-init:
+    image: cgr.dev/chainguard/minio-client@sha256:42e12600bb3c827e81f6d65edd19d1f627f781963c614061b8b00d4453b02a86
+    environment:
+      MC_HOST_local: http://liver-care-dev:liver-care-dev-secret@minio:9000
+    command: ["mb", "--ignore-existing", "local/liver-care"]
+    depends_on: [minio]
+    restart: on-failure
+
+  # ClamAV (clamd on :3310): upload malware scan. First start downloads signatures (needs Internet once); the volume keeps them for offline use.
+  clamav:
+    image: clamav/clamav:1.4
+    ports: ["127.0.0.1:${CLAMAV_PORT:-3310}:3310"]
+    volumes: [clamavdb:/var/lib/clamav]
+
+  # LiveKit dev server (profile `video`, opt-in): `docker compose --profile video up -d`. --dev uses key `devkey` / secret `secret`.
+  livekit:
+    image: livekit/livekit-server:v1.9
+    profiles: [video]
+    command: ["--dev", "--bind", "0.0.0.0"]
+    ports: ["127.0.0.1:7880:7880", "127.0.0.1:7881:7881", "127.0.0.1:7882:7882/udp"]
+
+volumes:
+  pgdata:
+  valkeydata:
+  miniodata:
+  clamavdb:

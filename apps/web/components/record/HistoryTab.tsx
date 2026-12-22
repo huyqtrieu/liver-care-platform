@@ -1,7 +1,7 @@
 'use client'
 
-import { api, can, fmt, noteKindLabel, type MedicalHistory, type NoteKind, type Patient } from '@gan/core'
-import { Body, Btn, Caption, EmptyState, Field, Notice, Num, Segmented, SkeletonList, Surface, TextField, useMe, useOptimistic, useQuery, SectionHead } from '@gan/ui'
+import { api, can, fmt, noteKindLabel, type MedicalHistory, type NoteKind, type Patient } from '@liver-care/core'
+import { Body, Btn, Caption, EmptyState, Field, Notice, Num, Segmented, SkeletonList, Surface, TextField, useMe, useOptimistic, useQuery, SectionHead } from '@liver-care/ui'
 import { History, Stethoscope } from 'lucide-react-native'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
@@ -31,13 +31,13 @@ function Stepper({ label, value, onChange }: { label: string; value: number; onC
     <XStack justifyContent="space-between" alignItems="center" paddingVertical={6}>
       <Body small>{label}</Body>
       <XStack alignItems="center" gap={4}>
-        <Btn tone="secondary" compact width={36} paddingHorizontal={0} onPress={() => onChange(Math.max(0, value - 1))} aria-label={`Giảm ${label}`}>
+        <Btn tone="secondary" size="sm" width={{ default: 36, touchable: 44 }} paddingHorizontal={0} onPress={() => onChange(Math.max(0, value - 1))} aria-label={`Giảm ${label}`}>
           −
         </Btn>
         <Num width={36} textAlign="center" fontWeight="600">
           {value}
         </Num>
-        <Btn tone="secondary" compact width={36} paddingHorizontal={0} onPress={() => onChange(value + 1)} aria-label={`Tăng ${label}`}>
+        <Btn tone="secondary" size="sm" width={{ default: 36, touchable: 44 }} paddingHorizontal={0} onPress={() => onChange(value + 1)} aria-label={`Tăng ${label}`}>
           +
         </Btn>
       </XStack>
@@ -75,7 +75,7 @@ function HistoryPanel({ patient, onChanged }: { patient: Patient; onChanged: () 
         tint="orange"
         action={
           canEdit && !editing && (
-            <Btn tone="quiet" compact onPress={() => (setDraft(h), setConditions(h.conditions.join('\n')), setEditing(true))}>
+            <Btn tone="quiet" size="sm" onPress={() => (setDraft(h), setConditions(h.conditions.join('\n')), setEditing(true))}>
               Sửa
             </Btn>
           )
@@ -187,7 +187,7 @@ function NotesPanel({ patient }: { patient: Patient }) {
         </Surface>
       ) : (
         canEdit && (
-        <Btn tone="secondary" compact alignSelf="flex-start" onPress={() => (setKind(filter !== 'all' ? filter : 'khamLamSang'), setOpen(true))}>
+        <Btn tone="secondary" size="sm" alignSelf="flex-start" onPress={() => (setKind(filter !== 'all' ? filter : 'khamLamSang'), setOpen(true))}>
           Thêm ghi chép
         </Btn>
         )

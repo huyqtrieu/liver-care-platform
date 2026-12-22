@@ -1,6 +1,6 @@
 'use client'
 
-import { api, type DocKind, type DocPage, type ExtractedLab, type MedicalDocument, type PageQuality, type ReadIdentity } from '@gan/core'
+import { api, type DocKind, type DocPage, type ExtractedLab, type MedicalDocument, type PageQuality, type ReadIdentity } from '@liver-care/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 const MAX_BYTES = 20 * 1024 * 1024
@@ -27,7 +27,7 @@ export interface IntakePage {
   read?: Read
 }
 
-/** Learned from the server (503 or 403 dpa); kept for the tab session so the pill stays honest. */
+/** Learned from the server (503); kept for the tab session so the pill stays honest. */
 let serverAiOff = false
 
 let seq = 0
@@ -170,7 +170,7 @@ export function useIntake(patientId?: string, onUploaded?: (d: MedicalDocument) 
           const b = r.body as Read
           results.set(id, { ...b, sheetDate: noon(b.sheetDate) })
           patch(id, { state: 'done', read: b })
-        } else if (r.status === 503 || (r.status === 403 && r.body.code === 'dpa')) {
+        } else if (r.status === 503) {
           serverAiOff = true
           setAiOff(true)
           mode = 'demo'

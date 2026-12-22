@@ -5,8 +5,8 @@ import {
   PlusJakartaSans_700Bold,
   useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans'
-import { api, auth } from '@gan/core'
-import { config, palette } from '@gan/ui'
+import { api, auth } from '@liver-care/core'
+import { config, palette } from '@liver-care/ui'
 import { Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'

@@ -1,28 +1,123 @@
 # Ghép Gan
 
-Monorepo (pnpm workspaces). Design rules: see `DESIGN.md`.
+Outpatient follow-up support tool for liver transplant candidates and recipients — children (PELD, under 12) and
+patients aged 12 and over (MELD 3.0) — for Khoa Gan mật tụy & Ghép gan, Bệnh viện Nhi Đồng 2. Monorepo (pnpm
+workspaces). Design rules: `DESIGN.md`.
+
+Positioning: công cụ hỗ trợ theo dõi ngoại trú, **không thay thế EMR/HIS**. Đơn thuốc chính thức nằm trên HIS; app chỉ
+ghi nhận để nhắc và theo dõi. TT 13/2025/TT-BYT là tham chiếu khi tích hợp EMR (không tuyên bố tuân thủ từ đầu).
+HIS/LIS/PACS nằm ngoài V1; roadmap V1.1 ưu tiên tích hợp LIS. Triage và điểm PELD/MELD là công cụ hỗ trợ — bác sĩ quyết
+định cuối cùng; phân loại SaMD **chưa kết luận — cần pháp chế xác minh** (`docs/04-quality/HAZARD-LOG.md`).
+Feature map: `FEATURES.md`. Tài liệu yêu cầu chuẩn hóa (BRD chuẩn BABOK v3 / SRS chuẩn IEEE 830): `docs/01-requirements/BRD.md`, `docs/01-requirements/SRS.md`.
+
+## Layout
+
+| Folder | Role |
+|---|---|
+| `apps/web` | Doctor + admin dashboard (Next.js 16 + Tamagui) |
+| `apps/mobile` | Patient + staff app (Expo SDK 58 + Expo Router) |
+| `apps/api` | REST backend (NestJS 11) — gradually replaces the in-memory mock |
+| `packages/core` | Types, PELD/MELD, triage rules, formatting, mock API |
+| `packages/ui` | Shared component library (Tamagui). The only component library. |
+| `client-docs/` | Client-supplied documents (.docx). Not committed (Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 + Nghị định 356/2025/NĐ-CP). |
+| `docs/` | Tài liệu dự án — mục lục và thứ tự đọc tại `docs/README.md`: `01-requirements/` (BRD, SRS), `02-architecture/` (ARCHITECTURE, DEPLOYMENT, TECH-STACK, sơ đồ), `04-quality/` (TEST-STRATEGY, HAZARD-LOG, PROTOTYPE-GAPS), `decisions/` (OPEN-QUESTIONS), `archive/` (khảo sát lịch sử — không dùng để triển khai). Markdown source (Word export on demand via `scripts/md2docx.py`) |
+| `reports/` | Design reviews, implementation plan |
+| `scripts/` | Tooling, e.g. `md2docx.py` (Markdown → Word) |
+
+## Docs
+
+- `docs/README.md` — mục lục tài liệu, thứ tự đọc theo vai trò, quy tắc cập nhật
+- `docs/02-architecture/TECH-STACK.md` — decided technical stack (summary of the research below)
+- `docs/archive/` — 5 historical research docs (lưu trữ, không dùng để triển khai; chuẩn là ARCHITECTURE/TECH-STACK/SRS): `api-contracts.md` (shared contract package), `web-native-features.md`, `mobile-native-features.md`, `backend-architecture.md`, `lib-reuse-audit.md`
+- `docs/01-requirements/BRD.md` / `docs/01-requirements/SRS.md` — tài liệu yêu cầu chuẩn hóa (BRD chuẩn BABOK v3 / SRS chuẩn IEEE 830)
+- `docs/02-architecture/ARCHITECTURE.md` — kiến trúc mức cao **HLD phần mềm** (C4 L1/L2, luồng dữ liệu, ADR, rủi ro)
+- `docs/02-architecture/DEPLOYMENT.md` — **kiến trúc triển khai** (Phương án A/B/C, capacity/TCO, bàn giao vận hành, bảo mật hạ tầng)
+- `docs/04-quality/TEST-STRATEGY.md` — chiến lược kiểm thử (cấp kiểm thử, cổng CI, dữ liệu tổng hợp, UAT + ký duyệt lâm sàng)
+- `docs/04-quality/HAZARD-LOG.md` — nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129), Clinical Safety Officer do khoa cử
+- `docs/decisions/OPEN-QUESTIONS.md` — sổ câu hỏi mở duy nhất (OQ-001…), mọi tài liệu khác chỉ trỏ tới mã OQ
+- `docs/04-quality/PROTOTYPE-GAPS.md` — sai lệch prototype ↔ đặc tả V1 (GAP-xx)
+
+## First-time setup
+
+Requires Node `^24.23.0 || >=26.15.0` (`.nvmrc` = 24), pnpm 10, Docker.
 
 ```bash
+nvm use                      # Node from .nvmrc
 pnpm install
-pnpm web        # http://localhost:3100  doctor + admin dashboard
-pnpm mobile     # Expo dev server: caregiver, doctor, nurse app
-pnpm test       # PELD and triage unit tests
-pnpm typecheck
+cp apps/api/.env.example apps/api/.env      # likewise apps/web, apps/mobile
+pnpm infra:up                # Postgres 18, Valkey, MinIO (+bucket), ClamAV — docker-compose.yml
+                             # host ports overridable, e.g. VALKEY_PORT=6380 pnpm infra:up
+                             # LiveKit dev: docker compose --profile video up -d
+pnpm contracts:build && pnpm typecheck && pnpm test && pnpm lint
 ```
 
-Web routes: `/bac-si` (triage + transplant consult requests), `/bac-si/benh-nhan` (patients),
-`/bac-si/benh-nhan/[id]?tab=…` (record: overview, history and exam, results with AI review, treatment and
-prescriptions, transplant work-up, messages), `/bac-si/cho-duyet` (AI-read results awaiting review),
-`/bac-si/lich-hen` and `/bac-si/lich-hen/[id]` (appointments, video consult room), `/bac-si/tin-nhan` (inbox),
-`/quan-tri` (department overview and export), `/quan-tri/nhan-su` (staff). Feature map: `FEATURES.md`.
+CI (`.github/workflows/ci.yml`) runs the same steps on every push/PR. Never put real patient data in local, CI or
+staging (`docs/04-quality/TEST-STRATEGY.md`); `client-docs/` is never used as test data.
+
+## Run
+
+```bash
+pnpm web        # http://localhost:3100  doctor + admin dashboard
+pnpm mobile     # Expo dev server: caregiver, doctor, nurse app
+pnpm api        # http://localhost:3200  NestJS backend (start:dev)
+pnpm contracts:build   # @liver-care/contracts → dist/ (run before api typecheck)
+pnpm contracts:openapi # regenerate openapi/openapi.json (committed for review)
+pnpm test       # all packages: core unit tests (PELD, MELD 3.0, triage, access) + api /health smoke test (no contract tests yet)
+pnpm typecheck  # tsc --noEmit for every package
+pnpm lint       # packages that define lint (mobile today)
+pnpm infra:down # stop local infrastructure
+```
+
+## Backend API (`apps/api`)
+
+NestJS 11, default port 3200 (override with `PORT`). Current endpoints:
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/health` | Liveness probe → `{ status: 'ok', uptime }` |
+| GET | `/patients` | In-memory seed list of patients |
+| GET | `/patients/:id` | One patient, 404 when missing |
+
+Build with `pnpm api:build` (→ `dist/`). The API serves seed data for now and will later replace the mock in
+`packages/core/src/api.ts`; web and mobile will call it. See `apps/api/README.md`.
+
+## Web routes
+
+`/doctor` (triage + transplant consult requests), `/doctor/patients` (patients: text search + blood-group filter),
+`/doctor/patients/[id]?tab=…` (record: overview, history and exam, results with AI review, treatment and
+prescriptions, transplant work-up, messages), `/doctor/review` (AI-read results awaiting review),
+`/doctor/appointments` and `/doctor/appointments/[id]` (appointments, video consult room), `/doctor/messages` (inbox),
+`/admin` (department overview and export), `/admin/staff` (staff).
 
 ## AI document reading
 
-`apps/web/app/api/ai/trich-xuat/route.ts` sends an uploaded image or PDF to Claude (`claude-opus-5-5`, structured
-output, server-side refusal fallback) and returns lab values with confidence plus a findings summary. A doctor
-approves every value before it enters the record. Set `ANTHROPIC_API_KEY` in `apps/web/.env.local` to enable it;
-without it the route returns 503 and the UI falls back to a demo reader. Do not send real patient documents until
-the hospital has a data-processing agreement and patient consent (Nghị định 13/2023/NĐ-CP).
+`apps/web/app/api/ai/trich-xuat/route.ts` sends an uploaded image or PDF to the hospital's **internal OCR server**
+(inside the hospital / domestic network) at `OCR_SERVICE_URL` and returns lab values with confidence plus a findings
+summary. No AI traffic leaves the country. Without `OCR_SERVICE_URL` the route returns 503 and the UI falls back to a
+demo reader. Production `ai-extractor` is an adapter to that server (API contract, accuracy, units and SLA: open
+question for CNTT BV — `docs/decisions/OPEN-QUESTIONS.md` OQ-009, OQ-023).
+
+Staff with `document:approve` (doctor, nurse) approve every value before it enters the record. Every value, OCR or
+manual, goes through unit normalisation and plausibility checks (SRS FR-409); manual lab entry (FR-408) is the
+fallback when OCR fails or is unsure. The `aiReading` consent gates only the AI step, not the upload. The staff
+session in the prototype is a **demo cookie — not for production**. Do not send real patient documents until patient
+consent and the DPIA are in place (Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 + Nghị định 356/2025/NĐ-CP).
+
+## Video consult
+
+V1 dùng **LiveKit self-host trong nước** (VM cloud VN ở phương án A, on-prem ở phương án B) kèm TURN tự host — không dùng
+LiveKit Cloud. Sự cố video → khám trực tiếp hoặc gọi điện. Ghi hình là P2 (lưu MinIO/vStorage nội địa, cần đồng ý).
 
 Data is an in-memory mock with simulated network latency (`packages/core/src/api.ts`). It resets on reload.
 In development, the "Giả lập mất mạng" button makes the next write fail, so the optimistic rollback can be seen.
+
+## Export documents to Word
+
+`docs/01-requirements/BRD.md` and `docs/01-requirements/SRS.md` are the source of truth. To export Word:
+
+```bash
+.venv/bin/python scripts/md2docx.py docs/01-requirements/BRD.md docs/01-requirements/BRD.docx
+.venv/bin/python scripts/md2docx.py docs/01-requirements/SRS.md docs/01-requirements/SRS.docx
+```
+
+Requires the local `.venv` with `python-docx` (see `.gitignore`; `.venv/` is not committed).

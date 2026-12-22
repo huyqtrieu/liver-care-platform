@@ -1,7 +1,7 @@
 'use client'
 
-import { api, can, homeFor, roleLabel, type Perm } from '@gan/core'
-import { AppLogo, Avatar, Btn, Caption, elevation, EmptyState, Icon, IconButton, SearchField, SkeletonList, Surface, useMe, useQuery } from '@gan/ui'
+import { api, hasPerm, homeFor, roleLabel, type Perm } from '@liver-care/core'
+import { AppLogo, Avatar, Btn, Caption, elevation, EmptyState, Icon, IconButton, SearchField, SkeletonList, Surface, useMe, useQuery } from '@liver-care/ui'
 import {
   Bell,
   CalendarClock,
@@ -30,17 +30,17 @@ import { IdleGuard } from './IdleGuard'
 type Count = 'danger' | 'docs' | 'msgs' | 'audit'
 type NavItem = { href: string; label: string; icon: LucideIcon; group: string; perm: Perm; count?: Count }
 const nav: NavItem[] = [
-  { href: '/bac-si', label: 'Cần xử lý', icon: Siren, group: 'Điều trị', perm: 'symptom:review', count: 'danger' },
-  { href: '/bac-si/benh-nhan', label: 'Bệnh nhân', icon: HeartPulse, group: 'Điều trị', perm: 'record:read' },
-  { href: '/bac-si/cho-duyet', label: 'Tài liệu chờ duyệt', icon: ClipboardCheck, group: 'Điều trị', perm: 'document:approve', count: 'docs' },
-  { href: '/bac-si/lich-hen', label: 'Lịch hẹn, khám video', icon: CalendarClock, group: 'Điều trị', perm: 'appointment:manage' },
-  { href: '/bac-si/tin-nhan', label: 'Tin nhắn', icon: MessagesSquare, group: 'Điều trị', perm: 'message:send', count: 'msgs' },
-  { href: '/quan-tri', label: 'Tổng quan khoa', icon: LayoutDashboard, group: 'Quản trị', perm: 'report:view' },
-  { href: '/quan-tri/nhan-su', label: 'Nhân sự', icon: Users, group: 'Quản trị', perm: 'user:read' },
-  { href: '/quan-tri/nhom', label: 'Nhóm điều trị', icon: UsersRound, group: 'Quản trị', perm: 'team:manage' },
-  { href: '/quan-tri/tai-khoan-nguoi-benh', label: 'Tài khoản người bệnh', icon: IdCard, group: 'Quản trị', perm: 'account:manage' },
-  { href: '/quan-tri/nhat-ky', label: 'Nhật ký truy cập', icon: ScrollText, group: 'Quản trị', perm: 'audit:read', count: 'audit' },
-  { href: '/quan-tri/vai-tro', label: 'Vai trò và quyền', icon: KeyRound, group: 'Quản trị', perm: 'user:read' },
+  { href: '/doctor', label: 'Cần xử lý', icon: Siren, group: 'Điều trị', perm: 'symptom:review', count: 'danger' },
+  { href: '/doctor/patients', label: 'Bệnh nhân', icon: HeartPulse, group: 'Điều trị', perm: 'record:read' },
+  { href: '/doctor/review', label: 'Tài liệu chờ duyệt', icon: ClipboardCheck, group: 'Điều trị', perm: 'document:approve', count: 'docs' },
+  { href: '/doctor/appointments', label: 'Lịch hẹn, khám video', icon: CalendarClock, group: 'Điều trị', perm: 'appointment:manage' },
+  { href: '/doctor/messages', label: 'Tin nhắn', icon: MessagesSquare, group: 'Điều trị', perm: 'message:send', count: 'msgs' },
+  { href: '/admin', label: 'Tổng quan khoa', icon: LayoutDashboard, group: 'Quản trị', perm: 'report:view' },
+  { href: '/admin/staff', label: 'Nhân sự', icon: Users, group: 'Quản trị', perm: 'user:read' },
+  { href: '/admin/teams', label: 'Nhóm điều trị', icon: UsersRound, group: 'Quản trị', perm: 'team:manage' },
+  { href: '/admin/patient-accounts', label: 'Tài khoản người bệnh', icon: IdCard, group: 'Quản trị', perm: 'account:manage' },
+  { href: '/admin/audit-log', label: 'Nhật ký truy cập', icon: ScrollText, group: 'Quản trị', perm: 'audit:read', count: 'audit' },
+  { href: '/admin/roles', label: 'Vai trò và quyền', icon: KeyRound, group: 'Quản trị', perm: 'user:read' },
 ]
 
 // Nav counts survive Shell remounts on client navigation, so badges keep their last value while refreshing.
@@ -55,8 +55,8 @@ export function refreshCounts() {
 const TopBarInset = createContext(24)
 export const useTopBarInset = () => useContext(TopBarInset)
 
-// Section roots (/bac-si, /quan-tri) only match exactly; their children own sub-paths.
-const matches = (href: string, path: string) => (href === '/bac-si' || href === '/quan-tri' ? path === href : path === href || path.startsWith(`${href}/`))
+// Section roots (/doctor, /admin) only match exactly; their children own sub-paths.
+const matches = (href: string, path: string) => (href === '/doctor' || href === '/admin' ? path === href : path === href || path.startsWith(`${href}/`))
 
 /** Permission a path needs: the longest matching nav entry's. Unlisted paths need only a session. */
 export function routePerm(path: string): Perm | undefined {
@@ -93,13 +93,13 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
     restore().then(() => setReady(true))
   }, [])
   useEffect(() => {
-    if (ready && !me) router.replace(isLeaving() ? '/dang-nhap' : `/dang-nhap?next=${encodeURIComponent(path)}`)
+    if (ready && !me) router.replace(isLeaving() ? '/login' : `/login?next=${encodeURIComponent(path)}`)
   }, [ready, me, path, router])
 
   const required = need ?? routePerm(path)
-  const wantStats = can(me, 'symptom:review') || can(me, 'report:view')
-  const wantInbox = can(me, 'message:send')
-  const wantAudit = can(me, 'audit:read')
+  const wantStats = hasPerm(me, 'symptom:review') || hasPerm(me, 'report:view')
+  const wantInbox = hasPerm(me, 'message:send')
+  const wantAudit = hasPerm(me, 'audit:read')
   const [version, setVersion] = useState(0)
   useEffect(() => {
     const bump = () => setVersion((v) => v + 1)
@@ -129,10 +129,10 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
       </YStack>
     )
 
-  const items = nav.filter((n) => can(me, n.perm))
+  const items = nav.filter((n) => hasPerm(me, n.perm))
   const groups = [...new Set(items.map((n) => n.group))]
-  const allowed = !required || can(me, required)
-  const hasTopBar = can(me, 'record:read') || can(me, 'symptom:review')
+  const allowed = !required || hasPerm(me, required)
+  const hasTopBar = hasPerm(me, 'record:read') || hasPerm(me, 'symptom:review')
   const inset = hasTopBar ? 520 : 24
 
   return (
@@ -196,7 +196,7 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
 
         <YStack gap={4}>
           {menu && (
-            <Btn tone="quiet" compact icon={LogOut} justifyContent="flex-start" onPress={() => signOut(router)}>
+            <Btn tone="quiet" size="sm" icon={LogOut} justifyContent="flex-start" onPress={() => signOut(router)}>
               Đăng xuất
             </Btn>
           )}
@@ -226,7 +226,7 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
 
       <YStack render="main" flex={1} minWidth={0} position="relative">
         <IdleGuard inset={inset} />
-        <TopBar danger={counts.danger} search={can(me, 'record:read')} bell={can(me, 'symptom:review')} />
+        <TopBar danger={counts.danger} search={hasPerm(me, 'record:read')} bell={hasPerm(me, 'symptom:review')} />
         <TopBarInset.Provider value={inset}>
           {allowed ? (
             children
@@ -267,7 +267,7 @@ function TopBar({ danger, search, bell }: { danger?: number; search: boolean; be
   }, [q, search])
   const open = (id: string) => {
     setQ('')
-    router.push(`/bac-si/benh-nhan/${id}`)
+    router.push(`/doctor/patients/${id}`)
   }
   const rowProps = { role: 'link', tabIndex: 0, cursor: 'pointer', gap: 10, padding: 8, borderRadius: 12, alignItems: 'center', backgroundColor: { default: 'transparent', hover: '$surfaceMuted' } } as const
 
@@ -308,7 +308,7 @@ function TopBar({ danger, search, bell }: { danger?: number; search: boolean; be
             )}
           </YStack>
         )}
-        {bell && <IconButton icon={Bell} label={danger ? `Thông báo, ${danger} ca cần xử lý` : 'Thông báo'} size={40} badge={danger} onPress={() => router.push('/bac-si')} />}
+        {bell && <IconButton icon={Bell} label={danger ? `Thông báo, ${danger} ca cần xử lý` : 'Thông báo'} badge={danger} onPress={() => router.push('/doctor')} />}
       </XStack>
     </XStack>
   )

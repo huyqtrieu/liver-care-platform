@@ -1,6 +1,6 @@
 'use client'
 
-import { config } from '@gan/ui'
+import { config } from '@liver-care/ui'
 import { useServerInsertedHTML } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { StyleSheet } from 'react-native'

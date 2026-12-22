@@ -1,7 +1,7 @@
 'use client'
 
-import { api, can, docKindLabel, fmt, labMeta, labRange, labStatus, labValueText, scoreKind, type LabKey, type MedicalDocument, type Patient } from '@gan/core'
-import { Body, Caption, EmptyState, flagMark, Notice, Num, Pill, SectionHead, SkeletonList, Surface, TrendChart, useMe, useQuery, type Tint } from '@gan/ui'
+import { api, can, docKindLabel, fmt, labMeta, labRange, labStatus, labValueText, scoreKind, type LabKey, type MedicalDocument, type Patient } from '@liver-care/core'
+import { Body, Caption, EmptyState, flagMark, Notice, Num, Pill, SectionHead, SkeletonList, Surface, TrendChart, useMe, useQuery, type Tint } from '@liver-care/ui'
 import { FileText, ScanText } from 'lucide-react-native'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
@@ -71,7 +71,7 @@ export function ResultsTab({ patient, onChanged }: { patient: Patient; onChanged
                 </YStack>
                 {d.reader === 'demo' && <Pill>Số liệu mẫu</Pill>}
                 {d.blocked ? <Pill tint="danger">Sai người</Pill> : <Pill tint={statusPill[d.ai].tint}>{statusPill[d.ai].label}</Pill>}
-                <Link href={`/bac-si/cho-duyet/${d.id}`} style={{ textDecoration: 'none' }}>
+                <Link href={`/doctor/review/${d.id}`} style={{ textDecoration: 'none' }}>
                   <Text fontFamily="$body" fontSize="$2" fontWeight="600" color="$brand">
                     Mở để duyệt
                   </Text>

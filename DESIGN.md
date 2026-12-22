@@ -1,12 +1,13 @@
 # Ghép Gan — design system
 
-Management app for liver transplant candidates, children and adults, and the transplant workflow
-(Khoa Gan mật tụy & Ghép gan). Scope sources: `PHÂN LOẠI CHỨC NĂNG APP CHO BN VÀ NVYT.docx` and the
+Outpatient follow-up support app for liver transplant candidates and recipients — children (PELD band, under 12)
+and patients aged 12 and over (MELD band) — and the transplant workflow (Khoa Gan mật tụy & Ghép gan). It supports,
+and does not replace, the hospital EMR/HIS. Scope sources: `PHÂN LOẠI CHỨC NĂNG APP CHO BN VÀ NVYT.docx` and the
 "App Ghép Gan" brief. Feature-to-screen map: `FEATURES.md`.
 
 | App | Users | Stack |
 |---|---|---|
-| `apps/web` | Doctors (triage, records), admin (overview, staff, export) | Next.js 16 + Tamagui |
+| `apps/web` | Doctors and nurses (triage, records, AI review), head, admin (overview, staff, export) | Next.js 16 + Tamagui |
 | `apps/mobile` | Caregivers, doctors, nurses | Expo SDK 58 + Expo Router + Tamagui |
 | `packages/ui` | Shared components and tokens. **The only component library.** | Tamagui 3 |
 | `packages/core` | Types, PELD, triage rules, formatting, mock API | Plain TS |
@@ -15,7 +16,7 @@ Management app for liver transplant candidates, children and adults, and the tra
 
 It is the one library that renders the same components on React Native and on Next.js.
 gluestack-ui v5 dropped Next.js (June 2026). HeroUI and React Native Reusables need two separate
-packages for web and native. Any new screen must use `@gan/ui`. Do not add a second component kit.
+packages for web and native. Any new screen must use `@liver-care/ui`. Do not add a second component kit.
 
 ## Look: the client's reference
 
@@ -30,10 +31,10 @@ pill search fields, chat bubbles, and on mobile a floating tab bar with a round 
 |---|---|---|
 | `brand` | `#2563EB` | Primary actions, active nav, links. Darker than the reference's sky blue so white text keeps AA contrast. |
 | `brandSoft` / `brandTint` | `#EAF1FE` / `#D5E4FD` | Secondary buttons, selected rows, chart fill |
-| `ink` / `inkMuted` / `inkSubtle` | `#1B2437` / `#5F6B80` / `#98A2B3` | Text levels |
+| `ink` / `inkMuted` / `inkSubtle` | `#1B2437` / `#5F6B80` / `#5D6E64` | Text levels. `inkSubtle` clears AA on both surface and paper. |
 | `paper` | `#EEF2F7` | Ground |
 | `surface` / `surfaceMuted` | `#FFFFFF` / `#F4F7FB` | Cards / inner wells, sent chat bubbles |
-| `danger` | `#DC2626` | Needs action now, out-of-range values. Never decorative. |
+| `danger` | `#B42318` | Needs action now, out-of-range values. Clears AA on `dangerSoft`. Never decorative. |
 | `caution` | `#B45309` | Watch. Amber-brown on purpose: yellow means jaundice and stool colour here. |
 | `stable` | `#16A34A` | No concern |
 | `orange`, `pink`, `sky`, `mint` (+ `Soft`) | | Category icon chips only, never status |
@@ -47,7 +48,8 @@ chips and avatars round.
 Plus Jakarta Sans, weights 400 to 700: geometric like the reference, full Vietnamese, and a `tnum`
 feature. `Num` sets `tabular-nums`, so clinical figures line up. (IBM Plex Sans was used before the
 reference; Be Vietnam Pro was rejected because it has no `tnum`.) Scale (px): 12, 14, 16, 18, 21, 24, 30,
-36, 48. Sentence case everywhere.
+36, 48. Sentence case everywhere. `Caption` defaults to 13/18px; tab-bar labels are 12px. Use 12px only
+for non-essential metadata on patient surfaces — instructions and status text must stay 13px or larger.
 
 ## Components added for this look
 
@@ -56,6 +58,50 @@ badge), `Pill`, `StatCard` (KPI with skeleton while loading), `SectionHead` (ico
 `SearchField`, `Icon` (Lucide, token colours), `Sparkline` and `AreaChart` (SVG, by real dates, dashed
 reference limit), pill `TabBar`, pill-track `Segmented`. Icons: `lucide-react-native` + `react-native-svg`
 (aliased to `@tamagui/react-native-svg` on web); Tamagui's own v3 icon package is not stable yet.
+
+## Controls and density
+
+Controls follow the input, not the platform name. Tamagui's `touchable` media (`pointer: coarse`; always
+true on native) gets the generous size; pointer devices keep the compact desktop table. Set both
+`height` and `minHeight` in the primitive so the base Button `min-height` cannot win.
+
+| Control | Touch | Pointer |
+|---|---|---|
+| `Btn` primary / danger | 48 | 40 |
+| `Btn` secondary / quiet | 44 | 36 |
+| `Btn size="sm"` | 44 | 32 |
+| `Chip`, `Segmented`, record `TabBar` | 44 | 32 |
+| `SearchField` / `TextField` | at least 44 | 40 / 44 |
+| `IconButton` | 44 × 44, 20px glyph | 36 × 36, 18px glyph |
+
+`Btn` takes `size?: 'sm' | 'md'` (default `md`); `compact` is gone. Never set `height` or icon `size` at a
+call site — add a token instead. Keep the 56px tab/FAB, 66–67px medicine rows and focus-visible rings.
+
+## Wellness layer
+
+The patient home has a calm layer that yields to clinical alerts: a one-line Today summary from real
+data (next appointment, doses left), the medicine and next action lead while time is small metadata,
+neutral “chưa ghi hôm nay” copy for unlogged doses, search moved after the day's work, and symptom
+choices grouped into Thường gặp / Dấu hiệu nguy hiểm using the existing `dangerKeys`. The patient
+library defaults to Chăm sóc tại nhà; danger signs stay one tap away. The child's pale-stool alert
+still replaces the opening.
+
+The form for patients outside the PELD band (`isChild` false in `apps/mobile/src/lib/who.ts`, i.e. aged 12
+and over) also has an explicit “Hôm nay không có dấu hiệu bất thường” choice. It saves a stable report
+(`noSymptoms: true`) visible in the record but excluded from the triage queue and open-report counts. It is
+**hidden for children** (`isChild`, under 12): they report through the stool card. Opening it to children
+awaits clinical sign-off. The server rejects `noSymptoms: true` sent together with any other sign. A single home-care card links to the
+existing nutrition article for the patient's age group and is hidden while the pale-stool alert is
+active.
+
+## Patient-only Care theme
+
+`carePalette` (warm ground, pine primary, sage wash) is scoped to `/patient` only. The layout wraps
+the patient tabs in `<Theme name="care" forceClassName>` and bridges the generated `--c-color-*`
+variables on web; staff screens and login remain on the original light/blue palette. Status colours
+(`danger`, `caution`, `stable`) are not overridden. The two nutrition articles are still marked draft
+in `packages/core/src/articles.ts`: record their review date before release. Remaining sign-off:
+the no-symptoms path for children.
 
 ## The eight principles, and where they live
 
@@ -86,13 +132,36 @@ reference limit), pill `TabBar`, pill-track `Segmented`. Icons: `lucide-react-na
 ## Domain element
 
 The **stool colour card** (thẻ màu phân) for children: the symptom input (`StoolCardPicker`) and a 7-day
-strip on staff lists (`StoolStrip`), pale days underlined in red. Adults do not see it.
+strip on staff lists (`StoolStrip`), pale days underlined in red. Patients aged 12 and over (MELD band) do not see it. The on-screen swatch is
+a hint; the printed card stays the reference.
 
 ## Open decisions for the department
 
 - Severity score: PELD under 12 years, MELD 3.0 (OPTN 2023) from 12 years, following the OPTN age rule.
 - PELD formula: the app uses the classic UNOS 2002 formula. OPTN changed it on 2023-07-13, and the
   two formulas give different numbers. The department must choose one.
-- Triage thresholds in `packages/core/src/triage.ts` are placeholders and need clinical sign-off.
+- Triage thresholds in `packages/core/src/triage.ts` are placeholders and need clinical sign-off. V1 spec
+  (SRS FR-209): the server result is authoritative and stored with its `rulesetVersion`; offline, the app shows
+  a temporary result computed from the last signed ruleset it cached, marked "tạm tính theo bộ luật vX — chờ
+  xác nhận", or static safety guidance when no ruleset is cached. **Prototype today:** the result screen always
+  computes triage on the device and has no "chờ xác nhận" label (`docs/04-quality/PROTOTYPE-GAPS.md` GAP-02). Open
+  clinical gaps (fever after Kasai, seizures, untriaged notes, …) are tracked in `docs/04-quality/HAZARD-LOG.md`.
+- V1 spec: every score, triage result and AI-review screen carries the label "Công cụ hỗ trợ — bác sĩ quyết
+  định cuối cùng" (`decisionSupportLabel` in `packages/ui/src/clinical.tsx`). **Prototype today:** only
+  `ScoreValue` at `large`/`hero` size shows it; queue cells, the triage result and AI review do not yet
+  (GAP-07). Scores show the sample date and "thiếu dữ liệu" when inputs are not from the same draw.
+- Danger-alert acknowledgement and escalation (SRS FR-1207, FR-1702): V1 spec, not in the prototype (GAP-01).
+  Today the queue only has a one-tap optimistic "Đã xem". The ack screen must separate "Đã nhận (ack)" from
+  "Đã xử lý" (with an outcome), show time since report, escalation level and owner, and ask for confirmation
+  with undo on mobile.
+- Notifications (push and local medication reminders, SRS FR-1201…FR-1208): V1 spec, not in the prototype
+  (GAP-03). Lock-screen text carries no health data; the copy table per event needs legal review. The bell on
+  the caregiver home screen currently opens Messages.
+- `/login/activate` is the first-login consent screen ("Đồng ý sử dụng"), not an account-activation screen
+  (GAP-08). Adding a family member is done at the nurses' desk in the prototype; the in-app link request in
+  SRS FR-1501 is pending a decision (GAP-09).
+- "Gọi khoa ngay" dials a placeholder number: a real on-call number must be configured before the M8 pilot,
+  which uses real data (GAP-10). The
+  caution copy "Khoa sẽ xem trong ngày" must match the review SLA and on-call hours (FR-1207, chờ khoa).
 - Stool card swatches are approximate screen colours. Calibrate them against the printed card the
   department uses.

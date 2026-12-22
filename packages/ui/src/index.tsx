@@ -1,4 +1,4 @@
-export { config, elevation, palette } from './config'
+export { carePalette, config, elevation, palette } from './config'
 export * from './primitives'
 export * from './feedback'
 export * from './clinical'

@@ -374,7 +374,7 @@ export const links: PatientLink[] = [
   lk('l7', 'u7', 'p6', 'Mẹ', 'guardian', 'full', 170),
   lk('l8', 'u8', 'p7', 'Bản thân', 'self', 'full', 140),
   lk('l9', 'u9', 'p8', 'Chồng', 'authorised', 'full', 95),
-  // Same phone is a patient and a relative: chon-ho-so demo.
+  // Same phone is a patient and a relative: select-record demo.
   lk('l10', 'u9', 'p9', 'Bản thân', 'self', 'full', 90),
   lk('l11', 'u11', 'p7', 'Em gái', 'authorised', 'view', 2, { status: 'pending', verifiedBy: undefined }),
 ]

@@ -1,4 +1,4 @@
-import { authPolicy, can, canManageUser, type Perm } from './access'
+import { authPolicy, can, canManageUser, hasPerm, type Perm } from './access'
 import { ageMonths, maskPhone } from './format'
 import { identityCheck, normName, type IdentityCheck } from './identity'
 import { auditGroupOf } from './labels'
@@ -150,7 +150,8 @@ function guard(perm: Perm | Perm[], pid?: string): Me {
   }
   const perms = Array.isArray(perm) ? perm : [perm]
   const p = pid ? findPatient(pid) : undefined
-  if (!perms.some((x) => can(me, x, p))) {
+  // No pid: list endpoints that filter rows with inScope afterwards, so the role grant is enough here.
+  if (!perms.some((x) => (pid ? can(me, x, p) : hasPerm(me, x)))) {
     log('access.denied', { patientId: pid, detail: { perm: perms.join(',') } }, 'denied')
     const read = pid && perms.every((x) => x === 'record:read' || x === 'note:read')
     throw new ForbiddenError(read ? 'Bạn không có quyền xem hồ sơ này.' : 'Bạn không có quyền thực hiện thao tác này.')
@@ -277,8 +278,21 @@ export function scoreKind(p: Pick<Patient, 'dob'>, when = new Date()): ScoreKind
   return ageMonths(p.dob, when) < 144 ? 'PELD' : 'MELD'
 }
 
-function scoreAt(p: Patient, k: number, when: Date): number | undefined {
-  const v = (key: LabKey) => p.labs[key]?.[k]?.value
+/** Labs from one sampling: within this window of the bilirubin sample. shortcut: 24 h is proposed, the department must confirm. */
+const PAIR_WINDOW_MS = 24 * 3600_000
+
+/** Score from the bilirubin sample taken at `at`, pairing other labs by sample date and using age on that date. */
+function scoreAt(p: Patient, at: string): number | undefined {
+  const t = new Date(at).getTime()
+  const v = (key: LabKey) => {
+    let best: { d: number; value: number } | undefined
+    for (const pt of p.labs[key] ?? []) {
+      const d = Math.abs(new Date(pt.at).getTime() - t)
+      if (d <= PAIR_WINDOW_MS && (!best || d < best.d)) best = { d, value: pt.value }
+    }
+    return best?.value
+  }
+  const when = new Date(t)
   const bili = v('bilirubin'), alb = v('albumin'), inr = v('inr')
   if (bili === undefined || alb === undefined || inr === undefined) return undefined
   if (scoreKind(p, when) === 'PELD') {
@@ -289,16 +303,16 @@ function scoreAt(p: Patient, k: number, when: Date): number | undefined {
   return meld3({ bilirubinUmol: bili, creatinineUmol: cr, albuminGL: alb, sodium: na, inr, female: p.sex === 'nu' })
 }
 
-/** Latest score with its kind, or undefined when inputs are missing. */
-export function score(p: Patient): { kind: ScoreKind; value: number } | undefined {
-  const n = p.labs.bilirubin?.length ?? 0
-  const value = n ? scoreAt(p, n - 1, new Date()) : undefined
-  return value === undefined ? undefined : { kind: scoreKind(p), value }
+/** Latest score with its kind and sample date, or undefined when inputs are missing. */
+export function score(p: Patient): { kind: ScoreKind; value: number; at: string } | undefined {
+  const at = last(p.labs.bilirubin)?.at
+  const value = at ? scoreAt(p, at) : undefined
+  return at === undefined || value === undefined ? undefined : { kind: scoreKind(p, new Date(at)), value, at }
 }
 
 export function scoreSeries(p: Patient): { at: string; value: number }[] {
-  return (p.labs.bilirubin ?? []).flatMap((pt, k) => {
-    const value = scoreAt(p, k, new Date(pt.at))
+  return (p.labs.bilirubin ?? []).flatMap((pt) => {
+    const value = scoreAt(p, pt.at)
     return value === undefined ? [] : [{ at: pt.at, value }]
   })
 }
@@ -367,7 +381,8 @@ export const api = {
   async triageQueue(): Promise<TriageItem[]> {
     await wait()
     guard('symptom:review')
-    return inScope(db.reports, 'symptom:review').map(toItem).sort(byUrgency)
+    // A flagged report stays in the queue even if noSymptoms is set (legacy or malformed data).
+    return inScope(db.reports.filter((r) => !r.noSymptoms || triage(r).severity !== 'stable'), 'symptom:review').map(toItem).sort(byUrgency)
   },
 
   async markReviewed(reportId: string): Promise<void> {
@@ -838,6 +853,7 @@ export const api = {
     const ps = can(me, 'report:view') ? db.patients : db.patients.filter((p) => can(me, 'record:read', p))
     const pids = new Set(ps.map((p) => p.id))
     const reports = db.reports.filter((r) => pids.has(r.patientId))
+    const queueReports = reports.filter((r) => !r.noSymptoms)
     // PELD and MELD are different scales: never pool them into one median.
     const med = (k: ScoreKind) => {
       const v = ps.map((p) => score(p)).filter((s) => s?.kind === k).map((s) => s!.value).sort((a, b) => a - b)
@@ -851,8 +867,8 @@ export const api = {
       peld: peldCount,
       /** @deprecated use peld */
       children: peldCount,
-      openReports: reports.filter((r) => r.status === 'new').length,
-      dangerReports: reports.filter((r) => r.status === 'new' && triage(r).severity === 'danger').length,
+      openReports: queueReports.filter((r) => r.status === 'new').length,
+      dangerReports: queueReports.filter((r) => r.status === 'new' && triage(r).severity === 'danger').length,
       pendingDocs: db.documents.filter((d) => d.ai === 'extracted' && pids.has(d.patientId)).length,
       consultRequests: ps.filter((p) => p.consultRequest?.status === 'moi').length,
       medianPeld: med('PELD'),
@@ -865,7 +881,7 @@ export const api = {
       })),
       reportsByDay: Array.from({ length: 14 }, (_, i) => ({
         day: new Date(Date.now() - (13 - i) * 86400_000).toISOString(),
-        count: [3, 5, 2, 4, 6, 3, 1, 4, 7, 5, 3, 6, 4, reports.length][i],
+        count: [3, 5, 2, 4, 6, 3, 1, 4, 7, 5, 3, 6, 4, queueReports.length][i],
       })),
       security:
         me.role === 'admin'
@@ -1045,7 +1061,7 @@ export const api = {
     auth.set({ ...me, patientId: pid })
   },
 
-  /** The signed-in phone's records, for chon-ho-so. Not a record view. */
+  /** The signed-in phone's records, for select-record. Not a record view. */
   async myRecords(): Promise<{ link: PatientLink; patient: Pick<Patient, 'id' | 'name' | 'code' | 'dob' | 'sex'> }[]> {
     await wait(200)
     const me = auth.get()
@@ -1440,8 +1456,7 @@ export const api = {
   /** [backend] reviews go in their own append-only table; the audit row itself is never updated. */
   async reviewEvent(eventId: string, note: string): Promise<void> {
     return write(() => {
-      const me = guard('audit:read')
-      if (me.role !== 'head') throw new ForbiddenError('Bạn không có quyền thực hiện thao tác này.')
+      const me = guard('access:review')
       const e = db.audit.find((x) => x.id === eventId)
       if (!e) throw new Error('Không tìm thấy sự kiện.')
       if (!needsReview(e)) throw new Error('Sự kiện này không cần xem xét.')

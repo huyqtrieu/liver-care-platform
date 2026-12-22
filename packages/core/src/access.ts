@@ -7,11 +7,11 @@ import type { Me, Patient, Role } from './types'
  */
 
 export const PERMS = [
-  'record:read', 'note:read', 'record:edit', 'profile:edit', 'patient:assign',
+  'record:read', 'note:read', 'record:edit', 'profile:edit', 'patient:assign', 'patient:create',
   'symptom:report', 'symptom:review', 'med:log', 'med:prescribe',
   'document:upload', 'document:approve', 'assessment:write', 'transplant:edit',
   'appointment:request', 'appointment:manage', 'message:send', 'video:join', 'consult:request',
-  'link:manage', 'consent:manage', 'access:breakGlass',
+  'link:manage', 'consent:manage', 'access:breakGlass', 'access:review', 'alert:ack', 'ruleset:approve', 'staff:approve',
   'report:view', 'report:export', 'user:read', 'user:manage', 'account:manage', 'team:manage',
   'audit:read',
 ] as const
@@ -19,24 +19,33 @@ export type Perm = (typeof PERMS)[number]
 
 const FAMILY: Perm[] = ['record:read', 'profile:edit', 'symptom:report', 'med:log', 'document:upload', 'appointment:request', 'message:send', 'video:join', 'consult:request', 'link:manage', 'consent:manage']
 // User decision: nurses may also approve AI-read documents; the audit row records approver id and role.
-const CARE: Perm[] = ['record:read', 'note:read', 'record:edit', 'profile:edit', 'symptom:review', 'document:upload', 'document:approve', 'transplant:edit', 'appointment:manage', 'message:send', 'video:join', 'link:manage', 'consent:manage']
+const CARE: Perm[] = ['patient:create', 'alert:ack', 'record:read', 'note:read', 'record:edit', 'profile:edit', 'symptom:review', 'document:upload', 'document:approve', 'transplant:edit', 'appointment:manage', 'message:send', 'video:join', 'link:manage', 'consent:manage']
 const DOCTOR: Perm[] = [...CARE, 'med:prescribe', 'assessment:write']
 
 export const grants: Record<Role, readonly Perm[]> = {
   caregiver: FAMILY,
   nurse: [...CARE, 'access:breakGlass'],
   doctor: [...DOCTOR, 'access:breakGlass'],
-  head: [...DOCTOR, 'patient:assign', 'report:view', 'report:export', 'audit:read', 'user:read'],
+  head: [...DOCTOR, 'patient:assign', 'access:review', 'ruleset:approve', 'staff:approve', 'report:view', 'report:export', 'audit:read', 'user:read'],
   admin: ['user:read', 'user:manage', 'account:manage', 'team:manage', 'report:view', 'audit:read'],
 }
 const VIEW_ONLY: Perm[] = ['record:read', 'video:join']
 // Only the adult patient (or guardian / legal representative) decides who sees the record.
 const OWNER_ONLY: Perm[] = ['link:manage', 'consent:manage']
+/** Perms that only make sense for one patient: can() without a patient denies them (FR-1006). */
+export const PATIENT_SCOPED: readonly Perm[] = [
+  'record:read', 'note:read', 'record:edit', 'profile:edit', 'symptom:report', 'symptom:review', 'med:log', 'med:prescribe',
+  'document:upload', 'document:approve', 'assessment:write', 'transplant:edit', 'appointment:request', 'appointment:manage',
+  'message:send', 'video:join', 'consult:request', 'link:manage', 'consent:manage', 'alert:ack',
+]
 
-/** Permission + scope. Without a patient: "allowed for at least one patient" (nav, tabs). */
+/** Role grant only, no patient scope: for nav, tabs and list screens that filter rows with can() afterwards. */
+export const hasPerm = (me: Me | undefined, perm: Perm): boolean => !!me && me.status === 'active' && grants[me.role].includes(perm)
+
+/** Permission + scope. Without a patient: patient-scoped perms are denied; use hasPerm() for nav. */
 export function can(me: Me | undefined, perm: Perm, patient?: Pick<Patient, 'id' | 'teamId'>, now = new Date()): boolean {
-  if (!me || me.status !== 'active' || !grants[me.role].includes(perm)) return false
-  if (!patient) return true
+  if (!me || !hasPerm(me, perm)) return false
+  if (!patient) return !PATIENT_SCOPED.includes(perm)
   switch (me.role) {
     case 'caregiver': {
       const l = me.links.find((x) => x.patientId === patient.id && x.status === 'active')
@@ -48,7 +57,9 @@ export function can(me: Me | undefined, perm: Perm, patient?: Pick<Patient, 'id'
       return true
     case 'doctor':
     case 'nurse':
-      return me.teamIds.includes(patient.teamId) || me.grants.some((g) => g.patientId === patient.id && new Date(g.expiresAt) > now)
+      if (me.teamIds.includes(patient.teamId)) return true
+      // Break-glass reads and treats; it never changes who sees the record (FR-1007).
+      return !OWNER_ONLY.includes(perm) && me.grants.some((g) => g.patientId === patient.id && !g.revokedAt && new Date(g.expiresAt) > now)
     default:
       return false // admin: never patient data
   }
@@ -59,7 +70,7 @@ export const canManageUser = (me: Me | undefined, targetId: string): boolean => 
 
 /** First screen the principal may open. */
 export const homeFor = (me: Me): string =>
-  me.kind === 'patient' ? '/nguoi-benh' : me.role === 'admin' ? '/quan-tri/nhan-su' : '/bac-si'
+  me.kind === 'patient' ? '/patient' : me.role === 'admin' ? '/admin/staff' : '/doctor'
 
 /** [mock] counters live in memory. [backend] counters per account and per IP or phone, stored server-side. */
 export const authPolicy = {

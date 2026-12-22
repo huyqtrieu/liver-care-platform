@@ -1,5 +1,5 @@
-import { consentLabel, type ConsentKind } from '@gan/core'
-import { Caption, Surface } from '@gan/ui'
+import { consentLabel, type ConsentKind } from '@liver-care/core'
+import { Caption, Surface } from '@liver-care/ui'
 import { Switch, Text, XStack, YStack } from 'tamagui'
 
 const about: Record<ConsentKind, string> = {
@@ -8,7 +8,7 @@ const about: Record<ConsentKind, string> = {
   research: 'Dữ liệu đã bỏ tên được dùng cho nghiên cứu của khoa.',
 }
 
-/** The three consent switches, shared by first login (kich-hoat) and Quyền riêng tư. Care is locked on. */
+/** The consent switches (research is post-V1 and rejected by the api, FR-1601, so not offered), shared by first login (activate) and Quyền riêng tư. Care is locked on. */
 export function ConsentRows({
   value,
   onChange,
@@ -20,7 +20,7 @@ export function ConsentRows({
 }) {
   return (
     <Surface overflow="hidden">
-      {(['care', 'aiReading', 'research'] as const).map((k, i) => {
+      {(['care', 'aiReading'] as const).map((k, i) => {
         const locked = k === 'care'
         const on = locked || value[k]
         return (

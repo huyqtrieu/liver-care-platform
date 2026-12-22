@@ -172,7 +172,7 @@ export function Chip({ selected, onPress, children, tone = 'brand', role = 'chec
       tabIndex={0}
       onPress={onPress}
       cursor="pointer"
-      minHeight={40}
+      minHeight={{ default: 32, touchable: 44 }}
       paddingHorizontal={14}
       alignItems="center"
       gap={6}
@@ -187,7 +187,7 @@ export function Chip({ selected, onPress, children, tone = 'brand', role = 'chec
           ✓
         </Text>
       )}
-      <Text fontFamily="$body" fontSize="$2" lineHeight="$2" fontWeight={selected ? '600' : '400'} color={selected ? `$${tone}` : '$ink'}>
+      <Text fontFamily="$body" fontSize={{ default: '$2', touchable: 15 }} lineHeight={{ default: '$2', touchable: '20px' }} fontWeight={selected ? '600' : '400'} color={selected ? `$${tone}` : '$ink'}>
         {children}
       </Text>
     </XStack>
@@ -208,7 +208,7 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
             tabIndex={0}
             onPress={() => onChange(o.value)}
             cursor="pointer"
-            minHeight={34}
+            minHeight={{ default: 32, touchable: 44 }}
             paddingHorizontal={12}
             alignItems="center"
             borderRadius={8}
@@ -217,7 +217,7 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
             {...focusRing}
             outlineOffset={-2}
           >
-            <Text fontFamily="$body" fontSize="$2" lineHeight="$2" fontWeight={on ? '600' : '500'} color={on ? '$brand' : '$inkMuted'}>
+            <Text fontFamily="$body" fontSize={{ default: '$2', touchable: 15 }} lineHeight={{ default: '$2', touchable: '20px' }} fontWeight={on ? '600' : '500'} color={on ? '$brand' : '$inkMuted'}>
               {o.label}
             </Text>
           </XStack>
@@ -268,7 +268,7 @@ export function TabBar<T extends string>({
             tabIndex={0}
             onPress={() => onChange(t.value)}
             cursor="pointer"
-            height={34}
+            height={{ default: 32, touchable: 44 }}
             paddingHorizontal={fill ? 6 : 14}
             gap={fill ? 4 : 8}
             alignItems="center"
@@ -314,7 +314,7 @@ export function SearchField({ value, onChangeText, placeholder, label, width }: 
     <XStack
       alignItems="center"
       gap={10}
-      height={40}
+      minHeight={{ default: 40, touchable: 44 }}
       paddingHorizontal={14}
       borderRadius={14}
       backgroundColor="$surface"
@@ -332,12 +332,12 @@ export function SearchField({ value, onChangeText, placeholder, label, width }: 
         placeholderTextColor="$inkSubtle"
         aria-label={label}
         fontFamily="$body"
-        fontSize="$2"
+        fontSize={{ default: '$2', touchable: '$3' }}
         color="$ink"
         backgroundColor="transparent"
         borderWidth={0}
         outlineWidth={0}
-        height={38}
+        minHeight={{ default: 38, touchable: 44 }}
       />
     </XStack>
   )

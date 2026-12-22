@@ -1,4 +1,4 @@
-import { Icon } from '@gan/ui'
+import { IconButton } from '@liver-care/ui'
 import { router } from 'expo-router'
 import { ArrowLeft } from 'lucide-react-native'
 import type { ReactNode } from 'react'
@@ -13,22 +13,8 @@ export function ScreenHeader({ title, description, back, action }: { title: stri
   return (
     <XStack gap={12} alignItems="center">
       {back ? (
-        <XStack
-          role="button"
-          aria-label={`Quay lại ${back}`}
-          onPress={() => router.back()}
-          width={40}
-          height={40}
-          borderRadius={9999}
-          backgroundColor="$surface"
-          alignItems="center"
-          justifyContent="center"
-          boxShadow="0 4px 12px rgba(40, 62, 110, 0.08)"
-          cursor="pointer"
-          opacity={{ press: 0.7 }}
-          flexShrink={0}
-        >
-          <Icon as={ArrowLeft} size={18} color="$brand" />
+        <XStack flexShrink={0}>
+          <IconButton icon={ArrowLeft} label={`Quay lại ${back}`} onPress={() => router.back()} />
         </XStack>
       ) : null}
       <YStack flex={1} gap={2} minWidth={0}>

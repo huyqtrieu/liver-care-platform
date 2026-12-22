@@ -1,5 +1,5 @@
-import { api, fmt, simulateFailureOnce, type Message } from '@gan/core'
-import { Avatar, Body, Btn, Caption, elevation, EmptyState, Icon, IconBadge, Skeleton, useMe, useQuery } from '@gan/ui'
+import { api, fmt, simulateFailureOnce, type Message } from '@liver-care/core'
+import { Avatar, Body, Btn, Caption, elevation, EmptyState, Icon, IconBadge, Skeleton, useMe, useQuery } from '@liver-care/ui'
 import { AlertCircle, ChevronRight, ImageIcon, Paperclip, SendHorizontal } from 'lucide-react-native'
 import { useRef, useState, type ReactNode } from 'react'
 import { KeyboardAvoidingView, Platform } from 'react-native'
@@ -68,14 +68,14 @@ export function Thread({ patientId, header, emptyBody }: { patientId: string; he
               <XStack alignSelf="flex-start" alignItems="center" gap={8} paddingLeft={12} paddingRight={4} paddingVertical={4} borderRadius={9999} backgroundColor="$surface" boxShadow={elevation.chip}>
                 <Icon as={ImageIcon} size={16} color="$brand" />
                 <Caption>Đính kèm {photos} ảnh</Caption>
-                <Btn tone="quiet" compact onPress={() => setPhotos(0)}>
+                <Btn tone="quiet" size="sm" onPress={() => setPhotos(0)}>
                   Bỏ ảnh
                 </Btn>
               </XStack>
             )}
             {/* Composer pill after the reference: attach, type, send. */}
             <XStack gap={6} alignItems="center" height={56} paddingLeft={8} paddingRight={6} borderRadius={9999} backgroundColor="$surface" boxShadow={elevation.raised}>
-              <YStack role="button" aria-label="Đính kèm ảnh" onPress={async () => setPhotos(await pickPhotos())} width={40} height={40} borderRadius={9999} alignItems="center" justifyContent="center" cursor="pointer" backgroundColor={{ default: 'transparent', press: '$surfaceMuted' }}>
+              <YStack role="button" aria-label="Đính kèm ảnh" onPress={async () => setPhotos(await pickPhotos())} width={{ default: 40, touchable: 44 }} height={{ default: 40, touchable: 44 }} borderRadius={9999} alignItems="center" justifyContent="center" cursor="pointer" backgroundColor={{ default: 'transparent', press: '$surfaceMuted' }}>
                 <Icon as={Paperclip} size={20} color="$inkSubtle" />
               </YStack>
               <Input
@@ -190,7 +190,7 @@ export function Thread({ patientId, header, emptyBody }: { patientId: string; he
                     <XStack gap={6} alignItems="center">
                       <Icon as={AlertCircle} size={14} color="$danger" />
                       <Caption color="$danger">Chưa gửi được</Caption>
-                      <Btn tone="quiet" compact onPress={() => send(m)}>
+                      <Btn tone="quiet" size="sm" onPress={() => send(m)}>
                         Gửi lại
                       </Btn>
                     </XStack>
