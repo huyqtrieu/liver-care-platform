@@ -2,7 +2,12 @@ import type { PatientDetail, PatientList, PatientSummary } from '@liver-care/con
 import { Injectable, NotFoundException } from '@nestjs/common'
 
 // shortcut: in-memory seed shaped by the contract; replaced by the Drizzle repository in T4b.
-const base = { teamId: 'team-kids', doctorId: 'ttha', transplantedAt: null }
+// Synthetic v4 UUIDs, one range per entity type: patients 1…, teams 2…, doctors 3….
+const base = {
+  teamId: '20000000-0000-4000-8000-000000000001',
+  doctorId: '30000000-0000-4000-8000-000000000001',
+  transplantedAt: null,
+}
 const detail = {
   address: null,
   insuranceNo: null,
@@ -18,7 +23,7 @@ const patients: PatientDetail[] = [
   {
     ...base,
     ...detail,
-    id: 'p1',
+    id: '10000000-0000-4000-8000-000000000001',
     code: 'GN-2411',
     name: 'Trần Minh Khang',
     dob: '2026-04-02',
@@ -29,7 +34,7 @@ const patients: PatientDetail[] = [
   {
     ...base,
     ...detail,
-    id: 'p2',
+    id: '10000000-0000-4000-8000-000000000002',
     code: 'GN-2388',
     name: 'Lê Ngọc Bảo An',
     dob: '2024-09-11',
@@ -40,7 +45,7 @@ const patients: PatientDetail[] = [
   {
     ...base,
     ...detail,
-    id: 'p3',
+    id: '10000000-0000-4000-8000-000000000003',
     code: 'GN-2352',
     name: 'Phạm Gia Huy',
     dob: '2025-11-23',
@@ -51,7 +56,7 @@ const patients: PatientDetail[] = [
   {
     ...base,
     ...detail,
-    id: 'p4',
+    id: '10000000-0000-4000-8000-000000000004',
     code: 'GN-2290',
     name: 'Đỗ Thảo Vy',
     dob: '2021-06-30',
