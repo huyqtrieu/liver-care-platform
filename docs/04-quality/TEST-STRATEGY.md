@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.2 |
+| Phiên bản | 1.3 |
 | Trạng thái | Bản nháp — chờ PM, QA Lead đề xuất; Trưởng khoa + CNTT BV phê duyệt |
 | Tham chiếu | BRD 2.7, SRS 2.7 (mục 3.2, 3.3, 3.5, 5.1, 5.2, Phụ lục 6.1–6.8), ARCHITECTURE 1.8, DEPLOYMENT 1.3, TECH-STACK 1.3, `docs/04-quality/HAZARD-LOG.md` 1.1, `docs/04-quality/PROTOTYPE-GAPS.md`; CI `.github/workflows/ci.yml`; hạ tầng local `docker-compose.yml` |
 | Khung tham khảo | ISO/IEC/IEEE 29119-3 (cấu trúc tài liệu kiểm thử), OWASP ASVS / MASVS (bảo mật), WCAG 2.2 AA (truy cập) |
@@ -13,6 +13,7 @@
 |---|---|---|
 | 1.0 | 2026-12-22 | Tạo mới. Áp dụng audit đa vai trò vòng 1 (2026-12-22): QA-01…QA-34, quyết định E17. |
 | 1.1 | 2026-12-22 | Áp dụng audit đa vai trò vòng 2 (2026-12-22): công cụ khớp repo (`node --test` cho packages; runner `apps/api` chốt ở Sprint 0, đề xuất Vitest — F14); cổng CI ca lâm sàng không chặn cho tới khi khoa/CSO ký (F14, PM-17); tham chiếu `.github/workflows/ci.yml` và `docker-compose.yml`; chính sách dữ liệu kiểm thử chi tiết; mục 12 kiểm thử phát hành mobile & OTA (NFR-066, F7); ca bắt buộc mới (break-glass, `onCall`, leo thang bền vững, idle, SMS khi chưa ack, triage offline — F2/F3/F4/F11/F12); thí điểm M8 dùng dữ liệu thật (F1); prototype không phải oracle (`docs/04-quality/PROTOTYPE-GAPS.md`). |
+| 1.3 | 2026-12-22 | Quyết định người dùng 2026-12-22: runner `apps/api` = **Vitest** (OQ-062 đóng); giai đoạn đầu repo local — các cổng mục 11 chạy local trước mỗi commit, workflow CI giữ sẵn chưa chạy (OQ-060 quyết định tạm); `apps/ai-extractor` test bằng `MockOcrAdapter` (OQ-064). |
 | 1.2 | 2026-12-22 | Trỏ backlog M1 `tasks/plan.md` (mục 1 #6) là nơi theo dõi việc theo sprint. |
 
 ## 1. Mục tiêu và nguyên tắc
@@ -29,7 +30,7 @@
 
 | Cấp | Phạm vi | Công cụ (theo repo; mục chưa có ghi "đề xuất") | Người chịu trách nhiệm | Chạy ở |
 |---|---|---|---|---|
-| Unit | `packages/core` (triage, PELD, MELD 3.0, `can()`/`PERMS`, định dạng, chuẩn hóa đơn vị FR-409, ghép xét nghiệm theo ngày mẫu), service thuần ở `apps/api` | `packages/*`: `node --test --experimental-strip-types` (hiện có: `packages/core/src/*.test.ts`). `apps/api`: runner chốt ở **Sprint 0** — đề xuất Vitest; tạm thời `nest build && node --test test/*.test.mjs` (smoke `/health`). Không dùng test giả (`echo`) | Dev | Mỗi commit, CI |
+| Unit | `packages/core` (triage, PELD, MELD 3.0, `can()`/`PERMS`, định dạng, chuẩn hóa đơn vị FR-409, ghép xét nghiệm theo ngày mẫu), service thuần ở `apps/api` | `packages/*`: `node --test --experimental-strip-types` (hiện có: `packages/core/src/*.test.ts`). `apps/api`: **Vitest** (chốt 2026-12-22, OQ-062). `apps/ai-extractor`: test với `MockOcrAdapter` (ADR-015). Không dùng test giả (`echo`) | Dev | Mỗi commit, CI |
 | Contract | Schema zod trong `@liver-care/contracts` ↔ `openapi/openapi.json`; error envelope có `code` (ADR-010); ma trận chuyển trạng thái lịch hẹn, tài liệu | Test schema dương/âm bằng runner của package; `pnpm contracts:openapi` sinh `openapi/openapi.json`, CI so diff với bản đã commit (công cụ OpenAPI diff — đề xuất) | Dev backend | CI, mỗi PR |
 | Tích hợp API | NestJS + PostgreSQL + Valkey thật trong container: guard phạm vi BN theo tài nguyên, consent, audit, outbox (NFR-035), idempotency (NFR-032), optimistic concurrency (409) | Testcontainers (postgres:18, valkey 8) hoặc service container trong CI; local dùng `docker-compose.yml` (`pnpm infra:up`); Supertest — đề xuất | Dev backend | CI (chưa có job — thêm ở M1) |
 | E2E web | Luồng `/doctor`, `/admin`, BFF cookie `httpOnly` | Playwright | QA | CI (bộ smoke), staging (bộ đầy đủ) |
@@ -157,11 +158,13 @@ Quy trình: (1) khoa ký bộ ca lâm sàng và số trực thật; (2) kiểm t
 
 ## 11. Cổng hồi quy trong CI
 
+**Giai đoạn đầu (OQ-060, quyết định tạm 2026-12-22):** repo chỉ lưu local; chạy `pnpm typecheck && pnpm test && pnpm lint` trước mỗi commit; workflow dưới đây giữ sẵn, chưa chạy cho tới khi chọn remote.
+
 Workflow: `.github/workflows/ci.yml` (job `check`, chạy trên PR và push `main`, Node theo `.nvmrc`, pnpm theo `packageManager`). Nhãn **hiện có** phản ánh workflow ngày 2026-12-22; cổng chưa có thêm vào cùng workflow theo milestone ghi kèm.
 
 Mỗi PR vào `main` phải qua:
 1. `pnpm typecheck`, `pnpm lint` — **hiện có** (`lint` chạy `--if-present`; package chưa có script lint được bổ sung ở M1).
-2. `pnpm test` (`pnpm -r --if-present test`): unit `packages/core` (`node --test`), smoke `apps/api` — **hiện có**. Package mới phải khai báo script `test`; không dùng script giả luôn pass.
+2. `pnpm test` (`pnpm -r --if-present test`): unit `packages/core` (`node --test`), test `apps/api` (Vitest) — **hiện có**. Package mới phải khai báo script `test`; không dùng script giả luôn pass.
 3. Test tích hợp API với service container Postgres/Valkey — bổ sung M1.
 4. `pnpm contracts:build` + `pnpm contracts:openapi` — **hiện có**; so diff `openapi/openapi.json` với bản đã commit, thay đổi phá vỡ contract cần duyệt rõ (FR-1402) — bổ sung M1.
 5. Bộ ca lâm sàng: chạy toàn bộ, không được skip. **Không chặn (chỉ báo cáo) cho tới khi bộ ca được khoa/CSO ký**; sau đó chặn (F14).

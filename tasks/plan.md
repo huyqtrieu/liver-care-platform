@@ -1,16 +1,16 @@
 # Kế hoạch triển khai — Sprint 0 + M1 (Nền móng)
 
 Nguồn: BRD 13.2 dòng M1, SRS 2.7+, ARCHITECTURE (ADR-001…016), `docs/decisions/OPEN-QUESTIONS.md`.
-Quy ước: mỗi task xong khi đạt **Xong khi** và lệnh **Kiểm tra** chạy xanh trên CI. Task lớn hơn ~5 file → tách.
+Quy ước: mỗi task xong khi đạt **Xong khi** và lệnh **Kiểm tra** chạy xanh (giai đoạn đầu: chạy local `pnpm typecheck && pnpm test && pnpm lint` trước mỗi commit — OQ-060). Task lớn hơn ~5 file → tách.
 Ngày: chưa có — chờ kế hoạch dự án (OQ-001, OQ-002).
 
 ## Sprint 0 — quyết định chặn M1 (không phải code)
 
-- [ ] Chốt OQ-060 (GitHub hay Git nội địa) → push repo, bật CI. Chủ: pháp chế + CNTT BV.
-- [ ] Chốt OQ-061 (bundle ID, tài khoản store, D-U-N-S đứng tên BV). Chủ: BV.
-- [ ] Chốt OQ-062 (test runner apps/api; đề xuất giữ `node --test`). Chủ: Tech lead.
-- [ ] Chốt OQ-064 (vị trí mã `ai-extractor` trong monorepo; đề xuất `apps/ai-extractor`). Chủ: Tech lead.
-- [ ] Chốt OQ-076 (phân tầng lại MoSCoW) trước khi ký baseline. Chủ: PO + khoa.
+- [~] OQ-060 — quyết định tạm 2026-12-22: repo local, chưa push; kiểm tra chạy local trước mỗi commit; `.github/workflows/ci.yml` giữ sẵn chưa chạy. Còn: chọn remote (GitHub vs Git nội địa) trước khi thêm thành viên thứ hai → push repo, bật CI; backup định kỳ `git bundle` ra ổ BV/nhà thầu (đề xuất). Chủ: pháp chế + CNTT BV.
+- [ ] Chốt OQ-061 (bundle ID, tài khoản store, D-U-N-S đứng tên BV). Chủ: BV. (2026-12-22: chưa có thông tin từ BV.)
+- [x] OQ-062 — đóng 2026-12-22: **Vitest** cho `apps/api` (`packages/*` giữ `node --test`). Chủ: Tech lead.
+- [x] OQ-064 — đóng 2026-12-22: `apps/ai-extractor` độc lập (package, Dockerfile, container riêng; chỉ phụ thuộc `@liver-care/contracts`), port `OcrProvider` + `BvOcrAdapter`/`MockOcrAdapter`, TypeScript (ADR-015). Chủ: Tech lead.
+- [ ] Chốt OQ-076 (phân tầng lại MoSCoW) trước khi ký baseline — đang xử lý: đề xuất tại `docs/01-requirements/MOSCOW-PROPOSAL.md` (đang soạn), chờ PO + khoa duyệt. Chủ: PO + khoa.
 - [ ] Gửi CNTT BV yêu cầu spec API server OCR (OQ-009/OQ-023); đề cử CSO; chọn vendor SMS (cần trước M2).
 
 ## M1 — task
@@ -33,8 +33,9 @@ Ngày: chưa có — chờ kế hoạch dự án (OQ-001, OQ-002).
    - Xong khi: test IDOR — nhân viên khác nhóm gọi `/v1/patients/:id` → 403 `SCOPE_DENIED`.
 7. [ ] **Contract-first cho endpoint M1**: `GET /v1/patients`, `GET /v1/patients/:id`, `POST /v1/auth/staff/login`, `POST /v1/auth/refresh` trong `packages/contracts`; OpenAPI commit.
    - Xong khi: `pnpm contracts:openapi` không đổi file ngoài ý muốn trên CI (diff gate).
-8. [ ] **Spike OCR**: adapter `ai-extractor` gọi server OCR nội bộ (hoặc mock theo spec giả định nếu CNTT BV chưa cấp) → kết luận hợp đồng API, đơn vị, mã lỗi.
-   - Xong khi: ghi kết luận vào OQ-009/OQ-023 và ADR-015.
+8. [ ] **Scaffold `apps/ai-extractor` rồi spike OCR** (ADR-015, OQ-064): trước tiên tạo app độc lập (package, Dockerfile) với port `OcrProvider` (`extract(file, kind)` → schema `@liver-care/contracts`) + `MockOcrAdapter`; sau đó `BvOcrAdapter` gọi server OCR nội bộ khi CNTT BV cấp spec → kết luận hợp đồng API, đơn vị, mã lỗi.
+   - Xong khi: `MockOcrAdapter` qua test của app; không module nào ngoài `@liver-care/contracts` import/được import; kết luận spike ghi vào OQ-009/OQ-023 và ADR-015.
+   - Kiểm tra: `pnpm typecheck && pnpm test && pnpm lint`.
 9. [ ] **Spike BullMQ backend PostgreSQL** (ADR-008, FR-1205): job enqueue/consume trên Valkey và trên PG; runbook chuyển thủ công.
    - Xong khi: kết luận ghi vào ADR-008 (giữ hay đổi sang pg-boss).
 10. [ ] **Outbox** (NFR-035, ADR-012) — bảng `outbox` + relay tối thiểu, `jobId` idempotent.

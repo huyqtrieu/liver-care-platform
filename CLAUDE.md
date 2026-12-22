@@ -16,7 +16,8 @@ Liver-transplant outpatient follow-up platform (Bệnh viện Nhi Đồng 2). pn
 
 ## Rules
 
-- Before commit: `pnpm typecheck && pnpm test && pnpm lint`.
+- Repo is local-only for now (no remote, CI not running — OQ-060). Run checks locally before every commit:
+  `pnpm typecheck && pnpm test && pnpm lint`.
 - Triage thresholds, PELD/MELD formulas and permission grants (`packages/core/src/access.ts`) are clinical/security
   logic: change only with a matching SRS requirement and a test; triage changes also need the hazard log
   (`docs/04-quality/HAZARD-LOG.md`) and clinical sign-off.

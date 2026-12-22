@@ -1,6 +1,6 @@
 // Smoke test: boots the compiled Nest app (no DB) on a random port and checks GET /health.
-// Run via `pnpm --filter @liver-care/api test` (builds dist/ first).
-import { test } from 'node:test';
+// Run via `pnpm --filter @liver-care/api test` (nest build, then Vitest against dist/ — Nest DI needs tsc decorator metadata).
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
