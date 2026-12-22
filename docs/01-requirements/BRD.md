@@ -16,7 +16,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Yêu cầu Nghiệp vụ (BRD) — Liver Care Platform |
-| Phiên bản | 2.8 |
+| Phiên bản | 2.9 |
 | Ngày | 2026-12-22 |
 | Người soạn | Nhóm phân tích nghiệp vụ |
 | Trạng thái | Chờ phê duyệt |
@@ -37,6 +37,7 @@
 | 2.6 | 2026-12-22 | Nhóm phân tích nghiệp vụ | Áp dụng audit đa vai trò vòng 1 (2026-12-22): AI OCR giữ Must, `ai-extractor` = adapter gọi **server OCR nội bộ sẵn có của BV** (bỏ "tự train"), route prototype bỏ SDK AI nước ngoài; video **LiveKit self-host trong nước** từ V1 (bỏ LiveKit Cloud Singapore khỏi danh sách xuyên biên giới; DEF-02 chuyển vào V1); bổ sung FCM/APNs + push service trình duyệt vào danh sách đánh giá xuyên biên giới; sửa `noSymptoms` chỉ cho nhóm ≥ 12 tuổi (theo `isChild` trong code — bản 2.5 ghi sai "mọi lứa tuổi"); BR mới BR-16/BR-17 (KPI xác nhận cảnh báo), BR-29 (NFR an toàn & tuân thủ vận hành), BR-77…BR-79 (rủi ro), BR-90…BR-92 (tiếp nhận người bệnh, nhập & chuẩn hóa xét nghiệm, app nhân viên mobile); vết truy FR-109, FR-209, FR-408, FR-409, FR-1207, FR-1208, FR-1701…FR-1705, NFR-018/019/035/076; định vị "công cụ hỗ trợ, không thay thế EMR/HIS"; SaMD "chưa kết luận"; Clinical Safety Officer + hazard log; break-glass và phân tách nhiệm vụ `admin`/`head`; tái phân tầng MoSCoW (mục 6.0); milestone M7 UAT, M8 pilot, M9 go-live; điều kiện tiên quyết go-live (DPIA, ATTT, pentest, số trực thật…); câu hỏi mở #19…#34, đóng #13, mở lại #3. |
 | 2.7 | 2026-12-22 | Nhóm phân tích nghiệp vụ | Áp dụng audit đa vai trò vòng 2 (2026-12-22): sinh lại vết truy mục 11 từ SRS 5.1 (nguồn chuẩn), gồm BR mới đưa vào SRS (BR-16/17/79 ↔ FR-209/FR-1207, BR-29 ↔ NFR-018/019/035/076, BR-77, BR-78, BR-90 ↔ FR-109, BR-91 ↔ FR-408/409, BR-92 ↔ FR-1701…FR-1705); thí điểm M8 dùng dữ liệu thật → mọi điều kiện dữ liệu thật (DPIA, kết luận SaMD, hazard log đã ký, pentest, hồ sơ ATTT, ký duyệt bộ luật triage, số trực thật) phải xong **trước M8**; kênh dự phòng SMS/ZNS kích hoạt khi push không khả dụng **hoặc** cảnh báo Nguy hiểm chưa ack sau T phút (SRS FR-1206 là chuẩn); RPO ≤ 1 giờ (PITR) là mục tiêu đề xuất, RTO 4 h xung đột ngân sách downtime (OQ-014/OQ-015); uptime 24/7 phụ thuộc quyết định mô hình vận hành (OQ-048); quyền mới `patient:create`, `alert:ack`, `ruleset:approve`, `staff:approve`, `access:review` (tổng 33 quyền); SRS là đặc tả đích, code hiện tại là prototype — khoảng cách ghi tại `docs/04-quality/PROTOTYPE-GAPS.md`; sprint 0, định nghĩa M1 thống nhất, SMS brandname trước M2, nhân sự từ M1 (OQ-001); thống nhất cách đo baseline BR-43; câu hỏi mở dẫn chiếu OQ-xxx. |
 | 2.8 | 2026-12-22 | Nhóm phân tích nghiệp vụ | Audit sẵn sàng phát triển (2026-12-22): bỏ tham chiếu TRD (chuyển contract-first/OQ), research chuyển docs/archive, SRS 6.8 là nguồn hằng số duy nhất, envelope lỗi `code` bắt buộc + NOT_FOUND/VERSION_CONFLICT/INVALID_TRANSITION/INTERNAL_ERROR. |
+| 2.9 | 2026-12-22 | Nhóm phân tích nghiệp vụ | Áp dụng review kiến trúc CP1 đa vai trò (2026-12-22), khớp SRS 2.9, ARCHITECTURE 1.12, DEPLOYMENT 1.6, HAZARD-LOG 1.2, OPEN-QUESTIONS 1.4: 13.2 dòng M1 cập nhật — F1 nền api, E1 khung module + event envelope (ADR-017), event bus tối thiểu (outbox + relay + `processed_events`) làm sau kết luận spike S2, checkpoint có cổng quyết định kiến trúc, kiểm tra local thay "CI xanh" cho tới khi bật CI (OQ-060); 9.2 thêm dẫn chiếu rủi ro event bus tới HAZARD-LOG HZ-48…HZ-53; mục 11 sinh lại từ SRS 5.1 bản 2.9 (NFR-036, NFR-077). |
 
 ### 0.2 Quy ước ID
 
@@ -602,6 +603,8 @@ Nhân viên chỉ xem/ghi hồ sơ thuộc nhóm điều trị được phân c�
 | BR-78 | **Tích hợp server OCR nội bộ chậm hoặc không đạt** (hợp đồng API, độ chính xác, đơn vị trả về, SLA chưa rõ). | Trung | Cao | Spike tích hợp ở M1; nhập xét nghiệm thủ công FR-408 (Must) làm đường dự phòng; chuẩn hóa đơn vị FR-409; điều kiện AI chỉ chặn chức năng AI, không chặn go-live toàn hệ thống. |
 | BR-79 | **Cảnh báo Nguy hiểm ngoài giờ không có người nhận** (gia đình nghĩ app được theo dõi 24/7). | Trung | Cao | Ack + leo thang FR-1207; lịch trực do khoa + BGĐ chốt (OQ-032); app ghi rõ "không thay thế cấp cứu"; số trực thật trước M8; KPI BR-16/BR-17. |
 
+> **Rủi ro event bus (ADR-017, review kiến trúc CP1 2026-12-22):** sự kiện mất khi Valkey mất dữ liệu, trùng/đảo thứ tự, poison message/DLQ, nhất quán sau làm trễ thu hồi quyền/đồng ý, worker chết làm mất mọi đường giao thông báo, lockout bị lạm dụng khóa nhân viên trực — theo dõi tại `docs/04-quality/HAZARD-LOG.md` **HZ-48…HZ-53** (đề xuất, chờ CSO; OQ-003). Bản thân `DangerAlert` tạo cùng giao dịch với báo cáo, không phụ thuộc hàng đợi (SRS FR-1207, HZ-01). Không chép lại chi tiết ở đây.
+
 ---
 
 ## 10. Tiêu chí thành công
@@ -621,7 +624,7 @@ Nhân viên chỉ xem/ghi hồ sơ thuộc nhóm điều trị được phân c�
 
 ## 11. Vết truy (traceability)
 
-> **Nguồn chuẩn: SRS mục 5.1.** Bảng dưới đây là ánh xạ ngược BR → FR/NFR **sinh lại từ SRS 5.1** (bản 2.7, 2026-12-22; dải FR/NFR liền nhau được gộp bằng "…"); khi lệch, SRS 5.1 thắng và bảng này phải sinh lại — không sửa tay. Bao gồm các BR bổ sung đưa vào SRS ở bản 2.7: FR-109 → BR-90; FR-408, FR-409 → BR-91; FR-1701…FR-1705 → BR-92; FR-209, FR-1207 → BR-16, BR-17, BR-79; NFR-018, NFR-019, NFR-035, NFR-076 → BR-29; hazard log/SaMD/Clinical Safety Officer → BR-77; rủi ro OCR → BR-78. Ánh xạ FR-1208 ↔ BR-50/BR-60 và FR-1207 ↔ BR-59/BR-83 theo SRS 5.1 (bản 2.6 của BRD ghi khác — đã bỏ).
+> **Nguồn chuẩn: SRS mục 5.1.** Bảng dưới đây là ánh xạ ngược BR → FR/NFR **sinh lại từ SRS 5.1** (bản 2.9, 2026-12-22 — bổ sung NFR-036 → BR-10, BR-16, BR-23, BR-29, BR-79 và NFR-077 → BR-20, BR-28, BR-29; dải FR/NFR liền nhau được gộp bằng "…"); khi lệch, SRS 5.1 thắng và bảng này phải sinh lại — không sửa tay. Bao gồm các BR bổ sung đưa vào SRS ở bản 2.7: FR-109 → BR-90; FR-408, FR-409 → BR-91; FR-1701…FR-1705 → BR-92; FR-209, FR-1207 → BR-16, BR-17, BR-79; NFR-018, NFR-019, NFR-035, NFR-076 → BR-29; hazard log/SaMD/Clinical Safety Officer → BR-77; rủi ro OCR → BR-78. Ánh xạ FR-1208 ↔ BR-50/BR-60 và FR-1207 ↔ BR-59/BR-83 theo SRS 5.1 (bản 2.6 của BRD ghi khác — đã bỏ).
 
 | BR-ID | Nội dung tóm tắt | Nhóm FR/NFR (SRS) | Ghi chú |
 |---|---|---|---|
@@ -629,24 +632,24 @@ Nhân viên chỉ xem/ghi hồ sơ thuộc nhóm điều trị được phân c�
 | BR-02 | Hai mặt sử dụng cho 5 vai trò | FR-108, FR-201, FR-207, FR-208, FR-505, FR-506, FR-703, FR-1501…FR-1503, FR-1505, FR-1705; NFR-050 | — |
 | BR-03 | Chấm điểm PELD/MELD 3.0 | FR-102, FR-106, FR-301…FR-305, FR-409 | — |
 | BR-04 | AI đọc hồ sơ có duyệt | FR-401…FR-409; NFR-002 | — |
-| BR-10 | Báo cáo nguy hiểm lên đầu hàng chờ | FR-202…FR-206, FR-209, FR-504, FR-1207, FR-1702; NFR-035, NFR-061 | — |
+| BR-10 | Báo cáo nguy hiểm lên đầu hàng chờ | FR-202…FR-206, FR-209, FR-504, FR-1207, FR-1702; NFR-035, NFR-036, NFR-061 | — |
 | BR-11 | Hồ sơ 6 tab duy nhất | FR-101…FR-109, FR-1701 | — |
 | BR-12 | Gia đình ghi nhận hằng ngày + cảnh báo | FR-201, FR-204, FR-207, FR-208, FR-501…FR-503, FR-505, FR-506, FR-1208 | — |
 | BR-13 | AI giảm nhập liệu, nhân viên có `document:approve` quyết định cuối | FR-401…FR-408 | — |
 | BR-14 | Minh bạch tiến trình ghép | FR-601, FR-602, FR-801…FR-805, FR-1704 | — |
 | BR-15 | Báo cáo, trích xuất | FR-901…FR-906 | — |
-| BR-16 | KPI thời gian từ báo cáo Nguy hiểm đến ack | FR-209, FR-1207 | Mới (2.6) |
+| BR-16 | KPI thời gian từ báo cáo Nguy hiểm đến ack | FR-209, FR-1207; NFR-036 | Mới (2.6) |
 | BR-17 | KPI tỉ lệ cảnh báo được ack trong T | FR-209, FR-1207 | Mới (2.6) |
-| BR-20 | NFR cấp cao — bảo mật & quyền riêng tư | FR-407, FR-904, FR-1008, FR-1204, FR-1506, FR-1601…FR-1603; NFR-010, NFR-012, NFR-016…NFR-019, NFR-060, NFR-070, NFR-072, NFR-074…NFR-076 | Xem mục 7 |
+| BR-20 | NFR cấp cao — bảo mật & quyền riêng tư | FR-407, FR-904, FR-1008, FR-1204, FR-1506, FR-1601…FR-1603; NFR-010, NFR-012, NFR-016…NFR-019, NFR-060, NFR-070, NFR-072, NFR-074…NFR-077 | Xem mục 7 |
 | BR-21 | NFR cấp cao — nhóm điều trị & break-glass | FR-902, FR-903, FR-1006, FR-1007, FR-1104; NFR-011 | Xem mục 7 |
 | BR-22 | NFR cấp cao — khả dụng | NFR-020, NFR-021, NFR-040 | Xem mục 7 |
-| BR-23 | NFR cấp cao — hiệu năng, tài nguyên & khả dụng (uptime) | NFR-001…NFR-008, NFR-030…NFR-035 | Xem mục 7 |
+| BR-23 | NFR cấp cao — hiệu năng, tài nguyên & khả dụng (uptime) | NFR-001…NFR-008, NFR-030…NFR-036 | Xem mục 7 |
 | BR-24 | NFR cấp cao — truy cập WCAG 2.2 AA | NFR-020, NFR-021 | Xem mục 7 |
 | BR-25 | NFR cấp cao — hiệu năng & tài nguyên AI/hàng đợi | NFR-002, NFR-060 | Xem mục 7 |
 | BR-26 | NFR cấp cao — vận hành & dự phòng | NFR-017, NFR-060, NFR-061 | Xem mục 7 |
 | BR-27 | NFR cấp cao — khả dụng & trải nghiệm cảm ứng | NFR-020, NFR-021, NFR-040 | Xem mục 7 |
-| BR-28 | NFR cấp cao — pháp lý & đồng ý | NFR-010, NFR-018, NFR-070, NFR-074…NFR-076 | Xem mục 7 |
-| BR-29 | NFR cấp cao — an toàn & tuân thủ vận hành | NFR-018, NFR-019, NFR-035, NFR-066, NFR-076 | Mới (2.6) — xem mục 7 |
+| BR-28 | NFR cấp cao — pháp lý & đồng ý | NFR-010, NFR-018, NFR-070, NFR-074…NFR-077 | Xem mục 7 |
+| BR-29 | NFR cấp cao — an toàn & tuân thủ vận hành | NFR-018, NFR-019, NFR-035, NFR-036, NFR-066, NFR-076, NFR-077 | Mới (2.6) — xem mục 7 |
 | BR-30…BR-35 | Ràng buộc & giả định | BR-31 → FR-406, FR-603; BR-32 → FR-603; BR-33 → FR-203; BR-34 → FR-301, FR-305; BR-30, BR-35 → — (không tạo FR; căn cứ hiện trạng repo) | — |
 | BR-40…BR-45 | Tiêu chí thành công | BR-40 → FR-201…FR-206, FR-209, FR-1207, FR-1702; BR-41 → FR-101…FR-108, FR-408; BR-42 → FR-404, FR-405; BR-43 → FR-801…FR-805; BR-44 → FR-905; BR-45 → FR-1001…FR-1406, FR-1501…FR-1604, FR-305; NFR-070, NFR-071 (theo ghi chú cuối SRS 5.1; điều kiện trước khi dùng dữ liệu thật đầy đủ tại mục 13.2, gồm NFR-076) | Mỗi tiêu chí đo được |
 | BR-50 | Theo dõi & triage | FR-201…FR-206, FR-209, FR-504, FR-1207, FR-1702 | — |
@@ -660,7 +663,7 @@ Nhân viên chỉ xem/ghi hồ sơ thuộc nhóm điều trị được phân c�
 | BR-58 | Quản trị & báo cáo | FR-901…FR-906; NFR-012 | — |
 | BR-59 | Nền tảng đích (auth/upload/push) | FR-1001…FR-1009, FR-1101…FR-1105, FR-1201, FR-1202, FR-1204…FR-1206, FR-1401…FR-1406, FR-1701; NFR-013…NFR-017, NFR-019 | — |
 | BR-60…BR-69 | Quy trình nghiệp vụ | BR-60 → FR-201…FR-206, FR-209, FR-1207, FR-1702; BR-61 → FR-401…FR-408; BR-62 → FR-601…FR-603, FR-1301…FR-1304, FR-1704; BR-63 → FR-501…FR-504; BR-64 → FR-801…FR-805; BR-65 → FR-903, FR-1007; NFR-011; BR-66 → FR-109, FR-1005, FR-1501…FR-1506, FR-1705; BR-67 → FR-1601…FR-1604; NFR-072; BR-68 → FR-804; BR-69 → FR-904, FR-905 | — |
-| BR-70…BR-79 | Rủi ro | BR-70 → FR-1206, FR-1304; NFR-070, NFR-073, NFR-076; BR-71 → FR-202, FR-203, FR-209, FR-301, FR-305; BR-72 → FR-1203, FR-1206, FR-1304, FR-1401; NFR-064, NFR-073; BR-73 → FR-1501…FR-1506, FR-1601, FR-1603, FR-1604, FR-1705; NFR-010, NFR-011, NFR-072, NFR-074…NFR-076; BR-74 → NFR-062, NFR-063, NFR-066; BR-75 → FR-1205; NFR-017, NFR-031…NFR-033, NFR-035, NFR-060…NFR-063; BR-76 → FR-202, FR-205, FR-209, FR-904, FR-1207; BR-77 → FR-202, FR-301…FR-305; BR-78 → FR-401…FR-409; BR-79 → FR-209, FR-1207 | — |
+| BR-70…BR-79 | Rủi ro | BR-70 → FR-1206, FR-1304; NFR-070, NFR-073, NFR-076; BR-71 → FR-202, FR-203, FR-209, FR-301, FR-305; BR-72 → FR-1203, FR-1206, FR-1304, FR-1401; NFR-064, NFR-073; BR-73 → FR-1501…FR-1506, FR-1601, FR-1603, FR-1604, FR-1705; NFR-010, NFR-011, NFR-072, NFR-074…NFR-076; BR-74 → NFR-062, NFR-063, NFR-066; BR-75 → FR-1205; NFR-017, NFR-031…NFR-033, NFR-035, NFR-060…NFR-063; BR-76 → FR-202, FR-205, FR-209, FR-904, FR-1207; BR-77 → FR-202, FR-301…FR-305; BR-78 → FR-401…FR-409; BR-79 → FR-209, FR-1207; NFR-036 | — |
 | BR-80…BR-83 | Tiêu chí thành công phần đích | BR-80 → FR-1001…FR-1009; NFR-011, NFR-013…NFR-015; BR-81 → FR-1101…FR-1105; BR-82 → FR-603, FR-1301…FR-1304; BR-83 → FR-1201…FR-1206, FR-1208 | Mỗi tiêu chí đo được |
 | BR-90 | Tiếp nhận người bệnh & mã hồ sơ | FR-109 | Mới (2.6) |
 | BR-91 | Nhập xét nghiệm thủ công & chuẩn hóa đơn vị | FR-408, FR-409 | Mới (2.6) |
@@ -744,7 +747,7 @@ Tài liệu có hiệu lực sau khi được các bên liên quan phê duyệt 
 | Giai đoạn | Kết quả đầu ra | Phụ thuộc | Điều kiện hoàn thành |
 |---|---|---|---|
 | Sprint 0 — Khởi động (trước M1) | Commit baseline tài liệu + mã nguồn và gắn tag bản đem ký; chốt đội dự án có tên người (OQ-001); backlog từ FR của SRS + Definition of Ready/Done + nhịp sprint (OQ-002); gửi yêu cầu chính thức spec API server OCR cho CNTT BV (OQ-009); khoa đề cử Clinical Safety Officer (OQ-003); chọn vendor SMS và nộp hồ sơ brandname (OQ-006); duyệt phân tầng MoSCoW (OQ-004) | — | Có tag baseline; đội và backlog sẵn sàng cho sprint 1; yêu cầu spec OCR và hồ sơ brandname đã gửi |
-| M1 — Nền móng: repo/CI + contracts + DB + auth nhân viên khung + spike | Repo + CI xanh trên PR; Docker Compose chạy local; `@liver-care/contracts` hoàn chỉnh; schema PostgreSQL/Drizzle 0.45 + migration đầu tiên; khung xác thực nhân viên; spike tích hợp server OCR nội bộ (BR-78); spike xác minh backend hàng đợi PostgreSQL. Staging dựng khi chốt phương án hạ tầng (OQ-012) — không là điều kiện thoát M1 | Sprint 0 | CI xanh; build contracts sạch; `openapi/openapi.json` được commit; migration chạy được trên Docker Compose local; có kết luận spike OCR (hợp đồng API, đơn vị trả về) — nếu CNTT BV chưa cấp spec: adapter chạy với mock theo spec giả định, spike thật dời sang M3 (đề xuất) |
+| M1 — Nền móng: repo + contracts + nền api + khung module/event + DB + auth nhân viên khung + spike | Repo + kiểm tra local (`pnpm typecheck && pnpm test && pnpm lint`) trước mỗi commit, CI bật khi chốt OQ-060; Docker Compose chạy local; `@liver-care/contracts` hoàn chỉnh cho M1; **F1 nền api** (env validate bằng zod, kết nối DB + Valkey, `ZodValidationPipe`, prefix `/v1`, khóa JWT từ env); **E1 khung module + event envelope** (modular monolith hướng sự kiện — ADR-017); schema PostgreSQL/Drizzle 0.45 + migration đầu tiên; khung xác thực nhân viên; **event bus tối thiểu** (outbox + relay + `processed_events`; không dựng bus tổng quát; `DangerAlert` không đi qua bus — SRS FR-1207); spike tích hợp server OCR nội bộ (BR-78); spike xác minh backend hàng đợi PostgreSQL (S2 — ADR-008). Staging dựng khi chốt phương án hạ tầng (OQ-012) — không là điều kiện thoát M1 | Sprint 0; event bus làm **sau kết luận spike S2**; HZ-48…HZ-53 đã ghi hazard log và chờ CSO đánh giá trước event bus (OQ-003) | Kiểm tra local xanh (thay "CI xanh" cho tới khi bật CI — OQ-060); build contracts sạch; `openapi/openapi.json` được commit; migration chạy được trên Docker Compose local; mỗi checkpoint M1 có **cổng quyết định kiến trúc** (vd. CP1: chốt các điểm thiết kế chặn của review kiến trúc trước khi làm schema; trước event bus: kết luận S2 + hazard log cập nhật) — chưa qua cổng thì không làm task phụ thuộc; có kết luận spike OCR (hợp đồng API, đơn vị trả về) — nếu CNTT BV chưa cấp spec: adapter chạy với mock theo spec giả định, spike thật dời sang M3 (đề xuất) |
 | M2 — Xác thực & phân quyền (FR-1001…FR-1009, khớp BR-59/BR-80) | Đăng nhập 2 bước, JWT/refresh, OTP SMS, khóa tài khoản, `can()`/`PERMS` (33 quyền) với scope `teamId`; tạo hồ sơ người bệnh (FR-109) | M1; **đăng ký SMS brandname + vendor SMS sẵn sàng trước M2** để kiểm thử OTP end-to-end (OQ-006) — không để tới go-live | 100% endpoint trừ danh sách công khai (`/health`, đăng nhập, gửi/xác minh OTP, kích hoạt lời mời) yêu cầu xác thực; kiểm thử phân quyền khớp bảng grants (SRS 6.7) |
 | M3 — Upload + AI chuỗi cổng + nhập tay (FR-1101…FR-1105, FR-407, FR-408, FR-409; khớp BR-59/BR-81/BR-91) | Presigned POST/GET 60 giây, scan virus (`scanStatus`), worker tạo job trích xuất sau scan sạch, chuỗi cổng AI, duyệt kết quả; nhập xét nghiệm thủ công + chuẩn hóa đơn vị | M2 | Upload presigned hoạt động cả 3 phía; chuỗi cổng kiểm thử đủ 503/401/403 |
 | M4 — Video LiveKit P1 self-host trong nước (FR-1301…FR-1304) | Cuộc gọi 1:1 E2EE trên LiveKit + TURN tự host; token cấp theo lịch hẹn | M2 | Gọi video thật hoạt động theo lịch hẹn (quyền `video:join`) |

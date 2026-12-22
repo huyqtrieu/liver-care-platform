@@ -1,6 +1,6 @@
 # Kế hoạch triển khai V1 — Sprint 0 → M9
 
-Nguồn: BRD 13.2 (milestone V1), SRS 2.8 (FR/NFR, Phụ lục 6.7 grants, 6.8 hằng số), ARCHITECTURE 1.10 (ADR-001…016),
+Nguồn: BRD 13.2 (milestone V1), SRS 2.9 (FR/NFR, Phụ lục 6.7 grants, 6.8 hằng số), ARCHITECTURE 1.12 (ADR-001…017),
 TECH-STACK 1.5, `docs/decisions/OPEN-QUESTIONS.md`. Danh sách task chi tiết: `tasks/todo.md`.
 Ngày: chưa có — chờ kế hoạch dự án (OQ-001, OQ-002, OQ-005).
 
@@ -17,7 +17,7 @@ Lập kế hoạch kiểu **cuốn chiếu**: chỉ giai đoạn đang làm có 
 - Contract-first: shape API mới vào `packages/contracts` trước, `openapi/openapi.json` commit và diff được.
 - `packages/core` build bằng tsup để `apps/api` dùng chung `can()`, triage, PELD/MELD (một nguồn logic lâm sàng).
 - Deny-by-default (`APP_GUARD` + `@Public()`), envelope lỗi có `code` bắt buộc (16 mã).
-- **Event-driven trong modular monolith (ADR-017, ARC-11 — quyết định 2026-12-22):** module `apps/api/src/modules/<m>/` sở hữu bảng riêng, chỉ lộ facade `index.ts` + domain event (`packages/contracts/src/events/`, có phiên bản); lệnh xuyên module qua outbox → BullMQ, consumer idempotent; phân quyền + audit đồng bộ. Không thêm hạ tầng.
+- **Event-driven trong modular monolith (ADR-017, ARC-11 — quyết định 2026-12-22):** module `apps/api/src/modules/<m>/` sở hữu bảng riêng, chỉ lộ facade `index.ts` + domain event (`packages/contracts/src/events/`, có phiên bản); lệnh xuyên module qua outbox → BullMQ, consumer idempotent; **ngoại lệ đồng bộ**: tạo `DangerAlert` cùng transaction với báo cáo (chỉ thông báo đi qua event), thu hồi quyền/đồng ý, phân quyền, audit (bảng chế độ nhất quán ADR-017). Không thêm hạ tầng.
 - Drizzle 0.45 + PostgreSQL 18; argon2id (`@node-rs/argon2`); BullMQ trên Valkey (spike backend PG — ADR-008).
 - `apps/ai-extractor` độc lập, port `OcrProvider` + `MockOcrAdapter`/`BvOcrAdapter` (ADR-015, OQ-064).
 - Test: `apps/api` Vitest (OQ-062), `packages/*` `node --test`. Repo local, kiểm tra chạy local trước commit (OQ-060).
@@ -58,8 +58,8 @@ spike OCR (hoặc mock theo spec giả định nếu BV chưa cấp spec — spi
 cho tới khi bật CI (OQ-060).
 
 ### M2 — Xác thực & phân quyền (khung, tách task khi qua checkpoint M1)
-- MFA TOTP + reauth (FR-1003, FR-1009 hoàn chỉnh) · khóa tài khoản `ACCOUNT_LOCKED` (FR-1005)
-- OTP SMS người bệnh/người nhà (cần vendor SMS + brandname — OQ-006) · kích hoạt lời mời
+- Reauth sau idle (FR-1009 hoàn chỉnh) · khóa tài khoản `ACCOUNT_LOCKED` (FR-1003, OQ-070, OQ-078)
+- OTP SMS người bệnh/người nhà (FR-1005; cần vendor SMS + brandname — OQ-006) · lời mời + kích hoạt nhân viên, đăng ký/reset TOTP (FR-1004)
 - `can()`/33 PERMS áp vào mọi endpoint, scope `teamId`, break-glass + `access:review`
 - FR-109 tạo hồ sơ (`patient:create`) — lát cắt dọc API + web
 - BFF web giữ token cookie httpOnly (ADR-011) — thay demo cookie
