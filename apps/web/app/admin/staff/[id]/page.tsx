@@ -1,10 +1,38 @@
 'use client'
 
-import { api, auditLabel, can, hasPerm, canManageUser, fmt, roleLabel, statusLabel, type StaffRole } from '@liver-care/core'
-import { Body, Btn, Caption, Chip, Disclosure, EmptyState, Heading, Notice, Num, Pill, Segmented, Skeleton, SkeletonList, Surface, TextField, useMe, useQuery } from '@liver-care/ui'
+import {
+  api,
+  auditLabel,
+  can,
+  canManageUser,
+  fmt,
+  hasPerm,
+  roleLabel,
+  type StaffRole,
+  statusLabel,
+} from '@liver-care/core'
+import {
+  Body,
+  Btn,
+  Caption,
+  Chip,
+  Disclosure,
+  EmptyState,
+  Heading,
+  Notice,
+  Num,
+  Pill,
+  Segmented,
+  Skeleton,
+  SkeletonList,
+  Surface,
+  TextField,
+  useMe,
+  useQuery,
+} from '@liver-care/ui'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
-import { useState, type ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { PageHead, Shell } from '@/components/Shell'
 
@@ -45,7 +73,12 @@ export default function StaffDetail() {
     return (
       <Shell>
         <PageHead title="Nhân sự" back={{ href: '/admin/staff', label: 'Nhân sự' }} />
-        <XStack paddingHorizontal={{ default: 12, md: 24 }} gap={16} flexDirection={{ default: 'column', lg: 'row' }} maxWidth={1280}>
+        <XStack
+          paddingHorizontal={{ default: 12, md: 24 }}
+          gap={16}
+          flexDirection={{ default: 'column', lg: 'row' }}
+          maxWidth={1280}
+        >
           <Surface flex={1} padding={20} gap={12}>
             <Skeleton height={20} width={160} />
             <Skeleton height={34} width="80%" />
@@ -82,7 +115,13 @@ export default function StaffDetail() {
   const self = me?.id === u.id
   const lastAdmin = u.role === 'admin' && u.status === 'active' && admins.data?.length === 1
   const manage = canManageUser(me, u.id) && !lastAdmin
-  const blockedNote = can(me, 'user:manage') ? (self ? 'Bạn không thể tự thay đổi vai trò hay trạng thái tài khoản của mình.' : lastAdmin ? 'Phải còn ít nhất một quản trị hệ thống.' : undefined) : undefined
+  const blockedNote = can(me, 'user:manage')
+    ? self
+      ? 'Bạn không thể tự thay đổi vai trò hay trạng thái tài khoản của mình.'
+      : lastAdmin
+        ? 'Phải còn ít nhất một quản trị hệ thống.'
+        : undefined
+    : undefined
 
   return (
     <Shell>
@@ -96,10 +135,20 @@ export default function StaffDetail() {
         {error && <Notice text={error} onClose={() => setError(undefined)} />}
         {/* [mock] a real backend sends this link only by SMS to the staff member; the admin never sees it. */}
         {/* [mock] a real backend sends the link only by SMS. Client navigation keeps the in-memory token. */}
-        {link && <Notice tone="info" text="Đã gửi liên kết qua SMS." action={{ label: 'Mở liên kết kích hoạt (bản thử)', onPress: () => router.push(link) }} onClose={() => setLink(undefined)} />}
+        {link && (
+          <Notice
+            tone="info"
+            text="Đã gửi liên kết qua SMS."
+            action={{ label: 'Mở liên kết kích hoạt (bản thử)', onPress: () => router.push(link) }}
+            onClose={() => setLink(undefined)}
+          />
+        )}
         {u.ledPatients.length > 0 && (
           <YStack gap={6}>
-            <Notice tone="caution" text={`${u.name} đang phụ trách ${u.ledPatients.length} người bệnh (${u.ledPatients.map((p) => p.code).join(', ')}). Trưởng khoa cần giao lại.`} />
+            <Notice
+              tone="caution"
+              text={`${u.name} đang phụ trách ${u.ledPatients.length} người bệnh (${u.ledPatients.map((p) => p.code).join(', ')}). Trưởng khoa cần giao lại.`}
+            />
             {/* Warn only: team scope keeps care going until the head reassigns. Admin cannot open records, so plain codes. */}
             {hasPerm(me, 'record:read') && (
               <XStack gap={12} flexWrap="wrap" paddingHorizontal={14}>
@@ -117,15 +166,30 @@ export default function StaffDetail() {
 
         <XStack gap={16} flexDirection={{ default: 'column', lg: 'row' }} alignItems="flex-start">
           <YStack flex={1} gap={16} width="100%" minWidth={0}>
-            <RoleCard key={`${u.role}:${u.teamIds.join()}`} role={u.role} teamIds={u.teamIds} teams={teams.data ?? []} manage={manage} busy={busy === 'role'} onSave={(role, teamIds, reason) => act('role', () => api.updateStaff(u.id, { role, teamIds }, reason))} />
+            <RoleCard
+              key={`${u.role}:${u.teamIds.join()}`}
+              role={u.role}
+              teamIds={u.teamIds}
+              teams={teams.data ?? []}
+              manage={manage}
+              busy={busy === 'role'}
+              onSave={(role, teamIds, reason) => act('role', () => api.updateStaff(u.id, { role, teamIds }, reason))}
+            />
 
             <Section title="Bảo mật">
               <Row label="Xác thực 2 bước">
-                <Body small color={u.status === 'active' && !u.mfa ? '$caution' : '$ink'}>{u.mfa ? 'Đã bật' : 'Chưa bật'}</Body>
+                <Body small color={u.status === 'active' && !u.mfa ? '$caution' : '$ink'}>
+                  {u.mfa ? 'Đã bật' : 'Chưa bật'}
+                </Body>
               </Row>
               <Row label="Mật khẩu">
                 {manage && u.status !== 'deactivated' ? (
-                  <Btn tone="secondary" size="sm" disabled={!!busy} onPress={() => act('reset', () => api.resetPassword(u.id))}>
+                  <Btn
+                    tone="secondary"
+                    size="sm"
+                    disabled={!!busy}
+                    onPress={() => act('reset', () => api.resetPassword(u.id))}
+                  >
                     {busy === 'reset' ? 'Đang gửi…' : 'Gửi liên kết đặt lại'}
                   </Btn>
                 ) : (
@@ -148,21 +212,59 @@ export default function StaffDetail() {
                 </Row>
               )}
               {manage && u.status === 'active' && (
-                <ReasonAction label="Tạm khóa" confirm="Tạm khóa tài khoản" busyLabel="Đang khóa…" tone="danger" busy={busy === 'lock'} disabled={!!busy} onConfirm={(r) => act('lock', () => api.setStaffStatus(u.id, 'locked', r))} />
+                <ReasonAction
+                  label="Tạm khóa"
+                  confirm="Tạm khóa tài khoản"
+                  busyLabel="Đang khóa…"
+                  tone="danger"
+                  busy={busy === 'lock'}
+                  disabled={!!busy}
+                  onConfirm={(r) => act('lock', () => api.setStaffStatus(u.id, 'locked', r))}
+                />
               )}
               {manage && u.status === 'locked' && (
-                <ReasonAction label="Mở khóa" confirm="Mở khóa" busyLabel="Đang mở khóa…" tone="secondary" busy={busy === 'unlock'} disabled={!!busy} onConfirm={(r) => act('unlock', () => api.setStaffStatus(u.id, 'active', r))} />
+                <ReasonAction
+                  label="Mở khóa"
+                  confirm="Mở khóa"
+                  busyLabel="Đang mở khóa…"
+                  tone="secondary"
+                  busy={busy === 'unlock'}
+                  disabled={!!busy}
+                  onConfirm={(r) => act('unlock', () => api.setStaffStatus(u.id, 'active', r))}
+                />
               )}
               {manage && u.status === 'invited' && (
                 <>
-                  <Btn tone="secondary" size="sm" alignSelf="flex-start" disabled={!!busy} onPress={() => act('resend', () => api.resendInvite(u.id))}>
+                  <Btn
+                    tone="secondary"
+                    size="sm"
+                    alignSelf="flex-start"
+                    disabled={!!busy}
+                    onPress={() => act('resend', () => api.resendInvite(u.id))}
+                  >
                     {busy === 'resend' ? 'Đang gửi…' : 'Gửi lại lời mời'}
                   </Btn>
-                  <ReasonAction label="Hủy lời mời" confirm="Hủy lời mời" busyLabel="Đang hủy…" tone="danger" busy={busy === 'cancel'} disabled={!!busy} onConfirm={(r) => act('cancel', () => api.setStaffStatus(u.id, 'deactivated', r))} />
+                  <ReasonAction
+                    label="Hủy lời mời"
+                    confirm="Hủy lời mời"
+                    busyLabel="Đang hủy…"
+                    tone="danger"
+                    busy={busy === 'cancel'}
+                    disabled={!!busy}
+                    onConfirm={(r) => act('cancel', () => api.setStaffStatus(u.id, 'deactivated', r))}
+                  />
                 </>
               )}
               {manage && u.status !== 'deactivated' && u.status !== 'invited' && (
-                <ReasonAction label="Ngừng hoạt động" confirm="Ngừng hoạt động" busyLabel="Đang ngừng…" tone="danger" busy={busy === 'deactivate'} disabled={!!busy} onConfirm={(r) => act('deactivate', () => api.setStaffStatus(u.id, 'deactivated', r))} />
+                <ReasonAction
+                  label="Ngừng hoạt động"
+                  confirm="Ngừng hoạt động"
+                  busyLabel="Đang ngừng…"
+                  tone="danger"
+                  busy={busy === 'deactivate'}
+                  disabled={!!busy}
+                  onConfirm={(r) => act('deactivate', () => api.setStaffStatus(u.id, 'deactivated', r))}
+                />
               )}
               {blockedNote && <Caption color="$caution">{blockedNote}</Caption>}
               <Caption>Tài khoản không bị xóa. Tên vẫn giữ trên hồ sơ và nhật ký.</Caption>
@@ -175,7 +277,15 @@ export default function StaffDetail() {
             </Heading>
             {u.recent.length ? (
               u.recent.map((e, i) => (
-                <XStack key={e.id} paddingHorizontal={20} paddingVertical={8} gap={12} alignItems="baseline" borderTopWidth={i ? 1 : 0} borderColor="$line">
+                <XStack
+                  key={e.id}
+                  paddingHorizontal={20}
+                  paddingVertical={8}
+                  gap={12}
+                  alignItems="baseline"
+                  borderTopWidth={i ? 1 : 0}
+                  borderColor="$line"
+                >
                   <Num scale="small" tone="muted" width={92} flexShrink={0}>
                     {fmt.date(e.at).slice(0, 5)} {fmt.time(e.at)}
                   </Num>
@@ -191,7 +301,15 @@ export default function StaffDetail() {
                 </XStack>
               ))
             ) : (
-              <EmptyState compact title="Chưa có hoạt động" body={can(me, 'audit:read') ? 'Tài khoản này chưa có thao tác nào được ghi lại.' : 'Cần quyền xem nhật ký truy cập.'} />
+              <EmptyState
+                compact
+                title="Chưa có hoạt động"
+                body={
+                  can(me, 'audit:read')
+                    ? 'Tài khoản này chưa có thao tác nào được ghi lại.'
+                    : 'Cần quyền xem nhật ký truy cập.'
+                }
+              />
             )}
             {can(me, 'audit:read') && (
               <YStack paddingHorizontal={20} paddingTop={8}>
@@ -230,7 +348,21 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Role and teams; keyed on the saved values so a successful save resets the draft. */
-function RoleCard({ role: savedRole, teamIds: savedTeams, teams, manage, busy, onSave }: { role: StaffRole; teamIds: string[]; teams: { id: string; name: string }[]; manage: boolean; busy: boolean; onSave: (role: StaffRole, teamIds: string[], reason: string) => void }) {
+function RoleCard({
+  role: savedRole,
+  teamIds: savedTeams,
+  teams,
+  manage,
+  busy,
+  onSave,
+}: {
+  role: StaffRole
+  teamIds: string[]
+  teams: { id: string; name: string }[]
+  manage: boolean
+  busy: boolean
+  onSave: (role: StaffRole, teamIds: string[], reason: string) => void
+}) {
   const [role, setRole] = useState(savedRole)
   const [teamIds, setTeamIds] = useState(savedTeams)
   const [reason, setReason] = useState('')
@@ -242,12 +374,25 @@ function RoleCard({ role: savedRole, teamIds: savedTeams, teams, manage, busy, o
     <Section title="Vai trò và nhóm">
       {manage ? (
         <>
-          <Segmented label="Vai trò" options={roles.map((r) => ({ value: r, label: roleLabel[r] }))} value={role} onChange={setRole} />
-          {role !== savedRole && !clinical(role) && <Caption color="$caution">Vai trò có quyền rộng. Thay đổi này được đưa vào mục cần xem xét.</Caption>}
+          <Segmented
+            label="Vai trò"
+            options={roles.map((r) => ({ value: r, label: roleLabel[r] }))}
+            value={role}
+            onChange={setRole}
+          />
+          {role !== savedRole && !clinical(role) && (
+            <Caption color="$caution">Vai trò có quyền rộng. Thay đổi này được đưa vào mục cần xem xét.</Caption>
+          )}
           {clinical(role) && (
             <XStack gap={8} flexWrap="wrap">
               {teams.map((t) => (
-                <Chip key={t.id} selected={teamIds.includes(t.id)} onPress={() => setTeamIds(teamIds.includes(t.id) ? teamIds.filter((x) => x !== t.id) : [...teamIds, t.id])}>
+                <Chip
+                  key={t.id}
+                  selected={teamIds.includes(t.id)}
+                  onPress={() =>
+                    setTeamIds(teamIds.includes(t.id) ? teamIds.filter((x) => x !== t.id) : [...teamIds, t.id])
+                  }
+                >
                   {t.name}
                 </Chip>
               ))}
@@ -256,8 +401,17 @@ function RoleCard({ role: savedRole, teamIds: savedTeams, teams, manage, busy, o
           {needTeam && <Caption color="$danger">Chọn ít nhất một nhóm điều trị.</Caption>}
           {dirty && (
             <YStack gap={10} maxWidth={480}>
-              <TextField label="Lý do thay đổi" value={reason} onChangeText={setReason} placeholder="Ví dụ: chuyển sang nhóm ghép gan người lớn" />
-              <Btn alignSelf="flex-start" disabled={busy || !reason.trim() || needTeam} onPress={() => onSave(role, wanted, reason)}>
+              <TextField
+                label="Lý do thay đổi"
+                value={reason}
+                onChangeText={setReason}
+                placeholder="Ví dụ: chuyển sang nhóm ghép gan người lớn"
+              />
+              <Btn
+                alignSelf="flex-start"
+                disabled={busy || !reason.trim() || needTeam}
+                onPress={() => onSave(role, wanted, reason)}
+              >
                 {busy ? 'Đang lưu…' : 'Lưu thay đổi'}
               </Btn>
             </YStack>
@@ -280,13 +434,35 @@ function RoleCard({ role: savedRole, teamIds: savedTeams, teams, manage, busy, o
 }
 
 /** Destructive or security action: inline reason field and a confirm button, never a modal. */
-function ReasonAction({ label, confirm, busyLabel, tone, busy, disabled, onConfirm }: { label: string; confirm: string; busyLabel: string; tone: 'danger' | 'secondary'; busy: boolean; disabled: boolean; onConfirm: (reason: string) => void }) {
+function ReasonAction({
+  label,
+  confirm,
+  busyLabel,
+  tone,
+  busy,
+  disabled,
+  onConfirm,
+}: {
+  label: string
+  confirm: string
+  busyLabel: string
+  tone: 'danger' | 'secondary'
+  busy: boolean
+  disabled: boolean
+  onConfirm: (reason: string) => void
+}) {
   const [reason, setReason] = useState('')
   return (
     <Disclosure label={label}>
       <YStack gap={10} maxWidth={480} paddingBottom={4}>
         <TextField label="Lý do" value={reason} onChangeText={setReason} hint="Ghi vào nhật ký truy cập." />
-        <Btn tone={tone} size="sm" alignSelf="flex-start" disabled={disabled || !reason.trim()} onPress={() => onConfirm(reason)}>
+        <Btn
+          tone={tone}
+          size="sm"
+          alignSelf="flex-start"
+          disabled={disabled || !reason.trim()}
+          onPress={() => onConfirm(reason)}
+        >
           {busy ? busyLabel : confirm}
         </Btn>
       </YStack>

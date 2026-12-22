@@ -1,4 +1,4 @@
-import { consentLabel, type ConsentKind } from '@liver-care/core'
+import { type ConsentKind, consentLabel } from '@liver-care/core'
 import { Caption, Surface } from '@liver-care/ui'
 import { Switch, Text, XStack, YStack } from 'tamagui'
 
@@ -24,7 +24,16 @@ export function ConsentRows({
         const locked = k === 'care'
         const on = locked || value[k]
         return (
-          <XStack key={k} paddingHorizontal={16} paddingVertical={14} gap={14} minHeight={56} alignItems="center" borderTopWidth={i ? 1 : 0} borderTopColor="$line">
+          <XStack
+            key={k}
+            paddingHorizontal={16}
+            paddingVertical={14}
+            gap={14}
+            minHeight={56}
+            alignItems="center"
+            borderTopWidth={i ? 1 : 0}
+            borderTopColor="$line"
+          >
             <YStack flex={1} gap={3}>
               <Text fontFamily="$body" fontSize="$3" lineHeight="$3" fontWeight="600" color="$ink">
                 {consentLabel[k]}

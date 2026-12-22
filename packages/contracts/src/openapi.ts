@@ -12,7 +12,8 @@ const doc = new OpenApiGeneratorV31(registry.definitions).generateDocument({
   info: {
     title: 'Liver Care API',
     version: '1.0.0',
-    description: 'API nền tảng quản lý người bệnh gan giai đoạn cuối & ghép gan — Khoa Gan mật tụy & Ghép gan, BV Nhi Đồng 2.',
+    description:
+      'API nền tảng quản lý người bệnh gan giai đoạn cuối & ghép gan — Khoa Gan mật tụy & Ghép gan, BV Nhi Đồng 2.',
   },
   servers: [{ url: '/v1' }],
 })

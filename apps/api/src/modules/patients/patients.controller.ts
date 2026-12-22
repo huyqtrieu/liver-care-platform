@@ -1,6 +1,6 @@
-import { Controller, Get, Param } from '@nestjs/common';
-import { Patient } from './patient.interface';
-import { PatientsService } from './patients.service';
+import { Controller, Get, Param } from '@nestjs/common'
+import { Patient } from './patient.interface'
+import { PatientsService } from './patients.service'
 
 @Controller('patients')
 export class PatientsController {
@@ -8,11 +8,11 @@ export class PatientsController {
 
   @Get()
   findAll(): Patient[] {
-    return this.patientsService.findAll();
+    return this.patientsService.findAll()
   }
 
   @Get(':id')
   findOne(@Param('id') id: string): Patient {
-    return this.patientsService.findOne(id);
+    return this.patientsService.findOne(id)
   }
 }

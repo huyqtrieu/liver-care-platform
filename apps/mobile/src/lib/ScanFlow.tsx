@@ -1,14 +1,30 @@
-import { api, docKindLabel, fmt, ForbiddenError, type DocKind } from '@liver-care/core'
-import { Avatar, Body, Btn, Caption, Chip, EmptyState, Heading, Icon, IconButton, Notice, Pill, Skeleton, Surface, TextField, useQuery } from '@liver-care/ui'
+import { api, type DocKind, docKindLabel, ForbiddenError, fmt } from '@liver-care/core'
+import {
+  Avatar,
+  Body,
+  Btn,
+  Caption,
+  Chip,
+  EmptyState,
+  Heading,
+  Icon,
+  IconButton,
+  Notice,
+  Pill,
+  Skeleton,
+  Surface,
+  TextField,
+  useQuery,
+} from '@liver-care/ui'
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
 import { Camera, FileText, ImageIcon, Plus, X } from 'lucide-react-native'
-import { useState, type ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Linking, Modal, Platform } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ScrollView, Text, XStack, YStack } from 'tamagui'
 import { Page } from './Page'
-import { CameraDeniedError, pickPages, takePage, type PageShot } from './pickPhotos'
+import { CameraDeniedError, type PageShot, pickPages, takePage } from './pickPhotos'
 import { ScreenHeader } from './ScreenHeader'
 import { useCan } from './session'
 import { who } from './who'
@@ -23,7 +39,8 @@ const SMALL_PX = 1000
  * shortcut: a phone on the LAN needs EXPO_PUBLIC_WEB_ORIGIN set to the computer's address; real pages come from storage.
  */
 const WEB_ORIGIN = process.env.EXPO_PUBLIC_WEB_ORIGIN ?? (__DEV__ ? 'http://localhost:3100' : undefined)
-const pageSrc = (uri?: string) => (uri?.startsWith('/demo-docs') ? (WEB_ORIGIN ? `${WEB_ORIGIN}${uri}` : undefined) : uri)
+const pageSrc = (uri?: string) =>
+  uri?.startsWith('/demo-docs') ? (WEB_ORIGIN ? `${WEB_ORIGIN}${uri}` : undefined) : uri
 /** Whether this page can be shown on the phone; review needs the original in view. */
 export const viewable = (uri?: string) => !!pageSrc(uri)
 
@@ -48,9 +65,31 @@ export function PageThumb({ uri, n, note, onPress }: { uri: string; n: number; n
       opacity={{ press: 0.7 }}
       flexShrink={0}
     >
-      {viewable(uri) ? <Image source={{ uri: pageSrc(uri) }} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : <Icon as={FileText} size={28} color="$inkMuted" />}
-      <YStack position="absolute" top={6} left={6} minWidth={22} height={22} borderRadius={9999} backgroundColor="$surface" alignItems="center" justifyContent="center" paddingHorizontal={6}>
-        <Text fontFamily="$body" fontSize={12} lineHeight="16px" fontWeight="600" color="$ink" fontVariant={['tabular-nums']}>
+      {viewable(uri) ? (
+        <Image source={{ uri: pageSrc(uri) }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+      ) : (
+        <Icon as={FileText} size={28} color="$inkMuted" />
+      )}
+      <YStack
+        position="absolute"
+        top={6}
+        left={6}
+        minWidth={22}
+        height={22}
+        borderRadius={9999}
+        backgroundColor="$surface"
+        alignItems="center"
+        justifyContent="center"
+        paddingHorizontal={6}
+      >
+        <Text
+          fontFamily="$body"
+          fontSize={12}
+          lineHeight="16px"
+          fontWeight="600"
+          color="$ink"
+          fontVariant={['tabular-nums']}
+        >
           {n}
         </Text>
       </YStack>
@@ -64,19 +103,50 @@ export function PageThumb({ uri, n, note, onPress }: { uri: string; n: number; n
 }
 
 /** Full-screen page viewer; actions (retake, reorder, approve flow…) come in as children. */
-export function PageViewer({ uri, label, onClose, children }: { uri?: string; label: string; onClose: () => void; children?: ReactNode }) {
+export function PageViewer({
+  uri,
+  label,
+  onClose,
+  children,
+}: {
+  uri?: string
+  label: string
+  onClose: () => void
+  children?: ReactNode
+}) {
   const { top, bottom } = useSafeAreaInsets()
   return (
     <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
       {/* Web: the Modal portal sits outside TamaguiProvider's font scope, so it re-declares it. */}
-      <YStack className="font_body" flex={1} backgroundColor="$paper" paddingTop={top + 8} paddingBottom={bottom + 12} paddingHorizontal={16} gap={12}>
+      <YStack
+        className="font_body"
+        flex={1}
+        backgroundColor="$paper"
+        paddingTop={top + 8}
+        paddingBottom={bottom + 12}
+        paddingHorizontal={16}
+        gap={12}
+      >
         <XStack alignItems="center" justifyContent="space-between" gap={12}>
           <Heading>{label}</Heading>
           <IconButton icon={X} label="Đóng" onPress={onClose} />
         </XStack>
-        <YStack flex={1} borderRadius={16} overflow="hidden" backgroundColor="$surface" alignItems="center" justifyContent="center" gap={8}>
+        <YStack
+          flex={1}
+          borderRadius={16}
+          overflow="hidden"
+          backgroundColor="$surface"
+          alignItems="center"
+          justifyContent="center"
+          gap={8}
+        >
           {viewable(uri) ? (
-            <Image source={{ uri: pageSrc(uri) }} style={{ width: '100%', height: '100%' }} contentFit="contain" accessibilityLabel={label} />
+            <Image
+              source={{ uri: pageSrc(uri) }}
+              style={{ width: '100%', height: '100%' }}
+              contentFit="contain"
+              accessibilityLabel={label}
+            />
           ) : (
             <>
               <Icon as={FileText} size={48} color="$inkMuted" />
@@ -95,13 +165,23 @@ export function PageViewer({ uri, label, onClose, children }: { uri?: string; la
  * Patient side: own record. Staff side (`staff`): a patient in their list, with the patient bar as a wrong-record guard.
  * The API stamps the uploader and decides `reader: 'manual'` when AI-reading consent is missing.
  */
-export function ScanFlow({ patientId, staff, initialKind }: { patientId: string; staff?: boolean; initialKind?: string }) {
+export function ScanFlow({
+  patientId,
+  staff,
+  initialKind,
+}: {
+  patientId: string
+  staff?: boolean
+  initialKind?: string
+}) {
   // UX gate for deep links; api.uploadDocument's guard('document:upload') is the real check.
   const canUpload = useCan('document:upload')
   const q = useQuery(() => api.patient(patientId), [patientId])
   const consent = useQuery(() => api.consentGranted(patientId, 'aiReading'), [patientId])
   const [pages, setPages] = useState<PageShot[]>([])
-  const [kind, setKind] = useState<DocKind>(kinds.includes(initialKind as DocKind) ? (initialKind as DocKind) : 'xetNghiem')
+  const [kind, setKind] = useState<DocKind>(
+    kinds.includes(initialKind as DocKind) ? (initialKind as DocKind) : 'xetNghiem',
+  )
   // Empty by default: a "today" default filed old sheets on the wrong day.
   const [date, setDate] = useState('')
   const [open, setOpen] = useState<{ i: number; loop?: boolean }>()
@@ -151,12 +231,24 @@ export function ScanFlow({ patientId, staff, initialKind }: { patientId: string;
     try {
       // Mobile never calls the web AI route (other origin, separate mock DB); the mock reader runs in the API.
       // `at` is required; with no typed date it is the send time, and the sheet date stays unset for staff to fill.
-      await api.uploadDocument({ patientId, kind, title: docKindLabel[kind], at: at ?? new Date().toISOString(), pages: pages.length, pageList: pages, source: 'camera' })
+      await api.uploadDocument({
+        patientId,
+        kind,
+        title: docKindLabel[kind],
+        at: at ?? new Date().toISOString(),
+        pages: pages.length,
+        pageList: pages,
+        source: 'camera',
+      })
       // Replace, not back: opened from a link or notification, back would skip the list that shows the new row.
       router.replace(staff ? `/staff/patients/${patientId}` : `/patient/record/results?da-gui=${pages.length}`)
     } catch (e) {
       // A permission error will not pass on retry; anything else might.
-      setError(e instanceof ForbiddenError ? { text: e.message, retry: false } : { text: 'Gửi lỗi. Ảnh vẫn còn, bấm gửi lại.', retry: true })
+      setError(
+        e instanceof ForbiddenError
+          ? { text: e.message, retry: false }
+          : { text: 'Gửi lỗi. Ảnh vẫn còn, bấm gửi lại.', retry: true },
+      )
       setBusy(false)
     }
   }
@@ -166,7 +258,10 @@ export function ScanFlow({ patientId, staff, initialKind }: { patientId: string;
     return (
       <Page>
         <ScreenHeader back={staff ? 'hồ sơ' : 'Kết quả'} title="Chụp kết quả" />
-        <EmptyState title="Bạn chỉ có quyền xem kết quả" body="Nhờ người chăm sóc chính gửi kết quả, hoặc mang phiếu đến khoa." />
+        <EmptyState
+          title="Bạn chỉ có quyền xem kết quả"
+          body="Nhờ người chăm sóc chính gửi kết quả, hoặc mang phiếu đến khoa."
+        />
       </Page>
     )
   return (
@@ -214,11 +309,17 @@ export function ScanFlow({ patientId, staff, initialKind }: { patientId: string;
           action={Platform.OS === 'web' ? undefined : { label: 'Mở Cài đặt', onPress: () => Linking.openSettings() }}
         />
       )}
-      {error && <Notice text={error.text} onRetry={error.retry ? submit : undefined} onClose={() => setError(undefined)} />}
+      {error && (
+        <Notice text={error.text} onRetry={error.retry ? submit : undefined} onClose={() => setError(undefined)} />
+      )}
 
       {pages.length === 0 ? (
         <Surface padding={16} gap={10}>
-          <EmptyState icon={Camera} title="Chụp phiếu kết quả" body="Chụp từng trang: thẳng, đủ sáng, thấy rõ họ tên, ngày sinh, ngày lấy mẫu" />
+          <EmptyState
+            icon={Camera}
+            title="Chụp phiếu kết quả"
+            body="Chụp từng trang: thẳng, đủ sáng, thấy rõ họ tên, ngày sinh, ngày lấy mẫu"
+          />
           <Btn icon={Camera} onPress={() => shoot()}>
             Chụp trang
           </Btn>
@@ -234,7 +335,13 @@ export function ScanFlow({ patientId, staff, initialKind }: { patientId: string;
           </XStack>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
             {pages.map((pg, i) => (
-              <PageThumb key={`${pg.uri}-${i}`} uri={pg.uri} n={i + 1} note={Math.min(pg.width, pg.height) < SMALL_PX ? 'Ảnh nhỏ' : undefined} onPress={() => setOpen({ i })} />
+              <PageThumb
+                key={`${pg.uri}-${i}`}
+                uri={pg.uri}
+                n={i + 1}
+                note={Math.min(pg.width, pg.height) < SMALL_PX ? 'Ảnh nhỏ' : undefined}
+                onPress={() => setOpen({ i })}
+              />
             ))}
           </ScrollView>
           <XStack gap={8} flexWrap="wrap">
@@ -267,7 +374,15 @@ export function ScanFlow({ patientId, staff, initialKind }: { patientId: string;
       </YStack>
 
       <YStack gap={6}>
-        <TextField label="Ngày làm (không bắt buộc)" value={date} onChangeText={setDate} inputMode="numeric" placeholder="ngày/tháng/năm" error={dateError} width={220} />
+        <TextField
+          label="Ngày làm (không bắt buộc)"
+          value={date}
+          onChangeText={setDate}
+          inputMode="numeric"
+          placeholder="ngày/tháng/năm"
+          error={dateError}
+          width={220}
+        />
         <Caption>Nhân viên y tế đối chiếu ngày trên phiếu.</Caption>
       </YStack>
 

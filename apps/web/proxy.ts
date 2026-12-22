@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import { type NextRequest, NextResponse } from 'next/server'
 
 /**
  * Optimistic check only: no demo cookie, no page. It does not prove who the user is;
@@ -14,5 +14,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!login|activate|api|_next|icon\\.svg|apple-icon\\.png|demo-docs|favicon\\.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico|txt|pdf)$).*)'],
+  matcher: [
+    '/((?!login|activate|api|_next|icon\\.svg|apple-icon\\.png|demo-docs|favicon\\.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico|txt|pdf)$).*)',
+  ],
 }

@@ -1,8 +1,26 @@
 'use client'
 
-import { api, can, fmt, score, urgencyLabel, type Assessment, type Patient } from '@liver-care/core'
-import { Body, Btn, Caption, Disclosure, EmptyState, Field, Icon, Notice, Num, Pill, ScoreValue, Segmented, StepList, Surface, TextField, useMe, SectionHead } from '@liver-care/ui'
-import { AlertTriangle, ListChecks, ShieldAlert, Gauge, HeartHandshake } from 'lucide-react-native'
+import { type Assessment, api, can, fmt, type Patient, score, urgencyLabel } from '@liver-care/core'
+import {
+  Body,
+  Btn,
+  Caption,
+  Disclosure,
+  EmptyState,
+  Field,
+  Icon,
+  Notice,
+  Num,
+  Pill,
+  ScoreValue,
+  SectionHead,
+  Segmented,
+  StepList,
+  Surface,
+  TextField,
+  useMe,
+} from '@liver-care/ui'
+import { AlertTriangle, Gauge, HeartHandshake, ListChecks, ShieldAlert } from 'lucide-react-native'
 import { useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 
@@ -39,12 +57,26 @@ export function TransplantTab({ patient, onChanged }: { patient: Patient; onChan
                     {m}
                   </Body>
                 </XStack>
-                <Btn tone="quiet" size="sm" onPress={() => act(() => api.updateStep(patient.id, active.key, { missing: active.missing!.filter((x) => x !== m) }))}>
+                <Btn
+                  tone="quiet"
+                  size="sm"
+                  onPress={() =>
+                    act(() =>
+                      api.updateStep(patient.id, active.key, { missing: active.missing!.filter((x) => x !== m) }),
+                    )
+                  }
+                >
                   Đã có
                 </Btn>
               </XStack>
             ))}
-            <Btn tone="secondary" size="sm" alignSelf="flex-start" disabled={!!active.missing?.length} onPress={() => act(() => api.updateStep(patient.id, active.key, { status: 'done', missing: [] }))}>
+            <Btn
+              tone="secondary"
+              size="sm"
+              alignSelf="flex-start"
+              disabled={!!active.missing?.length}
+              onPress={() => act(() => api.updateStep(patient.id, active.key, { status: 'done', missing: [] }))}
+            >
               Hoàn tất bước này
             </Btn>
           </YStack>
@@ -66,7 +98,12 @@ export function TransplantTab({ patient, onChanged }: { patient: Patient; onChan
             “{patient.consultRequest.note}”
           </Body>
           {editSteps && (
-            <Btn tone="secondary" size="sm" alignSelf="flex-start" onPress={() => act(() => api.markConsultContacted(patient.id))}>
+            <Btn
+              tone="secondary"
+              size="sm"
+              alignSelf="flex-start"
+              onPress={() => act(() => api.markConsultContacted(patient.id))}
+            >
               {self ? 'Đã liên hệ người bệnh' : 'Đã liên hệ gia đình'}
             </Btn>
           )}
@@ -84,11 +121,17 @@ export function TransplantTab({ patient, onChanged }: { patient: Patient; onChan
                 <XStack gap={24} flexWrap="wrap">
                   <Field label="Ngày ghép">{fmt.date(patient.transplantedAt)}</Field>
                   <Field label="Số ngày sau ghép">
-                    <Num fontWeight="600">{Math.floor((Date.now() - new Date(patient.transplantedAt).getTime()) / 864e5)}</Num>
+                    <Num fontWeight="600">
+                      {Math.floor((Date.now() - new Date(patient.transplantedAt).getTime()) / 864e5)}
+                    </Num>
                   </Field>
-                  <Field label="Người hiến">{patient.donor ? `${patient.donor.name}, ${patient.donor.relation}` : 'Chưa ghi nhận'}</Field>
+                  <Field label="Người hiến">
+                    {patient.donor ? `${patient.donor.name}, ${patient.donor.relation}` : 'Chưa ghi nhận'}
+                  </Field>
                 </XStack>
-                {patient.transplant.length > 0 && <Disclosure label="Quy trình chuẩn bị ghép (đã xong)">{steps}</Disclosure>}
+                {patient.transplant.length > 0 && (
+                  <Disclosure label="Quy trình chuẩn bị ghép (đã xong)">{steps}</Disclosure>
+                )}
               </Surface>
             </>
           ) : (
@@ -99,7 +142,14 @@ export function TransplantTab({ patient, onChanged }: { patient: Patient; onChan
                   <EmptyState
                     title="Chưa có chỉ định ghép"
                     body="Bắt đầu khi đã tư vấn và người bệnh hoặc gia đình đồng ý. Bảy bước từ tư vấn đến lên lịch phẫu thuật sẽ được theo dõi tại đây."
-                    action={editSteps ? { label: 'Bắt đầu quy trình ghép', onPress: () => act(() => api.startTransplantWorkup(patient.id)) } : undefined}
+                    action={
+                      editSteps
+                        ? {
+                            label: 'Bắt đầu quy trình ghép',
+                            onPress: () => act(() => api.startTransplantWorkup(patient.id)),
+                          }
+                        : undefined
+                    }
                   />
                 </Surface>
               ) : (
@@ -169,26 +219,37 @@ function AssessmentPanel({ patient, act }: { patient: Patient; act: (fn: () => P
           <Caption>Chưa có đánh giá chỉ định ghép.</Caption>
         )}
         {canWrite && (
-        <YStack borderTopWidth={1} borderColor="$line" paddingTop={8}>
-          <Disclosure label="Ghi đánh giá mới" defaultOpen={!last}>
-            <YStack gap={14} paddingTop={4}>
-              <Segmented label="Mức độ cần ghép" options={(['theoDoi', 'som', 'khan'] as const).map((u) => ({ value: u, label: urgencyLabel[u] }))} value={urgency} onChange={setUrgency} />
-              <TextField label="Nhận định chuyên môn" value={opinion} onChangeText={setOpinion} multiline placeholder="Ví dụ: vàng da tăng, đáp ứng điều trị kém; chuẩn bị ghép từ người cho sống." />
-              <Btn
-                alignSelf="flex-start"
-                disabled={!opinion.trim() || !s}
-                onPress={() =>
-                  act(async () => {
-                    await api.addAssessment(patient.id, { urgency, opinion: opinion.trim() })
-                    setOpinion('')
-                  })
-                }
-              >
-                Lưu đánh giá {s ? `${s.kind} ${s.value}` : ''}
-              </Btn>
-            </YStack>
-          </Disclosure>
-        </YStack>
+          <YStack borderTopWidth={1} borderColor="$line" paddingTop={8}>
+            <Disclosure label="Ghi đánh giá mới" defaultOpen={!last}>
+              <YStack gap={14} paddingTop={4}>
+                <Segmented
+                  label="Mức độ cần ghép"
+                  options={(['theoDoi', 'som', 'khan'] as const).map((u) => ({ value: u, label: urgencyLabel[u] }))}
+                  value={urgency}
+                  onChange={setUrgency}
+                />
+                <TextField
+                  label="Nhận định chuyên môn"
+                  value={opinion}
+                  onChangeText={setOpinion}
+                  multiline
+                  placeholder="Ví dụ: vàng da tăng, đáp ứng điều trị kém; chuẩn bị ghép từ người cho sống."
+                />
+                <Btn
+                  alignSelf="flex-start"
+                  disabled={!opinion.trim() || !s}
+                  onPress={() =>
+                    act(async () => {
+                      await api.addAssessment(patient.id, { urgency, opinion: opinion.trim() })
+                      setOpinion('')
+                    })
+                  }
+                >
+                  Lưu đánh giá {s ? `${s.kind} ${s.value}` : ''}
+                </Btn>
+              </YStack>
+            </Disclosure>
+          </YStack>
         )}
       </Surface>
       {history.length > 1 && (
@@ -215,7 +276,9 @@ function DonorPanel({ patient }: { patient: Patient }) {
       <SectionHead title="Người hiến" icon={HeartHandshake} tint="mint" />
       <Surface padding={14} gap={12}>
         {!d ? (
-          <Body muted>Chưa xác định người hiến. Nếu không có người hiến sống, đăng ký chờ gan từ người chết não ở bước 6.</Body>
+          <Body muted>
+            Chưa xác định người hiến. Nếu không có người hiến sống, đăng ký chờ gan từ người chết não ở bước 6.
+          </Body>
         ) : (
           <>
             <XStack justifyContent="space-between" alignItems="center" gap={12}>
@@ -225,12 +288,20 @@ function DonorPanel({ patient }: { patient: Patient }) {
                   {d.relation} · <Num scale="small">{d.age}</Num> tuổi
                 </Caption>
               </YStack>
-              <Pill tint={d.status === 'phuHop' ? 'stable' : d.status === 'khongPhuHop' ? 'danger' : 'neutral'}>{donorStatus[d.status]}</Pill>
+              <Pill tint={d.status === 'phuHop' ? 'stable' : d.status === 'khongPhuHop' ? 'danger' : 'neutral'}>
+                {donorStatus[d.status]}
+              </Pill>
             </XStack>
             <Field label="Nhóm máu">
               <Body>
                 {d.bloodGroup} · người nhận{' '}
-                <Text color={d.bloodGroup.replace(/[+-]/, '') !== patient.bloodGroup.replace(/[+-]/, '') ? '$caution' : '$ink'}>{patient.bloodGroup}</Text>
+                <Text
+                  color={
+                    d.bloodGroup.replace(/[+-]/, '') !== patient.bloodGroup.replace(/[+-]/, '') ? '$caution' : '$ink'
+                  }
+                >
+                  {patient.bloodGroup}
+                </Text>
               </Body>
             </Field>
             {total > 0 && (
@@ -241,7 +312,11 @@ function DonorPanel({ patient }: { patient: Patient }) {
                     {d.stepsDone.length}/{total}
                   </Num>
                 </XStack>
-                {d.stepsLeft.length > 0 && <Body small color="$caution">Còn: {d.stepsLeft.join(', ')}</Body>}
+                {d.stepsLeft.length > 0 && (
+                  <Body small color="$caution">
+                    Còn: {d.stepsLeft.join(', ')}
+                  </Body>
+                )}
                 {d.stepsDone.length > 0 && (
                   <Disclosure label={`Đã xong (${d.stepsDone.length})`}>
                     <Caption>{d.stepsDone.join(', ')}</Caption>
@@ -282,7 +357,11 @@ function WaitlistPanel({ patient, act }: { patient: Patient; act: (fn: () => Pro
       <Surface overflow="hidden">
         {open.length === 0 ? (
           patient.transplantedAt ? (
-            <EmptyState compact title="Không có biến chứng đang theo dõi" body="Ghi thải ghép, nhiễm CMV, hẹp đường mật, tác dụng phụ thuốc ức chế miễn dịch." />
+            <EmptyState
+              compact
+              title="Không có biến chứng đang theo dõi"
+              body="Ghi thải ghép, nhiễm CMV, hẹp đường mật, tác dụng phụ thuốc ức chế miễn dịch."
+            />
           ) : (
             <Body small muted padding={14}>
               Không có biến chứng đang theo dõi
@@ -290,7 +369,15 @@ function WaitlistPanel({ patient, act }: { patient: Patient; act: (fn: () => Pro
           )
         ) : (
           open.map((c, i) => (
-            <XStack key={c.id} padding={14} gap={12} alignItems="center" borderTopWidth={i ? 1 : 0} borderColor="$line" flexWrap="wrap">
+            <XStack
+              key={c.id}
+              padding={14}
+              gap={12}
+              alignItems="center"
+              borderTopWidth={i ? 1 : 0}
+              borderColor="$line"
+              flexWrap="wrap"
+            >
               <YStack flex={1} minWidth={200} gap={2}>
                 <Body strong color="$caution">
                   {c.kind}
@@ -309,7 +396,12 @@ function WaitlistPanel({ patient, act }: { patient: Patient; act: (fn: () => Pro
       </Surface>
       {adding && (
         <Surface padding={16} gap={12}>
-          <TextField label="Biến chứng" value={kind} onChangeText={setKind} placeholder="Ví dụ: Nhiễm trùng dịch báng" />
+          <TextField
+            label="Biến chứng"
+            value={kind}
+            onChangeText={setKind}
+            placeholder="Ví dụ: Nhiễm trùng dịch báng"
+          />
           <TextField label="Diễn tiến, xử trí" value={note} onChangeText={setNote} multiline />
           <XStack gap={8}>
             <Btn
@@ -337,7 +429,14 @@ function WaitlistPanel({ patient, act }: { patient: Patient; act: (fn: () => Pro
         <Disclosure label={`Đã ổn (${resolved.length})`}>
           <Surface overflow="hidden">
             {resolved.map((c, i) => (
-              <YStack key={c.id} paddingHorizontal={14} paddingVertical={10} gap={2} borderTopWidth={i ? 1 : 0} borderColor="$line">
+              <YStack
+                key={c.id}
+                paddingHorizontal={14}
+                paddingVertical={10}
+                gap={2}
+                borderTopWidth={i ? 1 : 0}
+                borderColor="$line"
+              >
                 <Body small>{c.kind}</Body>
                 {/* `at` is the onset date; the model has no resolution date. */}
                 <Caption>Từ {fmt.date(c.at)}</Caption>

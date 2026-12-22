@@ -1,11 +1,16 @@
-import { appointmentStatusLabel, canJoin, fmt, visitKindLabel, type Appointment } from '@liver-care/core'
+import { type Appointment, appointmentStatusLabel, canJoin, fmt, visitKindLabel } from '@liver-care/core'
 import { Body, Btn, Caption, Icon, Num, Pill } from '@liver-care/ui'
+import { type Href, router } from 'expo-router'
 import { ChevronRight, Video } from 'lucide-react-native'
-import { router, type Href } from 'expo-router'
 import type { ReactNode } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 
-const statusTint: Record<Appointment['status'], 'caution' | 'stable' | 'neutral'> = { choXacNhan: 'caution', daXacNhan: 'stable', hoanTat: 'neutral', huy: 'neutral' }
+const statusTint: Record<Appointment['status'], 'caution' | 'stable' | 'neutral'> = {
+  choXacNhan: 'caution',
+  daXacNhan: 'stable',
+  hoanTat: 'neutral',
+  huy: 'neutral',
+}
 
 /** 'Hôm nay' / 'Mai' / 'dd/mm': the relative day is said once, in the chip. */
 function chipDay(at: string) {
@@ -61,7 +66,14 @@ export function ApptRow({
       alignItems="flex-start"
     >
       {/* Time chip: the slot leads, tinted blue for a video visit. */}
-      <YStack width={64} height={58} borderRadius={16} alignItems="center" justifyContent="center" backgroundColor={a.mode === 'video' ? '$skySoft' : '$surfaceMuted'}>
+      <YStack
+        width={64}
+        height={58}
+        borderRadius={16}
+        alignItems="center"
+        justifyContent="center"
+        backgroundColor={a.mode === 'video' ? '$skySoft' : '$surfaceMuted'}
+      >
         <Num fontWeight="600" color={a.mode === 'video' ? '$sky' : '$ink'}>
           {fmt.time(a.at)}
         </Num>
@@ -80,7 +92,11 @@ export function ApptRow({
           {a.mode === 'video' ? 'Khám trực tuyến' : 'Tại khoa'}
           {a.with && a.with !== self ? `, ${a.with}` : ''}
         </Caption>
-        {a.reason && <Body small muted>{a.reason}</Body>}
+        {a.reason && (
+          <Body small muted>
+            {a.reason}
+          </Body>
+        )}
         {/* 'Đã xác nhận' is the normal state: only exceptions get a pill. */}
         {showStatus && a.status !== 'daXacNhan' && (
           <XStack>
@@ -94,12 +110,16 @@ export function ApptRow({
             icon={Video}
             alignSelf="flex-start"
             marginTop={4}
-            onPress={(e?: { stopPropagation?: () => void }) => (e?.stopPropagation?.(), router.push(joinHref ?? `/video-call/${a.id}`))}
+            onPress={(e?: { stopPropagation?: () => void }) => (
+              e?.stopPropagation?.(), router.push(joinHref ?? `/video-call/${a.id}`)
+            )}
           >
             Vào phòng khám trực tuyến
           </Btn>
         )}
-        {!canJoin(a) && a.mode === 'video' && a.status === 'daXacNhan' && new Date(a.at).getTime() > Date.now() && <Caption>Nút vào phòng khám mở trước giờ hẹn 10 phút.</Caption>}
+        {!canJoin(a) && a.mode === 'video' && a.status === 'daXacNhan' && new Date(a.at).getTime() > Date.now() && (
+          <Caption>Nút vào phòng khám mở trước giờ hẹn 10 phút.</Caption>
+        )}
         {actions}
       </YStack>
       {onPress && <Icon as={ChevronRight} size={18} color="$inkSubtle" />}

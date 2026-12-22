@@ -1,6 +1,6 @@
+import { fmt } from '@liver-care/core'
 import type { LucideIcon } from 'lucide-react-native'
 import type { ComponentProps, ReactNode } from 'react'
-import { fmt } from '@liver-care/core'
 import { Button, getTokens, isWeb, Separator, styled, Text, useMedia, XStack, YStack } from 'tamagui'
 import { elevation } from './config'
 import { Skeleton } from './skeleton'
@@ -100,35 +100,91 @@ export function tokenColor(c: string): string {
 }
 
 /** Lucide line icon coloured from tokens. Decorative unless a label is given. */
-export function Icon({ as: C, size = 18, color = '$inkMuted', strokeWidth = 2, label }: { as: LucideIcon; size?: number; color?: string; strokeWidth?: number; label?: string }) {
+export function Icon({
+  as: C,
+  size = 18,
+  color = '$inkMuted',
+  strokeWidth = 2,
+  label,
+}: {
+  as: LucideIcon
+  size?: number
+  color?: string
+  strokeWidth?: number
+  label?: string
+}) {
   return <C size={size} color={tokenColor(color)} strokeWidth={strokeWidth} aria-hidden={!label} aria-label={label} />
 }
 
 export type Tint = 'brand' | 'danger' | 'caution' | 'stable' | 'info' | 'neutral' | 'orange' | 'pink' | 'sky' | 'mint'
 const tintBg: Record<Tint, string> = {
-  brand: '$brandSoft', danger: '$dangerSoft', caution: '$cautionSoft', stable: '$stableSoft', info: '$infoSoft',
-  neutral: '$surfaceMuted', orange: '$orangeSoft', pink: '$pinkSoft', sky: '$skySoft', mint: '$mintSoft',
+  brand: '$brandSoft',
+  danger: '$dangerSoft',
+  caution: '$cautionSoft',
+  stable: '$stableSoft',
+  info: '$infoSoft',
+  neutral: '$surfaceMuted',
+  orange: '$orangeSoft',
+  pink: '$pinkSoft',
+  sky: '$skySoft',
+  mint: '$mintSoft',
 }
 const tintFg: Record<Tint, string> = {
-  brand: '$brand', danger: '$danger', caution: '$caution', stable: '$stable', info: '$info',
-  neutral: '$inkMuted', orange: '$orange', pink: '$pink', sky: '$sky', mint: '$mint',
+  brand: '$brand',
+  danger: '$danger',
+  caution: '$caution',
+  stable: '$stable',
+  info: '$info',
+  neutral: '$inkMuted',
+  orange: '$orange',
+  pink: '$pink',
+  sky: '$sky',
+  mint: '$mint',
 }
 
 // Only states carry colour in an icon chip; every other tint renders neutral so red stays the loudest thing.
 const badgeTint = (t: Tint): Tint => (t === 'danger' || t === 'caution' || t === 'stable' ? t : 'neutral')
 
 /** Icon in a round chip: marks a section or a stat. Coloured only for a clinical state. */
-export function IconBadge({ icon, tint: requested = 'brand', size = 40 }: { icon: LucideIcon; tint?: Tint; size?: number }) {
+export function IconBadge({
+  icon,
+  tint: requested = 'brand',
+  size = 40,
+}: {
+  icon: LucideIcon
+  tint?: Tint
+  size?: number
+}) {
   const tint = badgeTint(requested)
   return (
-    <YStack width={size} height={size} borderRadius={9999} backgroundColor={tintBg[tint]} alignItems="center" justifyContent="center" flexShrink={0}>
+    <YStack
+      width={size}
+      height={size}
+      borderRadius={9999}
+      backgroundColor={tintBg[tint]}
+      alignItems="center"
+      justifyContent="center"
+      flexShrink={0}
+    >
       <Icon as={icon} size={Math.round(size * 0.48)} color={tintFg[tint]} strokeWidth={2.1} />
     </YStack>
   )
 }
 
 /** Round icon-only button (bell, back, call). Always named for screen readers. */
-export function IconButton({ icon, label, onPress, tone = 'plain', badge }: { icon: LucideIcon; label: string; onPress?: () => void; tone?: 'plain' | 'brand'; badge?: number }) {
+export function IconButton({
+  icon,
+  label,
+  onPress,
+  tone = 'plain',
+  badge,
+}: {
+  icon: LucideIcon
+  label: string
+  onPress?: () => void
+  tone?: 'plain' | 'brand'
+  badge?: number
+}) {
   const media = useMedia()
   const touch = !!media.touchable
   const size = touch ? 44 : 36
@@ -145,7 +201,11 @@ export function IconButton({ icon, label, onPress, tone = 'plain', badge }: { ic
       borderRadius={9999}
       alignItems="center"
       justifyContent="center"
-      backgroundColor={tone === 'brand' ? { default: '$brand', hover: '$brandHover', press: '$brandPress' } : { default: '$surface', hover: '$surfaceMuted' }}
+      backgroundColor={
+        tone === 'brand'
+          ? { default: '$brand', hover: '$brandHover', press: '$brandPress' }
+          : { default: '$surface', hover: '$surfaceMuted' }
+      }
       boxShadow={tone === 'brand' ? elevation.lift : elevation.chip}
       scale={{ press: 0.95 }}
       outlineColor={{ 'focus-visible': '$brand' }}
@@ -156,7 +216,20 @@ export function IconButton({ icon, label, onPress, tone = 'plain', badge }: { ic
     >
       <Icon as={icon} size={glyph} color={tone === 'brand' ? '$surface' : '$brand'} />
       {badge ? (
-        <YStack position="absolute" top={-2} right={-2} minWidth={18} height={18} paddingHorizontal={4} borderRadius={9999} backgroundColor="$danger" alignItems="center" justifyContent="center" borderWidth={2} borderColor="$surface">
+        <YStack
+          position="absolute"
+          top={-2}
+          right={-2}
+          minWidth={18}
+          height={18}
+          paddingHorizontal={4}
+          borderRadius={9999}
+          backgroundColor="$danger"
+          alignItems="center"
+          justifyContent="center"
+          borderWidth={2}
+          borderColor="$surface"
+        >
           <Text fontFamily="$body" fontSize={10} lineHeight="12px" fontWeight="600" color="$surface">
             {badge}
           </Text>
@@ -167,7 +240,10 @@ export function IconButton({ icon, label, onPress, tone = 'plain', badge }: { ic
 }
 
 const initials = (name: string) => {
-  const parts = name.replace(/^(BS|ĐD)\.\s*/, '').trim().split(/\s+/)
+  const parts = name
+    .replace(/^(BS|ĐD)\.\s*/, '')
+    .trim()
+    .split(/\s+/)
   return ((parts.length > 1 ? parts[parts.length - 2][0] : '') + parts[parts.length - 1][0]).toUpperCase()
 }
 // Calm avatar tints; never red, so an avatar is never read as an alert.
@@ -177,11 +253,42 @@ const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >
 /** Initials avatar with an optional online dot. The name always sits beside it, so it is decorative. */
 export function Avatar({ name, size = 44, online }: { name: string; size?: number; online?: boolean }) {
   return (
-    <YStack width={size} height={size} borderRadius={9999} backgroundColor={avatarTints[hash(name) % avatarTints.length]} alignItems="center" justifyContent="center" flexShrink={0} aria-hidden position="relative" borderWidth={2} borderColor="$surface" boxShadow={elevation.chip}>
-      <Text fontFamily="$body" fontSize={Math.round(size * 0.34)} lineHeight={`${Math.round(size * 0.34)}px`} fontWeight="600" color="$ink">
+    <YStack
+      width={size}
+      height={size}
+      borderRadius={9999}
+      backgroundColor={avatarTints[hash(name) % avatarTints.length]}
+      alignItems="center"
+      justifyContent="center"
+      flexShrink={0}
+      aria-hidden
+      position="relative"
+      borderWidth={2}
+      borderColor="$surface"
+      boxShadow={elevation.chip}
+    >
+      <Text
+        fontFamily="$body"
+        fontSize={Math.round(size * 0.34)}
+        lineHeight={`${Math.round(size * 0.34)}px`}
+        fontWeight="600"
+        color="$ink"
+      >
         {initials(name)}
       </Text>
-      {online ? <YStack position="absolute" top={0} right={0} width={Math.max(10, size * 0.24)} height={Math.max(10, size * 0.24)} borderRadius={9999} backgroundColor="$online" borderWidth={2} borderColor="$surface" /> : null}
+      {online ? (
+        <YStack
+          position="absolute"
+          top={0}
+          right={0}
+          width={Math.max(10, size * 0.24)}
+          height={Math.max(10, size * 0.24)}
+          borderRadius={9999}
+          backgroundColor="$online"
+          borderWidth={2}
+          borderColor="$surface"
+        />
+      ) : null}
     </YStack>
   )
 }
@@ -189,7 +296,15 @@ export function Avatar({ name, size = 44, online }: { name: string; size?: numbe
 /** Small status label: colour plus words. */
 export function Pill({ tint = 'neutral', children, icon }: { tint?: Tint; children: ReactNode; icon?: LucideIcon }) {
   return (
-    <XStack backgroundColor={tintBg[tint]} borderRadius={9999} paddingHorizontal={10} paddingVertical={3} alignItems="center" gap={5} alignSelf="flex-start">
+    <XStack
+      backgroundColor={tintBg[tint]}
+      borderRadius={9999}
+      paddingHorizontal={10}
+      paddingVertical={3}
+      alignItems="center"
+      gap={5}
+      alignSelf="flex-start"
+    >
       {icon && <Icon as={icon} size={13} color={tintFg[tint]} strokeWidth={2.25} />}
       <Text fontFamily="$body" fontSize={13} lineHeight="16px" fontWeight="600" color={tintFg[tint]}>
         {children}
@@ -199,14 +314,45 @@ export function Pill({ tint = 'neutral', children, icon }: { tint?: Tint; childr
 }
 
 /** KPI card, compact: icon chip, then the number with its label beside it. */
-export function StatCard({ label, value, icon, tint = 'brand', hint, onPress }: { label: string; value?: ReactNode; icon: LucideIcon; tint?: Tint; hint?: string; onPress?: () => void }) {
+export function StatCard({
+  label,
+  value,
+  icon,
+  tint = 'brand',
+  hint,
+  onPress,
+}: {
+  label: string
+  value?: ReactNode
+  icon: LucideIcon
+  tint?: Tint
+  hint?: string
+  onPress?: () => void
+}) {
   const interactive = onPress
-    ? ({ role: 'button', tabIndex: 0, onPress, cursor: 'pointer', boxShadow: { default: elevation.card, hover: elevation.raised }, y: { default: 0, hover: -2 }, transition: 'quick' } as const)
+    ? ({
+        role: 'button',
+        tabIndex: 0,
+        onPress,
+        cursor: 'pointer',
+        boxShadow: { default: elevation.card, hover: elevation.raised },
+        y: { default: 0, hover: -2 },
+        transition: 'quick',
+      } as const)
     : {}
   // Red only when there is something to act on: "0 báo cáo nguy hiểm" is good news.
   const alarm = tint === 'danger' && typeof value === 'number' && value > 0
   return (
-    <Surface flex={1} minWidth={170} paddingVertical={12} paddingHorizontal={14} gap={12} flexDirection="row" alignItems="flex-start" {...interactive}>
+    <Surface
+      flex={1}
+      minWidth={170}
+      paddingVertical={12}
+      paddingHorizontal={14}
+      gap={12}
+      flexDirection="row"
+      alignItems="flex-start"
+      {...interactive}
+    >
       <IconBadge icon={icon} tint={alarm ? 'danger' : tint === 'danger' ? 'neutral' : tint} size={40} />
       {value === undefined ? (
         <YStack gap={6} flex={1} aria-busy>
@@ -256,7 +402,12 @@ const tones: Record<Tone, ComponentProps<typeof Button>> = {
     borderWidth: 0,
   },
 }
-const iconColor: Record<Tone, string> = { primary: '$surface', secondary: '$brand', quiet: '$brand', danger: '$surface' }
+const iconColor: Record<Tone, string> = {
+  primary: '$surface',
+  secondary: '$brand',
+  quiet: '$brand',
+  danger: '$surface',
+}
 
 export function Btn({
   tone = 'primary',
@@ -313,7 +464,17 @@ export function Btn({
 }
 
 /** Label/value pair. Label sits directly above its value (proximity); unit is set small, the as-of date under it. */
-export function Field({ label, unit, at, children }: { label: string; unit?: string; at?: string; children: ReactNode }) {
+export function Field({
+  label,
+  unit,
+  at,
+  children,
+}: {
+  label: string
+  unit?: string
+  at?: string
+  children: ReactNode
+}) {
   const value = typeof children === 'string' ? <Body>{children}</Body> : children
   return (
     <YStack gap={2}>
@@ -332,10 +493,28 @@ export function Field({ label, unit, at, children }: { label: string; unit?: str
 }
 
 /** Section header: icon badge, heading, optional count and action. */
-export function SectionHead({ title, icon, tint = 'brand', action, count }: { title: string; icon?: LucideIcon; tint?: Tint; action?: ReactNode; count?: number }) {
+export function SectionHead({
+  title,
+  icon,
+  tint = 'brand',
+  action,
+  count,
+}: {
+  title: string
+  icon?: LucideIcon
+  tint?: Tint
+  action?: ReactNode
+  count?: number
+}) {
   return (
     // minHeight matches a small Btn, so heads with and without an action line up across columns.
-    <XStack alignItems="center" justifyContent="space-between" gap={12} flexWrap="wrap" minHeight={{ default: 32, touchable: 44 }}>
+    <XStack
+      alignItems="center"
+      justifyContent="space-between"
+      gap={12}
+      flexWrap="wrap"
+      minHeight={{ default: 32, touchable: 44 }}
+    >
       <XStack alignItems="center" gap={10} flexShrink={1}>
         {icon && <IconBadge icon={icon} tint={tint} size={30} />}
         <Heading>{title}</Heading>

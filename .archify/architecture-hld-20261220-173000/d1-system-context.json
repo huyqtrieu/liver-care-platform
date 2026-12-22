@@ -70,14 +70,8 @@
       "label": "Người chăm sóc (caregiver)",
       "sublabel": "app mobile",
       "icon": "person",
-      "pos": [
-        1060,
-        30
-      ],
-      "size": [
-        220,
-        56
-      ]
+      "pos": [1060, 30],
+      "size": [220, 56]
     },
     {
       "id": "nurse",
@@ -85,14 +79,8 @@
       "label": "Điều dưỡng (nurse)",
       "sublabel": "web + app đi buồng",
       "icon": "person",
-      "pos": [
-        40,
-        30
-      ],
-      "size": [
-        200,
-        56
-      ]
+      "pos": [40, 30],
+      "size": [200, 56]
     },
     {
       "id": "doctor",
@@ -100,14 +88,8 @@
       "label": "Bác sĩ (doctor)",
       "sublabel": "web + app đi buồng",
       "icon": "person",
-      "pos": [
-        280,
-        30
-      ],
-      "size": [
-        200,
-        56
-      ]
+      "pos": [280, 30],
+      "size": [200, 56]
     },
     {
       "id": "head",
@@ -115,14 +97,8 @@
       "label": "Trưởng khoa (head)",
       "sublabel": "web — rà soát break-glass · xuất CSV",
       "icon": "person",
-      "pos": [
-        520,
-        30
-      ],
-      "size": [
-        230,
-        56
-      ]
+      "pos": [520, 30],
+      "size": [230, 56]
     },
     {
       "id": "admin",
@@ -130,14 +106,8 @@
       "label": "Quản trị viên (admin)",
       "sublabel": "web — người dùng · nhóm (head duyệt)",
       "icon": "person",
-      "pos": [
-        790,
-        30
-      ],
-      "size": [
-        210,
-        56
-      ]
+      "pos": [790, 30],
+      "size": [210, 56]
     },
     {
       "id": "itops",
@@ -145,14 +115,8 @@
       "label": "Vận hành IT của BV",
       "sublabel": "hạ tầng · backup · giám sát",
       "icon": "briefcase",
-      "pos": [
-        1480,
-        680
-      ],
-      "size": [
-        220,
-        56
-      ]
+      "pos": [1480, 680],
+      "size": [220, 56]
     },
     {
       "id": "web",
@@ -165,14 +129,8 @@
           "label": "web app"
         }
       ],
-      "pos": [
-        40,
-        180
-      ],
-      "size": [
-        960,
-        64
-      ]
+      "pos": [40, 180],
+      "size": [960, 64]
     },
     {
       "id": "mobile",
@@ -185,14 +143,8 @@
           "label": "mobile app"
         }
       ],
-      "pos": [
-        1060,
-        180
-      ],
-      "size": [
-        240,
-        64
-      ]
+      "pos": [1060, 180],
+      "size": [240, 64]
     },
     {
       "id": "api",
@@ -205,14 +157,8 @@
           "label": "mặt API"
         }
       ],
-      "pos": [
-        420,
-        350
-      ],
-      "size": [
-        520,
-        110
-      ]
+      "pos": [420, 350],
+      "size": [520, 110]
     },
     {
       "id": "ai-extractor",
@@ -220,14 +166,8 @@
       "label": "ai-extractor",
       "sublabel": "adapter → server OCR nội bộ BV",
       "tag": "container riêng · aiReading",
-      "pos": [
-        420,
-        540
-      ],
-      "size": [
-        240,
-        72
-      ]
+      "pos": [420, 540],
+      "size": [240, 72]
     },
     {
       "id": "livekit",
@@ -235,14 +175,8 @@
       "label": "LiveKit + TURN self-host",
       "sublabel": "video E2EE · VN · nền tảng vận hành",
       "tag": "không phải hệ thống ngoài",
-      "pos": [
-        40,
-        350
-      ],
-      "size": [
-        240,
-        72
-      ]
+      "pos": [40, 350],
+      "size": [240, 72]
     },
     {
       "id": "postgres",
@@ -250,28 +184,16 @@
       "label": "PostgreSQL 18 nội địa",
       "sublabel": "VNG vDB / FPT / self-host",
       "tag": "PHI",
-      "pos": [
-        1480,
-        370
-      ],
-      "size": [
-        220,
-        64
-      ]
+      "pos": [1480, 370],
+      "size": [220, 64]
     },
     {
       "id": "valkey",
       "type": "database",
       "label": "Redis / Valkey 8",
       "sublabel": "BullMQ 6.9 · bộ đếm auth",
-      "pos": [
-        1480,
-        470
-      ],
-      "size": [
-        220,
-        64
-      ]
+      "pos": [1480, 470],
+      "size": [220, 64]
     },
     {
       "id": "s3",
@@ -279,14 +201,8 @@
       "label": "S3-compatible",
       "sublabel": "vStorage (prod) · MinIO (dev)",
       "tag": "presigned POST policy",
-      "pos": [
-        1480,
-        270
-      ],
-      "size": [
-        220,
-        64
-      ]
+      "pos": [1480, 270],
+      "size": [220, 64]
     },
     {
       "id": "ocr",
@@ -295,14 +211,8 @@
       "sublabel": "CNTT BV sở hữu · SLA chờ chốt",
       "tag": "PHI · VPN cloud↔BV (A)",
       "explanation": "Server OCR nội bộ sẵn có của BV — do CNTT BV sở hữu và vận hành (hệ thống ngoài theo C4: chủ sở hữu, hợp đồng API, độ chính xác, đơn vị trả về và SLA riêng — chờ CNTT BV, spike M1). Nhận ảnh/PDF tài liệu lâm sàng (PHI) từ adapter ai-extractor. Phương án A: đi qua VPN site-to-site cloud ↔ BV; phương án B: trong mạng nội bộ BV. Không có egress AI ra nước ngoài.",
-      "pos": [
-        420,
-        800
-      ],
-      "size": [
-        240,
-        72
-      ]
+      "pos": [420, 800],
+      "size": [240, 72]
     },
     {
       "id": "expopush",
@@ -310,14 +220,8 @@
       "label": "Expo Push Service",
       "sublabel": "push mobile — không PHI",
       "tag": "nước ngoài",
-      "pos": [
-        990,
-        800
-      ],
-      "size": [
-        210,
-        64
-      ]
+      "pos": [990, 800],
+      "size": [210, 64]
     },
     {
       "id": "fcmapns",
@@ -325,14 +229,8 @@
       "label": "FCM / APNs",
       "sublabel": "Google · Apple",
       "tag": "nước ngoài",
-      "pos": [
-        1300,
-        800
-      ],
-      "size": [
-        170,
-        64
-      ]
+      "pos": [1300, 800],
+      "size": [170, 64]
     },
     {
       "id": "browserpush",
@@ -340,14 +238,8 @@
       "label": "Push service trình duyệt",
       "sublabel": "FCM (Chrome) · Apple · Mozilla",
       "tag": "nước ngoài",
-      "pos": [
-        1520,
-        800
-      ],
-      "size": [
-        210,
-        64
-      ]
+      "pos": [1520, 800],
+      "size": [210, 64]
     },
     {
       "id": "sms",
@@ -355,14 +247,8 @@
       "label": "SMS / Zalo ZNS",
       "sublabel": "OTP + dự phòng cảnh báo Nguy hiểm",
       "tag": "vendor CHƯA CHỌN",
-      "pos": [
-        720,
-        800
-      ],
-      "size": [
-        220,
-        64
-      ]
+      "pos": [720, 800],
+      "size": [220, 64]
     },
     {
       "id": "eas",
@@ -370,14 +256,8 @@
       "label": "EAS Build / Update",
       "sublabel": "CI/CD + OTA mobile (Expo)",
       "tag": "nước ngoài",
-      "pos": [
-        1480,
-        170
-      ],
-      "size": [
-        220,
-        64
-      ]
+      "pos": [1480, 170],
+      "size": [220, 64]
     },
     {
       "id": "observability",
@@ -385,14 +265,8 @@
       "label": "Observability",
       "sublabel": "Prometheus/Grafana/Loki · alert",
       "tag": "tự host · không PHI",
-      "pos": [
-        1480,
-        570
-      ],
-      "size": [
-        220,
-        64
-      ]
+      "pos": [1480, 570],
+      "size": [220, 64]
     },
     {
       "id": "his",
@@ -400,46 +274,27 @@
       "label": "HIS/EMR bệnh viện",
       "sublabel": "FHIR R4 — tương lai",
       "tag": "NGOÀI phạm vi V1",
-      "pos": [
-        20,
-        800
-      ],
-      "size": [
-        220,
-        64
-      ]
+      "pos": [20, 800],
+      "size": [220, 64]
     }
   ],
   "boundaries": [
     {
       "kind": "region",
       "label": "Liver Care Platform",
-      "wraps": [
-        "web",
-        "mobile",
-        "api",
-        "ai-extractor",
-        "livekit"
-      ],
+      "wraps": ["web", "mobile", "api", "ai-extractor", "livekit"],
       "pad": 16
     },
     {
       "kind": "region",
       "label": "Dịch vụ nước ngoài — đánh giá xuyên biên giới",
-      "wraps": [
-        "expopush",
-        "fcmapns",
-        "browserpush"
-      ],
+      "wraps": ["expopush", "fcmapns", "browserpush"],
       "pad": 10
     },
     {
       "kind": "region",
       "label": "Mạng BV — CNTT BV",
-      "wraps": [
-        "ocr",
-        "his"
-      ],
+      "wraps": ["ocr", "his"],
       "pad": 10
     }
   ],

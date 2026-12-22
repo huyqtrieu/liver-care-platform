@@ -1,7 +1,21 @@
 'use client'
 
-import { api, hasPerm, homeFor, roleLabel, type Perm } from '@liver-care/core'
-import { AppLogo, Avatar, Btn, Caption, elevation, EmptyState, Icon, IconButton, SearchField, SkeletonList, Surface, useMe, useQuery } from '@liver-care/ui'
+import { api, hasPerm, homeFor, type Perm, roleLabel } from '@liver-care/core'
+import {
+  AppLogo,
+  Avatar,
+  Btn,
+  Caption,
+  EmptyState,
+  elevation,
+  Icon,
+  IconButton,
+  SearchField,
+  SkeletonList,
+  Surface,
+  useMe,
+  useQuery,
+} from '@liver-care/ui'
 import {
   Bell,
   CalendarClock,
@@ -12,17 +26,17 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
+  type LucideIcon,
   MessagesSquare,
   ScrollText,
   ShieldAlert,
   Siren,
   Users,
   UsersRound,
-  type LucideIcon,
 } from 'lucide-react-native'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, type ReactNode, useContext, useEffect, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { isLeaving, restore, signOut } from '@/lib/demoSession'
 import { IdleGuard } from './IdleGuard'
@@ -32,14 +46,47 @@ type NavItem = { href: string; label: string; icon: LucideIcon; group: string; p
 const nav: NavItem[] = [
   { href: '/doctor', label: 'Cần xử lý', icon: Siren, group: 'Điều trị', perm: 'symptom:review', count: 'danger' },
   { href: '/doctor/patients', label: 'Bệnh nhân', icon: HeartPulse, group: 'Điều trị', perm: 'record:read' },
-  { href: '/doctor/review', label: 'Tài liệu chờ duyệt', icon: ClipboardCheck, group: 'Điều trị', perm: 'document:approve', count: 'docs' },
-  { href: '/doctor/appointments', label: 'Lịch hẹn, khám video', icon: CalendarClock, group: 'Điều trị', perm: 'appointment:manage' },
-  { href: '/doctor/messages', label: 'Tin nhắn', icon: MessagesSquare, group: 'Điều trị', perm: 'message:send', count: 'msgs' },
+  {
+    href: '/doctor/review',
+    label: 'Tài liệu chờ duyệt',
+    icon: ClipboardCheck,
+    group: 'Điều trị',
+    perm: 'document:approve',
+    count: 'docs',
+  },
+  {
+    href: '/doctor/appointments',
+    label: 'Lịch hẹn, khám video',
+    icon: CalendarClock,
+    group: 'Điều trị',
+    perm: 'appointment:manage',
+  },
+  {
+    href: '/doctor/messages',
+    label: 'Tin nhắn',
+    icon: MessagesSquare,
+    group: 'Điều trị',
+    perm: 'message:send',
+    count: 'msgs',
+  },
   { href: '/admin', label: 'Tổng quan khoa', icon: LayoutDashboard, group: 'Quản trị', perm: 'report:view' },
   { href: '/admin/staff', label: 'Nhân sự', icon: Users, group: 'Quản trị', perm: 'user:read' },
   { href: '/admin/teams', label: 'Nhóm điều trị', icon: UsersRound, group: 'Quản trị', perm: 'team:manage' },
-  { href: '/admin/patient-accounts', label: 'Tài khoản người bệnh', icon: IdCard, group: 'Quản trị', perm: 'account:manage' },
-  { href: '/admin/audit-log', label: 'Nhật ký truy cập', icon: ScrollText, group: 'Quản trị', perm: 'audit:read', count: 'audit' },
+  {
+    href: '/admin/patient-accounts',
+    label: 'Tài khoản người bệnh',
+    icon: IdCard,
+    group: 'Quản trị',
+    perm: 'account:manage',
+  },
+  {
+    href: '/admin/audit-log',
+    label: 'Nhật ký truy cập',
+    icon: ScrollText,
+    group: 'Quản trị',
+    perm: 'audit:read',
+    count: 'audit',
+  },
   { href: '/admin/roles', label: 'Vai trò và quyền', icon: KeyRound, group: 'Quản trị', perm: 'user:read' },
 ]
 
@@ -56,7 +103,8 @@ const TopBarInset = createContext(24)
 export const useTopBarInset = () => useContext(TopBarInset)
 
 // Section roots (/doctor, /admin) only match exactly; their children own sub-paths.
-const matches = (href: string, path: string) => (href === '/doctor' || href === '/admin' ? path === href : path === href || path.startsWith(`${href}/`))
+const matches = (href: string, path: string) =>
+  href === '/doctor' || href === '/admin' ? path === href : path === href || path.startsWith(`${href}/`)
 
 /** Permission a path needs: the longest matching nav entry's. Unlisted paths need only a session. */
 export function routePerm(path: string): Perm | undefined {
@@ -106,9 +154,18 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
     countListeners.add(bump)
     return () => void countListeners.delete(bump)
   }, [])
-  const stats = useQuery(() => (wantStats ? api.adminStats() : Promise.resolve(undefined)), [path, wantStats, me?.id, version])
-  const inbox = useQuery(() => (wantInbox ? api.inbox() : Promise.resolve(undefined)), [path, wantInbox, me?.id, version])
-  const audit = useQuery(() => (wantAudit ? api.auditReviewCount() : Promise.resolve(undefined)), [path, wantAudit, me?.id, version])
+  const stats = useQuery(
+    () => (wantStats ? api.adminStats() : Promise.resolve(undefined)),
+    [path, wantStats, me?.id, version],
+  )
+  const inbox = useQuery(
+    () => (wantInbox ? api.inbox() : Promise.resolve(undefined)),
+    [path, wantInbox, me?.id, version],
+  )
+  const audit = useQuery(
+    () => (wantAudit ? api.auditReviewCount() : Promise.resolve(undefined)),
+    [path, wantAudit, me?.id, version],
+  )
   if (cached.uid !== me?.id) cached = { uid: me?.id, counts: {} }
   const prev = cached.counts
   const counts: Record<Count, number | undefined> = {
@@ -136,7 +193,12 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
   const inset = hasTopBar ? 520 : 24
 
   return (
-    <XStack minHeight="100vh" flexDirection={{ default: 'column', lg: 'row' }} padding={{ default: 0, lg: 12 }} gap={{ default: 0, lg: 12 }}>
+    <XStack
+      minHeight="100vh"
+      flexDirection={{ default: 'column', lg: 'row' }}
+      padding={{ default: 0, lg: 12 }}
+      gap={{ default: 0, lg: 12 }}
+    >
       <YStack
         render="nav"
         aria-label="Điều hướng chính"
@@ -154,10 +216,21 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
           <AppLogo size={34} />
         </YStack>
 
-        <XStack flexDirection={{ default: 'row', lg: 'column' }} gap={{ default: 4, lg: 16 }} flexWrap="wrap" flex={{ default: 0, lg: 1 }}>
+        <XStack
+          flexDirection={{ default: 'row', lg: 'column' }}
+          gap={{ default: 4, lg: 16 }}
+          flexWrap="wrap"
+          flex={{ default: 0, lg: 1 }}
+        >
           {groups.map((g) => (
             <YStack key={g} gap={4} flexDirection={{ default: 'row', lg: 'column' }} flexWrap="wrap">
-              <Caption paddingHorizontal={12} paddingBottom={4} display={{ default: 'none', lg: 'flex' }} fontWeight="600" color="$inkSubtle">
+              <Caption
+                paddingHorizontal={12}
+                paddingBottom={4}
+                display={{ default: 'none', lg: 'flex' }}
+                fontWeight="600"
+                color="$inkSubtle"
+              >
                 {g}
               </Caption>
               {items
@@ -166,7 +239,13 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
                   const on = matches(n.href, path)
                   const count = n.count ? counts[n.count] : undefined
                   return (
-                    <Link key={n.href} href={n.href} style={{ textDecoration: 'none' }} aria-current={on ? 'page' : undefined} aria-label={n.label}>
+                    <Link
+                      key={n.href}
+                      href={n.href}
+                      style={{ textDecoration: 'none' }}
+                      aria-current={on ? 'page' : undefined}
+                      aria-label={n.label}
+                    >
                       <XStack
                         paddingHorizontal={10}
                         height={38}
@@ -176,12 +255,35 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
                         backgroundColor={on ? '$brand' : { default: 'transparent', hover: '$surfaceMuted' }}
                       >
                         <Icon as={n.icon} size={17} color={on ? '$surface' : '$inkMuted'} />
-                        <Text flex={1} fontFamily="$body" fontSize="$2" fontWeight={on ? '600' : '500'} color={on ? '$surface' : '$ink'} display={{ default: on ? 'flex' : 'none', md: 'flex' }}>
+                        <Text
+                          flex={1}
+                          fontFamily="$body"
+                          fontSize="$2"
+                          fontWeight={on ? '600' : '500'}
+                          color={on ? '$surface' : '$ink'}
+                          display={{ default: on ? 'flex' : 'none', md: 'flex' }}
+                        >
                           {n.label}
                         </Text>
                         {count ? (
-                          <YStack minWidth={22} height={22} paddingHorizontal={6} borderRadius={9999} alignItems="center" justifyContent="center" backgroundColor={on ? 'rgba(255,255,255,0.22)' : n.count === 'danger' ? '$danger' : '$brandSoft'}>
-                            <Text fontFamily="$body" fontVariant={['tabular-nums']} fontSize={11} fontWeight="600" color={on || n.count === 'danger' ? '$surface' : '$brand'}>
+                          <YStack
+                            minWidth={22}
+                            height={22}
+                            paddingHorizontal={6}
+                            borderRadius={9999}
+                            alignItems="center"
+                            justifyContent="center"
+                            backgroundColor={
+                              on ? 'rgba(255,255,255,0.22)' : n.count === 'danger' ? '$danger' : '$brandSoft'
+                            }
+                          >
+                            <Text
+                              fontFamily="$body"
+                              fontVariant={['tabular-nums']}
+                              fontSize={11}
+                              fontWeight="600"
+                              color={on || n.count === 'danger' ? '$surface' : '$brand'}
+                            >
                               {count}
                             </Text>
                           </YStack>
@@ -235,7 +337,11 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
               <EmptyState
                 icon={ShieldAlert}
                 title="Bạn không có quyền xem trang này"
-                body={me.role === 'admin' ? 'Tài khoản quản trị không xem dữ liệu người bệnh.' : 'Liên hệ trưởng khoa hoặc quản trị nếu bạn cần quyền này.'}
+                body={
+                  me.role === 'admin'
+                    ? 'Tài khoản quản trị không xem dữ liệu người bệnh.'
+                    : 'Liên hệ trưởng khoa hoặc quản trị nếu bạn cần quyền này.'
+                }
                 action={{ label: 'Về trang chính', onPress: () => router.replace(homeFor(me)) }}
               />
             </YStack>
@@ -258,7 +364,10 @@ function TopBar({ danger, search, bell }: { danger?: number; search: boolean; be
     if (!search || !q.trim()) return setRes(undefined)
     let live = true
     const t = setTimeout(() => {
-      api.searchPatients(q).then((r) => live && setRes(r), () => live && setRes(undefined))
+      api.searchPatients(q).then(
+        (r) => live && setRes(r),
+        () => live && setRes(undefined),
+      )
     }, 250)
     return () => {
       live = false
@@ -269,17 +378,52 @@ function TopBar({ danger, search, bell }: { danger?: number; search: boolean; be
     setQ('')
     router.push(`/doctor/patients/${id}`)
   }
-  const rowProps = { role: 'link', tabIndex: 0, cursor: 'pointer', gap: 10, padding: 8, borderRadius: 12, alignItems: 'center', backgroundColor: { default: 'transparent', hover: '$surfaceMuted' } } as const
+  const rowProps = {
+    role: 'link',
+    tabIndex: 0,
+    cursor: 'pointer',
+    gap: 10,
+    padding: 8,
+    borderRadius: 12,
+    alignItems: 'center',
+    backgroundColor: { default: 'transparent', hover: '$surfaceMuted' },
+  } as const
 
   if (!search && !bell) return null
   return (
-    <XStack paddingHorizontal={{ default: 12, md: 24 }} paddingTop={{ default: 10, lg: 0 }} gap={12} alignItems="center" justifyContent="flex-end" zIndex={20} position={{ default: 'relative', xl: 'absolute' }} top={{ default: 0, xl: 12 }} right={0} width={{ default: '100%', xl: 500 }}>
+    <XStack
+      paddingHorizontal={{ default: 12, md: 24 }}
+      paddingTop={{ default: 10, lg: 0 }}
+      gap={12}
+      alignItems="center"
+      justifyContent="flex-end"
+      zIndex={20}
+      position={{ default: 'relative', xl: 'absolute' }}
+      top={{ default: 0, xl: 12 }}
+      right={0}
+      width={{ default: '100%', xl: 500 }}
+    >
       <XStack gap={10} alignItems="center" flex={1} justifyContent="flex-end" maxWidth={460}>
         {search && (
           <YStack flex={1} position="relative">
-            <SearchField value={q} onChangeText={setQ} placeholder="Tìm bệnh nhân theo tên hoặc mã hồ sơ" label="Tìm bệnh nhân" />
+            <SearchField
+              value={q}
+              onChangeText={setQ}
+              placeholder="Tìm bệnh nhân theo tên hoặc mã hồ sơ"
+              label="Tìm bệnh nhân"
+            />
             {res && (res.hits.length > 0 || res.outOfScope) && (
-              <YStack position="absolute" top={46} left={0} right={0} backgroundColor="$surface" borderRadius={18} boxShadow={elevation.raised} padding={6} role="list">
+              <YStack
+                position="absolute"
+                top={46}
+                left={0}
+                right={0}
+                backgroundColor="$surface"
+                borderRadius={18}
+                boxShadow={elevation.raised}
+                padding={6}
+                role="list"
+              >
                 {res.hits.map((p) => (
                   <XStack key={p.id} {...rowProps} onPress={() => open(p.id)}>
                     <Avatar name={p.name} size={34} />
@@ -308,7 +452,14 @@ function TopBar({ danger, search, bell }: { danger?: number; search: boolean; be
             )}
           </YStack>
         )}
-        {bell && <IconButton icon={Bell} label={danger ? `Thông báo, ${danger} ca cần xử lý` : 'Thông báo'} badge={danger} onPress={() => router.push('/doctor')} />}
+        {bell && (
+          <IconButton
+            icon={Bell}
+            label={danger ? `Thông báo, ${danger} ca cần xử lý` : 'Thông báo'}
+            badge={danger}
+            onPress={() => router.push('/doctor')}
+          />
+        )}
       </XStack>
     </XStack>
   )
@@ -331,7 +482,17 @@ export function PageHead({
 }) {
   const inset = useTopBarInset()
   return (
-    <XStack paddingLeft={{ default: 12, md: 24 }} paddingRight={{ default: 12, md: 24, xl: inset }} paddingTop={12} paddingBottom={14} minHeight={{ default: 0, xl: 72 }} gap={16} alignItems="center" justifyContent="space-between" flexWrap="wrap">
+    <XStack
+      paddingLeft={{ default: 12, md: 24 }}
+      paddingRight={{ default: 12, md: 24, xl: inset }}
+      paddingTop={12}
+      paddingBottom={14}
+      minHeight={{ default: 0, xl: 72 }}
+      gap={16}
+      alignItems="center"
+      justifyContent="space-between"
+      flexWrap="wrap"
+    >
       <YStack gap={2} flexShrink={1} minWidth={0}>
         {back && (
           <Link href={back.href} style={{ textDecoration: 'none', alignSelf: 'flex-start' }}>
@@ -343,7 +504,17 @@ export function PageHead({
             </XStack>
           </Link>
         )}
-        <Text role="heading" aria-level={1} fontFamily="$body" fontSize="$6" lineHeight="$6" fontWeight="600" letterSpacing={-0.4} color="$ink" numberOfLines={1}>
+        <Text
+          role="heading"
+          aria-level={1}
+          fontFamily="$body"
+          fontSize="$6"
+          lineHeight="$6"
+          fontWeight="600"
+          letterSpacing={-0.4}
+          color="$ink"
+          numberOfLines={1}
+        >
           {title}
         </Text>
         {description ? (
@@ -352,7 +523,11 @@ export function PageHead({
           </Text>
         ) : null}
       </YStack>
-      {action ? <XStack gap={8} alignItems="center" flexShrink={0}>{action}</XStack> : null}
+      {action ? (
+        <XStack gap={8} alignItems="center" flexShrink={0}>
+          {action}
+        </XStack>
+      ) : null}
     </XStack>
   )
 }

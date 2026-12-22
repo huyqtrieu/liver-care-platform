@@ -6,7 +6,12 @@ import * as ImagePicker from 'expo-image-picker'
  * returned assets once a real storage endpoint exists.
  */
 export async function pickPhotos(limit = 5): Promise<number> {
-  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: limit, quality: 0.7 })
+  const res = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    allowsMultipleSelection: true,
+    selectionLimit: limit,
+    quality: 0.7,
+  })
   return res.canceled ? 0 : res.assets.length
 }
 
@@ -21,7 +26,9 @@ export class CameraDeniedError extends Error {
 }
 
 const toPages = (res: ImagePicker.ImagePickerResult): PageShot[] =>
-  res.canceled ? [] : res.assets.map((a) => ({ uri: a.uri, width: a.width, height: a.height, mime: a.mimeType ?? 'image/jpeg' }))
+  res.canceled
+    ? []
+    : res.assets.map((a) => ({ uri: a.uri, width: a.width, height: a.height, mime: a.mimeType ?? 'image/jpeg' }))
 
 /** One camera shot of a result sheet ([] if cancelled). EXIF stays off (picker default), and shots are not saved to the gallery. */
 export async function takePage(): Promise<PageShot[]> {
@@ -32,5 +39,12 @@ export async function takePage(): Promise<PageShot[]> {
 
 /** Result pages from the photo library, in the order picked ([] if cancelled). */
 export async function pickPages(limit: number): Promise<PageShot[]> {
-  return toPages(await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: limit, quality: 0.7 }))
+  return toPages(
+    await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      selectionLimit: limit,
+      quality: 0.7,
+    }),
+  )
 }

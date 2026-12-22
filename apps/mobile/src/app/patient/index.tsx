@@ -17,12 +17,12 @@ import {
   Skeleton,
   StoolStrip,
   Surface,
+  type Tint,
   TrendChart,
   useQuery,
-  type Tint,
 } from '@liver-care/ui'
-import { router, type Href } from 'expo-router'
-import { Bell, CalendarClock, Check, ChevronRight, FileHeart, Pill, Siren, type LucideIcon } from 'lucide-react-native'
+import { type Href, router } from 'expo-router'
+import { Bell, CalendarClock, Check, ChevronRight, FileHeart, type LucideIcon, Pill, Siren } from 'lucide-react-native'
 import { useState } from 'react'
 import { Linking } from 'react-native'
 import { Text, XStack, YStack } from 'tamagui'
@@ -81,13 +81,22 @@ export default function Today() {
   const next = doses.data && nextDose(doses.data.doses, doses.data.taken)
   const left = doses.data ? doses.data.doses.length - doses.data.taken.size : 0
   const paleDays = p?.stoolHistory.slice(-3).filter((s) => s.color <= 3).length ?? 0
-  const upcoming = appts.data?.find((a) => (a.status === 'daXacNhan' || a.status === 'choXacNhan') && new Date(a.at).getTime() > Date.now() - 3600_000)
+  const upcoming = appts.data?.find(
+    (a) => (a.status === 'daXacNhan' || a.status === 'choXacNhan') && new Date(a.at).getTime() > Date.now() - 3600_000,
+  )
   // One primary per screen: a live video visit outranks the dose button.
   const joinNow = !!upcoming && canJoin(upcoming)
   const paleTone = paleDays >= 2 ? '$danger' : '$caution'
-  const guide = p ? articles.data?.find((a) => a.topic === 'dinhDuong' && a.audience === (isChild(p) ? 'tre' : 'nguoiLon')) : undefined
+  const guide = p
+    ? articles.data?.find((a) => a.topic === 'dinhDuong' && a.audience === (isChild(p) ? 'tre' : 'nguoiLon'))
+    : undefined
   const todaysAppts = (appts.data ?? [])
-    .filter((a) => (a.status === 'daXacNhan' || a.status === 'choXacNhan') && fmt.todayKey(new Date(a.at)) === fmt.todayKey() && new Date(a.at).getTime() > Date.now() - 3600_000)
+    .filter(
+      (a) =>
+        (a.status === 'daXacNhan' || a.status === 'choXacNhan') &&
+        fmt.todayKey(new Date(a.at)) === fmt.todayKey() &&
+        new Date(a.at).getTime() > Date.now() - 3600_000,
+    )
     .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
   const summaryBits: string[] = []
   if (todaysAppts.length === 1) summaryBits.push(`1 lịch hẹn lúc ${fmt.time(todaysAppts[0].at)}`)
@@ -124,7 +133,12 @@ export default function Today() {
             <Body small color={paleTone}>
               Báo người chăm sóc chính hoặc gọi khoa ngay.
             </Body>
-            <Btn tone="secondary" size="sm" alignSelf="flex-start" onPress={() => Linking.openURL(`tel:${contacts.department.replace(/\s/g, '')}`)}>
+            <Btn
+              tone="secondary"
+              size="sm"
+              alignSelf="flex-start"
+              onPress={() => Linking.openURL(`tel:${contacts.department.replace(/\s/g, '')}`)}
+            >
               Gọi khoa
             </Btn>
           </>
@@ -135,12 +149,26 @@ export default function Today() {
   // Adults and post-transplant patients: weight is the sign to watch (fluid, nutrition).
   const weight = (p: NonNullable<typeof patient.data>) => {
     const logWeight = { label: 'Ghi cân nặng', onPress: () => router.push('/patient/record/nutrition') }
-    if (p.growth.length < 2) return <EmptyState compact title="Chưa có lần cân nào" body="Ghi cân nặng để khoa theo dõi dinh dưỡng và tình trạng phù." action={canReport ? logWeight : undefined} />
+    if (p.growth.length < 2)
+      return (
+        <EmptyState
+          compact
+          title="Chưa có lần cân nào"
+          body="Ghi cân nặng để khoa theo dõi dinh dưỡng và tình trạng phù."
+          action={canReport ? logWeight : undefined}
+        />
+      )
     const delta = p.growth[p.growth.length - 1].weightKg - p.growth[p.growth.length - 2].weightKg
     return (
       <Surface padding={18} gap={10}>
         <Heading>Cân nặng gần đây</Heading>
-        <TrendChart label="Cân nặng" points={p.growth.slice(-7).map((g) => ({ at: g.at, value: g.weightKg }))} digits={1} unit="kg" height={120} />
+        <TrendChart
+          label="Cân nặng"
+          points={p.growth.slice(-7).map((g) => ({ at: g.at, value: g.weightKg }))}
+          digits={1}
+          unit="kg"
+          height={120}
+        />
         {/* shortcut: 1 kg threshold unsigned by the department, confirm with clinicians */}
         {delta >= 1 ? (
           <Caption color="$caution">{`Tăng ${fmt.num(delta, 1)} kg so với lần cân trước. Nếu bụng to hoặc chân phù thêm, hãy ghi triệu chứng.`}</Caption>
@@ -155,7 +183,9 @@ export default function Today() {
       </Surface>
     )
   }
-  const hit = q.trim() ? searchTargets.find((t) => t.words.some((w) => fold(q).includes(fold(w)) || fold(w).includes(fold(q.trim())))) : undefined
+  const hit = q.trim()
+    ? searchTargets.find((t) => t.words.some((w) => fold(q).includes(fold(w)) || fold(w).includes(fold(q.trim()))))
+    : undefined
 
   return (
     <Page>
@@ -178,7 +208,12 @@ export default function Today() {
         <IconButton icon={Bell} label="Thông báo" onPress={() => router.push('/patient/messages')} />
       </XStack>
 
-      {viewOnly && p && <Notice tone="info" text={`Bạn có quyền chỉ xem hồ sơ của ${who(p)}. Liên hệ người cấp quyền nếu cần ghi triệu chứng hay nhắn tin.`} />}
+      {viewOnly && p && (
+        <Notice
+          tone="info"
+          text={`Bạn có quyền chỉ xem hồ sơ của ${who(p)}. Liên hệ người cấp quyền nếu cần ghi triệu chứng hay nhắn tin.`}
+        />
+      )}
 
       {/* Pale stool is the most urgent sign for a child, so it leads the screen when present. */}
       {paleAlert && stool(true)}
@@ -199,8 +234,17 @@ export default function Today() {
               <IconBadge icon={Pill} tint={next.overdue ? 'caution' : 'brand'} size={44} />
               <YStack flex={1} minWidth={0} gap={2}>
                 <XStack alignItems="baseline" justifyContent="space-between" gap={10}>
-                  <Caption fontSize="$2" lineHeight="$2" fontWeight="600" color={next.overdue ? '$caution' : '$inkMuted'}>
-                    {next.overdue ? (next.overdueCount > 1 ? `${next.overdueCount} liều chưa ghi hôm nay` : 'Quá giờ') : 'Liều tiếp theo'}
+                  <Caption
+                    fontSize="$2"
+                    lineHeight="$2"
+                    fontWeight="600"
+                    color={next.overdue ? '$caution' : '$inkMuted'}
+                  >
+                    {next.overdue
+                      ? next.overdueCount > 1
+                        ? `${next.overdueCount} liều chưa ghi hôm nay`
+                        : 'Quá giờ'
+                      : 'Liều tiếp theo'}
                   </Caption>
                   <Num scale="body" fontWeight="600" tone={next.overdue ? 'caution' : 'muted'}>
                     {next.time}
@@ -253,7 +297,15 @@ export default function Today() {
       )}
 
       {/* 3. Context being watched: stool card for children before transplant (moved to the top when pale), weight otherwise. */}
-      {p ? (paleAlert ? null : isChild(p) && !p.transplantedAt ? stool(false) : weight(p)) : <Skeleton height={120} borderRadius={22} />}
+      {p ? (
+        paleAlert ? null : isChild(p) && !p.transplantedAt ? (
+          stool(false)
+        ) : (
+          weight(p)
+        )
+      ) : (
+        <Skeleton height={120} borderRadius={22} />
+      )}
 
       {/* One approved care read from the library; it yields to an active warning. */}
       {p && !paleAlert && guide ? (
@@ -293,7 +345,13 @@ export default function Today() {
         <SearchField value={q} onChangeText={setQ} placeholder="Tìm thuốc, kết quả" label="Tìm trong ứng dụng" />
         {q.trim() ? (
           hit ? (
-            <Btn tone="secondary" size="sm" alignSelf="flex-start" iconAfter={<Icon as={ChevronRight} size={16} color="$brand" />} onPress={() => (setQ(''), router.push(hit.href))}>
+            <Btn
+              tone="secondary"
+              size="sm"
+              alignSelf="flex-start"
+              iconAfter={<Icon as={ChevronRight} size={16} color="$brand" />}
+              onPress={() => (setQ(''), router.push(hit.href))}
+            >
               Mở mục phù hợp
             </Btn>
           ) : (

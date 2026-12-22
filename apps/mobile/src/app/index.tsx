@@ -1,83 +1,66 @@
-import { api, demo } from "@liver-care/core";
-import {
-  AppLogo,
-  Body,
-  Btn,
-  Caption,
-  DemoPicker,
-  Notice,
-  TextField,
-  Title,
-  useMe,
-} from "@liver-care/ui";
-import { Redirect, router } from "expo-router";
-import { useState } from "react";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { YStack } from "tamagui";
-import { Page } from "@/lib/Page";
-import { demoAccounts, demoStaff, nextRoute, webOnly } from "@/lib/session";
+import { api, demo } from '@liver-care/core'
+import { AppLogo, Body, Btn, Caption, DemoPicker, Notice, TextField, Title, useMe } from '@liver-care/ui'
+import { Redirect, router } from 'expo-router'
+import { useState } from 'react'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { YStack } from 'tamagui'
+import { Page } from '@/lib/Page'
+import { demoAccounts, demoStaff, nextRoute, webOnly } from '@/lib/session'
 
 // [mock] Demo accounts never ship: only in dev builds or a build made with EXPO_PUBLIC_DEMO=1.
-const showDemo = __DEV__ || process.env.EXPO_PUBLIC_DEMO === "1";
+const showDemo = __DEV__ || process.env.EXPO_PUBLIC_DEMO === '1'
 
 /** National number without the leading 0 (9 digits), grouped as typed: "903 412 118". */
 function national(raw: string) {
-  const d = raw
-    .replace(/\D/g, "")
-    .replace(/^84/, "")
-    .replace(/^0/, "")
-    .slice(0, 9);
+  const d = raw.replace(/\D/g, '').replace(/^84/, '').replace(/^0/, '').slice(0, 9)
   return {
     digits: d,
-    shown: [d.slice(0, 3), d.slice(3, 6), d.slice(6)].filter(Boolean).join(" "),
-  };
+    shown: [d.slice(0, 3), d.slice(3, 6), d.slice(6)].filter(Boolean).join(' '),
+  }
 }
 
 export default function SignIn() {
-  const me = useMe();
-  const insets = useSafeAreaInsets();
-  const [phone, setPhone] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const [notice, setNotice] = useState<string>();
-  const { digits, shown } = national(phone);
+  const me = useMe()
+  const insets = useSafeAreaInsets()
+  const [phone, setPhone] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
+  const [notice, setNotice] = useState<string>()
+  const { digits, shown } = national(phone)
 
   // Admin and DPO are signed out by the handler below; never route them in.
-  if (me && !webOnly(me)) return <Redirect href={nextRoute(me)} />;
+  if (me && !webOnly(me)) return <Redirect href={nextRoute(me)} />
 
   const requestCode = async () => {
-    if (digits.length !== 9)
-      return setError(
-        "Số điện thoại chưa đúng. Nhập 9 số sau +84, ví dụ 903 412 118.",
-      );
-    setBusy(true);
-    setError(undefined);
+    if (digits.length !== 9) return setError('Số điện thoại chưa đúng. Nhập 9 số sau +84, ví dụ 903 412 118.')
+    setBusy(true)
+    setError(undefined)
     try {
-      await api.requestOtp(`0${digits}`);
+      await api.requestOtp(`0${digits}`)
       router.push({
-        pathname: "/login/otp",
+        pathname: '/login/otp',
         params: { phone: `0${digits}` },
-      });
+      })
     } catch (e) {
-      setError((e as Error).message);
+      setError((e as Error).message)
     } finally {
-      setBusy(false);
+      setBusy(false)
     }
-  };
+  }
 
   const demoSignIn = async (userId: string) => {
-    setNotice(undefined);
+    setNotice(undefined)
     try {
-      const signed = await api.demoLogin(userId);
+      const signed = await api.demoLogin(userId)
       if (webOnly(signed)) {
-        await api.logout();
-        setNotice("Tài khoản quản trị chỉ dùng trên web.");
+        await api.logout()
+        setNotice('Tài khoản quản trị chỉ dùng trên web.')
       }
       // Everyone else: the Redirect above routes them as a real sign-in would.
     } catch (e) {
-      setNotice((e as Error).message);
+      setNotice((e as Error).message)
     }
-  };
+  }
 
   return (
     <YStack flex={1}>
@@ -87,10 +70,7 @@ export default function SignIn() {
             <AppLogo />
           </YStack>
           <Title>Đăng nhập</Title>
-          <Body muted>
-            Người bệnh và người nhà đăng nhập bằng số điện thoại đã đăng ký với
-            khoa.
-          </Body>
+          <Body muted>Người bệnh và người nhà đăng nhập bằng số điện thoại đã đăng ký với khoa.</Body>
         </YStack>
 
         <YStack gap={14}>
@@ -103,38 +83,28 @@ export default function SignIn() {
             placeholder="9xx xxx xxx"
             value={shown}
             onChangeText={(v) => {
-              setPhone(v);
-              setError(undefined);
+              setPhone(v)
+              setError(undefined)
             }}
             error={error}
             onSubmit={requestCode}
           />
           <Btn onPress={requestCode} disabled={busy}>
-            {busy ? "Đang gửi mã" : "Nhận mã"}
+            {busy ? 'Đang gửi mã' : 'Nhận mã'}
           </Btn>
-          <Btn
-            tone="quiet"
-            alignSelf="center"
-            onPress={() => router.push("/login/staff")}
-          >
+          <Btn tone="quiet" alignSelf="center" onPress={() => router.push('/login/staff')}>
             Nhân viên y tế đăng nhập
           </Btn>
         </YStack>
 
-        {notice ? (
-          <Notice
-            tone="caution"
-            text={notice}
-            onClose={() => setNotice(undefined)}
-          />
-        ) : null}
+        {notice ? <Notice tone="caution" text={notice} onClose={() => setNotice(undefined)} /> : null}
       </Page>
       {showDemo && (
         <DemoPicker
           bottom={insets.bottom + 20}
           groups={[
             {
-              label: "Người bệnh hoặc người nhà",
+              label: 'Người bệnh hoặc người nhà',
               items: demoAccounts.map((a) => ({
                 id: a.userId,
                 title: a.title,
@@ -143,7 +113,7 @@ export default function SignIn() {
               })),
             },
             {
-              label: "Nhân viên y tế",
+              label: 'Nhân viên y tế',
               items: demoStaff.map((st) => ({
                 id: st.userId,
                 title: st.body,
@@ -152,14 +122,9 @@ export default function SignIn() {
               })),
             },
           ]}
-          footer={
-            <Caption>
-              Bản thử: chọn để đăng nhập ngay. Nếu nhập số điện thoại, mã thử là{" "}
-              {demo.otp}.
-            </Caption>
-          }
+          footer={<Caption>Bản thử: chọn để đăng nhập ngay. Nếu nhập số điện thoại, mã thử là {demo.otp}.</Caption>}
         />
       )}
     </YStack>
-  );
+  )
 }

@@ -1,7 +1,24 @@
 'use client'
 
-import { api, fmt, linkLevelLabel, statusLabel, type PatientLink, type PatientUser } from '@liver-care/core'
-import { Body, Btn, Caption, DataTable, Disclosure, EmptyState, Notice, Num, Pill, SearchField, SkeletonList, Surface, TabBar, TextField, useQuery, type Col } from '@liver-care/ui'
+import { api, fmt, linkLevelLabel, type PatientLink, type PatientUser, statusLabel } from '@liver-care/core'
+import {
+  Body,
+  Btn,
+  Caption,
+  type Col,
+  DataTable,
+  Disclosure,
+  EmptyState,
+  Notice,
+  Num,
+  Pill,
+  SearchField,
+  SkeletonList,
+  Surface,
+  TabBar,
+  TextField,
+  useQuery,
+} from '@liver-care/ui'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
@@ -45,7 +62,9 @@ function PatientAccounts() {
   const rows = all.filter(
     (u) =>
       (tab === 'tat-ca' || u.status === 'locked') &&
-      (!code || u.links.some((l) => l.patientCode.includes(code)) || (digits.length >= 3 && u.phone.replace(/\D/g, '').includes(digits))),
+      (!code ||
+        u.links.some((l) => l.patientCode.includes(code)) ||
+        (digits.length >= 3 && u.phone.replace(/\D/g, '').includes(digits))),
   )
   const patch = (id: string, f: (u: Account) => Account) => users.setData(all.map((u) => (u.id === id ? f(u) : u)))
 
@@ -63,7 +82,12 @@ function PatientAccounts() {
         </>
       ),
     },
-    { key: 'phone', label: 'Số điện thoại', width: 130, render: (u) => <Num scale="small">{fmt.maskPhone(u.phone)}</Num> },
+    {
+      key: 'phone',
+      label: 'Số điện thoại',
+      width: 130,
+      render: (u) => <Num scale="small">{fmt.maskPhone(u.phone)}</Num>,
+    },
     {
       key: 'links',
       label: 'Hồ sơ liên kết',
@@ -71,7 +95,11 @@ function PatientAccounts() {
       render: (u) => (
         <XStack gap={4} flexWrap="wrap">
           {u.links.filter(live).map((l) => (
-            <Pill key={l.id}>{l.status === 'pending' ? `${l.patientCode} · Chờ xác minh` : `${l.patientCode} · ${linkLevelLabel[l.level]}`}</Pill>
+            <Pill key={l.id}>
+              {l.status === 'pending'
+                ? `${l.patientCode} · Chờ xác minh`
+                : `${l.patientCode} · ${linkLevelLabel[l.level]}`}
+            </Pill>
           ))}
         </XStack>
       ),
@@ -80,9 +108,15 @@ function PatientAccounts() {
       key: 'login',
       label: 'Đăng nhập gần nhất',
       width: 140,
-      render: (u) => (u.lastLoginAt ? <Num scale="small">{fmt.ago(u.lastLoginAt)}</Num> : <Caption>Chưa đăng nhập</Caption>),
+      render: (u) =>
+        u.lastLoginAt ? <Num scale="small">{fmt.ago(u.lastLoginAt)}</Num> : <Caption>Chưa đăng nhập</Caption>,
     },
-    { key: 'status', label: 'Trạng thái', width: 110, render: (u) => <Pill tint={u.status === 'locked' ? 'danger' : 'neutral'}>{statusLabel[u.status]}</Pill> },
+    {
+      key: 'status',
+      label: 'Trạng thái',
+      width: 110,
+      render: (u) => <Pill tint={u.status === 'locked' ? 'danger' : 'neutral'}>{statusLabel[u.status]}</Pill>,
+    },
   ]
 
   return (
@@ -98,7 +132,13 @@ function PatientAccounts() {
             value={tab}
             onChange={(t) => router.replace(t === 'tam-khoa' ? `${path}?trang-thai=tam-khoa` : path)}
           />
-          <SearchField value={q} onChangeText={setQ} placeholder="Số điện thoại hoặc mã hồ sơ" label="Tìm tài khoản theo số điện thoại hoặc mã hồ sơ" width={300} />
+          <SearchField
+            value={q}
+            onChangeText={setQ}
+            placeholder="Số điện thoại hoặc mã hồ sơ"
+            label="Tìm tài khoản theo số điện thoại hoặc mã hồ sơ"
+            width={300}
+          />
         </XStack>
         <Surface overflow="hidden">
           {users.error ? (
@@ -108,9 +148,15 @@ function PatientAccounts() {
           ) : users.loading && !users.data ? (
             <SkeletonList rows={6} label="Đang tải tài khoản người bệnh" />
           ) : !all.length ? (
-            <EmptyState title="Chưa có tài khoản người bệnh" body="Tài khoản được tạo khi điều dưỡng đăng ký người bệnh." />
+            <EmptyState
+              title="Chưa có tài khoản người bệnh"
+              body="Tài khoản được tạo khi điều dưỡng đăng ký người bệnh."
+            />
           ) : !rows.length && !q.trim() ? (
-            <EmptyState title="Không có tài khoản bị tạm khóa" body="Tài khoản bị khóa sẽ hiện ở đây để mở khóa khi đã xác minh." />
+            <EmptyState
+              title="Không có tài khoản bị tạm khóa"
+              body="Tài khoản bị khóa sẽ hiện ở đây để mở khóa khi đã xác minh."
+            />
           ) : !rows.length ? (
             <EmptyState
               title="Không có tài khoản phù hợp"
@@ -132,7 +178,11 @@ function PatientAccounts() {
                       label="Mở khóa"
                       busyLabel="Đang mở khóa…"
                       tone="secondary"
-                      onConfirm={(r) => api.setPatientUserStatus(u.id, 'active', r).then(() => patch(u.id, (x) => ({ ...x, status: 'active' })))}
+                      onConfirm={(r) =>
+                        api
+                          .setPatientUserStatus(u.id, 'active', r)
+                          .then(() => patch(u.id, (x) => ({ ...x, status: 'active' })))
+                      }
                     />
                   ) : (
                     <Disclosure label="Tạm khóa">
@@ -141,7 +191,11 @@ function PatientAccounts() {
                         busyLabel="Đang khóa…"
                         tone="danger"
                         hint="Người dùng bị đăng xuất và không đăng nhập được cho đến khi mở khóa."
-                        onConfirm={(r) => api.setPatientUserStatus(u.id, 'locked', r).then(() => patch(u.id, (x) => ({ ...x, status: 'locked' })))}
+                        onConfirm={(r) =>
+                          api
+                            .setPatientUserStatus(u.id, 'locked', r)
+                            .then(() => patch(u.id, (x) => ({ ...x, status: 'locked' })))
+                        }
                       />
                     </Disclosure>
                   )}
@@ -153,7 +207,12 @@ function PatientAccounts() {
                         tone="danger"
                         hint={`${l.relation} không còn xem được hồ sơ ${l.patientCode}.`}
                         onConfirm={(r) =>
-                          api.revokeLink(l.id, r).then(() => patch(u.id, (x) => ({ ...x, links: x.links.map((y) => (y.id === l.id ? { ...y, status: 'revoked' as const } : y)) })))
+                          api.revokeLink(l.id, r).then(() =>
+                            patch(u.id, (x) => ({
+                              ...x,
+                              links: x.links.map((y) => (y.id === l.id ? { ...y, status: 'revoked' as const } : y)),
+                            })),
+                          )
                         }
                       />
                     </Disclosure>
@@ -169,7 +228,19 @@ function PatientAccounts() {
 }
 
 /** Security action: reason required, row changes only after the server says yes. */
-function ReasonAction({ label, busyLabel, tone, hint, onConfirm }: { label: string; busyLabel: string; tone: 'danger' | 'secondary'; hint?: string; onConfirm: (reason: string) => Promise<unknown> }) {
+function ReasonAction({
+  label,
+  busyLabel,
+  tone,
+  hint,
+  onConfirm,
+}: {
+  label: string
+  busyLabel: string
+  tone: 'danger' | 'secondary'
+  hint?: string
+  onConfirm: (reason: string) => Promise<unknown>
+}) {
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string>()

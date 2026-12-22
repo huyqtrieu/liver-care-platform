@@ -1,7 +1,18 @@
 'use client'
 
-import { fmt, labDefaultRef, labKeys, labMeta, labStatus, labValueText, type ExtractedLab, type LabKey, type MedicalDocument, type Patient } from '@liver-care/core'
-import { Body, Btn, Caption, flagMark, Num, parseDecimal, Pill, TextField } from '@liver-care/ui'
+import {
+  type ExtractedLab,
+  fmt,
+  type LabKey,
+  labDefaultRef,
+  labKeys,
+  labMeta,
+  labStatus,
+  labValueText,
+  type MedicalDocument,
+  type Patient,
+} from '@liver-care/core'
+import { Body, Btn, Caption, flagMark, Num, Pill, parseDecimal, TextField } from '@liver-care/ui'
 import { useState } from 'react'
 import { Input, Text, XStack, YStack } from 'tamagui'
 
@@ -20,7 +31,11 @@ export function initDraft(doc: MedicalDocument): Draft {
   const labs = doc.extracted?.labs ?? []
   return {
     // Demo values were not read from the file: every row starts unticked so nothing is saved by one click.
-    rows: labs.map((l) => ({ ...l, input: fmt.num(l.value, labMeta[l.key].digits), keep: doc.reader === 'demo' ? false : undefined })),
+    rows: labs.map((l) => ({
+      ...l,
+      input: fmt.num(l.value, labMeta[l.key].digits),
+      keep: doc.reader === 'demo' ? false : undefined,
+    })),
     findings: doc.extracted?.findings ?? '',
     conclusion: doc.conclusion ?? '',
   }
@@ -34,7 +49,9 @@ export function savedLabs(d: Draft, dups?: Set<LabKey>): { labs: ExtractedLab[];
   const parsed = kept.map((r) => parseDecimal(r.input))
   return {
     invalid: parsed.some((v) => v === undefined),
-    labs: kept.flatMap(({ input: _i, keep: _k, ...l }, i) => (parsed[i] === undefined ? [] : [{ ...l, value: parsed[i]! }])),
+    labs: kept.flatMap(({ input: _i, keep: _k, ...l }, i) =>
+      parsed[i] === undefined ? [] : [{ ...l, value: parsed[i]! }],
+    ),
   }
 }
 
@@ -73,7 +90,8 @@ export function AiReview({
   const [addKey, setAddKey] = useState<LabKey>()
   const [addValue, setAddValue] = useState('')
   const rows = draft.rows
-  const set = (i: number, p: Partial<ReviewRow>) => onChange?.({ ...draft, rows: rows.map((r, j) => (j === i ? { ...r, ...p } : r)) })
+  const set = (i: number, p: Partial<ReviewRow>) =>
+    onChange?.({ ...draft, rows: rows.map((r, j) => (j === i ? { ...r, ...p } : r)) })
   const low = rows.filter((l) => l.confidence < 0.8).length
   // Low-confidence rows first; i stays the index into rows.
   const order = [...rows.keys()].sort((a, b) => Number(rows[a].confidence >= 0.8) - Number(rows[b].confidence >= 0.8))
@@ -83,7 +101,10 @@ export function AiReview({
 
   function addRow() {
     if (!addKey || addParsed === undefined) return
-    onChange?.({ ...draft, rows: [...rows, { key: addKey, value: addParsed, input: addValue, confidence: 1, sourceText: 'Nhập tay' }] })
+    onChange?.({
+      ...draft,
+      rows: [...rows, { key: addKey, value: addParsed, input: addValue, confidence: 1, sourceText: 'Nhập tay' }],
+    })
     setAddKey(undefined)
     setAddValue('')
     setAdding(false)
@@ -111,13 +132,29 @@ export function AiReview({
 
       {rows.length > 0 && (
         <YStack borderWidth={1} borderColor="$line" borderRadius={12} overflow="hidden">
-          <XStack paddingHorizontal={12} paddingVertical={6} gap={10} backgroundColor="$surfaceMuted" alignItems="center">
+          <XStack
+            paddingHorizontal={12}
+            paddingVertical={6}
+            gap={10}
+            backgroundColor="$surfaceMuted"
+            alignItems="center"
+          >
             {!readOnly && <YStack width={18} />}
-            <Caption flex={1} minWidth={120} fontWeight="600">Chỉ số</Caption>
-            <Caption width={96} fontWeight="600">Giá trị</Caption>
+            <Caption flex={1} minWidth={120} fontWeight="600">
+              Chỉ số
+            </Caption>
+            <Caption width={96} fontWeight="600">
+              Giá trị
+            </Caption>
             <YStack width={12} />
-            <Caption width={72} textAlign="right" fontWeight="600">Lần trước</Caption>
-            {!readOnly && <Caption width={48} textAlign="right" fontWeight="600">Tin cậy</Caption>}
+            <Caption width={72} textAlign="right" fontWeight="600">
+              Lần trước
+            </Caption>
+            {!readOnly && (
+              <Caption width={48} textAlign="right" fontWeight="600">
+                Tin cậy
+              </Caption>
+            )}
           </XStack>
           {order.map((i) => {
             const l = rows[i]
@@ -190,7 +227,14 @@ export function AiReview({
                       color={mark?.color ?? '$ink'}
                     />
                   )}
-                  <Text width={12} fontFamily="$body" fontSize="$2" fontWeight="600" color={mark?.color ?? 'transparent'} aria-hidden>
+                  <Text
+                    width={12}
+                    fontFamily="$body"
+                    fontSize="$2"
+                    fontWeight="600"
+                    color={mark?.color ?? 'transparent'}
+                    aria-hidden
+                  >
                     {mark?.sign ?? ''}
                   </Text>
                   <Num
@@ -204,7 +248,13 @@ export function AiReview({
                     {prev ? (m.qual && prev.text ? prev.text : labValueText(l.key, prev, false)) : '–'}
                   </Num>
                   {!readOnly && (
-                    <Num scale="small" width={48} textAlign="right" fontWeight={flagged ? '600' : '400'} color={flagged ? '$caution' : '$inkSubtle'}>
+                    <Num
+                      scale="small"
+                      width={48}
+                      textAlign="right"
+                      fontWeight={flagged ? '600' : '400'}
+                      color={flagged ? '$caution' : '$inkSubtle'}
+                    >
                       {Math.round(l.confidence * 100)}%
                     </Num>
                   )}
@@ -229,14 +279,24 @@ export function AiReview({
         </YStack>
       )}
 
-      {allowAdd && !readOnly && free.length > 0 &&
+      {allowAdd &&
+        !readOnly &&
+        free.length > 0 &&
         (adding ? (
           <XStack gap={8} alignItems="center" flexWrap="wrap">
             <select
               aria-label="Chỉ số cần thêm"
               value={addKey ?? ''}
               onChange={(e) => setAddKey((e.target.value || undefined) as LabKey | undefined)}
-              style={{ height: 32, borderRadius: 8, border: '1px solid #E3E8F0', padding: '0 8px', fontFamily: 'inherit', fontSize: 14, background: '#fff' }}
+              style={{
+                height: 32,
+                borderRadius: 8,
+                border: '1px solid #E3E8F0',
+                padding: '0 8px',
+                fontFamily: 'inherit',
+                fontSize: 14,
+                background: '#fff',
+              }}
             >
               <option value="">Chọn chỉ số…</option>
               {free.map((k) => (
@@ -246,7 +306,15 @@ export function AiReview({
                 </option>
               ))}
             </select>
-            <Input {...inputStyle} value={addValue} onChangeText={setAddValue} inputMode="decimal" aria-label="Giá trị" placeholder="Giá trị" borderColor={{ default: '$line', focus: '$brand' }} />
+            <Input
+              {...inputStyle}
+              value={addValue}
+              onChangeText={setAddValue}
+              inputMode="decimal"
+              aria-label="Giá trị"
+              placeholder="Giá trị"
+              borderColor={{ default: '$line', focus: '$brand' }}
+            />
             <Btn tone="secondary" size="sm" onPress={addRow} disabled={!addKey || addParsed === undefined}>
               Thêm
             </Btn>
@@ -271,7 +339,12 @@ export function AiReview({
             </YStack>
           ) : null
         ) : (
-          <TextField label="Mô tả trên phiếu" multiline value={draft.findings} onChangeText={(v) => onChange?.({ ...draft, findings: v })} />
+          <TextField
+            label="Mô tả trên phiếu"
+            multiline
+            value={draft.findings}
+            onChangeText={(v) => onChange?.({ ...draft, findings: v })}
+          />
         ))}
 
       {readOnly ? (

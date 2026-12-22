@@ -1,7 +1,21 @@
 'use client'
 
-import { api, fmt, scoreKind, scoreSeries, severityRank, type Patient } from '@liver-care/core'
-import { Avatar, Body, Caption, Chip, EmptyState, Num, ScoreValue, SearchField, SeverityTag, SkeletonList, StoolStrip, Surface, useQuery } from '@liver-care/ui'
+import { api, fmt, type Patient, scoreKind, scoreSeries, severityRank } from '@liver-care/core'
+import {
+  Avatar,
+  Body,
+  Caption,
+  Chip,
+  EmptyState,
+  Num,
+  ScoreValue,
+  SearchField,
+  SeverityTag,
+  SkeletonList,
+  StoolStrip,
+  Surface,
+  useQuery,
+} from '@liver-care/ui'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
@@ -23,15 +37,23 @@ export default function PatientsPage() {
     return [...new Set((q.data ?? []).map((p) => p.bloodGroup).filter(Boolean))].sort((a, b) => rank(a) - rank(b))
   }, [q.data])
 
-  const toggleBloodGroup = (g: string) => setBloodGroups((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]))
+  const toggleBloodGroup = (g: string) =>
+    setBloodGroups((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]))
   const filtering = query.trim() !== '' || bloodGroups.length > 0
 
   // Most urgent first: severity, then score. PELD and MELD are not directly comparable.
   const rows = useMemo(() => {
     const needle = fold(query.trim())
     return (q.data ?? [])
-      .filter((p) => (!needle || fold(`${p.name} ${p.code} ${p.diagnosis}`).includes(needle)) && (bloodGroups.length === 0 || bloodGroups.includes(p.bloodGroup)))
-      .sort((a, b) => severityRank[a.severity] - severityRank[b.severity] || (b.score?.value ?? -99) - (a.score?.value ?? -99))
+      .filter(
+        (p) =>
+          (!needle || fold(`${p.name} ${p.code} ${p.diagnosis}`).includes(needle)) &&
+          (bloodGroups.length === 0 || bloodGroups.includes(p.bloodGroup)),
+      )
+      .sort(
+        (a, b) =>
+          severityRank[a.severity] - severityRank[b.severity] || (b.score?.value ?? -99) - (a.score?.value ?? -99),
+      )
   }, [q.data, query, bloodGroups])
 
   return (
@@ -42,14 +64,42 @@ export default function PatientsPage() {
       />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48} maxWidth={1680}>
         <Surface overflow="hidden">
-          <XStack paddingHorizontal={16} paddingVertical={8} gap={12} alignItems="center" justifyContent="space-between" borderBottomWidth={1} borderColor="$line">
-            <Caption>{q.loading || q.error ? '' : filtering ? `${rows.length} / ${q.data?.length ?? 0} bệnh nhân` : `${rows.length} bệnh nhân`}</Caption>
+          <XStack
+            paddingHorizontal={16}
+            paddingVertical={8}
+            gap={12}
+            alignItems="center"
+            justifyContent="space-between"
+            borderBottomWidth={1}
+            borderColor="$line"
+          >
+            <Caption>
+              {q.loading || q.error
+                ? ''
+                : filtering
+                  ? `${rows.length} / ${q.data?.length ?? 0} bệnh nhân`
+                  : `${rows.length} bệnh nhân`}
+            </Caption>
             <YStack width={{ default: '100%', md: 280 }}>
-              <SearchField value={query} onChangeText={setQuery} placeholder="Tên, mã hồ sơ, chẩn đoán" label="Lọc bệnh nhân" width="100%" />
+              <SearchField
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Tên, mã hồ sơ, chẩn đoán"
+                label="Lọc bệnh nhân"
+                width="100%"
+              />
             </YStack>
           </XStack>
           {groups.length > 0 && (
-            <XStack paddingHorizontal={16} paddingVertical={10} gap={8} alignItems="center" flexWrap="wrap" borderBottomWidth={1} borderColor="$line">
+            <XStack
+              paddingHorizontal={16}
+              paddingVertical={10}
+              gap={8}
+              alignItems="center"
+              flexWrap="wrap"
+              borderBottomWidth={1}
+              borderColor="$line"
+            >
               <Caption fontWeight="600">Nhóm máu</Caption>
               {groups.map((g) => (
                 <Chip key={g} selected={bloodGroups.includes(g)} onPress={() => toggleBloodGroup(g)}>
@@ -58,24 +108,54 @@ export default function PatientsPage() {
               ))}
             </XStack>
           )}
-          <XStack paddingHorizontal={16} paddingVertical={10} gap={16} borderBottomWidth={1} borderColor="$line" backgroundColor="$surfaceMuted" display={{ default: 'none', md: 'flex' }}>
+          <XStack
+            paddingHorizontal={16}
+            paddingVertical={10}
+            gap={16}
+            borderBottomWidth={1}
+            borderColor="$line"
+            backgroundColor="$surfaceMuted"
+            display={{ default: 'none', md: 'flex' }}
+          >
             {/* Avatar indent lives inside the cell: padding on a flex-basis-0 cell would skew the column split. */}
             <XStack flex={1} flexBasis={0} minWidth={{ default: 140, xl: 260 }}>
-              <Caption paddingLeft={46} fontWeight="600">Bệnh nhân</Caption>
+              <Caption paddingLeft={46} fontWeight="600">
+                Bệnh nhân
+              </Caption>
             </XStack>
-            <Caption width={80} textAlign="right">PELD/MELD</Caption>
+            <Caption width={80} textAlign="right">
+              PELD/MELD
+            </Caption>
             <Caption width={136}>Theo dõi tại nhà</Caption>
             <Caption width={{ default: 160, xl: 220 }}>Ghép gan</Caption>
-            <Caption width={96} textAlign="right">Tái khám</Caption>
+            <Caption width={96} textAlign="right">
+              Tái khám
+            </Caption>
           </XStack>
           {q.loading ? (
             <SkeletonList rows={6} label="Đang tải danh sách bệnh nhân" />
           ) : q.error ? (
-            <EmptyState title="Không tải được danh sách" body={q.error} action={{ label: 'Tải lại', onPress: q.reload }} />
+            <EmptyState
+              title="Không tải được danh sách"
+              body={q.error}
+              action={{ label: 'Tải lại', onPress: q.reload }}
+            />
           ) : rows.length === 0 ? (
             <EmptyState
-              title={query ? `Không có bệnh nhân khớp “${query}”` : bloodGroups.length ? `Không có bệnh nhân nhóm máu ${bloodGroups.join(', ')}` : 'Chưa có bệnh nhân'}
-              body={query ? 'Thử tìm bằng mã hồ sơ, hoặc gõ tên không dấu.' : bloodGroups.length ? 'Thử bỏ bớt nhóm máu đã chọn.' : 'Bệnh nhân sẽ xuất hiện khi được thêm vào khoa.'}
+              title={
+                query
+                  ? `Không có bệnh nhân khớp “${query}”`
+                  : bloodGroups.length
+                    ? `Không có bệnh nhân nhóm máu ${bloodGroups.join(', ')}`
+                    : 'Chưa có bệnh nhân'
+              }
+              body={
+                query
+                  ? 'Thử tìm bằng mã hồ sơ, hoặc gõ tên không dấu.'
+                  : bloodGroups.length
+                    ? 'Thử bỏ bớt nhóm máu đã chọn.'
+                    : 'Bệnh nhân sẽ xuất hiện khi được thêm vào khoa.'
+              }
               action={
                 filtering
                   ? {
@@ -133,7 +213,11 @@ export default function PatientsPage() {
                     </YStack>
                   </XStack>
                   <YStack width={80}>
-                    {p.transplantedAt ? <Caption textAlign="right">Sau ghép</Caption> : <ScoreValue size="cell" kind={p.score?.kind} value={p.score?.value} delta={scoreDelta(p)} />}
+                    {p.transplantedAt ? (
+                      <Caption textAlign="right">Sau ghép</Caption>
+                    ) : (
+                      <ScoreValue size="cell" kind={p.score?.kind} value={p.score?.value} delta={scoreDelta(p)} />
+                    )}
                   </YStack>
                   <YStack width={136}>
                     <HomeTracking p={p} />
@@ -143,7 +227,10 @@ export default function PatientsPage() {
                       <>
                         <Body small>Sau ghép</Body>
                         <Caption>
-                          ngày thứ <Num scale="small" tone="muted">{Math.floor((Date.now() - new Date(p.transplantedAt).getTime()) / 864e5)}</Num>
+                          ngày thứ{' '}
+                          <Num scale="small" tone="muted">
+                            {Math.floor((Date.now() - new Date(p.transplantedAt).getTime()) / 864e5)}
+                          </Num>
                         </Caption>
                       </>
                     ) : !p.transplant.length ? (
@@ -193,12 +280,20 @@ export default function PatientsPage() {
 // Stool colour screens infants (PELD band); adults get weight change, an early sign of fluid build-up.
 function HomeTracking({ p }: { p: Pick<Patient, 'dob' | 'stoolHistory' | 'growth'> }) {
   if (scoreKind(p) === 'PELD')
-    return p.stoolHistory.length ? <StoolStrip history={p.stoolHistory.slice(-7)} /> : <Caption color="$inkSubtle">Chưa ghi màu phân</Caption>
+    return p.stoolHistory.length ? (
+      <StoolStrip history={p.stoolHistory.slice(-7)} />
+    ) : (
+      <Caption color="$inkSubtle">Chưa ghi màu phân</Caption>
+    )
   const [prev, last] = p.growth.slice(-2)
   if (!prev || !last) return <Caption color="$inkSubtle">–</Caption>
   const d = last.weightKg - prev.weightKg
   // shortcut: 2 kg threshold unsigned by the department
-  return <Caption color={d >= 2 ? '$caution' : undefined}>{`Cân nặng ${d < 0 ? '−' : '+'}${fmt.num(Math.abs(d), 1)} kg`}</Caption>
+  return (
+    <Caption
+      color={d >= 2 ? '$caution' : undefined}
+    >{`Cân nặng ${d < 0 ? '−' : '+'}${fmt.num(Math.abs(d), 1)} kg`}</Caption>
+  )
 }
 
 function scoreDelta(p: Parameters<typeof scoreSeries>[0]) {

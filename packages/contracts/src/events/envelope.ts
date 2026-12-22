@@ -33,7 +33,11 @@ export type EventEnvelope = z.infer<typeof eventEnvelopeSchema>
  * defineEvent('alert.raised', 1, payload) → schema whose `type` is exactly 'alert.raised.v1'.
  * Breaking payload change = new version (v2) published alongside v1 until all consumers move.
  */
-export const defineEvent = <N extends string, V extends number, P extends z.ZodTypeAny>(name: N, version: V, payload: P) => {
+export const defineEvent = <N extends string, V extends number, P extends z.ZodTypeAny>(
+  name: N,
+  version: V,
+  payload: P,
+) => {
   const type = `${name}.v${version}` as `${N}.v${V}`
   if (!EVENT_TYPE.test(type)) throw new Error(`Invalid event type "${type}" — expected <module>.<action>.v<n>`)
   return eventEnvelopeSchema.extend({ type: z.literal(type), version: z.literal(version), payload })

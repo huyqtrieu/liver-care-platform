@@ -1,6 +1,6 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import { IS_PUBLIC_KEY } from './public.decorator';
+import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common'
+import { Reflector } from '@nestjs/core'
+import { IS_PUBLIC_KEY } from './public.decorator'
 
 /** Deny by default: every route needs auth unless marked @Public(). */
 @Injectable()
@@ -11,9 +11,9 @@ export class AuthGuard implements CanActivate {
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
-    ]);
-    if (isPublic) return true;
+    ])
+    if (isPublic) return true
     // shortcut: no credential check exists yet, so every non-public request is rejected; real auth lands in M2.
-    throw new UnauthorizedException('Authentication required');
+    throw new UnauthorizedException('Authentication required')
   }
 }

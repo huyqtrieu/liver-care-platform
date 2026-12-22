@@ -1,6 +1,6 @@
 'use client'
 
-import { fmt, type Appointment } from '@liver-care/core'
+import { type Appointment, fmt } from '@liver-care/core'
 import { Caption, Icon } from '@liver-care/ui'
 import { Building2, Video } from 'lucide-react-native'
 import { Text, XStack, YStack } from 'tamagui'
@@ -9,7 +9,16 @@ import { Text, XStack, YStack } from 'tamagui'
 export function ApptWhen({ a, withDate }: { a: Appointment; withDate?: boolean }) {
   const video = a.mode === 'video'
   return (
-    <YStack width={92} gap={2} paddingVertical={10} paddingHorizontal={8} borderRadius={16} backgroundColor={video ? '$skySoft' : '$surfaceMuted'} alignItems="center" flexShrink={0}>
+    <YStack
+      width={92}
+      gap={2}
+      paddingVertical={10}
+      paddingHorizontal={8}
+      borderRadius={16}
+      backgroundColor={video ? '$skySoft' : '$surfaceMuted'}
+      alignItems="center"
+      flexShrink={0}
+    >
       {withDate && <Caption fontVariant={['tabular-nums']}>{fmt.day(a.at)}</Caption>}
       <Text fontFamily="$body" fontVariant={['tabular-nums']} fontSize="$5" fontWeight="600" color="$ink">
         {fmt.time(a.at)}

@@ -1,6 +1,19 @@
 'use client'
 
-import { fmt, labDefaultRef, labGroupLabel, labGroupOrder, labKeys, labMeta, labStatus, labValueText, type LabFlag, type LabGroup, type LabKey, type Patient } from '@liver-care/core'
+import {
+  fmt,
+  type LabFlag,
+  type LabGroup,
+  type LabKey,
+  labDefaultRef,
+  labGroupLabel,
+  labGroupOrder,
+  labKeys,
+  labMeta,
+  labStatus,
+  labValueText,
+  type Patient,
+} from '@liver-care/core'
 import { Caption, Chip, EmptyState, flagMark, Icon, Num, SectionHead, Surface } from '@liver-care/ui'
 import { ChevronDown, ChevronUp, TestTubes } from 'lucide-react-native'
 import { useState } from 'react'
@@ -14,7 +27,17 @@ import { Text, XStack, YStack } from 'tamagui'
  * With onSelect, rows with a trend (2+ values) pick the lab charted beside the table.
  */
 /** `adult` switches flags and fallback ranges to adult limits (callers pass fmt.isAdult(p.dob): 18 or older). */
-export function LabTable({ labs, selected, onSelect, adult = false }: { labs: Patient['labs']; selected?: LabKey; onSelect?: (k: LabKey) => void; adult?: boolean }) {
+export function LabTable({
+  labs,
+  selected,
+  onSelect,
+  adult = false,
+}: {
+  labs: Patient['labs']
+  selected?: LabKey
+  onSelect?: (k: LabKey) => void
+  adult?: boolean
+}) {
   const [open, setOpen] = useState<Set<LabGroup>>(() => new Set(['gan', 'dongMau', 'than']))
   const [onlyAbnormal, setOnlyAbnormal] = useState(false)
 
@@ -55,7 +78,10 @@ export function LabTable({ labs, selected, onSelect, adult = false }: { labs: Pa
       {onSelect && <Caption>Chọn một chỉ số để xem diễn tiến</Caption>}
       <Surface overflow="hidden">
         {!groups.length ? (
-          <EmptyState title="Chưa có xét nghiệm" body="Giá trị nhân viên y tế đã duyệt từ phiếu xét nghiệm sẽ hiện ở đây, theo nhóm như phiếu của bệnh viện." />
+          <EmptyState
+            title="Chưa có xét nghiệm"
+            body="Giá trị nhân viên y tế đã duyệt từ phiếu xét nghiệm sẽ hiện ở đây, theo nhóm như phiếu của bệnh viện."
+          />
         ) : (
           groups.map(({ g, all }, gi) => {
             const shown = onlyAbnormal ? all.filter((r) => r.flag) : all
@@ -82,27 +108,75 @@ export function LabTable({ labs, selected, onSelect, adult = false }: { labs: Pa
                     {labGroupLabel[g]}
                   </Text>
                   <Caption>
-                    Gần nhất <Num scale="small" fontSize="$1" color="$inkMuted">{fmt.date(groupAt)}</Num>
+                    Gần nhất{' '}
+                    <Num scale="small" fontSize="$1" color="$inkMuted">
+                      {fmt.date(groupAt)}
+                    </Num>
                   </Caption>
                   <Caption>
-                    <Num scale="small" fontSize="$1" color="$inkMuted">{all.length}</Num> chỉ số
+                    <Num scale="small" fontSize="$1" color="$inkMuted">
+                      {all.length}
+                    </Num>{' '}
+                    chỉ số
                   </Caption>
                   {bad ? (
                     <Caption color="$danger" fontWeight="600">
-                      <Num scale="small" fontSize="$1" color="$danger" fontWeight="600">{bad}</Num> bất thường
+                      <Num scale="small" fontSize="$1" color="$danger" fontWeight="600">
+                        {bad}
+                      </Num>{' '}
+                      bất thường
                     </Caption>
                   ) : null}
                   <Icon as={expanded ? ChevronUp : ChevronDown} size={16} color="$inkSubtle" />
                 </XStack>
                 {visible.length > 0 && (
                   <YStack role="table" aria-label={labGroupLabel[g]}>
-                    <XStack role="row" paddingHorizontal={16} paddingVertical={6} gap={12} borderTopWidth={1} borderColor="$line">
-                      <Caption role="columnheader" width={240} flexShrink={1} minWidth={140} fontWeight="600">Chỉ số</Caption>
-                      <Caption role="columnheader" width={150} flexShrink={0} fontWeight="600" textAlign="right">Gần nhất</Caption>
+                    <XStack
+                      role="row"
+                      paddingHorizontal={16}
+                      paddingVertical={6}
+                      gap={12}
+                      borderTopWidth={1}
+                      borderColor="$line"
+                    >
+                      <Caption role="columnheader" width={240} flexShrink={1} minWidth={140} fontWeight="600">
+                        Chỉ số
+                      </Caption>
+                      <Caption role="columnheader" width={150} flexShrink={0} fontWeight="600" textAlign="right">
+                        Gần nhất
+                      </Caption>
                       {/* display md:flex ignores textAlign, so right-align numeric heads with justifyContent */}
-                      <Caption role="columnheader" width={110} flexShrink={0} fontWeight="600" textAlign="right" justifyContent="flex-end" display={{ default: 'none', md: 'flex' }}>Lần trước</Caption>
-                      <Caption role="columnheader" width={88} flexShrink={0} fontWeight="600" textAlign="right" justifyContent="flex-end" display={{ default: 'none', md: 'flex' }}>Ngày trước</Caption>
-                      <Caption role="columnheader" width={140} flexShrink={0} fontWeight="600" display={{ default: 'none', md: 'flex' }}>Tham chiếu</Caption>
+                      <Caption
+                        role="columnheader"
+                        width={110}
+                        flexShrink={0}
+                        fontWeight="600"
+                        textAlign="right"
+                        justifyContent="flex-end"
+                        display={{ default: 'none', md: 'flex' }}
+                      >
+                        Lần trước
+                      </Caption>
+                      <Caption
+                        role="columnheader"
+                        width={88}
+                        flexShrink={0}
+                        fontWeight="600"
+                        textAlign="right"
+                        justifyContent="flex-end"
+                        display={{ default: 'none', md: 'flex' }}
+                      >
+                        Ngày trước
+                      </Caption>
+                      <Caption
+                        role="columnheader"
+                        width={140}
+                        flexShrink={0}
+                        fontWeight="600"
+                        display={{ default: 'none', md: 'flex' }}
+                      >
+                        Tham chiếu
+                      </Caption>
                       <XStack flex={1} />
                     </XStack>
                     {visible.map((r) => (
@@ -112,7 +186,11 @@ export function LabTable({ labs, selected, onSelect, adult = false }: { labs: Pa
                         groupAt={groupAt}
                         adult={adult}
                         selected={selected === r.k}
-                        onSelect={onSelect && !labMeta[r.k].qual && (labs[r.k]?.length ?? 0) >= 2 ? () => onSelect(r.k) : undefined}
+                        onSelect={
+                          onSelect && !labMeta[r.k].qual && (labs[r.k]?.length ?? 0) >= 2
+                            ? () => onSelect(r.k)
+                            : undefined
+                        }
                       />
                     ))}
                   </YStack>
@@ -122,7 +200,10 @@ export function LabTable({ labs, selected, onSelect, adult = false }: { labs: Pa
           })
         )}
       </Surface>
-      <Caption>Khoảng tham chiếu lấy từ phiếu của phòng xét nghiệm khi có (thay đổi theo tuổi). Dấu * là ngưỡng mặc định của ứng dụng.</Caption>
+      <Caption>
+        Khoảng tham chiếu lấy từ phiếu của phòng xét nghiệm khi có (thay đổi theo tuổi). Dấu * là ngưỡng mặc định của
+        ứng dụng.
+      </Caption>
     </YStack>
   )
 }
@@ -158,29 +239,82 @@ function Row({
         'aria-pressed': selected,
         onPress: onSelect,
         cursor: 'pointer',
-        backgroundColor: { default: selected ? '$brandSoft' : 'transparent', hover: selected ? '$brandSoft' : '$paper' },
+        backgroundColor: {
+          default: selected ? '$brandSoft' : 'transparent',
+          hover: selected ? '$brandSoft' : '$paper',
+        },
       }
     : { role: 'row' as const }
   return (
-    <XStack {...pick} paddingHorizontal={16} paddingVertical={6} gap={12} alignItems="center" borderTopWidth={1} borderColor="$line">
-      <Text role="cell" width={240} flexShrink={1} minWidth={140} fontFamily="$body" fontSize="$2" color="$ink" numberOfLines={1}>
+    <XStack
+      {...pick}
+      paddingHorizontal={16}
+      paddingVertical={6}
+      gap={12}
+      alignItems="center"
+      borderTopWidth={1}
+      borderColor="$line"
+    >
+      <Text
+        role="cell"
+        width={240}
+        flexShrink={1}
+        minWidth={140}
+        fontFamily="$body"
+        fontSize="$2"
+        color="$ink"
+        numberOfLines={1}
+      >
         {m.label}
         {m.unit && !m.qual ? <Text color="$inkSubtle"> {m.unit}</Text> : null}
         {/* Only rows sampled on another day than the group head say when. */}
         {day !== fmt.date(groupAt) ? <Text color="$inkMuted"> · {day}</Text> : null}
       </Text>
-      <XStack role="cell" width={150} justifyContent="flex-end" alignItems="baseline" gap={4} aria-label={mark ? `${labValueText(k, latest)}, ${mark.word}` : undefined}>
+      <XStack
+        role="cell"
+        width={150}
+        justifyContent="flex-end"
+        alignItems="baseline"
+        gap={4}
+        aria-label={mark ? `${labValueText(k, latest)}, ${mark.word}` : undefined}
+      >
         <Num scale="small" fontWeight={mark ? '600' : '500'} color={mark ? mark.color : '$ink'} numberOfLines={1}>
           {labValueText(k, latest, false)}
         </Num>
-        <Text width={12} fontFamily="$body" fontSize="$2" fontWeight="600" color={mark?.color ?? 'transparent'} aria-hidden>
+        <Text
+          width={12}
+          fontFamily="$body"
+          fontSize="$2"
+          fontWeight="600"
+          color={mark?.color ?? 'transparent'}
+          aria-hidden
+        >
           {mark?.sign ?? ''}
         </Text>
       </XStack>
-      <Num role="cell" scale="small" width={110} flexShrink={0} textAlign="right" justifyContent="flex-end" color="$inkMuted" numberOfLines={1} display={{ default: 'none', md: 'flex' }}>
+      <Num
+        role="cell"
+        scale="small"
+        width={110}
+        flexShrink={0}
+        textAlign="right"
+        justifyContent="flex-end"
+        color="$inkMuted"
+        numberOfLines={1}
+        display={{ default: 'none', md: 'flex' }}
+      >
         {prev ? labValueText(k, prev, false) : '–'}
       </Num>
-      <Num role="cell" scale="small" width={88} flexShrink={0} textAlign="right" justifyContent="flex-end" color="$inkSubtle" display={{ default: 'none', md: 'flex' }}>
+      <Num
+        role="cell"
+        scale="small"
+        width={88}
+        flexShrink={0}
+        textAlign="right"
+        justifyContent="flex-end"
+        color="$inkSubtle"
+        display={{ default: 'none', md: 'flex' }}
+      >
         {prev ? fmt.date(prev.at) : '–'}
       </Num>
       <Caption role="cell" width={140} flexShrink={0} numberOfLines={1} display={{ default: 'none', md: 'flex' }}>

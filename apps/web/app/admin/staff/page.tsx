@@ -1,7 +1,35 @@
 'use client'
 
-import { api, can, fmt, normName, roleLabel, simulateFailureOnce, statusLabel, type AccountStatus, type StaffRole, type StaffUser } from '@liver-care/core'
-import { Avatar, Btn, Caption, Chip, DataTable, EmptyState, Notice, Num, Pill, SearchField, SkeletonList, Surface, TabBar, useMe, useQuery, type Col } from '@liver-care/ui'
+import {
+  type AccountStatus,
+  api,
+  can,
+  fmt,
+  normName,
+  roleLabel,
+  type StaffRole,
+  type StaffUser,
+  simulateFailureOnce,
+  statusLabel,
+} from '@liver-care/core'
+import {
+  Avatar,
+  Btn,
+  Caption,
+  Chip,
+  type Col,
+  DataTable,
+  EmptyState,
+  Notice,
+  Num,
+  Pill,
+  SearchField,
+  SkeletonList,
+  Surface,
+  TabBar,
+  useMe,
+  useQuery,
+} from '@liver-care/ui'
 import { UserPlus } from 'lucide-react-native'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
@@ -9,9 +37,19 @@ import { Text, XStack, YStack } from 'tamagui'
 import { PageHead, Shell } from '@/components/Shell'
 
 // URL slugs, so other screens can deep-link a filtered list (?trang-thai=tam-khoa&roles=doctor).
-const statusSlug: Record<string, AccountStatus> = { 'hoat-dong': 'active', 'da-moi': 'invited', 'tam-khoa': 'locked', ngung: 'deactivated' }
+const statusSlug: Record<string, AccountStatus> = {
+  'hoat-dong': 'active',
+  'da-moi': 'invited',
+  'tam-khoa': 'locked',
+  ngung: 'deactivated',
+}
 const roles: StaffRole[] = ['doctor', 'nurse', 'head', 'admin']
-const roleChip: Record<StaffRole, string> = { doctor: 'Bác sĩ', nurse: 'Điều dưỡng', head: 'Trưởng khoa', admin: 'Quản trị' }
+const roleChip: Record<StaffRole, string> = {
+  doctor: 'Bác sĩ',
+  nurse: 'Điều dưỡng',
+  head: 'Trưởng khoa',
+  admin: 'Quản trị',
+}
 
 export default function Page() {
   // useSearchParams needs a Suspense boundary in the app router.
@@ -44,7 +82,12 @@ function StaffPage() {
   const status = statusSlug[tab]
   const needle = normName(text.trim(), false)
   // api.staff() already orders: Tạm khóa, Đã mời, then by name.
-  const rows = all.filter((u) => (!status || u.status === status) && (!role || u.role === role) && (!needle || normName(`${u.name} ${u.username}`, false).includes(needle)))
+  const rows = all.filter(
+    (u) =>
+      (!status || u.status === status) &&
+      (!role || u.role === role) &&
+      (!needle || normName(`${u.name} ${u.username}`, false).includes(needle)),
+  )
   const filtered = !!(status || role || needle)
   const count = (s?: AccountStatus) => all.filter((u) => !s || u.status === s).length
   // Invited accounts count too: they show 'Chưa bật' in the table.
@@ -71,19 +114,58 @@ function StaffPage() {
       ),
     },
     { key: 'role', label: 'Vai trò', width: 120, render: (u) => <Caption color="$ink">{roleLabel[u.role]}</Caption> },
-    { key: 'teams', label: 'Nhóm điều trị', width: 180, hideBelow: 'md', render: (u) => <Caption numberOfLines={2}>{u.teamIds.length ? u.teamIds.map(teamName).join(', ') : '—'}</Caption> },
+    {
+      key: 'teams',
+      label: 'Nhóm điều trị',
+      width: 180,
+      hideBelow: 'md',
+      render: (u) => <Caption numberOfLines={2}>{u.teamIds.length ? u.teamIds.map(teamName).join(', ') : '—'}</Caption>,
+    },
     // 2FA off matters only on a working account; an invite has not set it up yet by design.
-    { key: 'mfa', label: '2FA', width: 80, render: (u) => <Caption color={u.status === 'active' && !u.mfa ? '$caution' : '$inkMuted'}>{u.mfa ? 'Đã bật' : 'Chưa bật'}</Caption> },
-    { key: 'login', label: 'Đăng nhập gần nhất', width: 140, render: (u) => <Num scale="small" tone={u.lastLoginAt ? undefined : 'muted'}>{u.lastLoginAt ? fmt.ago(u.lastLoginAt) : '—'}</Num> },
-    { key: 'patients', label: 'Bệnh nhân', width: 80, align: 'right', render: (u) => <Num scale="small">{u.role === 'admin' ? '—' : u.patientCount}</Num> },
-    { key: 'status', label: 'Trạng thái', width: 120, render: (u) => <Pill tint={u.status === 'locked' ? 'danger' : 'neutral'}>{statusLabel[u.status]}</Pill> },
+    {
+      key: 'mfa',
+      label: '2FA',
+      width: 80,
+      render: (u) => (
+        <Caption color={u.status === 'active' && !u.mfa ? '$caution' : '$inkMuted'}>
+          {u.mfa ? 'Đã bật' : 'Chưa bật'}
+        </Caption>
+      ),
+    },
+    {
+      key: 'login',
+      label: 'Đăng nhập gần nhất',
+      width: 140,
+      render: (u) => (
+        <Num scale="small" tone={u.lastLoginAt ? undefined : 'muted'}>
+          {u.lastLoginAt ? fmt.ago(u.lastLoginAt) : '—'}
+        </Num>
+      ),
+    },
+    {
+      key: 'patients',
+      label: 'Bệnh nhân',
+      width: 80,
+      align: 'right',
+      render: (u) => <Num scale="small">{u.role === 'admin' ? '—' : u.patientCount}</Num>,
+    },
+    {
+      key: 'status',
+      label: 'Trạng thái',
+      width: 120,
+      render: (u) => <Pill tint={u.status === 'locked' ? 'danger' : 'neutral'}>{statusLabel[u.status]}</Pill>,
+    },
   ]
 
   return (
     <Shell>
       <PageHead
         title="Nhân sự"
-        description={q.data ? `${all.length} tài khoản${noMfa ? ` · ${noMfa} chưa bật xác thực 2 bước` : ''}` : 'Tài khoản bác sĩ, điều dưỡng và quản trị của khoa'}
+        description={
+          q.data
+            ? `${all.length} tài khoản${noMfa ? ` · ${noMfa} chưa bật xác thực 2 bước` : ''}`
+            : 'Tài khoản bác sĩ, điều dưỡng và quản trị của khoa'
+        }
         action={
           manage ? (
             <Btn size="sm" icon={UserPlus} onPress={invite}>
@@ -106,12 +188,22 @@ function StaffPage() {
         />
         <XStack gap={8} flexWrap="wrap" alignItems="center">
           {roles.map((r) => (
-            <Chip key={r} role="radio" selected={role === r} onPress={() => setParam('roles', role === r ? undefined : r)}>
+            <Chip
+              key={r}
+              role="radio"
+              selected={role === r}
+              onPress={() => setParam('roles', role === r ? undefined : r)}
+            >
               {roleChip[r]}
             </Chip>
           ))}
           <YStack flex={1} minWidth={240} maxWidth={360} marginLeft="auto">
-            <SearchField value={text} onChangeText={(v) => (setText(v), setParam('q', v || undefined))} placeholder="Tìm theo tên hoặc tên đăng nhập" label="Tìm nhân sự" />
+            <SearchField
+              value={text}
+              onChangeText={(v) => (setText(v), setParam('q', v || undefined))}
+              placeholder="Tìm theo tên hoặc tên đăng nhập"
+              label="Tìm nhân sự"
+            />
           </YStack>
         </XStack>
 
@@ -126,9 +218,19 @@ function StaffPage() {
               action={manage ? { label: 'Mời nhân sự', onPress: invite } : undefined}
             />
           ) : !rows.length && filtered ? (
-            <EmptyState title="Không có tài khoản phù hợp" body="Thử bỏ bớt bộ lọc hoặc đổi từ khóa tìm kiếm." action={{ label: 'Xóa bộ lọc', onPress: () => (setText(''), router.replace('?', { scroll: false })) }} />
+            <EmptyState
+              title="Không có tài khoản phù hợp"
+              body="Thử bỏ bớt bộ lọc hoặc đổi từ khóa tìm kiếm."
+              action={{ label: 'Xóa bộ lọc', onPress: () => (setText(''), router.replace('?', { scroll: false })) }}
+            />
           ) : (
-            <DataTable label="Danh sách nhân sự" cols={cols} rows={rows} rowKey={(u) => u.id} onRowPress={(u) => router.push(`/admin/staff/${u.id}`)} />
+            <DataTable
+              label="Danh sách nhân sự"
+              cols={cols}
+              rows={rows}
+              rowKey={(u) => u.id}
+              onRowPress={(u) => router.push(`/admin/staff/${u.id}`)}
+            />
           )}
         </Surface>
         {/* Dev-only: lets a tester see the optimistic rollback. Kept out of the page header. */}

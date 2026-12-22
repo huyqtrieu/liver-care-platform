@@ -1,12 +1,26 @@
 import { api, fmt, simulateFailureOnce } from '@liver-care/core'
-import { Body, Btn, Disclosure, EmptyState, Notice, Num, SectionHead, SkeletonList, Surface, useMe, useOptimistic, useQuery, type Tint } from '@liver-care/ui'
-import { ScreenHeader } from '@/lib/ScreenHeader'
-import { CalendarCheck, CalendarClock, Hourglass, type LucideIcon } from 'lucide-react-native'
+import {
+  Body,
+  Btn,
+  Disclosure,
+  EmptyState,
+  Notice,
+  Num,
+  SectionHead,
+  SkeletonList,
+  Surface,
+  type Tint,
+  useMe,
+  useOptimistic,
+  useQuery,
+} from '@liver-care/ui'
 import { router, useFocusEffect } from 'expo-router'
+import { CalendarCheck, CalendarClock, Hourglass, type LucideIcon } from 'lucide-react-native'
 import { useCallback } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { ApptRow } from '@/lib/ApptRow'
 import { Page } from '@/lib/Page'
+import { ScreenHeader } from '@/lib/ScreenHeader'
 
 type Row = Awaited<ReturnType<typeof api.appointments>>[number]
 
@@ -60,10 +74,17 @@ function Group({
                 onConfirm && a.status === 'choXacNhan' ? (
                   // stopPropagation: the row itself opens the record.
                   <XStack gap={8} marginTop={4} flexWrap="wrap">
-                    <Btn size="sm" onPress={(e?: { stopPropagation?: () => void }) => (e?.stopPropagation?.(), onConfirm(a, true))}>
+                    <Btn
+                      size="sm"
+                      onPress={(e?: { stopPropagation?: () => void }) => (e?.stopPropagation?.(), onConfirm(a, true))}
+                    >
                       Xác nhận
                     </Btn>
-                    <Btn tone="quiet" size="sm" onPress={(e?: { stopPropagation?: () => void }) => (e?.stopPropagation?.(), onConfirm(a, false))}>
+                    <Btn
+                      tone="quiet"
+                      size="sm"
+                      onPress={(e?: { stopPropagation?: () => void }) => (e?.stopPropagation?.(), onConfirm(a, false))}
+                    >
                       Từ chối
                     </Btn>
                   </XStack>
@@ -100,19 +121,46 @@ export default function StaffAppointments() {
     <Page>
       <ScreenHeader
         title="Lịch hẹn"
-        description={q.data ? <>Hôm nay <Num scale="small" color="$inkMuted">{today.length}</Num> lịch, <Num scale="small" color={pending.length ? '$caution' : '$inkMuted'}>{pending.length}</Num> chờ xác nhận</> : 'Đang tải lịch hẹn'}
+        description={
+          q.data ? (
+            <>
+              Hôm nay{' '}
+              <Num scale="small" color="$inkMuted">
+                {today.length}
+              </Num>{' '}
+              lịch,{' '}
+              <Num scale="small" color={pending.length ? '$caution' : '$inkMuted'}>
+                {pending.length}
+              </Num>{' '}
+              chờ xác nhận
+            </>
+          ) : (
+            'Đang tải lịch hẹn'
+          )
+        }
       />
       {opt.error && <Notice text={`${opt.error} Lịch hẹn đã được trả về trạng thái cũ.`} onClose={opt.clearError} />}
 
       {!q.data ? (
         <SkeletonList rows={4} label="Đang tải lịch hẹn" />
       ) : !live.length ? (
-        <EmptyState title="Không có lịch hẹn" body="Lịch tái khám và khám trực tuyến người bệnh đặt sẽ hiện ở đây để xác nhận." action={{ label: 'Tải lại', onPress: q.reload }} />
+        <EmptyState
+          title="Không có lịch hẹn"
+          body="Lịch tái khám và khám trực tuyến người bệnh đặt sẽ hiện ở đây để xác nhận."
+          action={{ label: 'Tải lại', onPress: q.reload }}
+        />
       ) : (
         <>
           {/* Pending requests first: they block the patient until someone answers. */}
           <Group title="Chờ xác nhận" rows={pending} onConfirm={confirm} icon={Hourglass} tint="orange" />
-          <Group title="Hôm nay" rows={today} empty="Không có lịch hẹn hôm nay." icon={CalendarCheck} tint="mint" showDate={false} />
+          <Group
+            title="Hôm nay"
+            rows={today}
+            empty="Không có lịch hẹn hôm nay."
+            icon={CalendarCheck}
+            tint="mint"
+            showDate={false}
+          />
           <Group title="Sắp tới" rows={later} />
         </>
       )}

@@ -49,7 +49,11 @@ export default function Consent() {
     setBusy(true)
     setError(undefined)
     try {
-      const next = await api.acceptNotice({ aiReading: ai, research: false, childAgreed: askChild ? childAgreed : undefined })
+      const next = await api.acceptNotice({
+        aiReading: ai,
+        research: false,
+        childAgreed: askChild ? childAgreed : undefined,
+      })
       router.replace(nextRoute(next))
     } catch (e) {
       setError((e as Error).message)
@@ -59,7 +63,10 @@ export default function Consent() {
 
   return (
     <Page bottomSpace={32}>
-      <ScreenHeader title="Đồng ý sử dụng" description={`Đọc nhanh cách khoa dùng thông tin của ${guardian ? 'bé' : 'bạn'}, rồi chọn.`} />
+      <ScreenHeader
+        title="Đồng ý sử dụng"
+        description={`Đọc nhanh cách khoa dùng thông tin của ${guardian ? 'bé' : 'bạn'}, rồi chọn.`}
+      />
 
       <Surface padding={16} gap={10}>
         {summary(guardian).map((s) => (
@@ -85,7 +92,14 @@ export default function Consent() {
         disabled={busy}
       />
 
-      {askChild && <Checkbox checked={childAgreed} onChange={setChildAgreed} label="Tôi đã giải thích và con đồng ý" disabled={busy} />}
+      {askChild && (
+        <Checkbox
+          checked={childAgreed}
+          onChange={setChildAgreed}
+          label="Tôi đã giải thích và con đồng ý"
+          disabled={busy}
+        />
+      )}
       {records.error ? <Notice text={records.error} onRetry={records.reload} /> : null}
       {error ? <Notice text={error} /> : null}
 

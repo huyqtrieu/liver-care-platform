@@ -1,7 +1,35 @@
 'use client'
 
-import { api, can, fmt, isDuplicate, qualityLabel, scoreKind, uploaderText, type IdentityCheck, type LabKey, type MedicalDocument, type Patient } from '@liver-care/core'
-import { Body, Btn, Caption, Checkbox, EmptyState, Heading, Notice, parseDecimal, Pill, Segmented, Skeleton, Surface, TextField, useMe, useQuery } from '@liver-care/ui'
+import {
+  api,
+  can,
+  fmt,
+  type IdentityCheck,
+  isDuplicate,
+  type LabKey,
+  type MedicalDocument,
+  type Patient,
+  qualityLabel,
+  scoreKind,
+  uploaderText,
+} from '@liver-care/core'
+import {
+  Body,
+  Btn,
+  Caption,
+  Checkbox,
+  EmptyState,
+  Heading,
+  Notice,
+  Pill,
+  parseDecimal,
+  Segmented,
+  Skeleton,
+  Surface,
+  TextField,
+  useMe,
+  useQuery,
+} from '@liver-care/ui'
 import { RotateCw } from 'lucide-react-native'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useMemo, useState } from 'react'
@@ -48,11 +76,19 @@ function ReviewPage() {
       <PageHead
         back={back}
         title={d?.title ?? 'Tài liệu'}
-        description={d ? `${d.patient.name} · ${fmt.age(d.patient.dob)} · ${d.patient.code} · ${uploaderText(d)} ${fmt.ago(d.uploadedAt)}` : undefined}
+        description={
+          d
+            ? `${d.patient.name} · ${fmt.age(d.patient.dob)} · ${d.patient.code} · ${uploaderText(d)} ${fmt.ago(d.uploadedAt)}`
+            : undefined
+        }
       />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={32} gap={12} maxWidth={1440}>
         {saved !== null && savedOpen && (
-          <Notice tone="info" text={lastSaved ?? (Number(saved) ? `Đã lưu ${saved} chỉ số vào hồ sơ` : 'Đã lưu vào hồ sơ')} onClose={() => setSavedOpen(false)} />
+          <Notice
+            tone="info"
+            text={lastSaved ?? (Number(saved) ? `Đã lưu ${saved} chỉ số vào hồ sơ` : 'Đã lưu vào hồ sơ')}
+            onClose={() => setSavedOpen(false)}
+          />
         )}
         {q.error ? (
           <Notice text={q.error} onRetry={q.reload} />
@@ -69,7 +105,11 @@ function ReviewPage() {
           </XStack>
         ) : !d ? (
           <Surface>
-            <EmptyState title="Tài liệu đã được xử lý hoặc không còn" body="Mở danh sách để xem các tài liệu còn chờ duyệt." action={{ label: 'Về tài liệu chờ duyệt', onPress: () => router.push(back.href) }} />
+            <EmptyState
+              title="Tài liệu đã được xử lý hoặc không còn"
+              body="Mở danh sách để xem các tài liệu còn chờ duyệt."
+              action={{ label: 'Về tài liệu chờ duyệt', onPress: () => router.push(back.href) }}
+            />
           </Surface>
         ) : (
           // Remount when the AI finishes, so the draft starts from what was read.
@@ -100,7 +140,12 @@ function Review({ doc }: { doc: Doc }) {
   const at = fmt.parseDay(dateText)
   // Same day and value already in the record (re-upload, second photo): unticked by default.
   const dups = useMemo(
-    () => new Set(at ? draft.rows.filter((r) => isDuplicate(p.labs[r.key], at, parseDecimal(r.input) ?? r.value)).map((r) => r.key) : []),
+    () =>
+      new Set(
+        at
+          ? draft.rows.filter((r) => isDuplicate(p.labs[r.key], at, parseDecimal(r.input) ?? r.value)).map((r) => r.key)
+          : [],
+      ),
     [at, draft.rows, p.labs],
   )
   const { labs, invalid } = savedLabs(draft, dups)
@@ -110,7 +155,11 @@ function Review({ doc }: { doc: Doc }) {
     setBusy('save')
     setError(undefined)
     try {
-      await api.approveDocument(doc.id, labs, draft.conclusion.trim(), { at, verified, findings: draft.findings.trim() || undefined })
+      await api.approveDocument(doc.id, labs, draft.conclusion.trim(), {
+        at,
+        verified,
+        findings: draft.findings.trim() || undefined,
+      })
       lastSaved = `Đã lưu ${labs.length ? `${labs.length} chỉ số của ` : ''}${doc.title} vào hồ sơ ${p.name}`
       refreshCounts()
       // Skip wrong-person sheets: landing on one under "Đã lưu…" reads as if it was the one saved.
@@ -128,7 +177,9 @@ function Review({ doc }: { doc: Doc }) {
     setError(undefined)
     try {
       // A wrong-person sheet is purged: its pages and values never stay in this record.
-      await api.rejectDocument(doc.id, blocked ? WRONG_PERSON : draft.conclusion.trim() || DEFAULT_REJECT, { purge: blocked })
+      await api.rejectDocument(doc.id, blocked ? WRONG_PERSON : draft.conclusion.trim() || DEFAULT_REJECT, {
+        purge: blocked,
+      })
       router.push(`/doctor/review?da-xu-ly=${doc.id}`)
     } catch (e) {
       setError((e as Error).message)
@@ -140,7 +191,11 @@ function Review({ doc }: { doc: Doc }) {
   const differs = at && new Date(doc.at).toDateString() !== new Date(at).toDateString()
 
   return (
-    <XStack flexDirection={{ default: 'column', md: 'row' }} gap={16} alignItems={{ default: 'stretch', md: 'flex-start' }}>
+    <XStack
+      flexDirection={{ default: 'column', md: 'row' }}
+      gap={16}
+      alignItems={{ default: 'stretch', md: 'flex-start' }}
+    >
       <YStack
         flexGrow={{ default: 0, md: 55 }}
         flexBasis={{ default: 'auto', md: 0 }}
@@ -157,7 +212,10 @@ function Review({ doc }: { doc: Doc }) {
         {blocked ? (
           <Surface backgroundColor="$dangerSoft" padding={14} gap={8}>
             <Heading color="$danger">Phiếu không đúng người bệnh này</Heading>
-            <Body small>Họ tên hoặc ngày sinh trên phiếu khác hồ sơ. Chỉ số không hiển thị và không lưu được. Yêu cầu gửi lại sẽ xóa ảnh và số liệu đã đọc.</Body>
+            <Body small>
+              Họ tên hoặc ngày sinh trên phiếu khác hồ sơ. Chỉ số không hiển thị và không lưu được. Yêu cầu gửi lại sẽ
+              xóa ảnh và số liệu đã đọc.
+            </Body>
             {error && <Notice text={error} onClose={() => setError(undefined)} />}
             {canAct && (
               <XStack>
@@ -169,7 +227,13 @@ function Review({ doc }: { doc: Doc }) {
           </Surface>
         ) : (
           <Surface padding={14} gap={12}>
-            {canAct && doc.check.needsTick && <Checkbox checked={verified} onChange={setVerified} label="Tôi đã đối chiếu họ tên, ngày sinh trên bản gốc" />}
+            {canAct && doc.check.needsTick && (
+              <Checkbox
+                checked={verified}
+                onChange={setVerified}
+                label="Tôi đã đối chiếu họ tên, ngày sinh trên bản gốc"
+              />
+            )}
 
             <XStack gap={8} alignItems="center" flexWrap="wrap">
               {doc.ai === 'reading' && <Pill tint="brand">AI đang đọc</Pill>}
@@ -180,7 +244,9 @@ function Review({ doc }: { doc: Doc }) {
               {doc.reviewedBy && !open && <Caption>Duyệt bởi {doc.reviewedBy}</Caption>}
             </XStack>
             {doc.reader === 'demo' && <Caption>Không đọc từ tệp. Đối chiếu bản gốc hoặc nhập tay.</Caption>}
-            {doc.reader === 'manual' && canAct && <Caption>Người bệnh chưa đồng ý cho AI đọc. Nhập chỉ số từ bản gốc.</Caption>}
+            {doc.reader === 'manual' && canAct && (
+              <Caption>Người bệnh chưa đồng ý cho AI đọc. Nhập chỉ số từ bản gốc.</Caption>
+            )}
 
             {canAct ? (
               <YStack gap={4}>
@@ -227,7 +293,9 @@ function Review({ doc }: { doc: Doc }) {
           <Surface padding={14} gap={10}>
             {error && <Notice text={error} onClose={() => setError(undefined)} />}
             <Caption>
-              {labs.length ? `Sẽ lưu ${labs.length} chỉ số vào Xét nghiệm, ngày ${at ? fmt.date(at) : '—'}` : `Sẽ lưu tài liệu vào hồ sơ, ngày ${at ? fmt.date(at) : '—'}`}
+              {labs.length
+                ? `Sẽ lưu ${labs.length} chỉ số vào Xét nghiệm, ngày ${at ? fmt.date(at) : '—'}`
+                : `Sẽ lưu tài liệu vào hồ sơ, ngày ${at ? fmt.date(at) : '—'}`}
             </Caption>
             <XStack gap={8} flexWrap="wrap">
               {/* Clinical write: pessimistic, the button waits for the save. */}
@@ -262,25 +330,51 @@ function Viewer({ doc, page, setPage }: { doc: Doc; page: number; setPage: (n: n
     <Surface padding={12} gap={10}>
       <XStack gap={8} alignItems="center" flexWrap="wrap">
         {pages.length > 1 && (
-          <Segmented label="Trang" options={pages.map((_, i) => ({ value: String(i), label: `Trang ${i + 1}` }))} value={String(n)} onChange={(v) => setPage(Number(v))} />
+          <Segmented
+            label="Trang"
+            options={pages.map((_, i) => ({ value: String(i), label: `Trang ${i + 1}` }))}
+            value={String(n)}
+            onChange={(v) => setPage(Number(v))}
+          />
         )}
         {pg.quality && pg.quality !== 'ok' && <Pill tint="caution">{qualityLabel[pg.quality]}</Pill>}
         <XStack flex={1} />
         <Btn tone="quiet" size="sm" icon={RotateCw} onPress={() => setRot((rot + 90) % 360)}>
           Xoay
         </Btn>
-        <Btn tone="quiet" size="sm" aria-label="Thu nhỏ" onPress={() => setZoom(Math.max(1, zoom - 0.25))} disabled={zoom <= 1}>
+        <Btn
+          tone="quiet"
+          size="sm"
+          aria-label="Thu nhỏ"
+          onPress={() => setZoom(Math.max(1, zoom - 0.25))}
+          disabled={zoom <= 1}
+        >
           −
         </Btn>
-        <Btn tone="quiet" size="sm" aria-label="Phóng to" onPress={() => setZoom(Math.min(3, zoom + 0.25))} disabled={zoom >= 3}>
+        <Btn
+          tone="quiet"
+          size="sm"
+          aria-label="Phóng to"
+          onPress={() => setZoom(Math.min(3, zoom + 0.25))}
+          disabled={zoom >= 3}
+        >
           +
         </Btn>
       </XStack>
-      <YStack maxHeight={{ default: '50vh', md: 'calc(100vh - 200px)' } as never} overflow="scroll" borderRadius={10} backgroundColor="$surfaceMuted">
+      <YStack
+        maxHeight={{ default: '50vh', md: 'calc(100vh - 200px)' } as never}
+        overflow="scroll"
+        borderRadius={10}
+        backgroundColor="$surfaceMuted"
+      >
         {pg.mime === 'application/pdf' ? (
           <object data={pg.uri} type="application/pdf" aria-label={alt} style={{ width: '100%', height: '70vh' }} />
         ) : (
-          <img src={pg.uri} alt={alt} style={{ width: `${zoom * 100}%`, maxWidth: 'none', display: 'block', transform: `rotate(${rot}deg)` }} />
+          <img
+            src={pg.uri}
+            alt={alt}
+            style={{ width: `${zoom * 100}%`, maxWidth: 'none', display: 'block', transform: `rotate(${rot}deg)` }}
+          />
         )}
       </YStack>
     </Surface>

@@ -1,12 +1,12 @@
 import { authPolicy, can, canManageUser, hasPerm, type Perm } from './access'
 import { ageMonths, maskPhone } from './format'
-import { identityCheck, normName, type IdentityCheck } from './identity'
+import { type IdentityCheck, identityCheck, normName } from './identity'
 import { auditGroupOf } from './labels'
 import { isDuplicate, labMeta } from './labs'
 import { meld3 } from './meld'
 import * as seed from './mock'
 import { peld } from './peld'
-import { auth, AuthError, ForbiddenError } from './session'
+import { AuthError, auth, ForbiddenError } from './session'
 import { severityRank, triage } from './triage'
 import type {
   AccessGrant,
@@ -20,8 +20,8 @@ import type {
   Complication,
   Consent,
   ConsentKind,
-  DoseLog,
   Donor,
+  DoseLog,
   ExtractedLab,
   GrowthEntry,
   LabKey,
@@ -122,11 +122,28 @@ function toMe(u: StaffUser | PatientUser): Me {
   if ('role' in u) {
     const now = new Date()
     const grants = db.grants.filter((g) => g.userId === u.id && new Date(g.expiresAt) > now)
-    return { id: u.id, kind: 'staff', name: u.name, role: u.role, title: u.title, status: u.status, teamIds: [...u.teamIds], links: [], grants: structuredClone(grants) }
+    return {
+      id: u.id,
+      kind: 'staff',
+      name: u.name,
+      role: u.role,
+      title: u.title,
+      status: u.status,
+      teamIds: [...u.teamIds],
+      links: [],
+      grants: structuredClone(grants),
+    }
   }
   const links = structuredClone(db.links.filter((l) => l.userId === u.id && l.status === 'active'))
   return {
-    id: u.id, kind: 'patient', name: u.name, role: 'caregiver', status: u.status, teamIds: [], links, grants: [],
+    id: u.id,
+    kind: 'patient',
+    name: u.name,
+    role: 'caregiver',
+    status: u.status,
+    teamIds: [],
+    links,
+    grants: [],
     patientId: links.length === 1 ? links[0].patientId : undefined,
     needsConsent: !u.noticeAcceptedAt,
   }
@@ -175,14 +192,23 @@ function log(action: string, e: Partial<AuditEvent> = {}, outcome: AuditEvent['o
   const actorId = e.actorId ?? me?.id ?? ''
   const isStaff = db.staff.some((s) => s.id === actorId)
   db.audit.push({
-    id: id('e'), at: nowIso(), outcome, action,
-    actorId, actorName: me?.name ?? '', actorRole: me?.role ?? 'caregiver',
+    id: id('e'),
+    at: nowIso(),
+    outcome,
+    action,
+    actorId,
+    actorName: me?.name ?? '',
+    actorRole: me?.role ?? 'caregiver',
     patientCode: e.patientId ? db.patients.find((p) => p.id === e.patientId)?.code : undefined,
     device: isStaff ? 'Chrome · Windows' : 'Ứng dụng',
     ...e,
   })
 }
-const actorOf = (u: StaffUser | PatientUser) => ({ actorId: u.id, actorName: u.name, actorRole: 'role' in u ? u.role : ('caregiver' as const) })
+const actorOf = (u: StaffUser | PatientUser) => ({
+  actorId: u.id,
+  actorName: u.name,
+  actorRole: 'role' in u ? u.role : ('caregiver' as const),
+})
 
 const lastView = new Map<string, number>()
 /** record.view at most once per actor and patient every 15 min; the screen groups the rest. */
@@ -202,13 +228,27 @@ function consentOk(pid: string, kind: ConsentKind): boolean {
   return false
 }
 
-function writeConsents(me: Me, pid: string, c: Partial<Record<ConsentKind, boolean>>, byBasis: LinkBasis | 'staff', childAgreed?: boolean) {
+function writeConsents(
+  me: Me,
+  pid: string,
+  c: Partial<Record<ConsentKind, boolean>>,
+  byBasis: LinkBasis | 'staff',
+  childAgreed?: boolean,
+) {
   for (const kind of Object.keys(c) as ConsentKind[]) {
     const granted = c[kind]
     if (granted === undefined) continue
     db.consents.push({
-      id: id('cs'), patientId: pid, kind, granted, noticeVersion: 'TB-2026.1', byUserId: me.id, byBasis,
-      childAgreed: byBasis === 'guardian' ? childAgreed : undefined, channel: me.kind === 'staff' ? 'paper' : 'app', at: nowIso(),
+      id: id('cs'),
+      patientId: pid,
+      kind,
+      granted,
+      noticeVersion: 'TB-2026.1',
+      byUserId: me.id,
+      byBasis,
+      childAgreed: byBasis === 'guardian' ? childAgreed : undefined,
+      channel: me.kind === 'staff' ? 'paper' : 'app',
+      at: nowIso(),
     })
     log(granted ? 'consent.grant' : 'consent.withdraw', { patientId: pid, detail: { kind } })
   }
@@ -221,7 +261,9 @@ const setStatus = (u: StaffUser, s: AccountStatus) => {
 const ELEVATED: StaffRole[] = ['head', 'admin']
 const CLINICAL: StaffRole[] = ['doctor', 'nurse']
 const isLastAdmin = (u: StaffUser) =>
-  u.role === 'admin' && u.status === 'active' && db.staff.filter((s) => s.role === 'admin' && s.status === 'active').length === 1
+  u.role === 'admin' &&
+  u.status === 'active' &&
+  db.staff.filter((s) => s.role === 'admin' && s.status === 'active').length === 1
 
 /** Keeps CareTeam.memberIds and StaffUser.teamIds in step. */
 function setTeams(u: StaffUser, teamIds: string[]) {
@@ -238,10 +280,16 @@ function newInvite(userId: string, by: string): string {
   for (const i of db.invites) if (i.userId === userId) i.used = true
   const base = `demo-${userId}`
   const token = db.invites.some((i) => i.token === base) ? `${base}-${++seq}` : base
-  db.invites.push({ token, userId, invitedBy: by, expiresAt: new Date(Date.now() + authPolicy.inviteTtlHours * 3600_000).toISOString() })
+  db.invites.push({
+    token,
+    userId,
+    invitedBy: by,
+    expiresAt: new Date(Date.now() + authPolicy.inviteTtlHours * 3600_000).toISOString(),
+  })
   return token
 }
-const liveInvite = (token: string) => db.invites.find((i) => i.token === token && !i.used && new Date(i.expiresAt) > new Date())
+const liveInvite = (token: string) =>
+  db.invites.find((i) => i.token === token && !i.used && new Date(i.expiresAt) > new Date())
 
 /** Counts a failed staff sign-in step; the 5th locks the account for 15 min. */
 function failStaff(u: StaffUser, action: string): string | undefined {
@@ -265,12 +313,17 @@ const normPhone = (phone: string) => {
 
 const needsReview = (e: AuditEvent) =>
   !e.reviewedBy &&
-  (e.action === 'access.breakGlass' || e.action === 'access.denied' || e.action === 'report.export' || (e.action === 'user.roleChange' && e.detail?.elevated === true))
+  (e.action === 'access.breakGlass' ||
+    e.action === 'access.denied' ||
+    e.action === 'report.export' ||
+    (e.action === 'user.roleChange' && e.detail?.elevated === true))
 
 const patientCountOf = (s: StaffUser) =>
-  s.role === 'nurse' ? db.patients.filter((p) => s.teamIds.includes(p.teamId)).length
-  : s.role === 'doctor' || s.role === 'head' ? db.patients.filter((p) => p.doctorId === s.id).length
-  : 0
+  s.role === 'nurse'
+    ? db.patients.filter((p) => s.teamIds.includes(p.teamId)).length
+    : s.role === 'doctor' || s.role === 'head'
+      ? db.patients.filter((p) => p.doctorId === s.id).length
+      : 0
 
 /* ---------- Severity score: PELD under 12 years, MELD 3.0 from 12 (OPTN rule) ---------- */
 
@@ -293,12 +346,15 @@ function scoreAt(p: Patient, at: string): number | undefined {
     return best?.value
   }
   const when = new Date(t)
-  const bili = v('bilirubin'), alb = v('albumin'), inr = v('inr')
+  const bili = v('bilirubin'),
+    alb = v('albumin'),
+    inr = v('inr')
   if (bili === undefined || alb === undefined || inr === undefined) return undefined
   if (scoreKind(p, when) === 'PELD') {
     return peld({ bilirubinUmol: bili, albuminGL: alb, inr, ageMonths: ageMonths(p.dob, when), growthZ: p.growthZ })
   }
-  const cr = v('creatinine'), na = v('sodium')
+  const cr = v('creatinine'),
+    na = v('sodium')
   if (cr === undefined || na === undefined) return undefined
   return meld3({ bilirubinUmol: bili, creatinineUmol: cr, albuminGL: alb, sodium: na, inr, female: p.sex === 'nu' })
 }
@@ -333,7 +389,11 @@ export interface TriageItem {
   reasons: string[]
 }
 
-const toItem = (report: SymptomReport): TriageItem => ({ report, patient: findPatient(report.patientId), ...triage(report) })
+const toItem = (report: SymptomReport): TriageItem => ({
+  report,
+  patient: findPatient(report.patientId),
+  ...triage(report),
+})
 
 const byUrgency = (a: TriageItem, b: TriageItem) =>
   severityRank[a.severity] - severityRank[b.severity] || b.report.at.localeCompare(a.report.at)
@@ -349,7 +409,11 @@ const severityOf = (pid: string): Severity => {
 function fakeExtraction(p: Patient, kind: MedicalDocument['kind'], pages: number) {
   // Nobody read the sheet, so no identity and no sheet date: identityCheck gives 'unsure' (forces the
   // reviewer's tick) and approveDocument asks for the date, instead of green 'Khớp' copied from the record.
-  const out = (extracted: NonNullable<MedicalDocument['extracted']>) => ({ extracted, identity: undefined as MedicalDocument['identity'], sheetDate: undefined as string | undefined })
+  const out = (extracted: NonNullable<MedicalDocument['extracted']>) => ({
+    extracted,
+    identity: undefined as MedicalDocument['identity'],
+    sheetDate: undefined as string | undefined,
+  })
   if (kind === 'xetNghiem') {
     const keys: LabKey[] = ['bilirubin', 'albumin', 'inr', 'creatinine', 'plt']
     return out({
@@ -358,15 +422,33 @@ function fakeExtraction(p: Patient, kind: MedicalDocument['kind'], pages: number
         if (!latest) return []
         const value = Math.round(latest.value * (1 + (i % 2 ? -0.03 : 0.04)) * 100) / 100
         const confidence = i === 3 ? 0.72 : 0.9 + i * 0.015
-        return [{ key, value, confidence, sourceText: `${labMeta[key].label}: ${value} ${labMeta[key].unit}`.trim(), page: i % Math.max(pages, 1) }]
+        return [
+          {
+            key,
+            value,
+            confidence,
+            sourceText: `${labMeta[key].label}: ${value} ${labMeta[key].unit}`.trim(),
+            page: i % Math.max(pages, 1),
+          },
+        ]
       }),
     })
   }
-  if (kind === 'sieuAm') return out({ labs: [], findings: 'Gan bờ không đều, nhu mô thô. Không thấy khối khu trú. Lách to nhẹ. Ít dịch ổ bụng.' })
-  if (kind === 'noiSoi') return out({ labs: [], findings: 'Giãn tĩnh mạch thực quản độ I, không dấu đỏ. Niêm mạc dạ dày sung huyết nhẹ.' })
+  if (kind === 'sieuAm')
+    return out({
+      labs: [],
+      findings: 'Gan bờ không đều, nhu mô thô. Không thấy khối khu trú. Lách to nhẹ. Ít dịch ổ bụng.',
+    })
+  if (kind === 'noiSoi')
+    return out({ labs: [], findings: 'Giãn tĩnh mạch thực quản độ I, không dấu đỏ. Niêm mạc dạ dày sung huyết nhẹ.' })
   if (kind === 'toaThuoc') {
     const names = db.meds.filter((m) => m.patientId === p.id && !m.stoppedAt).map((m) => m.name)
-    return out({ labs: [], findings: names.length ? `Toa gồm: ${names.join(', ')}. Chưa đối chiếu với danh sách thuốc hiện tại.` : 'Không đọc được tên thuốc. Bác sĩ đọc trực tiếp bản gốc.' })
+    return out({
+      labs: [],
+      findings: names.length
+        ? `Toa gồm: ${names.join(', ')}. Chưa đối chiếu với danh sách thuốc hiện tại.`
+        : 'Không đọc được tên thuốc. Bác sĩ đọc trực tiếp bản gốc.',
+    })
   }
   return out({ labs: [], findings: 'Không nhận diện được loại tài liệu. Bác sĩ đọc trực tiếp bản gốc.' })
 }
@@ -382,7 +464,12 @@ export const api = {
     await wait()
     guard('symptom:review')
     // A flagged report stays in the queue even if noSymptoms is set (legacy or malformed data).
-    return inScope(db.reports.filter((r) => !r.noSymptoms || triage(r).severity !== 'stable'), 'symptom:review').map(toItem).sort(byUrgency)
+    return inScope(
+      db.reports.filter((r) => !r.noSymptoms || triage(r).severity !== 'stable'),
+      'symptom:review',
+    )
+      .map(toItem)
+      .sort(byUrgency)
   },
 
   async markReviewed(reportId: string): Promise<void> {
@@ -399,7 +486,9 @@ export const api = {
   async patients(): Promise<(Patient & Scored)[]> {
     await wait()
     const me = guard('record:read')
-    return db.patients.filter((p) => can(me, 'record:read', p)).map((p) => ({ ...p, score: score(p), severity: severityOf(p.id) }))
+    return db.patients
+      .filter((p) => can(me, 'record:read', p))
+      .map((p) => ({ ...p, score: score(p), severity: severityOf(p.id) }))
   },
 
   async patient(pid: string): Promise<Patient | undefined> {
@@ -411,7 +500,10 @@ export const api = {
     return structuredClone(findPatient(pid))
   },
 
-  async updateProfile(pid: string, patch: Partial<Pick<Patient, 'address' | 'insuranceNo' | 'caregiver' | 'emergencyContact'>>): Promise<void> {
+  async updateProfile(
+    pid: string,
+    patch: Partial<Pick<Patient, 'address' | 'insuranceNo' | 'caregiver' | 'emergencyContact'>>,
+  ): Promise<void> {
     return write(() => {
       guard('profile:edit', pid)
       Object.assign(findPatient(pid), patch)
@@ -445,7 +537,10 @@ export const api = {
   async reportsFor(pid: string): Promise<TriageItem[]> {
     await wait()
     guard('record:read', pid)
-    return db.reports.filter((r) => r.patientId === pid).map(toItem).sort((a, b) => b.report.at.localeCompare(a.report.at))
+    return db.reports
+      .filter((r) => r.patientId === pid)
+      .map(toItem)
+      .sort((a, b) => b.report.at.localeCompare(a.report.at))
   },
 
   async submitReport(r: Omit<SymptomReport, 'id' | 'status'>): Promise<SymptomReport> {
@@ -531,7 +626,9 @@ export const api = {
   },
 
   /** `author` is stamped from the session; a passed value is ignored. */
-  async addNote(n: Omit<ClinicalNote, 'id' | 'at' | 'author'> & { /** @deprecated ignored */ author?: string }): Promise<ClinicalNote> {
+  async addNote(
+    n: Omit<ClinicalNote, 'id' | 'at' | 'author'> & { /** @deprecated ignored */ author?: string },
+  ): Promise<ClinicalNote> {
     return write(() => {
       const me = guard('record:edit', n.patientId)
       const saved = { ...n, id: id('n'), at: nowIso(), author: me.name }
@@ -547,7 +644,9 @@ export const api = {
     const me = guard('record:read', pid)
     const p = findPatient(pid)
     const family = me.kind === 'patient'
-    return structuredClone(db.documents.filter((d) => d.patientId === pid && !(family && d.uploadedBy === 'staff' && d.ai !== 'approved')))
+    return structuredClone(
+      db.documents.filter((d) => d.patientId === pid && !(family && d.uploadedBy === 'staff' && d.ai !== 'approved')),
+    )
       .map((d) => {
         const blocked = d.ai === 'extracted' && identityCheck(p, d.identity).blocked
         // Family sees values only after approval, and never the other person's name on a wrong sheet.
@@ -576,13 +675,29 @@ export const api = {
     await wait()
     guard('document:approve')
     const low = (d: MedicalDocument) => d.extracted?.labs.filter((l) => l.confidence < 0.8).length ?? 0
-    return inScope(db.documents.filter((d) => d.ai === 'reading' || d.ai === 'extracted'), 'document:approve')
-      .map((d) => {
-        const patient = findPatient(d.patientId)
-        return { ...d, patient, check: identityCheck(patient, d.identity), severity: severityOf(patient.id), score: score(patient) }
-      })
-      // Wrong-person sheets first, then the most low-confidence values, then the longest-waiting upload.
-      .sort((a, b) => Number(b.check.blocked) - Number(a.check.blocked) || low(b) - low(a) || a.uploadedAt.localeCompare(b.uploadedAt))
+    return (
+      inScope(
+        db.documents.filter((d) => d.ai === 'reading' || d.ai === 'extracted'),
+        'document:approve',
+      )
+        .map((d) => {
+          const patient = findPatient(d.patientId)
+          return {
+            ...d,
+            patient,
+            check: identityCheck(patient, d.identity),
+            severity: severityOf(patient.id),
+            score: score(patient),
+          }
+        })
+        // Wrong-person sheets first, then the most low-confidence values, then the longest-waiting upload.
+        .sort(
+          (a, b) =>
+            Number(b.check.blocked) - Number(a.check.blocked) ||
+            low(b) - low(a) ||
+            a.uploadedAt.localeCompare(b.uploadedAt),
+        )
+    )
   },
 
   /**
@@ -605,7 +720,10 @@ export const api = {
       const reader = !aiOk ? 'manual' : (doc.reader ?? (extracted ? 'ai' : 'demo'))
       const family = me.kind === 'patient'
       const saved: MedicalDocument = {
-        ...doc, id: id('doc'), uploadedAt: nowIso(), reader,
+        ...doc,
+        id: id('doc'),
+        uploadedAt: nowIso(),
+        reader,
         uploadedBy: family ? 'caregiver' : 'staff',
         uploaderRelation: family ? me.links.find((l) => l.patientId === doc.patientId)?.relation : undefined,
         ai: !aiOk || extracted ? 'extracted' : 'reading',
@@ -613,7 +731,8 @@ export const api = {
       }
       db.documents.push(saved)
       log('document.upload', { patientId: doc.patientId, targetId: saved.id, detail: { pages: doc.pages } })
-      if (reader === 'ai') log('document.aiSent', { patientId: doc.patientId, targetId: saved.id, detail: { pages: doc.pages } })
+      if (reader === 'ai')
+        log('document.aiSent', { patientId: doc.patientId, targetId: saved.id, detail: { pages: doc.pages } })
       if (saved.ai === 'reading') {
         setTimeout(() => {
           const r = fakeExtraction(findPatient(doc.patientId), doc.kind, doc.pages)
@@ -632,7 +751,12 @@ export const api = {
    * Pessimistic in the UI (clinical write). Everything is re-checked here: this is the trust boundary.
    * A string 4th argument is the old reviewer name and is ignored: the reviewer is stamped from the session.
    */
-  async approveDocument(docId: string, labs: ExtractedLab[], conclusion: string, opts?: ApproveOpts | string): Promise<void> {
+  async approveDocument(
+    docId: string,
+    labs: ExtractedLab[],
+    conclusion: string,
+    opts?: ApproveOpts | string,
+  ): Promise<void> {
     return write(() => {
       const d = findDoc(docId)
       const me = guard('document:approve', d.patientId)
@@ -644,7 +768,8 @@ export const api = {
       // Never fall back to the upload time: a value filed on the wrong day misleads the trend.
       const at = o.at ?? d.sheetDate
       if (labs.length && !at) throw new Error('Nhập ngày trên phiếu trước khi lưu.')
-      if (at && new Date(at).getTime() > Date.now() + 86400_000) throw new Error('Ngày trên phiếu không được sau hôm nay.')
+      if (at && new Date(at).getTime() > Date.now() + 86400_000)
+        throw new Error('Ngày trên phiếu không được sau hôm nay.')
       for (const l of labs) {
         const series = (p.labs[l.key] ??= [])
         if (isDuplicate(series, at!, l.value)) continue // double submit stays idempotent
@@ -661,8 +786,14 @@ export const api = {
       Object.assign(d, { reviewedBy: me.name, reviewedById: me.id, reviewedByRole: me.role })
       // Keys only, never values.
       log('document.approve', {
-        patientId: d.patientId, targetId: d.id,
-        detail: { count: labs.length, keys: labs.map((l) => l.key).join(','), corrected: corrected.join(','), dropped: dropped.join(',') },
+        patientId: d.patientId,
+        targetId: d.id,
+        detail: {
+          count: labs.length,
+          keys: labs.map((l) => l.key).join(','),
+          corrected: corrected.join(','),
+          dropped: dropped.join(','),
+        },
       })
     })
   },
@@ -673,7 +804,13 @@ export const api = {
       const d = findDoc(docId)
       const me = guard('document:approve', d.patientId)
       const purge = typeof opts === 'object' && !!opts.purge
-      Object.assign(d, { ai: 'rejected', conclusion: reason, reviewedBy: me.name, reviewedById: me.id, reviewedByRole: me.role })
+      Object.assign(d, {
+        ai: 'rejected',
+        conclusion: reason,
+        reviewedBy: me.name,
+        reviewedById: me.id,
+        reviewedByRole: me.role,
+      })
       if (purge) {
         delete d.pageList
         delete d.extracted
@@ -688,7 +825,9 @@ export const api = {
     await wait()
     if (pid) guard('record:read', pid)
     else guard('appointment:manage')
-    const rows = pid ? db.appointments.filter((a) => a.patientId === pid) : inScope(db.appointments, 'appointment:manage')
+    const rows = pid
+      ? db.appointments.filter((a) => a.patientId === pid)
+      : inScope(db.appointments, 'appointment:manage')
     return rows.map((a) => ({ ...a, patient: findPatient(a.patientId) })).sort((a, b) => a.at.localeCompare(b.at))
   },
 
@@ -704,7 +843,12 @@ export const api = {
   async bookAppointment(a: Omit<Appointment, 'id' | 'status'>): Promise<Appointment> {
     return write(() => {
       const me = guard(['appointment:request', 'appointment:manage'], a.patientId)
-      const saved: Appointment = { ...a, with: a.with ?? (me.kind === 'staff' ? me.name : undefined), id: id('a'), status: 'choXacNhan' }
+      const saved: Appointment = {
+        ...a,
+        with: a.with ?? (me.kind === 'staff' ? me.name : undefined),
+        id: id('a'),
+        status: 'choXacNhan',
+      }
       db.appointments.push(saved)
       log('appointment.change', { patientId: a.patientId, targetId: saved.id, detail: { status: saved.status } })
       return saved
@@ -722,20 +866,35 @@ export const api = {
   },
 
   /* Transplant work-up */
-  async addAssessment(pid: string, a: Pick<Assessment, 'urgency' | 'opinion'> & { /** @deprecated ignored */ author?: string }): Promise<Assessment> {
+  async addAssessment(
+    pid: string,
+    a: Pick<Assessment, 'urgency' | 'opinion'> & { /** @deprecated ignored */ author?: string },
+  ): Promise<Assessment> {
     return write(() => {
       const me = guard('assessment:write', pid)
       const p = findPatient(pid)
       const s = score(p)
       if (!s) throw new Error('Chưa đủ xét nghiệm để tính điểm.')
-      const saved: Assessment = { urgency: a.urgency, opinion: a.opinion, author: me.name, id: id('as'), at: nowIso(), kind: s.kind, score: s.value }
+      const saved: Assessment = {
+        urgency: a.urgency,
+        opinion: a.opinion,
+        author: me.name,
+        id: id('as'),
+        at: nowIso(),
+        kind: s.kind,
+        score: s.value,
+      }
       p.assessments.push(saved)
       log('assessment.create', { patientId: pid, targetId: saved.id })
       return saved
     })
   },
 
-  async updateStep(pid: string, key: string, patch: Partial<Pick<TransplantStep, 'status' | 'missing' | 'note'>>): Promise<void> {
+  async updateStep(
+    pid: string,
+    key: string,
+    patch: Partial<Pick<TransplantStep, 'status' | 'missing' | 'note'>>,
+  ): Promise<void> {
     return write(() => {
       guard('transplant:edit', pid)
       const steps = findPatient(pid).transplant
@@ -814,12 +973,23 @@ export const api = {
   },
 
   /** Sender and name are stamped from the session; passed `from`/`author` are ignored. */
-  async sendMessage(m: Pick<Message, 'patientId' | 'text' | 'photos'> & Partial<Pick<Message, 'from' | 'author'>>): Promise<Message> {
+  async sendMessage(
+    m: Pick<Message, 'patientId' | 'text' | 'photos'> & Partial<Pick<Message, 'from' | 'author'>>,
+  ): Promise<Message> {
     return write(() => {
       const me = guard('message:send', m.patientId)
       const l = me.links.find((x) => x.patientId === m.patientId)
       const author = me.kind === 'staff' || l?.basis === 'self' ? me.name : `${l?.relation ?? ''} ${me.name}`.trim()
-      const saved: Message = { patientId: m.patientId, text: m.text, photos: m.photos, from: me.kind === 'staff' ? 'staff' : 'caregiver', author, senderId: me.id, id: id('g'), at: nowIso() }
+      const saved: Message = {
+        patientId: m.patientId,
+        text: m.text,
+        photos: m.photos,
+        from: me.kind === 'staff' ? 'staff' : 'caregiver',
+        author,
+        senderId: me.id,
+        id: id('g'),
+        at: nowIso(),
+      }
       db.messages.push(saved)
       log('message.send', { patientId: m.patientId, targetId: saved.id }) // never the text
       return saved
@@ -834,7 +1004,9 @@ export const api = {
       .filter((p) => can(me, 'message:send', p))
       .flatMap((p) => {
         const lastMsg = last(db.messages.filter((m) => m.patientId === p.id))
-        return lastMsg ? [{ patient: p, last: lastMsg, unanswered: lastMsg.from === 'caregiver', severity: severityOf(p.id) }] : []
+        return lastMsg
+          ? [{ patient: p, last: lastMsg, unanswered: lastMsg.from === 'caregiver', severity: severityOf(p.id) }]
+          : []
       })
       .sort((a, b) => Number(b.unanswered) - Number(a.unanswered) || b.last.at.localeCompare(a.last.at))
   },
@@ -856,7 +1028,11 @@ export const api = {
     const queueReports = reports.filter((r) => !r.noSymptoms)
     // PELD and MELD are different scales: never pool them into one median.
     const med = (k: ScoreKind) => {
-      const v = ps.map((p) => score(p)).filter((s) => s?.kind === k).map((s) => s!.value).sort((a, b) => a - b)
+      const v = ps
+        .map((p) => score(p))
+        .filter((s) => s?.kind === k)
+        .map((s) => s!.value)
+        .sort((a, b) => a - b)
       return v.length ? v[Math.floor(v.length / 2)] : undefined
     }
     const stepTitles = seed.patients[0].transplant.map((s) => s.title)
@@ -964,12 +1140,19 @@ export const api = {
     log('auth.reauth')
   },
 
-  async inviteInfo(token: string): Promise<{ name: string; username: string; role: StaffRole; invitedBy: string } | undefined> {
+  async inviteInfo(
+    token: string,
+  ): Promise<{ name: string; username: string; role: StaffRole; invitedBy: string } | undefined> {
     await wait()
     const inv = liveInvite(token)
     const u = inv && db.staff.find((s) => s.id === inv.userId)
     if (!inv || !u) return undefined
-    return { name: u.name, username: u.username, role: u.role, invitedBy: db.staff.find((s) => s.id === inv.invitedBy)?.name ?? '' }
+    return {
+      name: u.name,
+      username: u.username,
+      role: u.role,
+      invitedBy: db.staff.find((s) => s.id === inv.invitedBy)?.name ?? '',
+    }
   },
 
   /** Invitee sets a password, enrols TOTP and signs the pledge; then signs in. */
@@ -1044,7 +1227,17 @@ export const api = {
       throw new Error(`Mã không đúng. Còn ${left} lần thử.`)
     }
     db.otp.delete(key)
-    if (!u) return { id: '', kind: 'patient', name: '', role: 'caregiver', status: 'active', teamIds: [], links: [], grants: [] }
+    if (!u)
+      return {
+        id: '',
+        kind: 'patient',
+        name: '',
+        role: 'caregiver',
+        status: 'active',
+        teamIds: [],
+        links: [],
+        grants: [],
+      }
     if (u.status !== 'active') throw new Error('Tài khoản đã bị khóa. Liên hệ khoa.')
     u.lastLoginAt = nowIso()
     const me = toMe(u)
@@ -1057,7 +1250,8 @@ export const api = {
   selectPatient(pid: string): void {
     const me = auth.get()
     if (!me || me.kind !== 'patient') throw new AuthError('Phiên đăng nhập đã hết hạn.')
-    if (!me.links.some((l) => l.patientId === pid && l.status === 'active')) throw new ForbiddenError('Bạn không có quyền xem hồ sơ này.')
+    if (!me.links.some((l) => l.patientId === pid && l.status === 'active'))
+      throw new ForbiddenError('Bạn không có quyền xem hồ sơ này.')
     auth.set({ ...me, patientId: pid })
   },
 
@@ -1083,7 +1277,13 @@ export const api = {
       u.noticeAcceptedAt = nowIso()
       for (const l of me.links) {
         if (!can(me, 'consent:manage', findPatient(l.patientId))) continue
-        writeConsents(me, l.patientId, { care: true, aiReading: c.aiReading, research: c.research }, l.basis, c.childAgreed)
+        writeConsents(
+          me,
+          l.patientId,
+          { care: true, aiReading: c.aiReading, research: c.research },
+          l.basis,
+          c.childAgreed,
+        )
       }
       const next = { ...me, needsConsent: false }
       auth.set(next)
@@ -1099,12 +1299,19 @@ export const api = {
     const q = f?.q ? normName(f.q, false) : ''
     const rank = (s: StaffUser) => (s.status === 'locked' ? 0 : s.status === 'invited' ? 1 : 2)
     return db.staff
-      .filter((s) => (!f?.status || s.status === f.status) && (!f?.role || s.role === f.role) && (!q || normName(`${s.name} ${s.username}`, false).includes(q)))
+      .filter(
+        (s) =>
+          (!f?.status || s.status === f.status) &&
+          (!f?.role || s.role === f.role) &&
+          (!q || normName(`${s.name} ${s.username}`, false).includes(q)),
+      )
       .map((s) => ({ ...structuredClone(s), patientCount: patientCountOf(s) }))
       .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'vi'))
   },
 
-  async staffMember(sid: string): Promise<StaffUser & { teams: CareTeam[]; ledPatients: { id: string; code: string }[]; recent: AuditEvent[] }> {
+  async staffMember(
+    sid: string,
+  ): Promise<StaffUser & { teams: CareTeam[]; ledPatients: { id: string; code: string }[]; recent: AuditEvent[] }> {
     await wait()
     const me = guard('user:read')
     const s = findStaff(sid)
@@ -1113,12 +1320,21 @@ export const api = {
       patientCount: patientCountOf(s),
       teams: structuredClone(db.teams.filter((t) => s.teamIds.includes(t.id))),
       ledPatients: db.patients.filter((p) => p.doctorId === sid).map((p) => ({ id: p.id, code: p.code })),
-      recent: can(me, 'audit:read') ? structuredClone(db.audit.filter((e) => e.actorId === sid).slice(-20).reverse()) : [],
+      recent: can(me, 'audit:read')
+        ? structuredClone(
+            db.audit
+              .filter((e) => e.actorId === sid)
+              .slice(-20)
+              .reverse(),
+          )
+        : [],
     }
   },
 
   /** [mock] the token comes back so the admin can open the demo link. [backend] it goes only to the invitee by SMS. */
-  async inviteStaff(i: Pick<StaffUser, 'name' | 'title' | 'username' | 'phone' | 'role' | 'teamIds'>): Promise<{ user: StaffUser; demoToken: string }> {
+  async inviteStaff(
+    i: Pick<StaffUser, 'name' | 'title' | 'username' | 'phone' | 'role' | 'teamIds'>,
+  ): Promise<{ user: StaffUser; demoToken: string }> {
     return write(() => {
       const me = guard('user:manage')
       const username = i.username.trim().toLowerCase()
@@ -1128,22 +1344,38 @@ export const api = {
       const clinical = CLINICAL.includes(i.role)
       if (clinical && !i.teamIds.length) throw new Error('Chọn ít nhất một nhóm điều trị.')
       const user: StaffUser = {
-        id: id('s'), name: i.name.trim(), title: i.title.trim(), username, phone: i.phone.trim(), role: i.role, teamIds: [],
-        status: 'invited', mfa: false, invitedAt: nowIso(), patientCount: 0, active: false,
+        id: id('s'),
+        name: i.name.trim(),
+        title: i.title.trim(),
+        username,
+        phone: i.phone.trim(),
+        role: i.role,
+        teamIds: [],
+        status: 'invited',
+        mfa: false,
+        invitedAt: nowIso(),
+        patientCount: 0,
+        active: false,
       }
       db.staff.push(user)
       setTeams(user, clinical ? i.teamIds : [])
       const demoToken = newInvite(user.id, me.id)
       log('user.invite', { targetId: user.id })
-      if (ELEVATED.includes(i.role)) log('user.roleChange', { targetId: user.id, detail: { from: '', to: i.role, elevated: true } })
+      if (ELEVATED.includes(i.role))
+        log('user.roleChange', { targetId: user.id, detail: { from: '', to: i.role, elevated: true } })
       return { user: structuredClone(user), demoToken }
     })
   },
 
-  async updateStaff(sid: string, patch: Partial<Pick<StaffUser, 'role' | 'teamIds' | 'title'>>, reason: string): Promise<void> {
+  async updateStaff(
+    sid: string,
+    patch: Partial<Pick<StaffUser, 'role' | 'teamIds' | 'title'>>,
+    reason: string,
+  ): Promise<void> {
     return write(() => {
       const me = guard('user:manage')
-      if (!canManageUser(me, sid)) throw new ForbiddenError('Bạn không thể tự thay đổi vai trò hay trạng thái tài khoản của mình.')
+      if (!canManageUser(me, sid))
+        throw new ForbiddenError('Bạn không thể tự thay đổi vai trò hay trạng thái tài khoản của mình.')
       needReason(reason)
       const u = findStaff(sid)
       const role = patch.role ?? u.role
@@ -1151,7 +1383,11 @@ export const api = {
       const teamIds = CLINICAL.includes(role) ? (patch.teamIds ?? u.teamIds) : []
       if (CLINICAL.includes(role) && !teamIds.length) throw new Error('Chọn ít nhất một nhóm điều trị.')
       if (role !== u.role) {
-        log('user.roleChange', { targetId: sid, reason, detail: { from: u.role, to: role, elevated: ELEVATED.includes(role) } })
+        log('user.roleChange', {
+          targetId: sid,
+          reason,
+          detail: { from: u.role, to: role, elevated: ELEVATED.includes(role) },
+        })
         u.role = role
       }
       if ([...teamIds].sort().join() !== [...u.teamIds].sort().join()) {
@@ -1165,7 +1401,8 @@ export const api = {
   async setStaffStatus(sid: string, status: 'active' | 'locked' | 'deactivated', reason: string): Promise<void> {
     return write(() => {
       const me = guard('user:manage')
-      if (!canManageUser(me, sid)) throw new ForbiddenError('Bạn không thể tự thay đổi vai trò hay trạng thái tài khoản của mình.')
+      if (!canManageUser(me, sid))
+        throw new ForbiddenError('Bạn không thể tự thay đổi vai trò hay trạng thái tài khoản của mình.')
       needReason(reason)
       const u = findStaff(sid)
       if (status !== 'active' && isLastAdmin(u)) throw new Error('Phải còn ít nhất một quản trị hệ thống.')
@@ -1176,7 +1413,10 @@ export const api = {
       u.lockedUntil = undefined
       db.fails.delete(sid)
       if (status === 'deactivated') for (const i of db.invites) if (i.userId === sid) i.used = true
-      log(status === 'active' ? 'user.unlock' : status === 'locked' ? 'user.lock' : 'user.deactivate', { targetId: sid, reason })
+      log(status === 'active' ? 'user.unlock' : status === 'locked' ? 'user.lock' : 'user.deactivate', {
+        targetId: sid,
+        reason,
+      })
     })
   },
 
@@ -1201,7 +1441,8 @@ export const api = {
   async resetPassword(sid: string): Promise<{ demoToken: string }> {
     return write(() => {
       const me = guard('user:manage')
-      if (!canManageUser(me, sid)) throw new ForbiddenError('Bạn không thể tự thay đổi vai trò hay trạng thái tài khoản của mình.')
+      if (!canManageUser(me, sid))
+        throw new ForbiddenError('Bạn không thể tự thay đổi vai trò hay trạng thái tài khoản của mình.')
       const u = findStaff(sid)
       if (isLastAdmin(u)) throw new Error('Phải còn ít nhất một quản trị hệ thống.')
       setStatus(u, 'invited')
@@ -1217,7 +1458,10 @@ export const api = {
   async teams(): Promise<(CareTeam & { patientCount: number })[]> {
     await wait()
     guard(['team:manage', 'user:read'])
-    return db.teams.map((t) => ({ ...structuredClone(t), patientCount: db.patients.filter((p) => p.teamId === t.id).length }))
+    return db.teams.map((t) => ({
+      ...structuredClone(t),
+      patientCount: db.patients.filter((p) => p.teamId === t.id).length,
+    }))
   },
 
   async saveTeam(t: Omit<CareTeam, 'id'> & { id?: string }): Promise<CareTeam> {
@@ -1229,7 +1473,8 @@ export const api = {
       team.name = t.name.trim()
       for (const s of db.staff) {
         const want = t.memberIds.includes(s.id)
-        if (want !== s.teamIds.includes(team.id)) setTeams(s, want ? [...s.teamIds, team.id] : s.teamIds.filter((x) => x !== team!.id))
+        if (want !== s.teamIds.includes(team.id))
+          setTeams(s, want ? [...s.teamIds, team.id] : s.teamIds.filter((x) => x !== team!.id))
       }
       log('team.change', { targetId: team.id, detail: { members: t.memberIds.length } })
       return structuredClone(team)
@@ -1260,7 +1505,10 @@ export const api = {
 
   /* ---------- Patient-side accounts (no clinical data) ---------- */
 
-  async patientUsers(f?: { status?: AccountStatus; q?: string }): Promise<(PatientUser & { links: (PatientLink & { patientCode: string })[] })[]> {
+  async patientUsers(f?: {
+    status?: AccountStatus
+    q?: string
+  }): Promise<(PatientUser & { links: (PatientLink & { patientCode: string })[] })[]> {
     await wait()
     guard('account:manage')
     const q = f?.q?.trim().toUpperCase() ?? ''
@@ -1268,9 +1516,17 @@ export const api = {
     return db.patientUsers
       .map((u) => ({
         ...structuredClone(u),
-        links: db.links.filter((l) => l.userId === u.id).map((l) => ({ ...structuredClone(l), patientCode: findPatient(l.patientId).code })),
+        links: db.links
+          .filter((l) => l.userId === u.id)
+          .map((l) => ({ ...structuredClone(l), patientCode: findPatient(l.patientId).code })),
       }))
-      .filter((u) => (!f?.status || u.status === f.status) && (!q || u.links.some((l) => l.patientCode.includes(q)) || (digits.length >= 3 && normPhone(u.phone).includes(digits))))
+      .filter(
+        (u) =>
+          (!f?.status || u.status === f.status) &&
+          (!q ||
+            u.links.some((l) => l.patientCode.includes(q)) ||
+            (digits.length >= 3 && normPhone(u.phone).includes(digits))),
+      )
   },
 
   async setPatientUserStatus(uid: string, status: 'active' | 'locked', reason: string): Promise<void> {
@@ -1295,30 +1551,49 @@ export const api = {
       .filter((l) => l.patientId === pid && (!own || l.userId === me.id))
       .map((l) => {
         const u = db.patientUsers.find((x) => x.id === l.userId)
-        return { ...structuredClone(l), userName: u?.name ?? '', phoneMasked: u ? maskPhone(u.phone) : '', userLocked: u?.status === 'locked' }
+        return {
+          ...structuredClone(l),
+          userName: u?.name ?? '',
+          phoneMasked: u ? maskPhone(u.phone) : '',
+          userLocked: u?.status === 'locked',
+        }
       })
   },
 
   /** Staff at the counter, papers checked: the link is active at once. */
-  async addLink(pid: string, l: { name: string; phone: string; relation: string; basis: LinkBasis; level: 'full' | 'view'; evidence?: string }): Promise<PatientLink> {
+  async addLink(
+    pid: string,
+    l: { name: string; phone: string; relation: string; basis: LinkBasis; level: 'full' | 'view'; evidence?: string },
+  ): Promise<PatientLink> {
     return write(() => {
       const me = guard('link:manage', pid)
       if (me.kind !== 'staff') throw new ForbiddenError('Bạn không có quyền thực hiện thao tác này.')
       const phone = l.phone.replace(/\s/g, '')
       if (!l.name.trim()) throw new Error('Nhập họ tên.')
       if (!/^0\d{9}$/.test(phone)) throw new Error('Số điện thoại cần 10 số, bắt đầu bằng 0.')
-      if ((l.basis === 'guardian' || l.basis === 'legalRep') && !l.evidence?.trim()) throw new Error('Ghi chú giấy tờ đã đối chiếu.')
+      if ((l.basis === 'guardian' || l.basis === 'legalRep') && !l.evidence?.trim())
+        throw new Error('Ghi chú giấy tờ đã đối chiếu.')
       // [backend] must enforce basis/age match. Guardian is for a child under 18, self for an adult patient.
       // The 18-year line is an open decision for the department.
       const adult = ageMonths(findPatient(pid).dob) >= 216
-      if (l.basis === 'guardian' && adult) throw new Error('Người bệnh đã đủ 18 tuổi: chọn người được ủy quyền hoặc người đại diện theo pháp luật.')
+      if (l.basis === 'guardian' && adult)
+        throw new Error('Người bệnh đã đủ 18 tuổi: chọn người được ủy quyền hoặc người đại diện theo pháp luật.')
       if (l.basis === 'self' && !adult) throw new Error('Người bệnh dưới 18 tuổi: chọn cha mẹ hoặc người giám hộ.')
       let u = db.patientUsers.find((x) => normPhone(x.phone) === phone)
       if (!u) db.patientUsers.push((u = { id: id('u'), name: l.name.trim(), phone: l.phone.trim(), status: 'active' }))
-      if (db.links.some((x) => x.userId === u!.id && x.patientId === pid && x.status === 'active')) throw new Error('Số này đã được liên kết với hồ sơ.')
+      if (db.links.some((x) => x.userId === u!.id && x.patientId === pid && x.status === 'active'))
+        throw new Error('Số này đã được liên kết với hồ sơ.')
       const saved: PatientLink = {
-        id: id('l'), userId: u.id, patientId: pid, relation: l.relation, basis: l.basis, level: l.level, status: 'active',
-        evidence: l.evidence?.trim() || undefined, verifiedBy: me.id, createdAt: nowIso(),
+        id: id('l'),
+        userId: u.id,
+        patientId: pid,
+        relation: l.relation,
+        basis: l.basis,
+        level: l.level,
+        status: 'active',
+        evidence: l.evidence?.trim() || undefined,
+        verifiedBy: me.id,
+        createdAt: nowIso(),
       }
       db.links.push(saved)
       log('link.add', { patientId: pid, targetId: saved.id, detail: { basis: l.basis, level: l.level } })
@@ -1333,7 +1608,8 @@ export const api = {
       if (!l) throw new Error('Không tìm thấy liên kết.')
       // Admin revokes from the patient-accounts page (account:manage) without any access to the record itself.
       const me = can(auth.get(), 'account:manage') ? guard('account:manage') : guard('link:manage', l.patientId)
-      if (me.kind === 'patient' && l.basis === 'self') throw new ForbiddenError('Bạn không có quyền thực hiện thao tác này.')
+      if (me.kind === 'patient' && l.basis === 'self')
+        throw new ForbiddenError('Bạn không có quyền thực hiện thao tác này.')
       needReason(reason)
       l.status = 'revoked'
       log('link.revoke', { patientId: l.patientId, targetId: l.id, reason })
@@ -1373,8 +1649,12 @@ export const api = {
       if (reason.trim().length < 15) throw new Error('Lý do cần ít nhất 15 ký tự.')
       const at = new Date()
       const grant: AccessGrant = {
-        id: id('g'), userId: me.id, patientId: pid, reason: `${preset} · ${reason.trim()}`,
-        at: at.toISOString(), expiresAt: new Date(at.getTime() + authPolicy.breakGlassHours * 3600_000).toISOString(),
+        id: id('g'),
+        userId: me.id,
+        patientId: pid,
+        reason: `${preset} · ${reason.trim()}`,
+        at: at.toISOString(),
+        expiresAt: new Date(at.getTime() + authPolicy.breakGlassHours * 3600_000).toISOString(),
       }
       db.grants.push(grant)
       auth.set({ ...me, grants: [...me.grants, grant] })
@@ -1386,18 +1666,26 @@ export const api = {
   /* ---------- Search and export ---------- */
 
   /** In-scope names only. An exact out-of-scope code returns just its id, for the break-glass row. */
-  async searchPatients(q: string): Promise<{ hits: (Patient & { score?: { kind: ScoreKind; value: number } })[]; outOfScope?: { id: string; code: string } }> {
+  async searchPatients(q: string): Promise<{
+    hits: (Patient & { score?: { kind: ScoreKind; value: number } })[]
+    outOfScope?: { id: string; code: string }
+  }> {
     await wait(200)
     const me = guard('record:read')
     const s = normName(q, false)
     if (!s) return { hits: [] }
     const hits = db.patients
-      .filter((p) => can(me, 'record:read', p) && (normName(p.name, false).includes(s) || p.code.toLowerCase().includes(s)))
+      .filter(
+        (p) => can(me, 'record:read', p) && (normName(p.name, false).includes(s) || p.code.toLowerCase().includes(s)),
+      )
       .slice(0, 5)
       .map((p) => ({ ...structuredClone(p), score: score(p) }))
     log('record.search', { detail: { count: hits.length } }) // never the query text
     const code = q.trim().toUpperCase()
-    const other = !hits.length && me.kind === 'staff' && /^G[NH]-\d{4}$/.test(code) ? db.patients.find((p) => p.code === code) : undefined
+    const other =
+      !hits.length && me.kind === 'staff' && /^G[NH]-\d{4}$/.test(code)
+        ? db.patients.find((p) => p.code === code)
+        : undefined
     return { hits, outOfScope: other && { id: other.id, code: other.code } }
   },
 
@@ -1413,7 +1701,14 @@ export const api = {
 
   /* ---------- Audit ---------- */
 
-  async audit(f: { days: 1 | 7 | 30; groups?: AuditGroup[]; actorId?: string; patientCode?: string; onlyReview?: boolean; cursor?: string }): Promise<{
+  async audit(f: {
+    days: 1 | 7 | 30
+    groups?: AuditGroup[]
+    actorId?: string
+    patientCode?: string
+    onlyReview?: boolean
+    cursor?: string
+  }): Promise<{
     rows: (AuditEvent & { patientName?: string; targetName?: string })[]
     next?: string
     reviewCount: number
@@ -1424,12 +1719,13 @@ export const api = {
     const code = f.patientCode?.trim().toUpperCase()
     const names = me.role === 'head'
     const all = db.audit
-      .filter((e) =>
-        e.at >= since &&
-        (!f.groups?.length || f.groups.includes(auditGroupOf(e.action))) &&
-        (!f.actorId || e.actorId === f.actorId) &&
-        (!code || e.patientCode === code) &&
-        (!f.onlyReview || needsReview(e)),
+      .filter(
+        (e) =>
+          e.at >= since &&
+          (!f.groups?.length || f.groups.includes(auditGroupOf(e.action))) &&
+          (!f.actorId || e.actorId === f.actorId) &&
+          (!code || e.patientCode === code) &&
+          (!f.onlyReview || needsReview(e)),
       )
       .reverse()
     const start = Number(f.cursor ?? 0)
@@ -1438,12 +1734,18 @@ export const api = {
       // Admin sees patient codes only.
       patientName: names && e.patientId ? db.patients.find((p) => p.id === e.patientId)?.name : undefined,
       // Admin actions target an account: show its name, never the raw id.
-      targetName: e.action.startsWith('user.') ? db.staff.find((s) => s.id === e.targetId)?.name
-        : e.action.startsWith('account.') ? db.patientUsers.find((u) => u.id === e.targetId)?.name
-        : undefined,
+      targetName: e.action.startsWith('user.')
+        ? db.staff.find((s) => s.id === e.targetId)?.name
+        : e.action.startsWith('account.')
+          ? db.patientUsers.find((u) => u.id === e.targetId)?.name
+          : undefined,
     }))
     if (!f.cursor) log('audit.view', { detail: { days: f.days } })
-    return { rows, next: start + 50 < all.length ? String(start + 50) : undefined, reviewCount: db.audit.filter(needsReview).length }
+    return {
+      rows,
+      next: start + 50 < all.length ? String(start + 50) : undefined,
+      reviewCount: db.audit.filter(needsReview).length,
+    }
   },
 
   /** "Cần xem xét" badge count. Not logged. */
@@ -1465,7 +1767,10 @@ export const api = {
         const g = db.grants.find((x) => x.id === e.targetId)
         if (g) Object.assign(g, { reviewedBy: me.id, reviewNote: note.trim() || undefined })
       }
-      log(e.action === 'access.breakGlass' ? 'access.breakGlassReviewed' : 'audit.reviewed', { patientId: e.patientId, targetId: e.id })
+      log(e.action === 'access.breakGlass' ? 'access.breakGlassReviewed' : 'audit.reviewed', {
+        patientId: e.patientId,
+        targetId: e.id,
+      })
     })
   },
 }

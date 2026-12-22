@@ -1,7 +1,7 @@
 import { api, fmt, score, visitKindLabel } from '@liver-care/core'
 import { Avatar, Body, Btn, Caption, EmptyState, Icon, Num, palette, Skeleton, useQuery } from '@liver-care/ui'
-import { Mic, MicOff, PhoneOff, Video, VideoOff, type LucideIcon } from 'lucide-react-native'
 import { router, useLocalSearchParams } from 'expo-router'
+import { type LucideIcon, Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Text, XStack, YStack } from 'tamagui'
@@ -9,7 +9,19 @@ import { Text, XStack, YStack } from 'tamagui'
 // shortcut: call UI only, no media. Integrate a video provider SDK (e.g. Stream, Agora, Twilio) with a server-issued room token before go-live.
 
 /** Round icon control with its action written under it, so state is never colour alone. */
-function Control({ label, icon, on, onPress, danger }: { label: string; icon: LucideIcon; on?: boolean; onPress: () => void; danger?: boolean }) {
+function Control({
+  label,
+  icon,
+  on,
+  onPress,
+  danger,
+}: {
+  label: string
+  icon: LucideIcon
+  on?: boolean
+  onPress: () => void
+  danger?: boolean
+}) {
   return (
     <YStack alignItems="center" gap={8} width={84}>
       <YStack
@@ -60,13 +72,24 @@ export default function VideoVisit() {
   if (!q.loading && !a) {
     return (
       <YStack flex={1} backgroundColor="$paper" paddingTop={top + 24} paddingHorizontal={20}>
-        <EmptyState title="Không tìm thấy buổi khám" body="Buổi khám có thể đã bị dời hoặc hủy. Xem lại mục Lịch hẹn." action={{ label: 'Quay lại', onPress: () => router.back() }} />
+        <EmptyState
+          title="Không tìm thấy buổi khám"
+          body="Buổi khám có thể đã bị dời hoặc hủy. Xem lại mục Lịch hẹn."
+          action={{ label: 'Quay lại', onPress: () => router.back() }}
+        />
       </YStack>
     )
   }
 
   return (
-    <YStack flex={1} backgroundColor={palette.ink} paddingTop={top + 16} paddingBottom={bottom + 16} paddingHorizontal={20} gap={16}>
+    <YStack
+      flex={1}
+      backgroundColor={palette.ink}
+      paddingTop={top + 16}
+      paddingBottom={bottom + 16}
+      paddingHorizontal={20}
+      gap={16}
+    >
       <YStack gap={2}>
         {a ? (
           <>
@@ -103,7 +126,16 @@ export default function VideoVisit() {
       </YStack>
 
       {/* Remote video area: waiting state until the doctor joins. */}
-      <YStack flex={1} position="relative" borderRadius={28} backgroundColor="rgba(255,255,255,0.06)" alignItems="center" justifyContent="center" gap={8} padding={24}>
+      <YStack
+        flex={1}
+        position="relative"
+        borderRadius={28}
+        backgroundColor="rgba(255,255,255,0.06)"
+        alignItems="center"
+        justifyContent="center"
+        gap={8}
+        padding={24}
+      >
         {staff && a ? <Avatar name={a.patient.name} size={88} /> : a?.with ? <Avatar name={a.with} size={88} /> : null}
         <Body color="$surface" strong textAlign="center" marginTop={8}>
           {staff ? 'Đang chờ người bệnh vào phòng' : 'Đang chờ bác sĩ vào phòng'}
@@ -124,7 +156,17 @@ export default function VideoVisit() {
         )}
 
         {/* Self-view, bottom-right corner. */}
-        <YStack position="absolute" right={12} bottom={12} width={96} height={128} borderRadius={18} backgroundColor="rgba(255,255,255,0.12)" alignItems="center" justifyContent="center">
+        <YStack
+          position="absolute"
+          right={12}
+          bottom={12}
+          width={96}
+          height={128}
+          borderRadius={18}
+          backgroundColor="rgba(255,255,255,0.12)"
+          alignItems="center"
+          justifyContent="center"
+        >
           <Caption color="$lineStrong" textAlign="center">
             {cameraOff ? 'Camera tắt' : 'Bạn'}
           </Caption>
@@ -132,13 +174,29 @@ export default function VideoVisit() {
       </YStack>
 
       <XStack justifyContent="center" gap={8} flexWrap="wrap">
-        <Control label={muted ? 'Bật mic' : 'Tắt mic'} icon={muted ? MicOff : Mic} on={muted} onPress={() => setMuted(!muted)} />
-        <Control label={cameraOff ? 'Bật camera' : 'Tắt camera'} icon={cameraOff ? VideoOff : Video} on={cameraOff} onPress={() => setCameraOff(!cameraOff)} />
+        <Control
+          label={muted ? 'Bật mic' : 'Tắt mic'}
+          icon={muted ? MicOff : Mic}
+          on={muted}
+          onPress={() => setMuted(!muted)}
+        />
+        <Control
+          label={cameraOff ? 'Bật camera' : 'Tắt camera'}
+          icon={cameraOff ? VideoOff : Video}
+          on={cameraOff}
+          onPress={() => setCameraOff(!cameraOff)}
+        />
         <Control label="Rời phòng" icon={PhoneOff} danger onPress={() => router.back()} />
       </XStack>
       {staff ? (
         a ? (
-          <Btn tone="quiet" size="sm" alignSelf="center" color="$lineStrong" onPress={() => router.push(`/staff/patients/${a.patientId}`)}>
+          <Btn
+            tone="quiet"
+            size="sm"
+            alignSelf="center"
+            color="$lineStrong"
+            onPress={() => router.push(`/staff/patients/${a.patientId}`)}
+          >
             Mở hồ sơ
           </Btn>
         ) : null

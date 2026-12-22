@@ -9,7 +9,17 @@ import { Text, XStack, YStack } from 'tamagui'
  * the title, one muted description (max two lines) and an optional action on the right.
  * Screens pass content only, so size, colour and spacing never drift between screens.
  */
-export function ScreenHeader({ title, description, back, action }: { title: string; description?: ReactNode; back?: string; action?: ReactNode }) {
+export function ScreenHeader({
+  title,
+  description,
+  back,
+  action,
+}: {
+  title: string
+  description?: ReactNode
+  back?: string
+  action?: ReactNode
+}) {
   return (
     <XStack gap={12} alignItems="center">
       {back ? (
@@ -18,7 +28,17 @@ export function ScreenHeader({ title, description, back, action }: { title: stri
         </XStack>
       ) : null}
       <YStack flex={1} gap={2} minWidth={0}>
-        <Text role="heading" aria-level={1} fontFamily="$body" fontSize="$5" lineHeight="$5" fontWeight="600" letterSpacing={-0.3} color="$ink" numberOfLines={2}>
+        <Text
+          role="heading"
+          aria-level={1}
+          fontFamily="$body"
+          fontSize="$5"
+          lineHeight="$5"
+          fontWeight="600"
+          letterSpacing={-0.3}
+          color="$ink"
+          numberOfLines={2}
+        >
           {title}
         </Text>
         {description !== undefined && description !== null && description !== false ? (

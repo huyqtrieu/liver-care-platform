@@ -64,14 +64,8 @@
       "label": "Người dùng / Internet",
       "sublabel": "web + mobile",
       "icon": "person",
-      "pos": [
-        20,
-        310
-      ],
-      "size": [
-        170,
-        64
-      ]
+      "pos": [20, 310],
+      "size": [170, 64]
     },
     {
       "id": "itops",
@@ -79,42 +73,24 @@
       "label": "Vận hành IT của BV",
       "sublabel": "quản trị từ xa",
       "icon": "briefcase",
-      "pos": [
-        20,
-        590
-      ],
-      "size": [
-        170,
-        56
-      ]
+      "pos": [20, 590],
+      "size": [170, 56]
     },
     {
       "id": "firewall",
       "type": "security",
       "label": "Firewall / WAF",
       "sublabel": "biên mạng BV",
-      "pos": [
-        290,
-        310
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [290, 310],
+      "size": [200, 64]
     },
     {
       "id": "nginx",
       "type": "security",
       "label": "Reverse proxy nginx",
       "sublabel": "TLS terminate · DMZ",
-      "pos": [
-        290,
-        170
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [290, 170],
+      "size": [200, 64]
     },
     {
       "id": "livekit",
@@ -122,224 +98,128 @@
       "label": "LiveKit SFU + TURN",
       "sublabel": "DMZ · IP công khai",
       "tag": "UDP 3478 · 50000–60000",
-      "pos": [
-        290,
-        450
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [290, 450],
+      "size": [200, 64]
     },
     {
       "id": "egress",
       "type": "security",
       "label": "Proxy egress",
       "sublabel": "allowlist · HTTPS 443",
-      "pos": [
-        290,
-        740
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [290, 740],
+      "size": [200, 64]
     },
     {
       "id": "vpn",
       "type": "security",
       "label": "VPN vận hành",
       "sublabel": "quản trị từ xa",
-      "pos": [
-        290,
-        590
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [290, 590],
+      "size": [200, 64]
     },
     {
       "id": "web",
       "type": "frontend",
       "label": "Web BFF ×2",
       "sublabel": "Next.js standalone",
-      "pos": [
-        590,
-        170
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [590, 170],
+      "size": [200, 64]
     },
     {
       "id": "api",
       "type": "backend",
       "label": "API ×2",
       "sublabel": "NestJS 11 · /v1",
-      "pos": [
-        590,
-        310
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [590, 310],
+      "size": [200, 64]
     },
     {
       "id": "worker",
       "type": "backend",
       "label": "Worker BullMQ ×1–2",
       "sublabel": "outbox · push · AI · scan",
-      "pos": [
-        880,
-        450
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [880, 450],
+      "size": [200, 64]
     },
     {
       "id": "ai-extractor",
       "type": "backend",
       "label": "ai-extractor",
       "sublabel": "adapter OCR · chỉ nhận từ worker",
-      "pos": [
-        880,
-        590
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [880, 590],
+      "size": [200, 64]
     },
     {
       "id": "gateway",
       "type": "backend",
       "label": "Upload gateway",
       "sublabel": "nhận presigned POST policy",
-      "pos": [
-        590,
-        450
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [590, 450],
+      "size": [200, 64]
     },
     {
       "id": "clamav",
       "type": "security",
       "label": "ClamAV (clamd ×1–2)",
       "sublabel": "scan virus · freshclam mirror",
-      "pos": [
-        880,
-        170
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [880, 170],
+      "size": [200, 64]
     },
     {
       "id": "monitoring",
       "type": "backend",
       "label": "Observability",
       "sublabel": "Prometheus · Grafana · Loki",
-      "pos": [
-        590,
-        590
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [590, 590],
+      "size": [200, 64]
     },
     {
       "id": "patroni",
       "type": "database",
       "label": "PostgreSQL 18",
       "sublabel": "Patroni ×3 · outbox · PHI",
-      "pos": [
-        1170,
-        310
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1170, 310],
+      "size": [200, 64]
     },
     {
       "id": "etcd",
       "type": "database",
       "label": "etcd ×3",
       "sublabel": "DCS Patroni (hoặc RAFT)",
-      "pos": [
-        1460,
-        310
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1460, 310],
+      "size": [200, 64]
     },
     {
       "id": "valkey",
       "type": "database",
       "label": "Valkey 8",
       "sublabel": "sentinel ×3 · AOF",
-      "pos": [
-        1170,
-        170
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1170, 170],
+      "size": [200, 64]
     },
     {
       "id": "minio",
       "type": "cloud",
       "label": "MinIO ×3",
       "sublabel": "S3-compatible · tài liệu",
-      "pos": [
-        1170,
-        590
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1170, 590],
+      "size": [200, 64]
     },
     {
       "id": "kms",
       "type": "security",
       "label": "KMS / Vault nội bộ",
       "sublabel": "khóa AES · JWT · VAPID · LiveKit",
-      "pos": [
-        1170,
-        450
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1170, 450],
+      "size": [200, 64]
     },
     {
       "id": "backup",
       "type": "database",
       "label": "Backup NAS / tape",
       "sublabel": "3-2-1 · mã hóa",
-      "pos": [
-        1460,
-        450
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1460, 450],
+      "size": [200, 64]
     },
     {
       "id": "ocr",
@@ -348,187 +228,103 @@
       "sublabel": "CNTT BV sở hữu",
       "tag": "PHI",
       "explanation": "Server OCR nội bộ sẵn có của BV — do CNTT BV sở hữu và vận hành (hệ thống ngoài theo C4: chủ sở hữu, hợp đồng API, độ chính xác, đơn vị trả về và SLA riêng — chờ CNTT BV, spike M1). Nhận ảnh/PDF tài liệu lâm sàng (PHI) từ adapter ai-extractor. Phương án A: đi qua VPN site-to-site cloud ↔ BV; phương án B: trong mạng nội bộ BV. Không có egress AI ra nước ngoài.",
-      "pos": [
-        880,
-        740
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [880, 740],
+      "size": [200, 64]
     },
     {
       "id": "drsite",
       "type": "database",
       "label": "DR site — phòng máy 2",
       "sublabel": "replication + WAL",
-      "pos": [
-        1170,
-        740
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1170, 740],
+      "size": [200, 64]
     },
     {
       "id": "ups",
       "type": "external",
       "label": "UPS + máy phát",
       "sublabel": "điện dự phòng",
-      "pos": [
-        1460,
-        740
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1460, 740],
+      "size": [200, 64]
     },
     {
       "id": "expopush",
       "type": "external",
       "label": "Expo Push Service",
       "sublabel": "push mobile — không PHI",
-      "pos": [
-        1170,
-        880
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1170, 880],
+      "size": [200, 64]
     },
     {
       "id": "fcmapns",
       "type": "external",
       "label": "FCM / APNs",
       "sublabel": "Google · Apple",
-      "pos": [
-        1460,
-        880
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [1460, 880],
+      "size": [200, 64]
     },
     {
       "id": "browserpush",
       "type": "external",
       "label": "Push service trình duyệt",
       "sublabel": "FCM · Apple · Mozilla",
-      "pos": [
-        590,
-        880
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [590, 880],
+      "size": [200, 64]
     },
     {
       "id": "sms",
       "type": "external",
       "label": "SMS / Zalo ZNS",
       "sublabel": "vendor CHƯA CHỌN",
-      "pos": [
-        880,
-        880
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [880, 880],
+      "size": [200, 64]
     },
     {
       "id": "ops",
       "type": "external",
       "label": "Egress build/ops",
       "sublabel": "GitHub · npm · registry · Expo CDN",
-      "pos": [
-        290,
-        880
-      ],
-      "size": [
-        200,
-        64
-      ]
+      "pos": [290, 880],
+      "size": [200, 64]
     },
     {
       "id": "eas",
       "type": "external",
       "label": "EAS Build / Update",
       "sublabel": "CI/CD mobile (Expo)",
-      "pos": [
-        20,
-        30
-      ],
-      "size": [
-        170,
-        64
-      ]
+      "pos": [20, 30],
+      "size": [170, 64]
     }
   ],
   "boundaries": [
     {
       "kind": "security-group",
       "label": "Vùng 1 · DMZ",
-      "wraps": [
-        "nginx",
-        "firewall",
-        "livekit",
-        "vpn",
-        "egress"
-      ],
+      "wraps": ["nginx", "firewall", "livekit", "vpn", "egress"],
       "pad": 12
     },
     {
       "kind": "region",
       "label": "Vùng 2 · Zone ứng dụng",
-      "wraps": [
-        "web",
-        "api",
-        "worker",
-        "ai-extractor",
-        "gateway",
-        "clamav",
-        "monitoring"
-      ],
+      "wraps": ["web", "api", "worker", "ai-extractor", "gateway", "clamav", "monitoring"],
       "pad": 12
     },
     {
       "kind": "region",
       "label": "Vùng 3 · Zone dữ liệu",
-      "wraps": [
-        "patroni",
-        "etcd",
-        "valkey",
-        "minio",
-        "kms",
-        "backup"
-      ],
+      "wraps": ["patroni", "etcd", "valkey", "minio", "kms", "backup"],
       "pad": 12
     },
     {
       "kind": "region",
       "label": "Mạng BV (ngoài nền tảng)",
-      "wraps": [
-        "ocr",
-        "drsite"
-      ],
+      "wraps": ["ocr", "drsite"],
       "pad": 10
     },
     {
       "kind": "region",
       "label": "Đích egress — allowlist, đánh giá xuyên biên giới",
-      "wraps": [
-        "expopush",
-        "fcmapns",
-        "browserpush",
-        "sms",
-        "ops"
-      ],
+      "wraps": ["expopush", "fcmapns", "browserpush", "sms", "ops"],
       "pad": 10
     }
   ],
@@ -777,10 +573,7 @@
       "variant": "dashed",
       "fromSide": "bottom",
       "toSide": "top",
-      "labelAt": [
-        105,
-        200
-      ]
+      "labelAt": [105, 200]
     }
   ],
   "cards": [

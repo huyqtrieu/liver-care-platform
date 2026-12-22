@@ -9,6 +9,7 @@ S1, S2 song song từ đầu; S2 xong trước T9. Quyết định thiết kế 
 **Mô tả:** Khung đã có (`APP_GUARD` + `@Public()`, filter trả envelope `code`; test 401/404 đã có). Còn thiếu test 500.
 
 **Tiêu chí chấp nhận:**
+
 - [x] Route không `@Public()` → 401 `AUTH_REQUIRED`; `/health` public
 - [x] 404 → `NOT_FOUND`
 - [x] Lỗi không bắt → 500 `INTERNAL_ERROR`, không lộ stack trong `message`
@@ -24,6 +25,7 @@ S1, S2 song song từ đầu; S2 xong trước T9. Quyết định thiết kế 
 Build tsup → dist ESM+CJS+d.ts, exports map, giữ `main`/`types` top-level như `packages/contracts` (TECH-STACK).
 
 **Tiêu chí chấp nhận:**
+
 - [x] `apps/api` import `can`, `triage`, `peld`, `meld3` từ `@liver-care/core`, `nest build` chạy
 - [x] web/mobile vẫn typecheck và chạy (không vỡ import hiện có)
 - [x] test core 39/39 vẫn xanh
@@ -39,6 +41,7 @@ Build tsup → dist ESM+CJS+d.ts, exports map, giữ `main`/`types` top-level nh
 `POST /v1/auth/staff/mfa` (FR-1001: chưa cấp JWT trước bước TOTP), `POST /v1/auth/refresh` trong `packages/contracts`; sinh và commit `openapi/openapi.json`.
 
 **Tiêu chí chấp nhận:**
+
 - [x] Response list dùng `{data, pagination}` hoặc `{data, nextCursor}` (ADR-010); lỗi dùng envelope chung
 - [x] `pnpm contracts:openapi` chạy lại không đổi file (diff gate thủ công: `git diff --exit-code packages/contracts/openapi`)
 
@@ -54,6 +57,7 @@ Build tsup → dist ESM+CJS+d.ts, exports map, giữ `main`/`types` top-level nh
 `occurredAt`, `aggregateId`, `patientId?`, `actor`, `correlationId`, `payload`). Test kiến trúc chặn import chéo.
 
 **Tiêu chí chấp nhận:**
+
 - [x] Test kiến trúc (Vitest, quét import trong `apps/api/src`) đỏ khi module A import file nội bộ của module B, xanh khi chỉ qua `modules/<b>/index.ts`
 - [x] Envelope + helper `defineEvent(type, version, payloadSchema)` có test parse; `type` dạng `<module>.<việc>.v<n>`
 - [x] `/health`, test hiện có vẫn xanh
@@ -64,6 +68,7 @@ Build tsup → dist ESM+CJS+d.ts, exports map, giữ `main`/`types` top-level nh
 **Quy mô:** M
 
 ## Checkpoint CP1 (sau T1–T3, E1) — cổng quyết định kiến trúc
+
 - [x] Kiểm tra mặc định xanh; api import `@liver-care/core`; `openapi.json` ổn định
 - [x] Review kiến trúc 5 vai trò (tech lead, solution lead, security, BA, risk) — 2026-12-22
 - [ ] Người duyệt xác nhận ADR-017 bản 1.12 (DangerAlert đồng bộ, transaction xuyên module, view công bố, sở hữu bảng,
@@ -76,6 +81,7 @@ role `liver_care_app`), Valkey client (AUTH), `ZodValidationPipe` (nestjs-zod đ
 khóa JWT/AES từ env. Chưa có bảng.
 
 **Tiêu chí chấp nhận:**
+
 - [ ] Thiếu/sai biến env bắt buộc → app không khởi động, log tên biến (không log giá trị)
 - [ ] Body sai schema → 400 `VALIDATION_FAILED` kèm `details` tên trường, không phản chiếu giá trị (SEC-11)
 - [ ] `/health` vẫn public ngoài `/v1`; route nghiệp vụ dưới `/v1`
@@ -94,6 +100,7 @@ khóa JWT/AES từ env. Chưa có bảng.
 Migration chạy bằng `MIGRATION_DATABASE_URL` (role owner).
 
 **Tiêu chí chấp nhận:**
+
 - [ ] `staff_users` có `status`, `lockedUntil`, `pledgeVersion`, `mfa`; `phone` mã hóa + `phoneHmac`; TOTP secret mã hóa AES-256-GCM (NFR-013, NFR-016)
 - [ ] `refresh_tokens` chỉ lưu hash + `familyId`; `staff_sessions.lastActivityAt`, `startedAt` (trần phiên)
 - [ ] `access_grants` có `kind` (`breakGlass`/`onCall`), `expiresAt`, `revokedAt`, `reviewedAt`
@@ -112,6 +119,7 @@ view chỉ đọc `access_patient_scope_v` do module `access` công bố (G3); s
 mã hóa. Tách test tích hợp DB khỏi `pnpm test` mặc định: script `test:int`, DB riêng mỗi lần chạy (TL-12).
 
 **Tiêu chí chấp nhận:**
+
 - [ ] Hồ sơ chỉ có trường tối thiểu FR-109 lưu và parse được bằng `patientDetailSchema` (fixture test)
 - [ ] Seed không chứa dữ liệu thật; chạy lại idempotent
 - [ ] `access_patient_scope_v` trả đúng cặp (staffId, patientId) theo team + grant còn hiệu lực
@@ -127,6 +135,7 @@ mã hóa. Tách test tích hợp DB khỏi `pnpm test` mặc định: script `te
 UPDATE/DELETE trên `audit_events` cho `liver_care_app`. Hash chain là đề xuất — không làm ở M1.
 
 **Tiêu chí chấp nhận:**
+
 - [ ] UPDATE/DELETE `audit_events` bằng `liver_care_app` bị DB từ chối (test tích hợp)
 - [ ] Cột `category` đủ 8 giá trị SRS mục 4 (gồm `access`), `outcome` ok/denied, `detail` chỉ tên trường/số lượng — test không có giá trị lâm sàng (FR-904, NFR-012)
 - [ ] Audit `ok` cùng transaction nghiệp vụ (rollback → không có dòng); audit `denied` ghi transaction riêng (không mất khi rollback — FR-1008)
@@ -137,6 +146,7 @@ UPDATE/DELETE trên `audit_events` cho `liver_care_app`. Hash chain là đề xu
 **Quy mô:** S
 
 ## Checkpoint CP2 (sau F1, T4a, T4b, T5)
+
 - [ ] Migration + seed sạch từ DB rỗng; audit không sửa/xóa được; test kiến trúc vẫn xanh với layout mới
 
 ## Task T6a: Đăng nhập nhân viên bước 1 (FR-1001)
@@ -144,6 +154,7 @@ UPDATE/DELETE trên `audit_events` cho `liver_care_app`. Hash chain là đề xu
 **Mô tả:** `POST /v1/auth/staff/login` (argon2id) → challenge MFA (TTL SRS 6.8). Chưa cấp JWT.
 
 **Tiêu chí chấp nhận:**
+
 - [ ] Sai mật khẩu / username không tồn tại / tài khoản khóa → cùng status + `code` + `message`, thời gian phản hồi không phân biệt được (argon2 giả cho user không tồn tại — SEC-09)
 - [ ] Challenge quá hạn → 401; gọi `/v1/patients` bằng challenge → 401
 - [ ] Mỗi lượt ok/denied ghi audit `auth` đúng `outcome` (FR-1008)
@@ -160,6 +171,7 @@ UPDATE/DELETE trên `audit_events` cho `liver_care_app`. Hash chain là đề xu
 xoay vòng; guard đọc JWT, dựng `Me` từ DB mỗi request (G3). Guard phân quyền **fail-closed** (`@RequirePerm`, SEC-02).
 
 **Tiêu chí chấp nhận:**
+
 - [ ] TOTP sai quá số lần/challenge (OQ-077, đề xuất 5) → challenge hủy, 429 `RATE_LIMITED`; mã đã dùng không dùng lại được
 - [ ] Refresh dùng lại → 401 `AUTH_REQUIRED` `details.reason=refreshReused`, thu hồi cả family; quá trần phiên → `sessionMax`
 - [ ] DB chỉ chứa hash refresh; token response có `idleExpiresAt`, `sessionExpiresAt`
@@ -177,6 +189,7 @@ xoay vòng; guard đọc JWT, dựng `Me` từ DB mỗi request (G3). Guard phâ
 `/auth/refresh` không gia hạn; quá `staffIdleMin` → 401 `AUTH_REQUIRED` `details.reason=idle`. Reauth để M2.
 
 **Tiêu chí chấp nhận:**
+
 - [ ] Chỉ request passive + refresh suốt 15 phút → request tương tác kế tiếp 401 `reason=idle` (BA-08)
 - [ ] Request tương tác trong hạn gia hạn phiên
 - [ ] Rủi ro chấp nhận "client quên header → phiên không idle" (SEC-10): helper fetch nền web/mobile mặc định gửi header — ghi vào GAP nếu chưa làm
@@ -192,6 +205,7 @@ xoay vòng; guard đọc JWT, dựng `Me` từ DB mỗi request (G3). Guard phâ
 `access_patient_scope_v` (không join bảng module khác — G3); chi tiết dùng `can()` + resolver; audit đọc/denied (T5).
 
 **Tiêu chí chấp nhận:**
+
 - [ ] Nhân viên nhóm A gọi BN nhóm B → mã theo OQ-083 (403 `SCOPE_DENIED` hoặc 404) + audit `denied`; grant thu hồi/hết hạn không có hiệu lực
 - [ ] List chỉ trả BN trong phạm vi; `totalItems` chỉ đếm trong phạm vi; `admin` → 403 (FR-1006)
 - [ ] Route `/patients` cũ + `patient.interface.ts` bị xóa (dùng type contracts); README bảng endpoint cập nhật; sửa dòng "schema drift" ở SRS mục 4 (sau bảng thực thể) và TECH-STACK mục 3 + 11 (bump version)
@@ -202,6 +216,7 @@ xoay vòng; guard đọc JWT, dựng `Me` từ DB mỗi request (G3). Guard phâ
 **Quy mô:** M
 
 ## Checkpoint CP3 (sau T6a–T8)
+
 - [ ] Luồng đầu–cuối: login → TOTP → refresh → list BN đúng phạm vi → audit có dòng ok và denied
 - [ ] Cập nhật PROTOTYPE-GAPS (GAP API scaffold không auth đã đóng)
 
@@ -214,6 +229,7 @@ cũ hơn trạng thái hiện tại; kiểm lại đồng ý/grant lúc chạy, 
 hết retry → DLQ + metric. Entry point worker (`apps/api` chế độ worker). Không dựng bus tổng quát hơn mức này (SL-04).
 
 **Tiêu chí chấp nhận:**
+
 - [ ] API dừng sau commit → relay chạy lại vẫn phát; rollback → không có dòng outbox
 - [ ] Cùng event giao 2 lần → handler chạy 1 lần; event `aggregateVersion` cũ bị bỏ qua (vd không leo thang sau ack)
 - [ ] Valkey xóa sạch sau khi relay đã phát → lệnh replay outbox theo khoảng thời gian phát lại, consumer không chạy trùng (RA-03)
@@ -231,6 +247,7 @@ hết retry → DLQ + metric. Entry point worker (`apps/api` chế độ worker)
 `MockOcrAdapter` cho dev/test. `BvOcrAdapter` chỉ làm khi CNTT BV cấp spec.
 
 **Tiêu chí chấp nhận:**
+
 - [ ] `MockOcrAdapter` qua test của app; output parse được bằng schema contracts (có đơn vị)
 - [ ] Chỉ phụ thuộc `@liver-care/contracts`; không package nào import ngược ai-extractor
 - [ ] Kết luận (hoặc "chờ spec") ghi OQ-009/OQ-023 và ADR-015
@@ -246,6 +263,7 @@ hết retry → DLQ + metric. Entry point worker (`apps/api` chế độ worker)
 Code spike không merge vào app — chỉ giữ kết luận.
 
 **Tiêu chí chấp nhận:**
+
 - [ ] Kết luận giữ BullMQ-PG hay đổi pg-boss ghi vào ADR-008 (bump version ARCHITECTURE + dòng lịch sử)
 
 **Kiểm tra:** đọc lại ADR-008; `pnpm typecheck` không đổi
@@ -254,6 +272,7 @@ Code spike không merge vào app — chỉ giữ kết luận.
 **Quy mô:** S
 
 ## Checkpoint CP4 — Thoát M1
+
 - [ ] Điều kiện thoát M1 (BRD 13.2) đạt, "CI xanh" thay bằng kiểm tra local (OQ-060)
 - [ ] Một event mẫu đi đủ producer → outbox → relay → consumer idempotent; cổng quyết định: kết luận S1/S2 ghi ADR-008/ADR-015
 - [ ] Người duyệt xem lại → tách task chi tiết M2 vào file này

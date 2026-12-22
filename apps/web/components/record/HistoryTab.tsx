@@ -1,7 +1,23 @@
 'use client'
 
-import { api, can, fmt, noteKindLabel, type MedicalHistory, type NoteKind, type Patient } from '@liver-care/core'
-import { Body, Btn, Caption, EmptyState, Field, Notice, Num, Segmented, SkeletonList, Surface, TextField, useMe, useOptimistic, useQuery, SectionHead } from '@liver-care/ui'
+import { api, can, fmt, type MedicalHistory, type NoteKind, noteKindLabel, type Patient } from '@liver-care/core'
+import {
+  Body,
+  Btn,
+  Caption,
+  EmptyState,
+  Field,
+  Notice,
+  Num,
+  SectionHead,
+  Segmented,
+  SkeletonList,
+  Surface,
+  TextField,
+  useMe,
+  useOptimistic,
+  useQuery,
+} from '@liver-care/ui'
 import { History, Stethoscope } from 'lucide-react-native'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
@@ -31,13 +47,27 @@ function Stepper({ label, value, onChange }: { label: string; value: number; onC
     <XStack justifyContent="space-between" alignItems="center" paddingVertical={6}>
       <Body small>{label}</Body>
       <XStack alignItems="center" gap={4}>
-        <Btn tone="secondary" size="sm" width={{ default: 36, touchable: 44 }} paddingHorizontal={0} onPress={() => onChange(Math.max(0, value - 1))} aria-label={`Giảm ${label}`}>
+        <Btn
+          tone="secondary"
+          size="sm"
+          width={{ default: 36, touchable: 44 }}
+          paddingHorizontal={0}
+          onPress={() => onChange(Math.max(0, value - 1))}
+          aria-label={`Giảm ${label}`}
+        >
           −
         </Btn>
         <Num width={36} textAlign="center" fontWeight="600">
           {value}
         </Num>
-        <Btn tone="secondary" size="sm" width={{ default: 36, touchable: 44 }} paddingHorizontal={0} onPress={() => onChange(value + 1)} aria-label={`Tăng ${label}`}>
+        <Btn
+          tone="secondary"
+          size="sm"
+          width={{ default: 36, touchable: 44 }}
+          paddingHorizontal={0}
+          onPress={() => onChange(value + 1)}
+          aria-label={`Tăng ${label}`}
+        >
           +
         </Btn>
       </XStack>
@@ -56,7 +86,13 @@ function HistoryPanel({ patient, onChanged }: { patient: Patient; onChanged: () 
   const zeroLabels = COUNTS.filter((c) => !h[c.key]).map((c) => c.label.toLowerCase())
 
   async function save() {
-    const next = { ...draft, conditions: conditions.split('\n').map((s) => s.trim()).filter(Boolean) }
+    const next = {
+      ...draft,
+      conditions: conditions
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    }
     setEditing(false)
     try {
       await api.updateHistory(patient.id, next)
@@ -74,8 +110,13 @@ function HistoryPanel({ patient, onChanged }: { patient: Patient; onChanged: () 
         icon={History}
         tint="orange"
         action={
-          canEdit && !editing && (
-            <Btn tone="quiet" size="sm" onPress={() => (setDraft(h), setConditions(h.conditions.join('\n')), setEditing(true))}>
+          canEdit &&
+          !editing && (
+            <Btn
+              tone="quiet"
+              size="sm"
+              onPress={() => (setDraft(h), setConditions(h.conditions.join('\n')), setEditing(true))}
+            >
               Sửa
             </Btn>
           )
@@ -85,13 +126,28 @@ function HistoryPanel({ patient, onChanged }: { patient: Patient; onChanged: () 
       <Surface padding={14} gap={16}>
         {editing ? (
           <>
-            <TextField label="Bệnh đã được chẩn đoán" hint="Mỗi dòng một bệnh" value={conditions} onChangeText={setConditions} multiline />
+            <TextField
+              label="Bệnh đã được chẩn đoán"
+              hint="Mỗi dòng một bệnh"
+              value={conditions}
+              onChangeText={setConditions}
+              multiline
+            />
             <YStack>
               {COUNTS.map((c) => (
-                <Stepper key={c.key} label={`Số lần ${c.label.toLowerCase()}`} value={draft[c.key]} onChange={(n) => setDraft({ ...draft, [c.key]: n })} />
+                <Stepper
+                  key={c.key}
+                  label={`Số lần ${c.label.toLowerCase()}`}
+                  value={draft[c.key]}
+                  onChange={(n) => setDraft({ ...draft, [c.key]: n })}
+                />
               ))}
             </YStack>
-            <TextField label="Dị ứng" value={draft.allergies} onChangeText={(v) => setDraft({ ...draft, allergies: v })} />
+            <TextField
+              label="Dị ứng"
+              value={draft.allergies}
+              onChangeText={(v) => setDraft({ ...draft, allergies: v })}
+            />
             <XStack gap={8}>
               <Btn onPress={save}>Lưu tiền căn</Btn>
               <Btn tone="quiet" onPress={() => setEditing(false)}>
@@ -110,7 +166,14 @@ function HistoryPanel({ patient, onChanged }: { patient: Patient; onChanged: () 
             {zeroLabels.length < COUNTS.length && (
               <YStack>
                 {COUNTS.filter((c) => h[c.key] > 0).map((c) => (
-                  <XStack key={c.key} justifyContent="space-between" alignItems="baseline" paddingVertical={6} borderTopWidth={1} borderColor="$line">
+                  <XStack
+                    key={c.key}
+                    justifyContent="space-between"
+                    alignItems="baseline"
+                    paddingVertical={6}
+                    borderTopWidth={1}
+                    borderColor="$line"
+                  >
                     <Body small>{c.label}</Body>
                     <XStack gap={4} alignItems="baseline">
                       <Num fontWeight="600">{h[c.key]}</Num>
@@ -122,7 +185,13 @@ function HistoryPanel({ patient, onChanged }: { patient: Patient; onChanged: () 
             )}
             {zeroLabels.length > 0 && <Caption>Chưa từng: {zeroLabels.join(', ')}</Caption>}
             <Field label="Bệnh đã được chẩn đoán">
-              <YStack>{h.conditions.length ? h.conditions.map((c) => <Body key={c}>{c}</Body>) : <Body muted>Chưa ghi nhận</Body>}</YStack>
+              <YStack>
+                {h.conditions.length ? (
+                  h.conditions.map((c) => <Body key={c}>{c}</Body>)
+                ) : (
+                  <Body muted>Chưa ghi nhận</Body>
+                )}
+              </YStack>
             </Field>
             {h.surgeries.length > 0 && <Field label="Phẫu thuật, thủ thuật">{h.surgeries.join('; ')}</Field>}
             <Caption>
@@ -153,7 +222,9 @@ function NotesPanel({ patient }: { patient: Patient }) {
     setText('')
     setOpen(false)
     // The API stamps the author; the draft shows the signed-in name until it lands.
-    run([{ ...draft, author: me.name, id: `tmp${Date.now()}`, at: new Date().toISOString() }, ...q.data], () => api.addNote(draft))
+    run([{ ...draft, author: me.name, id: `tmp${Date.now()}`, at: new Date().toISOString() }, ...q.data], () =>
+      api.addNote(draft),
+    )
   }
   const shown = (q.data ?? []).filter((n) => filter === 'all' || n.kind === filter)
   // One visit's notes (same minute, same author) read as one block under one header.
@@ -170,11 +241,26 @@ function NotesPanel({ patient }: { patient: Patient }) {
         title="Bệnh sử, khám lâm sàng, chẩn đoán"
         icon={Stethoscope}
         tint="brand"
-        action={<Segmented label="Lọc ghi chép" options={[{ value: 'all' as const, label: 'Tất cả' }, ...KINDS.map((k) => ({ value: k, label: noteKindLabel[k] }))]} value={filter} onChange={setFilter} />}
+        action={
+          <Segmented
+            label="Lọc ghi chép"
+            options={[
+              { value: 'all' as const, label: 'Tất cả' },
+              ...KINDS.map((k) => ({ value: k, label: noteKindLabel[k] })),
+            ]}
+            value={filter}
+            onChange={setFilter}
+          />
+        }
       />
       {open ? (
         <Surface padding={14} gap={12}>
-          <Segmented label="Loại ghi chép" options={KINDS.map((k) => ({ value: k, label: noteKindLabel[k] }))} value={kind} onChange={setKind} />
+          <Segmented
+            label="Loại ghi chép"
+            options={KINDS.map((k) => ({ value: k, label: noteKindLabel[k] }))}
+            value={kind}
+            onChange={setKind}
+          />
           <TextField label={`Ghi ${noteKindLabel[kind].toLowerCase()}`} value={text} onChangeText={setText} multiline />
           <XStack gap={8}>
             <Btn onPress={add} disabled={!text.trim()}>
@@ -187,9 +273,14 @@ function NotesPanel({ patient }: { patient: Patient }) {
         </Surface>
       ) : (
         canEdit && (
-        <Btn tone="secondary" size="sm" alignSelf="flex-start" onPress={() => (setKind(filter !== 'all' ? filter : 'khamLamSang'), setOpen(true))}>
-          Thêm ghi chép
-        </Btn>
+          <Btn
+            tone="secondary"
+            size="sm"
+            alignSelf="flex-start"
+            onPress={() => (setKind(filter !== 'all' ? filter : 'khamLamSang'), setOpen(true))}
+          >
+            Thêm ghi chép
+          </Btn>
         )
       )}
       {error && <Notice text={`${error} Ghi chép vừa nhập đã bị gỡ khỏi danh sách.`} onClose={clearError} />}
@@ -212,7 +303,15 @@ function NotesPanel({ patient }: { patient: Patient }) {
             const [first] = g.notes
             const tmp = first.id.startsWith('tmp')
             return (
-              <YStack key={first.id} paddingVertical={10} paddingHorizontal={14} gap={6} borderTopWidth={gi ? 1 : 0} borderColor="$line" opacity={tmp ? 0.6 : 1}>
+              <YStack
+                key={first.id}
+                paddingVertical={10}
+                paddingHorizontal={14}
+                gap={6}
+                borderTopWidth={gi ? 1 : 0}
+                borderColor="$line"
+                opacity={tmp ? 0.6 : 1}
+              >
                 <Caption>
                   {fmt.date(first.at)} {fmt.time(first.at)}, {first.author}
                   {tmp ? ', đang lưu' : ''}

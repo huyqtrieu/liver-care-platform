@@ -1,6 +1,14 @@
 'use client'
 
-import { api, type DocKind, type DocPage, type ExtractedLab, type MedicalDocument, type PageQuality, type ReadIdentity } from '@liver-care/core'
+import {
+  api,
+  type DocKind,
+  type DocPage,
+  type ExtractedLab,
+  type MedicalDocument,
+  type PageQuality,
+  type ReadIdentity,
+} from '@liver-care/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 const MAX_BYTES = 20 * 1024 * 1024
@@ -8,7 +16,13 @@ const ACCEPT = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
 const LONG_SIDE = 2000
 
 /** What the route read off one page. */
-type Read = { labs: ExtractedLab[]; findings?: string; identity?: ReadIdentity; sheetDate?: string; quality?: PageQuality }
+type Read = {
+  labs: ExtractedLab[]
+  findings?: string
+  identity?: ReadIdentity
+  sheetDate?: string
+  quality?: PageQuality
+}
 
 export type PageState = 'ready' | 'uploading' | 'reading' | 'done' | 'failed'
 
@@ -51,7 +65,15 @@ async function prepare(f: File): Promise<IntakePage | string> {
     // The same data URL is the POST body and DocPage.uri, so the review page can show it and nothing needs revoking.
     const uri = c.toDataURL('image/jpeg', 0.85)
     const blob = await (await fetch(uri)).blob()
-    return { ...base, uri, mime: 'image/jpeg', blob, width: c.width, height: c.height, small: Math.min(c.width, c.height) < 1000 }
+    return {
+      ...base,
+      uri,
+      mime: 'image/jpeg',
+      blob,
+      width: c.width,
+      height: c.height,
+      small: Math.min(c.width, c.height) < 1000,
+    }
   } catch {
     return 'Không mở được ảnh này. Hãy chụp lại.'
   }
@@ -97,7 +119,11 @@ export function mergeLabs(pages: { labs: ExtractedLab[]; page: number }[]): Extr
         l.key,
         prev.value === l.value
           ? best
-          : { ...best, confidence: Math.min(best.confidence, 0.6), sourceText: `Trang ${prev.page! + 1}: ${prev.sourceText} / Trang ${l.page + 1}: ${l.sourceText}` },
+          : {
+              ...best,
+              confidence: Math.min(best.confidence, 0.6),
+              sourceText: `Trang ${prev.page! + 1}: ${prev.sourceText} / Trang ${l.page + 1}: ${l.sourceText}`,
+            },
       )
     }
   return [...out.values()]
@@ -121,14 +147,18 @@ export function useIntake(patientId?: string, onUploaded?: (d: MedicalDocument) 
     if (!patientId) return
     let on = true
     Promise.all([api.consentGranted(patientId, 'aiReading'), api.consents(patientId)])
-      .then(([granted, list]) => on && setConsent({ granted, at: list.filter((c) => c.kind === 'aiReading' && c.granted).at(-1)?.at }))
+      .then(
+        ([granted, list]) =>
+          on && setConsent({ granted, at: list.filter((c) => c.kind === 'aiReading' && c.granted).at(-1)?.at }),
+      )
       .catch(() => on && setConsent({ granted: false }))
     return () => {
       on = false
     }
   }, [patientId])
 
-  const patch = (id: string, p: Partial<IntakePage>) => setPages((all) => all.map((x) => (x.id === id ? { ...x, ...p } : x)))
+  const patch = (id: string, p: Partial<IntakePage>) =>
+    setPages((all) => all.map((x) => (x.id === id ? { ...x, ...p } : x)))
 
   const add = useCallback(async (files: File[]) => {
     const prepared = await Promise.all(files.map(prepare))
@@ -194,7 +224,13 @@ export function useIntake(patientId?: string, onUploaded?: (d: MedicalDocument) 
       return
     }
     const reads = done.map((p) => results.get(p.id))
-    const pageList: DocPage[] = done.map((p, i) => ({ uri: p.uri, mime: p.mime, quality: reads[i]?.quality, width: p.width, height: p.height }))
+    const pageList: DocPage[] = done.map((p, i) => ({
+      uri: p.uri,
+      mime: p.mime,
+      quality: reads[i]?.quality,
+      width: p.width,
+      height: p.height,
+    }))
     const firstId = reads.find((r) => r?.identity)?.identity
     const sheetDate = reads.find((r) => r?.sheetDate)?.sheetDate
     // A mixed batch that fell back mid-way sends nothing read: demo and manual both start from no values.
@@ -202,13 +238,36 @@ export function useIntake(patientId?: string, onUploaded?: (d: MedicalDocument) 
       mode === 'ai'
         ? {
             // shortcut: a PDF is one pageList entry, so its rows point at that entry, not at the PDF's inner page.
-            labs: mergeLabs(reads.map((r, i) => ({ labs: (r?.labs ?? []).map((l) => ({ ...l, page: done[i].mime === 'application/pdf' ? i : (l.page ?? i) })), page: i }))),
-            findings: reads.map((r) => r?.findings).filter(Boolean).join(' ') || undefined,
+            labs: mergeLabs(
+              reads.map((r, i) => ({
+                labs: (r?.labs ?? []).map((l) => ({
+                  ...l,
+                  page: done[i].mime === 'application/pdf' ? i : (l.page ?? i),
+                })),
+                page: i,
+              })),
+            ),
+            findings:
+              reads
+                .map((r) => r?.findings)
+                .filter(Boolean)
+                .join(' ') || undefined,
           }
         : undefined
     try {
       const doc = await api.uploadDocument(
-        { patientId, kind, title: title.trim() || done[0].name, pages: pageList.length, pageList, source: 'file', identity: firstId, sheetDate, at: sheetDate ?? new Date().toISOString(), reader: mode },
+        {
+          patientId,
+          kind,
+          title: title.trim() || done[0].name,
+          pages: pageList.length,
+          pageList,
+          source: 'file',
+          identity: firstId,
+          sheetDate,
+          at: sheetDate ?? new Date().toISOString(),
+          reader: mode,
+        },
         extracted,
       )
       setDemo(mode === 'demo')
@@ -224,5 +283,22 @@ export function useIntake(patientId?: string, onUploaded?: (d: MedicalDocument) 
     }
   }
 
-  return { pages, errors, kind, setKind, title, setTitle, busy, error, setError, demo, setDemo, aiOff, consent, add, remove, send }
+  return {
+    pages,
+    errors,
+    kind,
+    setKind,
+    title,
+    setTitle,
+    busy,
+    error,
+    setError,
+    demo,
+    setDemo,
+    aiOff,
+    consent,
+    add,
+    remove,
+    send,
+  }
 }

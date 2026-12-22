@@ -29,6 +29,7 @@ export type SymptomKey =
 export type UrineAmount = 'binhThuong' | 'it' | 'ratIt'
 
 import type { LabFlag, LabKey, LabPoint } from './labs'
+
 export type { LabFlag, LabKey, LabPoint }
 
 export interface Caregiver {

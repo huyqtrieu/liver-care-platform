@@ -1,6 +1,6 @@
 'use client'
 
-import { api, grants, permGroups, permLabel, roleLabel, sensitivePerms, type Perm, type Role } from '@liver-care/core'
+import { api, grants, type Perm, permGroups, permLabel, type Role, roleLabel, sensitivePerms } from '@liver-care/core'
 import { Caption, Icon, Notice, Num, Surface, useQuery } from '@liver-care/ui'
 import { Check } from 'lucide-react-native'
 import { Text, XStack, YStack } from 'tamagui'
@@ -21,7 +21,10 @@ export default function RolesPage() {
 
   return (
     <Shell>
-      <PageHead title="Vai trò và quyền" description="Quyền được cố định trong hệ thống. Liên hệ nhóm phát triển để thay đổi." />
+      <PageHead
+        title="Vai trò và quyền"
+        description="Quyền được cố định trong hệ thống. Liên hệ nhóm phát triển để thay đổi."
+      />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48} gap={12} maxWidth={1100}>
         {staff.error && <Notice text={staff.error} onRetry={staff.reload} />}
         {/* No overflow hidden here: it would stop the header row from sticking. */}
@@ -63,37 +66,64 @@ export default function RolesPage() {
                   {g.label}
                 </Caption>
               </XStack>
-                <YStack>
-                  {g.perms.map((p) => {
-                    const sensitive = sensitivePerms.includes(p)
-                    return (
-                      <XStack key={p} role="row" {...row} minHeight={44} paddingVertical={8} borderTopWidth={1} borderColor="$line">
-                        <YStack role="cell" flex={1} minWidth={200} gap={2}>
-                          <XStack gap={8} alignItems="center">
-                            {sensitive && <YStack width={8} height={8} borderRadius={9999} backgroundColor="$caution" aria-label="Quyền nhạy cảm" />}
-                            <Text fontFamily="$body" fontSize="$2" lineHeight="$2" color="$ink" flexShrink={1}>
-                              {permLabel[p]}
-                            </Text>
-                          </XStack>
-                          {sensitive && sensitiveNote[p] ? <Caption paddingLeft={16}>{sensitiveNote[p]}</Caption> : null}
+              <YStack>
+                {g.perms.map((p) => {
+                  const sensitive = sensitivePerms.includes(p)
+                  return (
+                    <XStack
+                      key={p}
+                      role="row"
+                      {...row}
+                      minHeight={44}
+                      paddingVertical={8}
+                      borderTopWidth={1}
+                      borderColor="$line"
+                    >
+                      <YStack role="cell" flex={1} minWidth={200} gap={2}>
+                        <XStack gap={8} alignItems="center">
+                          {sensitive && (
+                            <YStack
+                              width={8}
+                              height={8}
+                              borderRadius={9999}
+                              backgroundColor="$caution"
+                              aria-label="Quyền nhạy cảm"
+                            />
+                          )}
+                          <Text fontFamily="$body" fontSize="$2" lineHeight="$2" color="$ink" flexShrink={1}>
+                            {permLabel[p]}
+                          </Text>
+                        </XStack>
+                        {sensitive && sensitiveNote[p] ? <Caption paddingLeft={16}>{sensitiveNote[p]}</Caption> : null}
+                      </YStack>
+                      {roles.map((r) => (
+                        <YStack key={r} role="cell" {...roleCell}>
+                          {grants[r].includes(p) ? (
+                            <Icon as={Check} size={18} color="$brand" label={`${roleLabel[r]}: có`} />
+                          ) : (
+                            <Caption color="$inkSubtle" aria-label={`${roleLabel[r]}: không`}>
+                              –
+                            </Caption>
+                          )}
                         </YStack>
-                        {roles.map((r) => (
-                          <YStack key={r} role="cell" {...roleCell}>
-                            {grants[r].includes(p) ? <Icon as={Check} size={18} color="$brand" label={`${roleLabel[r]}: có`} /> : <Caption color="$inkSubtle" aria-label={`${roleLabel[r]}: không`}>–</Caption>}
-                          </YStack>
-                        ))}
-                      </XStack>
-                    )
-                  })}
-                </YStack>
+                      ))}
+                    </XStack>
+                  )
+                })}
+              </YStack>
             </YStack>
           ))}
         </Surface>
 
         <YStack gap={4} paddingHorizontal={4}>
           <Caption>Chấm cam: quyền nhạy cảm, được xem xét trong nhật ký truy cập.</Caption>
-          <Caption>Người nhà chỉ xem: chỉ xem hồ sơ và gọi video. Người nhà được ủy quyền: không mời người khác, không đổi đồng ý.</Caption>
-          <Caption>Điều dưỡng, bác sĩ và trưởng khoa đều duyệt được tài liệu AI đọc; nhật ký ghi người duyệt và vai trò.</Caption>
+          <Caption>
+            Người nhà chỉ xem: chỉ xem hồ sơ và gọi video. Người nhà được ủy quyền: không mời người khác, không đổi đồng
+            ý.
+          </Caption>
+          <Caption>
+            Điều dưỡng, bác sĩ và trưởng khoa đều duyệt được tài liệu AI đọc; nhật ký ghi người duyệt và vai trò.
+          </Caption>
         </YStack>
       </YStack>
     </Shell>

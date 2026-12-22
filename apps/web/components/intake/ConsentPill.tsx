@@ -9,5 +9,7 @@ export function ConsentPill({ aiOff, consent }: { aiOff: boolean; consent?: { gr
   if (!consent.granted) return <Pill tint="caution">Người bệnh chưa đồng ý: nhập tay</Pill>
   // Known only after the server answered 503 once in this tab.
   if (aiOff) return <Pill>AI đọc thật: tắt</Pill>
-  return <Pill tint="stable">{consent.at ? `Đã đồng ý cho AI đọc (${fmt.date(consent.at)})` : 'Đã đồng ý cho AI đọc'}</Pill>
+  return (
+    <Pill tint="stable">{consent.at ? `Đã đồng ý cho AI đọc (${fmt.date(consent.at)})` : 'Đã đồng ý cho AI đọc'}</Pill>
+  )
 }

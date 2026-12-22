@@ -1,10 +1,10 @@
-import { Module } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { AuthGuard } from './common/auth.guard';
-import { HttpExceptionFilter } from './common/http-exception.filter';
-import { PatientsModule } from './modules/patients';
+import { Module } from '@nestjs/common'
+import { APP_FILTER, APP_GUARD } from '@nestjs/core'
+import { AppController } from './app.controller'
+import { AppService } from './app.service'
+import { AuthGuard } from './common/auth.guard'
+import { HttpExceptionFilter } from './common/http-exception.filter'
+import { PatientsModule } from './modules/patients'
 
 @Module({
   imports: [PatientsModule],

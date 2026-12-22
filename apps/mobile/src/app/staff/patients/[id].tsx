@@ -1,44 +1,44 @@
 import {
   api,
+  type ClinicalNote,
   can,
+  type Donor,
   docKindLabel,
-  fmt,
+  type ExtractedLab,
   ForbiddenError,
+  fmt,
+  type IdMatch,
   identityCheck,
   isDuplicate,
+  type LabKey,
   labMeta,
+  type MedicalDocument,
+  type NoteKind,
   noteKindLabel,
+  type Patient,
   qualityLabel,
   score,
   scoreKind,
   scoreSeries,
   symptomLabel,
+  type TriageItem,
   uploaderText,
   urgencyLabel,
-  type ClinicalNote,
-  type Donor,
-  type ExtractedLab,
-  type IdMatch,
-  type LabKey,
-  type MedicalDocument,
-  type NoteKind,
-  type Patient,
-  type TriageItem,
 } from '@liver-care/core'
 import {
   Body,
   Btn,
-  IconButton,
   Caption,
   Checkbox,
   Disclosure,
   EmptyState,
   Heading,
+  IconButton,
   LabTrend,
   Notice,
   Num,
-  parseDecimal,
   Pill,
+  parseDecimal,
   ScoreValue,
   Segmented,
   SeverityTag,
@@ -60,8 +60,8 @@ import { Linking } from 'react-native'
 import { Input, ScrollView, Text, XStack, YStack } from 'tamagui'
 import { ListRow } from '@/lib/ListRow'
 import { Page } from '@/lib/Page'
-import { ScreenHeader } from '@/lib/ScreenHeader'
 import { PageThumb, PageViewer, viewable } from '@/lib/ScanFlow'
+import { ScreenHeader } from '@/lib/ScreenHeader'
 import { isChild } from '@/lib/who'
 
 const moreLabs: LabKey[] = ['creatinine', 'sodium', 'ggt', 'ast', 'alt', 'plt', 'hb']
@@ -107,7 +107,11 @@ function ReviewCard({
   doc: MedicalDocument
   patient: Patient
   canApprove: boolean
-  onApprove: (labs: ExtractedLab[], conclusion: string, opts: { at: string; verified: boolean; findings?: string }) => Promise<void>
+  onApprove: (
+    labs: ExtractedLab[],
+    conclusion: string,
+    opts: { at: string; verified: boolean; findings?: string },
+  ) => Promise<void>
   onReject: (reason: string, purge?: boolean) => void
 }) {
   const check = identityCheck(patient, doc.identity)
@@ -120,7 +124,12 @@ function ReviewCard({
   // Values already in the record for that day start unticked, so a re-sent sheet does not double up.
   // Low-confidence reads and demo values also start unticked: the reviewer ticks them after comparing.
   const [keep, setKeep] = useState(() =>
-    labs.map((l) => doc.reader !== 'demo' && l.confidence >= 0.8 && (!doc.sheetDate || !isDuplicate(history[l.key], doc.sheetDate, l.value))),
+    labs.map(
+      (l) =>
+        doc.reader !== 'demo' &&
+        l.confidence >= 0.8 &&
+        (!doc.sheetDate || !isDuplicate(history[l.key], doc.sheetDate, l.value)),
+    ),
   )
   const [ticked, setTicked] = useState(false)
   const [conclusion, setConclusion] = useState('')
@@ -156,18 +165,34 @@ function ReviewCard({
       <YStack gap={2}>
         <Body strong>{doc.title}</Body>
         <Caption>
-          {docKindLabel[doc.kind]}, gửi ngày {fmt.date(doc.at)}, <Num scale="small" fontSize="$1" color="$inkMuted">{doc.pages}</Num> trang, {uploaderText(doc)}
+          {docKindLabel[doc.kind]}, gửi ngày {fmt.date(doc.at)},{' '}
+          <Num scale="small" fontSize="$1" color="$inkMuted">
+            {doc.pages}
+          </Num>{' '}
+          trang, {uploaderText(doc)}
         </Caption>
       </YStack>
 
       {pages.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
           {pages.map((pg, i) => (
-            <PageThumb key={i} uri={pg.uri} n={i + 1} note={pg.quality && pg.quality !== 'ok' ? qualityLabel[pg.quality] : undefined} onPress={() => setOpen(i)} />
+            <PageThumb
+              key={i}
+              uri={pg.uri}
+              n={i + 1}
+              note={pg.quality && pg.quality !== 'ok' ? qualityLabel[pg.quality] : undefined}
+              onPress={() => setOpen(i)}
+            />
           ))}
         </ScrollView>
       )}
-      {open !== undefined && pages[open] && <PageViewer uri={pages[open].uri} label={`Trang ${open + 1}/${pages.length}`} onClose={() => setOpen(undefined)} />}
+      {open !== undefined && pages[open] && (
+        <PageViewer
+          uri={pages[open].uri}
+          label={`Trang ${open + 1}/${pages.length}`}
+          onClose={() => setOpen(undefined)}
+        />
+      )}
 
       <YStack gap={2}>
         <IdLine label="Họ tên" value={id?.name} m={check.name} />
@@ -189,15 +214,28 @@ function ReviewCard({
         </YStack>
       ) : (
         <>
-          {check.needsTick && <Checkbox checked={ticked} onChange={setTicked} label="Tôi đã đối chiếu họ tên, ngày sinh trên bản gốc" />}
-          <TextField label="Ngày trên phiếu" value={date} onChangeText={setDate} inputMode="numeric" placeholder="ngày/tháng/năm" error={dateError} hint={!date ? 'Bắt buộc. Ngày lấy mẫu in trên phiếu.' : undefined} width={220} />
+          {check.needsTick && (
+            <Checkbox checked={ticked} onChange={setTicked} label="Tôi đã đối chiếu họ tên, ngày sinh trên bản gốc" />
+          )}
+          <TextField
+            label="Ngày trên phiếu"
+            value={date}
+            onChangeText={setDate}
+            inputMode="numeric"
+            placeholder="ngày/tháng/năm"
+            error={dateError}
+            hint={!date ? 'Bắt buộc. Ngày lấy mẫu in trên phiếu.' : undefined}
+            width={220}
+          />
           {doc.reader === 'demo' && (
             <YStack gap={4}>
               <Pill tint="caution">Số liệu mẫu</Pill>
               <Caption>Không đọc từ tệp. Đối chiếu bản gốc hoặc nhập tay.</Caption>
             </YStack>
           )}
-          {doc.reader === 'manual' && <Caption>Người bệnh chưa đồng ý cho AI đọc. Đối chiếu bản gốc trên web để nhập chỉ số.</Caption>}
+          {doc.reader === 'manual' && (
+            <Caption>Người bệnh chưa đồng ý cho AI đọc. Đối chiếu bản gốc trên web để nhập chỉ số.</Caption>
+          )}
 
           {labs.length > 0 && (
             <YStack gap={12}>
@@ -231,7 +269,9 @@ function ReviewCard({
                           }
                         />
                       </YStack>
-                      {prev && <Caption fontVariant={['tabular-nums']}>{`trước ${fmt.num(prev.value, meta.digits)}`}</Caption>}
+                      {prev && (
+                        <Caption fontVariant={['tabular-nums']}>{`trước ${fmt.num(prev.value, meta.digits)}`}</Caption>
+                      )}
                       <Input
                         width={96}
                         height={48}
@@ -274,10 +314,20 @@ function ReviewCard({
           )}
           {/* For imaging, endoscopy and prescriptions this is the only extracted content, so it stays open. */}
           {doc.extracted?.findings !== undefined && (
-            <TextField label={doc.reader === 'ai' ? 'Mô tả AI đọc được, sửa nếu sai' : 'Mô tả trên phiếu'} value={findings} onChangeText={setFindings} multiline />
+            <TextField
+              label={doc.reader === 'ai' ? 'Mô tả AI đọc được, sửa nếu sai' : 'Mô tả trên phiếu'}
+              value={findings}
+              onChangeText={setFindings}
+              multiline
+            />
           )}
 
-          <TextField label="Kết luận, hướng điều trị tiếp (người bệnh sẽ thấy)" value={conclusion} onChangeText={setConclusion} multiline />
+          <TextField
+            label="Kết luận, hướng điều trị tiếp (người bệnh sẽ thấy)"
+            value={conclusion}
+            onChangeText={setConclusion}
+            multiline
+          />
           {error && <Notice text={`${error} Các chỉnh sửa vẫn còn.`} onClose={() => setError(undefined)} />}
           {canApprove ? (
             <YStack gap={6}>
@@ -285,7 +335,11 @@ function ReviewCard({
                 <Btn disabled={!ready} onPress={approve}>
                   {busy ? 'Đang lưu…' : kept.length ? `Lưu ${kept.length} chỉ số vào hồ sơ` : 'Duyệt và lưu vào hồ sơ'}
                 </Btn>
-                <Btn tone="quiet" disabled={busy} onPress={() => onReject(conclusion.trim() || 'Ảnh chưa rõ, xin chụp lại trang này.')}>
+                <Btn
+                  tone="quiet"
+                  disabled={busy}
+                  onPress={() => onReject(conclusion.trim() || 'Ảnh chưa rõ, xin chụp lại trang này.')}
+                >
                   Yêu cầu gửi lại
                 </Btn>
               </XStack>
@@ -319,8 +373,18 @@ function ReportLines({ item }: { item: TriageItem }) {
           {fmt.date(report.at)} {fmt.time(report.at)}
         </Caption>
       </XStack>
-      <Body small>{report.noSymptoms ? 'Hôm nay không có dấu hiệu bất thường' : reasons.length ? reasons.join('. ') : report.symptoms.map((k) => symptomLabel[k]).join(', ') || 'Không ghi nhận triệu chứng'}</Body>
-      {report.note ? <Body small muted>“{report.note}”</Body> : null}
+      <Body small>
+        {report.noSymptoms
+          ? 'Hôm nay không có dấu hiệu bất thường'
+          : reasons.length
+            ? reasons.join('. ')
+            : report.symptoms.map((k) => symptomLabel[k]).join(', ') || 'Không ghi nhận triệu chứng'}
+      </Body>
+      {report.note ? (
+        <Body small muted>
+          “{report.note}”
+        </Body>
+      ) : null}
     </YStack>
   )
 }
@@ -335,12 +399,20 @@ function DonorCard({ donor }: { donor: Donor }) {
             {donor.name} ({donor.relation.toLowerCase()})
           </Body>
           <Caption>
-            Nhóm máu {donor.bloodGroup}, <Num scale="small" fontSize="$1" color="$inkMuted">{donor.age}</Num> tuổi
+            Nhóm máu {donor.bloodGroup},{' '}
+            <Num scale="small" fontSize="$1" color="$inkMuted">
+              {donor.age}
+            </Num>{' '}
+            tuổi
           </Caption>
         </YStack>
-        <Pill tint={donor.status === 'phuHop' ? 'stable' : donor.status === 'khongPhuHop' ? 'danger' : 'neutral'}>{donorStatus[donor.status]}</Pill>
+        <Pill tint={donor.status === 'phuHop' ? 'stable' : donor.status === 'khongPhuHop' ? 'danger' : 'neutral'}>
+          {donorStatus[donor.status]}
+        </Pill>
       </XStack>
-      <Disclosure label={`Bilan người hiến (${donor.stepsDone.length}/${donor.stepsDone.length + donor.stepsLeft.length})`}>
+      <Disclosure
+        label={`Bilan người hiến (${donor.stepsDone.length}/${donor.stepsDone.length + donor.stepsLeft.length})`}
+      >
         <YStack gap={4}>
           {donor.stepsDone.map((x) => (
             <Body key={x} small>
@@ -432,7 +504,11 @@ export default function PatientDetail() {
   if (!p) {
     return (
       <Page>
-        <EmptyState title="Không tìm thấy hồ sơ" body="Hồ sơ này có thể đã được chuyển khoa. Quay lại danh sách để chọn bệnh nhân khác." action={{ label: 'Về danh sách', onPress: () => router.back() }} />
+        <EmptyState
+          title="Không tìm thấy hồ sơ"
+          body="Hồ sơ này có thể đã được chuyển khoa. Quay lại danh sách để chọn bệnh nhân khác."
+          action={{ label: 'Về danh sách', onPress: () => router.back() }}
+        />
       </Page>
     )
   }
@@ -440,12 +516,16 @@ export default function PatientDetail() {
   const s = score(p)
   const adult = scoreKind(p) === 'MELD'
   // MELD inputs lead for adults, PELD inputs for children.
-  const primary: LabKey[] = adult ? ['bilirubin', 'inr', 'creatinine', 'sodium', 'albumin'] : ['bilirubin', 'albumin', 'inr']
+  const primary: LabKey[] = adult
+    ? ['bilirubin', 'inr', 'creatinine', 'sodium', 'albumin']
+    : ['bilirubin', 'albumin', 'inr']
   const more = moreLabs.filter((k) => !primary.includes(k))
   const canApprove = can(me, 'document:approve', p)
   const canUpload = can(me, 'document:upload', p)
   // Post-operative day: the day of surgery is day 0.
-  const postOpDay = p.transplantedAt ? Math.max(0, Math.floor((Date.now() - new Date(p.transplantedAt).getTime()) / 86400_000)) : undefined
+  const postOpDay = p.transplantedAt
+    ? Math.max(0, Math.floor((Date.now() - new Date(p.transplantedAt).getTime()) / 86400_000))
+    : undefined
   const pending = docs.data?.filter((d) => d.ai === 'extracted') ?? []
   const reviewed = docs.data?.filter((d) => d.ai !== 'extracted') ?? []
   const latestAssessment = p.assessments[p.assessments.length - 1]
@@ -464,38 +544,69 @@ export default function PatientDetail() {
   }, undefined)
   const stepsDone = p.transplant.filter((x) => x.status === 'done').length
   // Same visit (author and day) reads as one card; Map keeps the newest-first order of first appearance.
-  const noteGroups = [...(notes.data ?? []).reduce((m, n) => {
-    const key = `${n.author}|${fmt.date(n.at)}`
-    m.set(key, [...(m.get(key) ?? []), n])
-    return m
-  }, new Map<string, ClinicalNote[]>()).values()]
+  const noteGroups = [
+    ...(notes.data ?? [])
+      .reduce((m, n) => {
+        const key = `${n.author}|${fmt.date(n.at)}`
+        m.set(key, [...(m.get(key) ?? []), n])
+        return m
+      }, new Map<string, ClinicalNote[]>())
+      .values(),
+  ]
   const scoreChip = s ? (
-    <YStack width={58} height={54} borderRadius={16} backgroundColor="$surfaceMuted" alignItems="center" justifyContent="center">
+    <YStack
+      width={58}
+      height={54}
+      borderRadius={16}
+      backgroundColor="$surfaceMuted"
+      alignItems="center"
+      justifyContent="center"
+    >
       <ScoreValue size="cell" kind={s.kind} value={s.value} />
     </YStack>
   ) : undefined
   const donorCard = p.donor ? <DonorCard donor={p.donor} /> : null
 
   // Pessimistic: a clinical write is only shown as saved once the API accepted it.
-  const approve = async (doc: MedicalDocument, labs: ExtractedLab[], conclusion: string, opts: { at: string; verified: boolean }) => {
+  const approve = async (
+    doc: MedicalDocument,
+    labs: ExtractedLab[],
+    conclusion: string,
+    opts: { at: string; verified: boolean },
+  ) => {
     await api.approveDocument(doc.id, labs, conclusion, opts)
     docs.reload()
     q.reload()
   }
   const reject = (doc: MedicalDocument, reason: string, purge?: boolean) =>
-    docs.data && docOpt.run(docs.data.map((d) => (d.id === doc.id ? { ...d, ai: 'rejected' as const, conclusion: reason } : d)), () => api.rejectDocument(doc.id, reason, { purge }))
+    docs.data &&
+    docOpt.run(
+      docs.data.map((d) => (d.id === doc.id ? { ...d, ai: 'rejected' as const, conclusion: reason } : d)),
+      () => api.rejectDocument(doc.id, reason, { purge }),
+    )
 
   const markStepDone = (key: string) => {
-    const steps = p.transplant.map((x) => (x.key === key ? { ...x, status: 'done' as const, date: new Date().toISOString() } : x))
+    const steps = p.transplant.map((x) =>
+      x.key === key ? { ...x, status: 'done' as const, date: new Date().toISOString() } : x,
+    )
     const next = steps.find((x) => x.status === 'todo')
-    opt.run({ ...p, transplant: steps.map((x) => (x === next ? { ...x, status: 'active' as const } : x)) }, () => api.updateStep(p.id, key, { status: 'done' }))
+    opt.run({ ...p, transplant: steps.map((x) => (x === next ? { ...x, status: 'active' as const } : x)) }, () =>
+      api.updateStep(p.id, key, { status: 'done' }),
+    )
   }
 
   const addNote = () => {
     const text = noteText.trim()
     if (!text || !notes.data) return
     setNoteText('')
-    const local = { id: `local-${Date.now()}`, patientId: p.id, at: new Date().toISOString(), author: me?.name ?? '', kind: noteKind, text }
+    const local = {
+      id: `local-${Date.now()}`,
+      patientId: p.id,
+      at: new Date().toISOString(),
+      author: me?.name ?? '',
+      kind: noteKind,
+      text,
+    }
     noteOpt.run([local, ...notes.data], () => api.addNote({ patientId: p.id, kind: noteKind, text }))
   }
 
@@ -505,7 +616,16 @@ export default function PatientDetail() {
     const c = { kind, note: compNote.trim() }
     setCompKind('')
     setCompNote('')
-    opt.run({ ...p, complications: [...p.complications, { ...c, id: `local-${Date.now()}`, at: new Date().toISOString(), resolved: false }] }, () => api.addComplication(p.id, c))
+    opt.run(
+      {
+        ...p,
+        complications: [
+          ...p.complications,
+          { ...c, id: `local-${Date.now()}`, at: new Date().toISOString(), resolved: false },
+        ],
+      },
+      () => api.addComplication(p.id, c),
+    )
   }
 
   return (
@@ -530,7 +650,13 @@ export default function PatientDetail() {
         action={
           canUpload || tab !== 'tongQuan' ? (
             <XStack gap={8} alignItems="center">
-              {canUpload && <IconButton icon={ScanLine} label="Chụp tài liệu" onPress={() => router.push(`/staff/patients/scan?patientId=${p.id}`)} />}
+              {canUpload && (
+                <IconButton
+                  icon={ScanLine}
+                  label="Chụp tài liệu"
+                  onPress={() => router.push(`/staff/patients/scan?patientId=${p.id}`)}
+                />
+              )}
               {tab !== 'tongQuan' && scoreChip}
             </XStack>
           ) : undefined
@@ -545,7 +671,15 @@ export default function PatientDetail() {
           <Body strong>{self ? 'Người bệnh' : 'Gia đình'} đăng ký nghe tư vấn ghép gan</Body>
           {p.consultRequest.note ? <Body small>“{p.consultRequest.note}”</Body> : null}
           <Caption>{fmt.ago(p.consultRequest.at)}</Caption>
-          <Btn size="sm" alignSelf="flex-start" onPress={() => opt.run({ ...p, consultRequest: { ...p.consultRequest!, status: 'daLienHe' } }, () => api.markConsultContacted(p.id))}>
+          <Btn
+            size="sm"
+            alignSelf="flex-start"
+            onPress={() =>
+              opt.run({ ...p, consultRequest: { ...p.consultRequest!, status: 'daLienHe' } }, () =>
+                api.markConsultContacted(p.id),
+              )
+            }
+          >
             Đánh dấu đã liên hệ
           </Btn>
         </Surface>
@@ -558,7 +692,12 @@ export default function PatientDetail() {
         tabs={[
           { value: 'tongQuan', label: 'Tổng quan' },
           { value: 'ketQua', label: 'Kết quả', count: pending.length },
-          { value: 'ghepGan', label: 'Ghép gan', count: openComplications.length, tone: openComplications.length ? 'danger' : 'neutral' },
+          {
+            value: 'ghepGan',
+            label: 'Ghép gan',
+            count: openComplications.length,
+            tone: openComplications.length ? 'danger' : 'neutral',
+          },
           { value: 'ghiChep', label: 'Ghi chép' },
         ]}
       />
@@ -594,7 +733,11 @@ export default function PatientDetail() {
             <Surface padding={16} gap={10}>
               <XStack justifyContent="space-between" alignItems="center" gap={8}>
                 <Heading>Màu phân 7 ngày</Heading>
-                {pale > 0 ? <Caption color="$danger">{`${pale}/${recentStool.length} ngày gần nhất bạc màu`}</Caption> : <Caption>Có màu</Caption>}
+                {pale > 0 ? (
+                  <Caption color="$danger">{`${pale}/${recentStool.length} ngày gần nhất bạc màu`}</Caption>
+                ) : (
+                  <Caption>Có màu</Caption>
+                )}
               </XStack>
               <StoolStrip size="card" history={p.stoolHistory.slice(-7)} />
             </Surface>
@@ -619,7 +762,11 @@ export default function PatientDetail() {
             </XStack>
             {primary.map((k) => p.labs[k] && <LabTrend key={k} lab={k} points={p.labs[k]!} adult={adult} />)}
             <Disclosure label="Xem thêm xét nghiệm">
-              <YStack gap={16}>{more.map((k) => p.labs[k] && <LabTrend key={k} lab={k} points={p.labs[k]!} height={32} adult={adult} />)}</YStack>
+              <YStack gap={16}>
+                {more.map(
+                  (k) => p.labs[k] && <LabTrend key={k} lab={k} points={p.labs[k]!} height={32} adult={adult} />,
+                )}
+              </YStack>
             </Disclosure>
           </Surface>
 
@@ -637,8 +784,16 @@ export default function PatientDetail() {
               }
               trailing={
                 <XStack gap={8}>
-                  <IconButton icon={MessageCircle} label={`Nhắn ${self ? 'người bệnh' : 'gia đình'}`} onPress={() => router.push(`/staff/messages/${p.id}`)} />
-                  <IconButton icon={Phone} label={`Gọi ${p.caregiver.phone}`} onPress={() => Linking.openURL(`tel:${p.caregiver.phone.replace(/\s/g, '')}`)} />
+                  <IconButton
+                    icon={MessageCircle}
+                    label={`Nhắn ${self ? 'người bệnh' : 'gia đình'}`}
+                    onPress={() => router.push(`/staff/messages/${p.id}`)}
+                  />
+                  <IconButton
+                    icon={Phone}
+                    label={`Gọi ${p.caregiver.phone}`}
+                    onPress={() => Linking.openURL(`tel:${p.caregiver.phone.replace(/\s/g, '')}`)}
+                  />
                 </XStack>
               }
             />
@@ -654,7 +809,13 @@ export default function PatientDetail() {
                     </Num>
                   </Caption>
                 }
-                trailing={<IconButton icon={Phone} label={`Gọi ${p.emergencyContact.phone}`} onPress={() => Linking.openURL(`tel:${p.emergencyContact!.phone.replace(/\s/g, '')}`)} />}
+                trailing={
+                  <IconButton
+                    icon={Phone}
+                    label={`Gọi ${p.emergencyContact.phone}`}
+                    onPress={() => Linking.openURL(`tel:${p.emergencyContact!.phone.replace(/\s/g, '')}`)}
+                  />
+                }
               />
             )}
           </Surface>
@@ -671,11 +832,21 @@ export default function PatientDetail() {
                 <YStack gap={12}>
                   <Heading>Chờ duyệt</Heading>
                   {pending.map((d) => (
-                    <ReviewCard key={d.id} doc={d} patient={p} canApprove={canApprove} onApprove={(labs, c, o) => approve(d, labs, c, o)} onReject={(r, purge) => reject(d, r, purge)} />
+                    <ReviewCard
+                      key={d.id}
+                      doc={d}
+                      patient={p}
+                      canApprove={canApprove}
+                      onApprove={(labs, c, o) => approve(d, labs, c, o)}
+                      onReject={(r, purge) => reject(d, r, purge)}
+                    />
                   ))}
                 </YStack>
               ) : (
-                <EmptyState title="Không có kết quả chờ duyệt" body="Khi người bệnh, gia đình hoặc khoa gửi kết quả, kết quả chờ ở đây để duyệt trước khi vào hồ sơ." />
+                <EmptyState
+                  title="Không có kết quả chờ duyệt"
+                  body="Khi người bệnh, gia đình hoặc khoa gửi kết quả, kết quả chờ ở đây để duyệt trước khi vào hồ sơ."
+                />
               )}
               {reviewed.length > 0 && (
                 <Disclosure label={`Xem kết quả đã xử lý (${reviewed.length})`}>
@@ -685,7 +856,13 @@ export default function PatientDetail() {
                         <Body small strong>
                           {d.title}, {fmt.date(d.at)}
                         </Body>
-                        <Caption>{d.ai === 'reading' ? 'AI đang đọc' : d.ai === 'rejected' ? `Không dùng: ${d.conclusion}` : d.conclusion ?? 'Đã duyệt'}</Caption>
+                        <Caption>
+                          {d.ai === 'reading'
+                            ? 'AI đang đọc'
+                            : d.ai === 'rejected'
+                              ? `Không dùng: ${d.conclusion}`
+                              : (d.conclusion ?? 'Đã duyệt')}
+                        </Caption>
                       </YStack>
                     ))}
                   </YStack>
@@ -704,7 +881,8 @@ export default function PatientDetail() {
                 Nhận định gần nhất, {latestAssessment.author}, {fmt.date(latestAssessment.at)}
               </Caption>
               <Body strong color={latestAssessment.urgency === 'khan' ? '$danger' : '$ink'}>
-                {urgencyLabel[latestAssessment.urgency]} ({latestAssessment.kind} <Num fontWeight="600">{latestAssessment.score}</Num>)
+                {urgencyLabel[latestAssessment.urgency]} ({latestAssessment.kind}{' '}
+                <Num fontWeight="600">{latestAssessment.score}</Num>)
               </Body>
               <Body small>{latestAssessment.opinion}</Body>
             </Surface>
@@ -735,7 +913,14 @@ export default function PatientDetail() {
             </YStack>
           ) : (
             <>
-              <EmptyState title="Chưa bắt đầu quy trình ghép" body="Bắt đầu khi đã tư vấn người bệnh và gia đình, có chỉ định ghép." action={{ label: 'Bắt đầu quy trình', onPress: () => opt.run({ ...p }, async () => (await api.startTransplantWorkup(p.id), q.reload())) }} />
+              <EmptyState
+                title="Chưa bắt đầu quy trình ghép"
+                body="Bắt đầu khi đã tư vấn người bệnh và gia đình, có chỉ định ghép."
+                action={{
+                  label: 'Bắt đầu quy trình',
+                  onPress: () => opt.run({ ...p }, async () => (await api.startTransplantWorkup(p.id), q.reload())),
+                }}
+              />
               {donorCard}
             </>
           )}
@@ -758,7 +943,19 @@ export default function PatientDetail() {
                       {c.note ? `. ${c.note}` : ''}
                     </Caption>
                   </YStack>
-                  <Btn tone="quiet" size="sm" onPress={() => opt.run({ ...p, complications: p.complications.map((x) => (x.id === c.id ? { ...x, resolved: true } : x)) }, () => api.resolveComplication(p.id, c.id))}>
+                  <Btn
+                    tone="quiet"
+                    size="sm"
+                    onPress={() =>
+                      opt.run(
+                        {
+                          ...p,
+                          complications: p.complications.map((x) => (x.id === c.id ? { ...x, resolved: true } : x)),
+                        },
+                        () => api.resolveComplication(p.id, c.id),
+                      )
+                    }
+                  >
                     Đã ổn
                   </Btn>
                 </XStack>
@@ -785,7 +982,12 @@ export default function PatientDetail() {
             )}
             <Disclosure label="Ghi nhận biến chứng mới">
               <YStack gap={10}>
-                <TextField label="Biến chứng" value={compKind} onChangeText={setCompKind} placeholder="Ví dụ: Báng bụng, nhiễm trùng đường mật" />
+                <TextField
+                  label="Biến chứng"
+                  value={compKind}
+                  onChangeText={setCompKind}
+                  placeholder="Ví dụ: Báng bụng, nhiễm trùng đường mật"
+                />
                 <TextField label="Xử trí" value={compNote} onChangeText={setCompNote} />
                 <Btn size="sm" alignSelf="flex-start" disabled={!compKind.trim()} onPress={addComplication}>
                   Lưu biến chứng
@@ -811,7 +1013,10 @@ export default function PatientDetail() {
           {!notes.data ? (
             <Skeleton height={120} borderRadius={22} />
           ) : !notes.data.length ? (
-            <EmptyState title="Chưa có ghi chép" body="Bệnh sử, khám lâm sàng, chẩn đoán và kế hoạch điều trị ghi ở đây, mới nhất ở trên." />
+            <EmptyState
+              title="Chưa có ghi chép"
+              body="Bệnh sử, khám lâm sàng, chẩn đoán và kế hoạch điều trị ghi ở đây, mới nhất ở trên."
+            />
           ) : (
             noteGroups.map((g) => (
               <Surface key={g[0].id} padding={14} gap={10}>

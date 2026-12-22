@@ -45,7 +45,15 @@ export function DataTable<T>({
 }) {
   return (
     <YStack role="table" aria-label={label}>
-      <XStack role="row" {...rowBox} minHeight={40} paddingVertical={10} backgroundColor="$surfaceMuted" borderBottomWidth={1} borderColor="$line">
+      <XStack
+        role="row"
+        {...rowBox}
+        minHeight={40}
+        paddingVertical={10}
+        backgroundColor="$surfaceMuted"
+        borderBottomWidth={1}
+        borderColor="$line"
+      >
         {cols.map((c) => (
           <YStack key={c.key} role="columnheader" {...cellProps(c)}>
             <Caption fontWeight="600" textAlign={c.align === 'right' ? 'right' : 'left'}>
@@ -76,7 +84,16 @@ export function DataTable<T>({
           : {}
         return (
           <Fragment key={key}>
-            <XStack role="row" {...rowBox} minHeight={56} paddingVertical={8} borderTopWidth={i ? 1 : 0} borderColor="$line" {...(expand ? { 'aria-expanded': open } : {})} {...press}>
+            <XStack
+              role="row"
+              {...rowBox}
+              minHeight={56}
+              paddingVertical={8}
+              borderTopWidth={i ? 1 : 0}
+              borderColor="$line"
+              {...(expand ? { 'aria-expanded': open } : {})}
+              {...press}
+            >
               {cols.map((c) => (
                 <YStack key={c.key} role="cell" {...cellProps(c)}>
                   {c.render(r)}
@@ -84,7 +101,14 @@ export function DataTable<T>({
               ))}
             </XStack>
             {open ? (
-              <YStack role="row" borderTopWidth={1} borderColor="$line" backgroundColor="$surfaceMuted" paddingHorizontal={16} paddingVertical={12}>
+              <YStack
+                role="row"
+                borderTopWidth={1}
+                borderColor="$line"
+                backgroundColor="$surfaceMuted"
+                paddingHorizontal={16}
+                paddingVertical={12}
+              >
                 <YStack role="cell">{expand(r)}</YStack>
               </YStack>
             ) : null}

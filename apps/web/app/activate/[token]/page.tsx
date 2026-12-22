@@ -1,7 +1,19 @@
 'use client'
 
 import { api, authPolicy, demo, homeFor, roleLabel } from '@liver-care/core'
-import { Btn, Caption, Checkbox, EmptyState, Field, Notice, Num, SkeletonList, TextField, Title, useQuery } from '@liver-care/ui'
+import {
+  Btn,
+  Caption,
+  Checkbox,
+  EmptyState,
+  Field,
+  Notice,
+  Num,
+  SkeletonList,
+  TextField,
+  Title,
+  useQuery,
+} from '@liver-care/ui'
 import { Link2Off } from 'lucide-react-native'
 import { useParams, useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -30,7 +42,12 @@ export default function ActivatePage() {
         <SkeletonList rows={3} />
       </AuthCard>
     )
-  if (info.error) return <AuthCard><Notice text={info.error} onRetry={info.reload} /></AuthCard>
+  if (info.error)
+    return (
+      <AuthCard>
+        <Notice text={info.error} onRetry={info.reload} />
+      </AuthCard>
+    )
   if (!info.data)
     return (
       <AuthCard>
@@ -61,7 +78,13 @@ export default function ActivatePage() {
       <YStack gap={14}>
         <XStack gap={6} alignItems="center" aria-label={`Bước ${step + 1} trên 3`}>
           {titles.map((t, i) => (
-            <YStack key={t} width={i === step ? 20 : 8} height={8} borderRadius={9999} backgroundColor={i <= step ? '$brand' : '$lineStrong'} />
+            <YStack
+              key={t}
+              width={i === step ? 20 : 8}
+              height={8}
+              borderRadius={9999}
+              backgroundColor={i <= step ? '$brand' : '$lineStrong'}
+            />
           ))}
           <Caption marginLeft={4}>
             Bước <Num scale="small">{step + 1}</Num>/<Num scale="small">3</Num>
@@ -82,7 +105,15 @@ export default function ActivatePage() {
               <Field label="Vai trò">{roleLabel[info.data.role]}</Field>
               <Field label="Người mời">{info.data.invitedBy}</Field>
             </XStack>
-            <TextField label="Mật khẩu mới" value={pw} onChangeText={setPw} secure autoComplete="new-password" hint="Ít nhất 12 ký tự" error={short ? `Mật khẩu cần ít nhất ${authPolicy.pwMinLen} ký tự.` : undefined} />
+            <TextField
+              label="Mật khẩu mới"
+              value={pw}
+              onChangeText={setPw}
+              secure
+              autoComplete="new-password"
+              hint="Ít nhất 12 ký tự"
+              error={short ? `Mật khẩu cần ít nhất ${authPolicy.pwMinLen} ký tự.` : undefined}
+            />
             <TextField
               label="Nhập lại mật khẩu"
               value={pw2}
@@ -100,9 +131,21 @@ export default function ActivatePage() {
 
         {step === 1 && (
           <>
-            <Caption>Quét mã bằng ứng dụng xác thực (Google Authenticator, Microsoft Authenticator…), rồi nhập mã 6 số.</Caption>
+            <Caption>
+              Quét mã bằng ứng dụng xác thực (Google Authenticator, Microsoft Authenticator…), rồi nhập mã 6 số.
+            </Caption>
             {/* [mock] placeholder; [backend] a per-user TOTP secret rendered as a QR code. */}
-            <YStack width={160} height={160} alignSelf="center" borderWidth={2} borderStyle="dashed" borderColor="$lineStrong" borderRadius={14} alignItems="center" justifyContent="center">
+            <YStack
+              width={160}
+              height={160}
+              alignSelf="center"
+              borderWidth={2}
+              borderStyle="dashed"
+              borderColor="$lineStrong"
+              borderRadius={14}
+              alignItems="center"
+              justifyContent="center"
+            >
               <Caption>Mã QR</Caption>
             </YStack>
             <Caption>
@@ -130,10 +173,20 @@ export default function ActivatePage() {
 
         {step === 2 && (
           <>
-            <Caption>Dữ liệu người bệnh chỉ dùng cho việc điều trị. Không chụp màn hình, không chia sẻ tài khoản, đăng xuất khi rời máy.</Caption>
+            <Caption>
+              Dữ liệu người bệnh chỉ dùng cho việc điều trị. Không chụp màn hình, không chia sẻ tài khoản, đăng xuất khi
+              rời máy.
+            </Caption>
             <Checkbox checked={pledge} onChange={setPledge} label="Tôi cam kết bảo mật thông tin người bệnh" />
             {/* The account signs in straight after; this is the last place the username is shown. */}
-            <Notice tone="info" text={<>Lần sau đăng nhập bằng tên <Num scale="small">{info.data.username}</Num> và mật khẩu vừa đặt.</>} />
+            <Notice
+              tone="info"
+              text={
+                <>
+                  Lần sau đăng nhập bằng tên <Num scale="small">{info.data.username}</Num> và mật khẩu vừa đặt.
+                </>
+              }
+            />
             <Btn onPress={activate} disabled={!pledge || busy}>
               {busy ? 'Đang kích hoạt…' : 'Kích hoạt tài khoản'}
             </Btn>

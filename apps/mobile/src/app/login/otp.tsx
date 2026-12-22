@@ -66,14 +66,26 @@ export default function OtpScreen() {
       <ScreenHeader back="Đăng nhập" title="Nhập mã xác nhận" />
       {unlinked ? (
         // No self-registration: an account exists only once the department has linked the phone to a record.
-        <EmptyState icon={Link2Off} title="Số này chưa được liên kết với hồ sơ nào" body="Khoa tạo tài khoản khi bạn đến khám. Hỏi điều dưỡng tại quầy." />
+        <EmptyState
+          icon={Link2Off}
+          title="Số này chưa được liên kết với hồ sơ nào"
+          body="Khoa tạo tài khoản khi bạn đến khám. Hỏi điều dưỡng tại quầy."
+        />
       ) : (
         <YStack gap={16}>
           <Caption fontSize="$2" lineHeight="$2">
             Mã gửi tới {fmt.maskPhone(phone)}
           </Caption>
           <OtpInput key={attempt} onComplete={verify} disabled={busy} />
-          {showDemo && <Caption>Bản thử: mã là <Num scale="small" color="$inkMuted">{demo.otp}</Num>.</Caption>}
+          {showDemo && (
+            <Caption>
+              Bản thử: mã là{' '}
+              <Num scale="small" color="$inkMuted">
+                {demo.otp}
+              </Num>
+              .
+            </Caption>
+          )}
           {error ? <Notice text={error} /> : null}
           {left > 0 ? (
             <XStack minHeight={48} alignItems="center" gap={4}>

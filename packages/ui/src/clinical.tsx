@@ -1,4 +1,20 @@
-import { fmt, labDefaultRef, labMeta, labRange, labStatus, labValueText, scoreBand, severityLabel, stoolSwatch, type LabFlag, type LabKey, type LabPoint, type Severity, type StoolColor, type TransplantStep } from '@liver-care/core'
+import {
+  fmt,
+  type LabFlag,
+  type LabKey,
+  type LabPoint,
+  labDefaultRef,
+  labMeta,
+  labRange,
+  labStatus,
+  labValueText,
+  type Severity,
+  type StoolColor,
+  scoreBand,
+  severityLabel,
+  stoolSwatch,
+  type TransplantStep,
+} from '@liver-care/core'
 import { AlertTriangle, Check, CheckCircle2, Eye } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
@@ -9,7 +25,11 @@ export const severityColor: Record<Severity, string> = { danger: '$danger', caut
 const severityIcon = { danger: AlertTriangle, caution: Eye, stable: CheckCircle2 } as const
 
 /** Words for scoreBand, so the band never relies on the number's colour alone. */
-export const scoreBandLabel = { high: 'Mức cao (tham khảo nội bộ)', moderate: 'Mức trung bình', low: 'Mức thấp' } as const
+export const scoreBandLabel = {
+  high: 'Mức cao (tham khảo nội bộ)',
+  moderate: 'Mức trung bình',
+  low: 'Mức thấp',
+} as const
 
 /** Shown with every score (DESIGN.md, HZ-22): the number supports, it does not decide. */
 export const decisionSupportLabel = 'Công cụ hỗ trợ — bác sĩ quyết định cuối cùng'
@@ -28,7 +48,17 @@ const signed = (d: number) => fmt.signed(d)
  * 'cell' stacks kind (and change) under the value for tables; 'large'/'hero' put kind beside it
  * and add the band in words. The formula caption stays with each caller.
  */
-export function ScoreValue({ kind, value, size, delta }: { kind?: 'PELD' | 'MELD'; value?: number; size: 'cell' | 'large' | 'hero'; delta?: number }) {
+export function ScoreValue({
+  kind,
+  value,
+  size,
+  delta,
+}: {
+  kind?: 'PELD' | 'MELD'
+  value?: number
+  size: 'cell' | 'large' | 'hero'
+  delta?: number
+}) {
   const name = kind ?? 'Điểm'
   const band = value === undefined ? undefined : scoreBand(value)
   const high = band === 'high'
@@ -140,7 +170,13 @@ const weekday = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
  * 'row' is the compact table form with the pale count under it; 'card' gives each day a wide
  * swatch with its colour number and weekday, and leaves the summary to the caller.
  */
-export function StoolStrip({ history, size = 'row' }: { history: { at: string; color: StoolColor }[]; size?: 'row' | 'card' }) {
+export function StoolStrip({
+  history,
+  size = 'row',
+}: {
+  history: { at: string; color: StoolColor }[]
+  size?: 'row' | 'card'
+}) {
   if (!history.length) return <Caption color="$inkSubtle">–</Caption>
   const pale = history.filter((c) => c.color <= 3).length
   const label = `Màu phân ${history.length} ngày gần nhất: ${history.map((h) => h.color).join(', ')}; ${pale} ngày bạc màu`
@@ -150,7 +186,15 @@ export function StoolStrip({ history, size = 'row' }: { history: { at: string; c
         {history.map((h) => (
           <YStack key={h.at} flex={1} flexBasis={0} gap={4} alignItems="center">
             <YStack alignSelf="stretch" gap={3}>
-              <YStack height={28} borderRadius={8} backgroundColor={stoolSwatch[h.color]} borderWidth={1} borderColor="rgba(15,28,42,0.08)" alignItems="center" justifyContent="center">
+              <YStack
+                height={28}
+                borderRadius={8}
+                backgroundColor={stoolSwatch[h.color]}
+                borderWidth={1}
+                borderColor="rgba(15,28,42,0.08)"
+                alignItems="center"
+                justifyContent="center"
+              >
                 <Num scale="small" color={h.color >= 6 ? '$surface' : '$ink'}>
                   {h.color}
                 </Num>
@@ -170,7 +214,14 @@ export function StoolStrip({ history, size = 'row' }: { history: { at: string; c
       <XStack gap={4}>
         {history.map((h) => (
           <YStack key={h.at} gap={3}>
-            <YStack width={16} height={16} borderRadius={5} backgroundColor={stoolSwatch[h.color]} borderWidth={1} borderColor="rgba(15,28,42,0.08)" />
+            <YStack
+              width={16}
+              height={16}
+              borderRadius={5}
+              backgroundColor={stoolSwatch[h.color]}
+              borderWidth={1}
+              borderColor="rgba(15,28,42,0.08)"
+            />
             <YStack height={2} borderRadius={1} backgroundColor={h.color <= 3 ? '$danger' : 'transparent'} />
           </YStack>
         ))}
@@ -192,7 +243,17 @@ export function StoolStrip({ history, size = 'row' }: { history: { at: string; c
  * and the change since the previous result under it, then the trend line beside it.
  */
 /** `adult` switches flags and fallback ranges to adult limits (callers pass scoreKind(p) === 'MELD'). */
-export function LabTrend({ lab, points, height = 28, adult = false }: { lab: LabKey; points: LabPoint[]; height?: number; adult?: boolean }) {
+export function LabTrend({
+  lab,
+  points,
+  height = 28,
+  adult = false,
+}: {
+  lab: LabKey
+  points: LabPoint[]
+  height?: number
+  adult?: boolean
+}) {
   const m = labMeta[lab]
   const latest = points[points.length - 1]
   if (!latest) return null
@@ -216,7 +277,11 @@ export function LabTrend({ lab, points, height = 28, adult = false }: { lab: Lab
         ) : null}
       </YStack>
       <YStack width={104} flexShrink={0} gap={1}>
-        <XStack alignItems="baseline" gap={3} aria-label={`${labValueText(lab, latest)}${mark ? ', ' + mark.word : ''}`}>
+        <XStack
+          alignItems="baseline"
+          gap={3}
+          aria-label={`${labValueText(lab, latest)}${mark ? ', ' + mark.word : ''}`}
+        >
           <Num fontSize={18} lineHeight="22px" fontWeight="600" tone={flagged ? 'danger' : undefined}>
             {fmt.num(latest.value, m.digits)}
           </Num>
@@ -271,7 +336,16 @@ export function StepList({ steps, activeSlot }: { steps: TransplantStep[]; activ
                   </Num>
                 )}
               </YStack>
-              {!last && <YStack flex={1} width={2} minHeight={14} marginVertical={4} borderRadius={1} backgroundColor={done ? '$brand' : '$line'} />}
+              {!last && (
+                <YStack
+                  flex={1}
+                  width={2}
+                  minHeight={14}
+                  marginVertical={4}
+                  borderRadius={1}
+                  backgroundColor={done ? '$brand' : '$line'}
+                />
+              )}
             </YStack>
             <YStack flex={1} gap={2} paddingTop={5} paddingBottom={last ? 0 : done ? 10 : 16}>
               {done ? (
@@ -302,7 +376,9 @@ export function StepList({ steps, activeSlot }: { steps: TransplantStep[]; activ
                   <YStack marginTop={2}>
                     <Icon as={AlertTriangle} size={13} color="$caution" />
                   </YStack>
-                  <Caption color="$caution" flex={1} flexShrink={1}>Còn thiếu: {s.missing.join(', ')}</Caption>
+                  <Caption color="$caution" flex={1} flexShrink={1}>
+                    Còn thiếu: {s.missing.join(', ')}
+                  </Caption>
                 </XStack>
               ) : null}
             </YStack>

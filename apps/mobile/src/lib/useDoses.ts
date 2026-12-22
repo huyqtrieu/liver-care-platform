@@ -39,7 +39,17 @@ export function useDoses(patientId: string) {
 export const isPast = (time: string, now = new Date()) => time < fmt.time(now.toISOString())
 
 /** Earliest untaken dose today, so a missed dose surfaces before the upcoming one. */
-export function nextDose(doses: Dose[], taken: Set<string>, now = new Date()): (Dose & { overdue: boolean; overdueCount: number }) | undefined {
+export function nextDose(
+  doses: Dose[],
+  taken: Set<string>,
+  now = new Date(),
+): (Dose & { overdue: boolean; overdueCount: number }) | undefined {
   const d = doses.find((x) => !taken.has(x.key))
-  return d && { ...d, overdue: isPast(d.time, now), overdueCount: doses.filter((x) => !taken.has(x.key) && isPast(x.time, now)).length }
+  return (
+    d && {
+      ...d,
+      overdue: isPast(d.time, now),
+      overdueCount: doses.filter((x) => !taken.has(x.key) && isPast(x.time, now)).length,
+    }
+  )
 }

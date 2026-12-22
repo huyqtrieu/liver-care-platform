@@ -1,5 +1,5 @@
-import { animationsCSS } from '@tamagui/config/v5-css'
 import { defaultConfig, settings } from '@tamagui/config/v5'
+import { animationsCSS } from '@tamagui/config/v5-css'
 import { createFont, createTamagui, isWeb } from 'tamagui'
 
 /**
@@ -61,7 +61,9 @@ const lineHeight = { 1: 16, 2: 20, 3: 24, 4: 26, 5: 28, 6: 30, 7: 36, 8: 42, 9: 
 const sans = createFont({
   // Web: next/font exposes the family as a CSS variable.
   // var() needs its own fallback: Expo web has no --font-sans and would drop the whole declaration.
-  family: isWeb ? 'var(--font-sans, PlusJakartaSans_400Regular), "Plus Jakarta Sans", system-ui, sans-serif' : 'PlusJakartaSans_400Regular',
+  family: isWeb
+    ? 'var(--font-sans, PlusJakartaSans_400Regular), "Plus Jakarta Sans", system-ui, sans-serif'
+    : 'PlusJakartaSans_400Regular',
   size,
   lineHeight,
   weight: { 1: '400', 3: '500', 5: '600', 7: '700', true: '400' },

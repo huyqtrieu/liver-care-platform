@@ -1,36 +1,51 @@
 'use client'
 
-import { api, appetiteLabel, can, fmt, ForbiddenError, score, scoreKind, scoreSeries, symptomLabel, urgencyLabel, type Complication, type LabKey, type Patient, type TriageItem } from '@liver-care/core'
 import {
-  SectionHead,
+  api,
+  appetiteLabel,
+  type Complication,
+  can,
+  ForbiddenError,
+  fmt,
+  type LabKey,
+  type Patient,
+  score,
+  scoreKind,
+  scoreSeries,
+  symptomLabel,
+  type TriageItem,
+  urgencyLabel,
+} from '@liver-care/core'
+import {
   Avatar,
-  Notice,
-  Segmented,
-  TextField,
-  useMe,
   Body,
   Btn,
-  IconBadge,
-  Pill,
   Caption,
   Disclosure,
   EmptyState,
   Field,
+  IconBadge,
   LabTrend,
+  Notice,
   Num,
+  Pill,
   ScoreValue,
+  SectionHead,
+  Segmented,
   SeverityTag,
   Skeleton,
   SkeletonList,
   StoolStrip,
   Surface,
   TabBar,
+  TextField,
   TrendChart,
+  useMe,
   useQuery,
 } from '@liver-care/ui'
 import { MessageCircle, MessageSquareText, Phone, Scale } from 'lucide-react-native'
-import { Suspense, useState } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import { Suspense, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { BreakGlass, BreakGlassNotice } from '@/components/BreakGlass'
 import { FamilyAccessCard } from '@/components/record/FamilyAccessCard'
@@ -60,7 +75,10 @@ function PatientPage() {
   const raw = search.get('tab')
   const tab: Tab = TABS.includes(raw as Tab) ? (raw as Tab) : 'tong-quan'
   // Out of scope is a state of its own (break-glass), not "not found".
-  const patient = useQuery(() => api.patient(id).catch((e) => (e instanceof ForbiddenError ? ('forbidden' as const) : Promise.reject(e))), [id])
+  const patient = useQuery(
+    () => api.patient(id).catch((e) => (e instanceof ForbiddenError ? ('forbidden' as const) : Promise.reject(e))),
+    [id],
+  )
   const docs = useQuery(() => api.documents(id), [id])
   const forbidden = patient.data === 'forbidden'
   const p = patient.data === 'forbidden' ? undefined : patient.data
@@ -76,18 +94,22 @@ function PatientPage() {
     <Shell>
       <PageHead
         title={p?.name ?? 'Hồ sơ bệnh nhân'}
-        description={p ? p.code : forbidden ? 'Ngoài nhóm điều trị của bạn' : patient.loading ? 'Đang tải hồ sơ' : undefined}
+        description={
+          p ? p.code : forbidden ? 'Ngoài nhóm điều trị của bạn' : patient.loading ? 'Đang tải hồ sơ' : undefined
+        }
         back={{ href: '/doctor/patients', label: 'Danh sách bệnh nhân' }}
       />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={32} gap={14} maxWidth={1680}>
-
         <BreakGlassNotice pid={id} />
         {patient.loading && !patient.data ? (
           <HeaderSkeleton />
         ) : forbidden ? (
           <BreakGlass pid={id} onOpened={refresh} />
         ) : !p ? (
-          <EmptyState title="Không tìm thấy hồ sơ" body={`Không có bệnh nhân mã ${id}. Hồ sơ có thể đã được chuyển khoa.`} />
+          <EmptyState
+            title="Không tìm thấy hồ sơ"
+            body={`Không có bệnh nhân mã ${id}. Hồ sơ có thể đã được chuyển khoa.`}
+          />
         ) : (
           <>
             <Header patient={p} tab={tab} onMessage={() => router.replace(`?tab=trao-doi`)} onChanged={refresh} />
@@ -99,11 +121,23 @@ function PatientPage() {
                 { value: 'benh-su', label: 'Bệnh sử và khám' },
                 { value: 'ket-qua', label: 'Kết quả, hình ảnh', count: pendingDocs },
                 { value: 'dieu-tri', label: 'Điều trị, thuốc' },
-                { value: 'transplant', label: 'Ghép gan', count: openComplications.length + (p.consultRequest?.status === 'moi' ? 1 : 0), tone: openComplications.length > 0 ? 'danger' : 'neutral' },
+                {
+                  value: 'transplant',
+                  label: 'Ghép gan',
+                  count: openComplications.length + (p.consultRequest?.status === 'moi' ? 1 : 0),
+                  tone: openComplications.length > 0 ? 'danger' : 'neutral',
+                },
                 { value: 'trao-doi', label: 'Trao đổi' },
               ]}
             />
-            {tab === 'tong-quan' && <Overview patient={p} pendingDocs={pendingDocs} openComplications={openComplications} goTo={(t) => router.replace(`?tab=${t}`)} />}
+            {tab === 'tong-quan' && (
+              <Overview
+                patient={p}
+                pendingDocs={pendingDocs}
+                openComplications={openComplications}
+                goTo={(t) => router.replace(`?tab=${t}`)}
+              />
+            )}
             {tab === 'benh-su' && <HistoryTab patient={p} onChanged={refresh} />}
             {tab === 'ket-qua' && <ResultsTab patient={p} onChanged={refresh} />}
             {tab === 'dieu-tri' && <TreatmentTab patient={p} />}
@@ -123,35 +157,62 @@ function PatientPage() {
   )
 }
 
-function Header({ patient: p, tab, onMessage, onChanged }: { patient: Patient; tab: Tab; onMessage: () => void; onChanged: () => void }) {
+function Header({
+  patient: p,
+  tab,
+  onMessage,
+  onChanged,
+}: {
+  patient: Patient
+  tab: Tab
+  onMessage: () => void
+  onChanged: () => void
+}) {
   const self = p.caregiver.relation === 'Bản thân'
   const s = score(p)
   const lastGrowth = p.growth.at(-1)
   return (
     // Top-aligned: opening 'Chuyển nhóm' grows the card, and centred items jumped to its middle.
-    <Surface paddingVertical={14} paddingHorizontal={16} gap={16} flexDirection={{ default: 'column', lg: 'row' }} alignItems="flex-start">
+    <Surface
+      paddingVertical={14}
+      paddingHorizontal={16}
+      gap={16}
+      flexDirection={{ default: 'column', lg: 'row' }}
+      alignItems="flex-start"
+    >
       <XStack gap={14} alignItems="flex-start" flex={1}>
         <Avatar name={p.name} size={52} />
         <YStack gap={4} flexShrink={1}>
           <Body small strong>
             {p.diagnosis}
             {/* the diagnosis often already names Kasai; then only the date is added */}
-            {p.kasaiDate ? (/Kasai/i.test(p.diagnosis) ? ` ${fmt.date(p.kasaiDate)}` : `, Kasai ${fmt.date(p.kasaiDate)}`) : ''}
+            {p.kasaiDate
+              ? /Kasai/i.test(p.diagnosis)
+                ? ` ${fmt.date(p.kasaiDate)}`
+                : `, Kasai ${fmt.date(p.kasaiDate)}`
+              : ''}
           </Body>
           <Body muted small>
-            {fmt.age(p.dob)}, {p.sex === 'nam' ? 'nam' : 'nữ'}, nhóm máu {p.bloodGroup}, <Num scale="small">{fmt.num(lastGrowth?.weightKg ?? p.weightKg, 1)}</Num> kg
+            {fmt.age(p.dob)}, {p.sex === 'nam' ? 'nam' : 'nữ'}, nhóm máu {p.bloodGroup},{' '}
+            <Num scale="small">{fmt.num(lastGrowth?.weightKg ?? p.weightKg, 1)}</Num> kg
           </Body>
           {(p.history.allergies !== 'Chưa ghi nhận' || p.transplantedAt) && (
             <XStack gap={6} flexWrap="wrap" marginTop={2}>
               {p.history.allergies !== 'Chưa ghi nhận' && <Pill tint="danger">Dị ứng: {p.history.allergies}</Pill>}
-              {p.transplantedAt && <Pill>Sau ghép · ngày thứ {Math.floor((Date.now() - new Date(p.transplantedAt).getTime()) / 864e5)}</Pill>}
+              {p.transplantedAt && (
+                <Pill>
+                  Sau ghép · ngày thứ {Math.floor((Date.now() - new Date(p.transplantedAt).getTime()) / 864e5)}
+                </Pill>
+              )}
             </XStack>
           )}
           <CareTeam patient={p} onChanged={onChanged} />
         </YStack>
       </XStack>
       {/* tong-quan and transplant open with their own large score */}
-      {tab !== 'tong-quan' && tab !== 'transplant' && !p.transplantedAt && s && <ScoreValue size="cell" kind={s.kind} value={s.value} />}
+      {tab !== 'tong-quan' && tab !== 'transplant' && !p.transplantedAt && s && (
+        <ScoreValue size="cell" kind={s.kind} value={s.value} />
+      )}
       <XStack gap={12} alignItems="center" padding={10} borderRadius={14} backgroundColor="$surfaceMuted">
         <IconBadge icon={Phone} tint="mint" size={34} />
         <YStack>
@@ -179,10 +240,21 @@ function Header({ patient: p, tab, onMessage, onChanged }: { patient: Patient; t
 
 const GRAFT_LABS: LabKey[] = ['alt', 'ast', 'ggt', 'bilirubin', 'creatinine']
 
-function Overview({ patient: p, pendingDocs, openComplications, goTo }: { patient: Patient; pendingDocs: number; openComplications: Complication[]; goTo: (t: Tab) => void }) {
+function Overview({
+  patient: p,
+  pendingDocs,
+  openComplications,
+  goTo,
+}: {
+  patient: Patient
+  pendingDocs: number
+  openComplications: Complication[]
+  goTo: (t: Tab) => void
+}) {
   const reports = useQuery(() => api.reportsFor(p.id), [p.id])
   const s = score(p)
-  const inputs: LabKey[] = s?.kind === 'MELD' ? ['bilirubin', 'inr', 'creatinine', 'sodium', 'albumin'] : ['bilirubin', 'albumin', 'inr']
+  const inputs: LabKey[] =
+    s?.kind === 'MELD' ? ['bilirubin', 'inr', 'creatinine', 'sodium', 'albumin'] : ['bilirubin', 'albumin', 'inr']
   const lastAssessment = p.assessments[p.assessments.length - 1]
   const lastGrowth = p.growth[p.growth.length - 1]
   const lastStool = p.stoolHistory.at(-1)
@@ -196,14 +268,27 @@ function Overview({ patient: p, pendingDocs, openComplications, goTo }: { patien
   const scoreDrift = s && lastAssessment && s.kind === lastAssessment.kind ? s.value - lastAssessment.score : 0
 
   const renderRow = ({ report, severity, reasons }: TriageItem, i: number) => (
-    <YStack key={report.id} paddingVertical={10} paddingHorizontal={14} gap={3} borderTopWidth={i ? 1 : 0} borderColor="$line">
+    <YStack
+      key={report.id}
+      paddingVertical={10}
+      paddingHorizontal={14}
+      gap={3}
+      borderTopWidth={i ? 1 : 0}
+      borderColor="$line"
+    >
       <XStack gap={10} alignItems="center">
         <SeverityTag severity={severity} />
         <Caption>
           {fmt.date(report.at)} {fmt.time(report.at)}
         </Caption>
       </XStack>
-      <Body small>{report.noSymptoms ? 'Hôm nay không có dấu hiệu bất thường' : reasons.length ? reasons.join('. ') : report.symptoms.map((k) => symptomLabel[k]).join(', ') || 'Không ghi nhận triệu chứng'}</Body>
+      <Body small>
+        {report.noSymptoms
+          ? 'Hôm nay không có dấu hiệu bất thường'
+          : reasons.length
+            ? reasons.join('. ')
+            : report.symptoms.map((k) => symptomLabel[k]).join(', ') || 'Không ghi nhận triệu chứng'}
+      </Body>
       {report.note && (
         <Body small muted>
           “{report.note}”
@@ -263,7 +348,15 @@ function Overview({ patient: p, pendingDocs, openComplications, goTo }: { patien
       {problems.length > 0 && (
         <Surface overflow="hidden">
           {problems.map((row, i) => (
-            <XStack key={i} paddingVertical={8} paddingHorizontal={14} gap={10} alignItems="center" borderTopWidth={i ? 1 : 0} borderColor="$line">
+            <XStack
+              key={i}
+              paddingVertical={8}
+              paddingHorizontal={14}
+              gap={10}
+              alignItems="center"
+              borderTopWidth={i ? 1 : 0}
+              borderColor="$line"
+            >
               {row}
             </XStack>
           ))}
@@ -283,82 +376,108 @@ function Overview({ patient: p, pendingDocs, openComplications, goTo }: { patien
           <YStack width={1} backgroundColor="$line" display={{ default: 'none', lg: 'flex' }} />
           <YStack flex={1} gap={6} maxWidth={640}>
             <Caption>Chức năng gan ghép</Caption>
-            {GRAFT_LABS.map((k) => p.labs[k] && <LabTrend key={k} lab={k} points={p.labs[k]!} adult={fmt.isAdult(p.dob)} />)}
+            {GRAFT_LABS.map(
+              (k) => p.labs[k] && <LabTrend key={k} lab={k} points={p.labs[k]!} adult={fmt.isAdult(p.dob)} />,
+            )}
           </YStack>
         </Surface>
       ) : (
-      /* How sick: the score is the first number a hepatologist looks for */
-      <Surface padding={16} gap={20} flexDirection={{ default: 'column', lg: 'row' }}>
-        <YStack gap={6} minWidth={220}>
-          <Caption>
-            {s?.kind ?? 'Điểm'}
-            {s && drawn ? `, xét nghiệm ${fmt.date(drawn)}` : ''}
-          </Caption>
-          {s ? (
-            <>
-              <ScoreValue size="large" kind={s.kind} value={s.value} />
-              <Caption>{s.kind === 'PELD' ? `PELD cổ điển${p.growthZ < -2 ? ', có chậm tăng trưởng' : ''}` : 'MELD 3.0'}</Caption>
-            </>
-          ) : (
-            <Body muted>Chưa đủ xét nghiệm để tính điểm</Body>
-          )}
-          {lastAssessment && (
-            <YStack marginTop={8} gap={2}>
-              <Caption>
-                Nhận định gần nhất · {fmt.date(lastAssessment.at)} · {lastAssessment.author}
-              </Caption>
-              <Body small strong color={lastAssessment.urgency === 'khan' ? '$danger' : lastAssessment.urgency === 'som' ? '$caution' : '$ink'}>
-                {urgencyLabel[lastAssessment.urgency]}, khi {lastAssessment.kind} <Num scale="small">{lastAssessment.score}</Num>
-              </Body>
-              {scoreDrift !== 0 && (
-                <Caption color={scoreDrift > 0 ? '$danger' : '$inkMuted'}>
-                  {scoreDrift > 0 ? '+' : '−'}
-                  {Math.abs(scoreDrift)} từ lúc nhận định
+        /* How sick: the score is the first number a hepatologist looks for */
+        <Surface padding={16} gap={20} flexDirection={{ default: 'column', lg: 'row' }}>
+          <YStack gap={6} minWidth={220}>
+            <Caption>
+              {s?.kind ?? 'Điểm'}
+              {s && drawn ? `, xét nghiệm ${fmt.date(drawn)}` : ''}
+            </Caption>
+            {s ? (
+              <>
+                <ScoreValue size="large" kind={s.kind} value={s.value} />
+                <Caption>
+                  {s.kind === 'PELD' ? `PELD cổ điển${p.growthZ < -2 ? ', có chậm tăng trưởng' : ''}` : 'MELD 3.0'}
                 </Caption>
-              )}
-            </YStack>
-          )}
-          {scoreKind(p) === 'PELD' && lastStool && (
-            <YStack marginTop={8}>
-              <Field label="Màu phân 7 ngày">
-                <XStack gap={8} alignItems="flex-start" flexWrap="wrap">
-                  <StoolStrip history={p.stoolHistory.slice(-7)} />
-                  <Body small strong color={lastStool.color <= 3 ? '$danger' : '$ink'}>
-                    Thẻ số {lastStool.color}, {fmt.date(lastStool.at)}
-                  </Body>
-                </XStack>
-              </Field>
-            </YStack>
-          )}
-        </YStack>
-        <YStack width={1} backgroundColor="$line" display={{ default: 'none', lg: 'flex' }} />
-        <YStack flex={1} gap={8}>
-          <Caption>
-            Diễn tiến điểm {s?.kind}
-            {series.length > 1 ? `: ${series[0].value} → ${series.at(-1)!.value}` : ''}
-          </Caption>
-          <TrendChart label={`Điểm ${s?.kind}`} points={series} high={20} height={120} />
-        </YStack>
-        <YStack width={1} backgroundColor="$line" display={{ default: 'none', lg: 'flex' }} />
-        <YStack flex={1.3} gap={6} maxWidth={520}>
-          <Caption>
-            Chỉ số đầu vào {s?.kind}
-            {drawn ? `, ngày ${fmt.date(drawn)}` : ''}
-            {prevDrawn ? `, so với ${fmt.date(prevDrawn)}` : ''}
-          </Caption>
-          {inputs.map((k) => p.labs[k] && <LabTrend key={k} lab={k} points={p.labs[k]!} adult={fmt.isAdult(p.dob)} />)}
-        </YStack>
-      </Surface>
+              </>
+            ) : (
+              <Body muted>Chưa đủ xét nghiệm để tính điểm</Body>
+            )}
+            {lastAssessment && (
+              <YStack marginTop={8} gap={2}>
+                <Caption>
+                  Nhận định gần nhất · {fmt.date(lastAssessment.at)} · {lastAssessment.author}
+                </Caption>
+                <Body
+                  small
+                  strong
+                  color={
+                    lastAssessment.urgency === 'khan'
+                      ? '$danger'
+                      : lastAssessment.urgency === 'som'
+                        ? '$caution'
+                        : '$ink'
+                  }
+                >
+                  {urgencyLabel[lastAssessment.urgency]}, khi {lastAssessment.kind}{' '}
+                  <Num scale="small">{lastAssessment.score}</Num>
+                </Body>
+                {scoreDrift !== 0 && (
+                  <Caption color={scoreDrift > 0 ? '$danger' : '$inkMuted'}>
+                    {scoreDrift > 0 ? '+' : '−'}
+                    {Math.abs(scoreDrift)} từ lúc nhận định
+                  </Caption>
+                )}
+              </YStack>
+            )}
+            {scoreKind(p) === 'PELD' && lastStool && (
+              <YStack marginTop={8}>
+                <Field label="Màu phân 7 ngày">
+                  <XStack gap={8} alignItems="flex-start" flexWrap="wrap">
+                    <StoolStrip history={p.stoolHistory.slice(-7)} />
+                    <Body small strong color={lastStool.color <= 3 ? '$danger' : '$ink'}>
+                      Thẻ số {lastStool.color}, {fmt.date(lastStool.at)}
+                    </Body>
+                  </XStack>
+                </Field>
+              </YStack>
+            )}
+          </YStack>
+          <YStack width={1} backgroundColor="$line" display={{ default: 'none', lg: 'flex' }} />
+          <YStack flex={1} gap={8}>
+            <Caption>
+              Diễn tiến điểm {s?.kind}
+              {series.length > 1 ? `: ${series[0].value} → ${series.at(-1)!.value}` : ''}
+            </Caption>
+            <TrendChart label={`Điểm ${s?.kind}`} points={series} high={20} height={120} />
+          </YStack>
+          <YStack width={1} backgroundColor="$line" display={{ default: 'none', lg: 'flex' }} />
+          <YStack flex={1.3} gap={6} maxWidth={520}>
+            <Caption>
+              Chỉ số đầu vào {s?.kind}
+              {drawn ? `, ngày ${fmt.date(drawn)}` : ''}
+              {prevDrawn ? `, so với ${fmt.date(prevDrawn)}` : ''}
+            </Caption>
+            {inputs.map(
+              (k) => p.labs[k] && <LabTrend key={k} lab={k} points={p.labs[k]!} adult={fmt.isAdult(p.dob)} />,
+            )}
+          </YStack>
+        </Surface>
       )}
 
       <XStack gap={14} flexDirection={{ default: 'column', lg: 'row' }} alignItems="flex-start">
         <YStack flex={3} gap={12} width="100%">
-          <SectionHead title={`Báo cáo của ${p.caregiver.relation === 'Bản thân' ? 'người bệnh' : 'gia đình'}`} icon={MessageSquareText} tint="sky" count={reports.data?.length} />
+          <SectionHead
+            title={`Báo cáo của ${p.caregiver.relation === 'Bản thân' ? 'người bệnh' : 'gia đình'}`}
+            icon={MessageSquareText}
+            tint="sky"
+            count={reports.data?.length}
+          />
           <Surface overflow="hidden">
             {reports.loading && !reports.data ? (
               <SkeletonList rows={2} />
             ) : !reports.data?.length ? (
-              <EmptyState compact title="Chưa có báo cáo triệu chứng" body="Triệu chứng gửi từ ứng dụng sẽ hiện ở đây, mới nhất trước." />
+              <EmptyState
+                compact
+                title="Chưa có báo cáo triệu chứng"
+                body="Triệu chứng gửi từ ứng dụng sẽ hiện ở đây, mới nhất trước."
+              />
             ) : (
               <>
                 {reports.data.slice(0, 4).map(renderRow)}
@@ -386,7 +505,10 @@ function Overview({ patient: p, pendingDocs, openComplications, goTo }: { patien
                 </Field>
                 {weightDelta !== undefined && (
                   <Caption>
-                    {weightDelta === 0 ? 'Không đổi' : `${weightDelta > 0 ? '+' : '−'}${fmt.num(Math.abs(weightDelta), 1)} kg`} từ {fmt.date(p.growth[0].at)}
+                    {weightDelta === 0
+                      ? 'Không đổi'
+                      : `${weightDelta > 0 ? '+' : '−'}${fmt.num(Math.abs(weightDelta), 1)} kg`}{' '}
+                    từ {fmt.date(p.growth[0].at)}
                   </Caption>
                 )}
               </YStack>
@@ -407,11 +529,19 @@ function Overview({ patient: p, pendingDocs, openComplications, goTo }: { patien
               )}
               {lastGrowth?.appetite && (
                 <Field label="Ăn uống">
-                  <Pill tint={lastGrowth.appetite === 'tot' ? 'neutral' : 'caution'}>{appetiteLabel[lastGrowth.appetite]}</Pill>
+                  <Pill tint={lastGrowth.appetite === 'tot' ? 'neutral' : 'caution'}>
+                    {appetiteLabel[lastGrowth.appetite]}
+                  </Pill>
                 </Field>
               )}
             </XStack>
-            <TrendChart label="Cân nặng" points={p.growth.map((g) => ({ at: g.at, value: g.weightKg }))} digits={1} unit="kg" height={80} />
+            <TrendChart
+              label="Cân nặng"
+              points={p.growth.map((g) => ({ at: g.at, value: g.weightKg }))}
+              digits={1}
+              unit="kg"
+              height={80}
+            />
           </Surface>
         </YStack>
       </XStack>
@@ -449,7 +579,8 @@ function AssignForm({ patient: p, onDone }: { patient: Patient; onDone: () => vo
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   // Only doctors of the chosen team (or the head) keep the patient in their scope.
-  const doctors = staff.data?.filter((s) => s.role === 'head' || (s.role === 'doctor' && s.teamIds.includes(teamId))) ?? []
+  const doctors =
+    staff.data?.filter((s) => s.role === 'head' || (s.role === 'doctor' && s.teamIds.includes(teamId))) ?? []
   const pick = doctors.some((d) => d.id === doctorId) ? doctorId : undefined
 
   async function save() {
@@ -472,13 +603,28 @@ function AssignForm({ patient: p, onDone }: { patient: Patient; onDone: () => vo
     <YStack gap={12} paddingTop={4} maxWidth={560}>
       <YStack gap={6}>
         <Caption>Nhóm điều trị</Caption>
-        <Segmented label="Nhóm điều trị" options={teams.data.map((t) => ({ value: t.id, label: t.name }))} value={teamId} onChange={setTeamId} />
+        <Segmented
+          label="Nhóm điều trị"
+          options={teams.data.map((t) => ({ value: t.id, label: t.name }))}
+          value={teamId}
+          onChange={setTeamId}
+        />
       </YStack>
       <YStack gap={6}>
         <Caption>Bác sĩ phụ trách</Caption>
-        <Segmented label="Bác sĩ phụ trách" options={doctors.map((d) => ({ value: d.id, label: d.name }))} value={pick} onChange={setDoctorId} />
+        <Segmented
+          label="Bác sĩ phụ trách"
+          options={doctors.map((d) => ({ value: d.id, label: d.name }))}
+          value={pick}
+          onChange={setDoctorId}
+        />
       </YStack>
-      <TextField label="Lý do" value={reason} onChangeText={setReason} placeholder="Ví dụ: chuyển sang theo dõi sau ghép người lớn" />
+      <TextField
+        label="Lý do"
+        value={reason}
+        onChangeText={setReason}
+        placeholder="Ví dụ: chuyển sang theo dõi sau ghép người lớn"
+      />
       {error && <Notice text={error} onClose={() => setError(undefined)} />}
       <Btn tone="secondary" size="sm" alignSelf="flex-start" disabled={!pick || !reason.trim() || busy} onPress={save}>
         {busy ? 'Đang chuyển…' : 'Chuyển nhóm'}
@@ -527,7 +673,13 @@ function ActiveMeds({ patient }: { patient: Patient }) {
 function HeaderSkeleton() {
   return (
     <YStack gap={14} aria-busy aria-label="Đang tải hồ sơ">
-      <Surface paddingVertical={14} paddingHorizontal={16} gap={16} flexDirection={{ default: 'column', lg: 'row' }} alignItems={{ default: 'flex-start', lg: 'center' }}>
+      <Surface
+        paddingVertical={14}
+        paddingHorizontal={16}
+        gap={16}
+        flexDirection={{ default: 'column', lg: 'row' }}
+        alignItems={{ default: 'flex-start', lg: 'center' }}
+      >
         <XStack gap={14} alignItems="center" flex={1}>
           <Skeleton width={52} height={52} borderRadius={26} />
           <YStack gap={8}>

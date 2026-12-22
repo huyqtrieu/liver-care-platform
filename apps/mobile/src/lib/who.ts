@@ -1,4 +1,4 @@
-import { auth, scoreKind, type Patient } from '@liver-care/core'
+import { auth, type Patient, scoreKind } from '@liver-care/core'
 
 /** Children (PELD age band) get the stool card and "bé"; adults do not. */
 export const isChild = (p: Pick<Patient, 'dob'>) => scoreKind(p) === 'PELD'
@@ -8,7 +8,8 @@ export const isChild = (p: Pick<Patient, 'dob'>) => scoreKind(p) === 'PELD'
  * caregiver.relation: a husband managing his wife's record must not read "anh" about her.
  * Patient side only; staff screens must not use it (staff have no links).
  */
-export const isSelf = (p: Pick<Patient, 'id'>) => auth.get()?.links.some((l) => l.patientId === p.id && l.basis === 'self') ?? false
+export const isSelf = (p: Pick<Patient, 'id'>) =>
+  auth.get()?.links.some((l) => l.patientId === p.id && l.basis === 'self') ?? false
 
 /**
  * How copy refers to the patient: "bé" for a child, "anh"/"chị" when an adult reads

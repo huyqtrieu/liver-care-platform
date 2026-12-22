@@ -1,6 +1,6 @@
 import { authPolicy } from '@liver-care/core'
 import { Num } from '@liver-care/ui'
-import { useRef, useState, type ComponentRef } from 'react'
+import { type ComponentRef, useRef, useState } from 'react'
 import { TextInput } from 'react-native'
 import { XStack, YStack } from 'tamagui'
 
@@ -8,7 +8,15 @@ import { XStack, YStack } from 'tamagui'
  * Six code cells over one invisible input, so SMS autofill, paste and the number pad all work
  * as with a plain field. Remount it (change its key) to clear after a wrong code.
  */
-export function OtpInput({ onComplete, disabled, label = 'Mã xác nhận 6 số' }: { onComplete: (code: string) => void; disabled?: boolean; label?: string }) {
+export function OtpInput({
+  onComplete,
+  disabled,
+  label = 'Mã xác nhận 6 số',
+}: {
+  onComplete: (code: string) => void
+  disabled?: boolean
+  label?: string
+}) {
   const [code, setCode] = useState('')
   const [focused, setFocused] = useState(false)
   const ref = useRef<ComponentRef<typeof TextInput>>(null)
