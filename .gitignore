@@ -23,3 +23,6 @@ client-docs/
 # Editor swap files
 *.swp
 .gitignore.swp
+
+# Local MCP servers (copy .mcp.example.json); tokens stay in the environment
+.mcp.json
