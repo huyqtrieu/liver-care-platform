@@ -12,6 +12,7 @@
     "api": "pnpm --filter @liver-care/api start:dev",
     "api:build": "pnpm --filter @liver-care/api build",
     "contracts:build": "pnpm --filter @liver-care/contracts build",
+    "core:build": "pnpm --filter @liver-care/core build",
     "contracts:dev": "pnpm --filter @liver-care/contracts dev",
     "contracts:openapi": "pnpm --filter @liver-care/contracts openapi",
     "test": "pnpm -r --if-present test",

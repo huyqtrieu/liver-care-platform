@@ -48,7 +48,7 @@ cp apps/api/.env.example apps/api/.env      # likewise apps/web, apps/mobile
 pnpm infra:up                # Postgres 18, Valkey, MinIO (+bucket), ClamAV — docker-compose.yml
                              # host ports overridable, e.g. VALKEY_PORT=6380 pnpm infra:up
                              # LiveKit dev: docker compose --profile video up -d
-pnpm contracts:build && pnpm typecheck && pnpm test && pnpm lint
+pnpm contracts:build && pnpm core:build && pnpm typecheck && pnpm test && pnpm lint
 ```
 
 For now the repo is local-only (no remote; OQ-060): run these checks locally before every commit. CI
@@ -62,6 +62,7 @@ pnpm web        # http://localhost:3100  doctor + admin dashboard
 pnpm mobile     # Expo dev server: caregiver, doctor, nurse app
 pnpm api        # http://localhost:3200  NestJS backend (start:dev)
 pnpm contracts:build   # @liver-care/contracts → dist/ (run before api typecheck)
+pnpm core:build        # @liver-care/core → dist/ (CJS for apps/api; web/mobile read src/)
 pnpm contracts:openapi # regenerate openapi/openapi.json (committed for review)
 pnpm test       # all packages: core unit tests (PELD, MELD 3.0, triage, access), apps/api tests on Vitest (no contract tests yet)
 pnpm typecheck  # tsc --noEmit for every package
