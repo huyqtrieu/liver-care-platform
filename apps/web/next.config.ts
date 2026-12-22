@@ -1,6 +1,10 @@
+import { join } from 'node:path'
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
+  // Docker image (apps/web/Dockerfile) ships the traced standalone server; root = monorepo so workspace packages are traced.
+  output: 'standalone',
+  outputFileTracingRoot: join(import.meta.dirname, '../..'),
   transpilePackages: [
     '@liver-care/core',
     '@liver-care/ui',

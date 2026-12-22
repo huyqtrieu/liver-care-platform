@@ -12,3 +12,9 @@ client-docs/
 **/dist/
 **/.next/
 **/.expo/
+# Not needed by any image: docs, reports, local tooling, build caches.
+docs/
+reports/
+**/*.tsbuildinfo
+apps/mobile/*
+!apps/mobile/package.json
