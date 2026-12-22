@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "muster": {
+      "type": "http",
+      "url": "http://127.0.0.1:8789/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MUSTER_MCP_TOKEN}"
+      }
+    }
+  }
+}
