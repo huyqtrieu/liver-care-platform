@@ -4,6 +4,8 @@ import { OpenApiGeneratorV31 } from '@asteasolutions/zod-to-openapi'
 import { registry } from './registry'
 
 import './patients/symptom-report.route' // side-effect: registers endpoints (add new routes here)
+import './patients/patient.route'
+import './auth/staff-auth.route'
 
 const doc = new OpenApiGeneratorV31(registry.definitions).generateDocument({
   openapi: '3.1.0',
