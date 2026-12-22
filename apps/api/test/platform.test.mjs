@@ -1,0 +1,97 @@
+// M1 F1: env fail-fast (ARC-09), validation envelope (SEC-11), /v1 prefix — all through configureApp, as main.ts (TL-12).
+
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { test } from 'vitest'
+import { TEST_ENV } from './env.mjs'
+
+const require = createRequire(import.meta.url)
+require('reflect-metadata')
+const { Body, Controller, Post } = require('@nestjs/common')
+const { Test } = require('@nestjs/testing')
+const { createZodDto } = require('nestjs-zod')
+const { z } = require('zod')
+const { AppModule } = require('../dist/app.module.js')
+const { configureApp } = require('../dist/app.setup.js')
+const { parseEnv } = require('../dist/platform/env.js')
+const { Public } = require('../dist/common/public.decorator.js')
+
+test('parseEnv accepts the test env and decodes the AES key', () => {
+  const env = parseEnv(TEST_ENV)
+  assert.equal(env.AES_KEY_CURRENT.length, 32)
+  assert.equal(env.PORT, 3200)
+})
+
+test('missing or invalid env names every bad variable and never its value', () => {
+  const bad = { ...TEST_ENV, JWT_ACCESS_SECRET: 'hunter2-short', AES_KEY_CURRENT: 'c2hvcnQ=' }
+  delete bad.DATABASE_URL
+  assert.throws(
+    () => parseEnv(bad),
+    (err) => {
+      for (const name of ['DATABASE_URL', 'JWT_ACCESS_SECRET', 'AES_KEY_CURRENT'])
+        assert.match(err.message, new RegExp(name))
+      assert.doesNotMatch(err.message, /hunter2|c2hvcnQ/)
+      return true
+    },
+  )
+})
+
+test('Valkey URL must carry a password (AUTH), and rediss:// in production', () => {
+  assert.throws(() => parseEnv({ ...TEST_ENV, REDIS_URL: 'redis://127.0.0.1:6379' }), /REDIS_URL/)
+  assert.throws(() => parseEnv({ ...TEST_ENV, NODE_ENV: 'production' }), /REDIS_URL/)
+  assert.doesNotThrow(() => parseEnv({ ...TEST_ENV, NODE_ENV: 'production', REDIS_URL: 'rediss://:pw@valkey:6380' }))
+})
+
+// Test-only controller, decorated by hand (.mjs has no decorator syntax): POST /v1/echo validates a zod DTO.
+class EchoDto extends createZodDto(z.object({ name: z.string().min(2), age: z.number().int() }).strict()) {}
+class EchoController {
+  echo(body) {
+    return body
+  }
+}
+Reflect.defineMetadata('design:paramtypes', [EchoDto], EchoController.prototype, 'echo')
+Body()(EchoController.prototype, 'echo', 0)
+Post()(EchoController.prototype, 'echo', Object.getOwnPropertyDescriptor(EchoController.prototype, 'echo'))
+Controller('echo')(EchoController)
+Public()(EchoController)
+
+async function withApp(fn) {
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule], controllers: [EchoController] }).compile()
+  const app = configureApp(moduleRef.createNestApplication({ logger: false }))
+  await app.listen(0, '127.0.0.1')
+  try {
+    await fn(await app.getUrl())
+  } finally {
+    await app.close()
+  }
+}
+
+const post = (url, body) =>
+  fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+
+test('invalid body → 400 VALIDATION_FAILED with field names, no echoed values', () =>
+  withApp(async (url) => {
+    const res = await post(`${url}/v1/echo`, { name: 'x', age: 'hunter2-PHI', extra: 'secret-PHI' })
+    assert.equal(res.status, 400)
+    const text = await res.text()
+    assert.doesNotMatch(text, /hunter2|secret-PHI/)
+    const body = JSON.parse(text)
+    assert.equal(body.code, 'VALIDATION_FAILED')
+    assert.deepEqual(body.details.map((d) => d.path).sort(), ['', 'age', 'name'])
+    for (const d of body.details) assert.equal(typeof d.code, 'string')
+  }))
+
+test('valid body passes the global pipe', () =>
+  withApp(async (url) => {
+    const res = await post(`${url}/v1/echo`, { name: 'An', age: 3 })
+    assert.equal(res.status, 201)
+    assert.deepEqual(await res.json(), { name: 'An', age: 3 })
+  }))
+
+test('/health stays outside /v1; business routes live under /v1', () =>
+  withApp(async (url) => {
+    assert.equal((await fetch(`${url}/health`)).status, 200)
+    assert.equal((await fetch(`${url}/v1/health`)).status, 404)
+    assert.equal((await fetch(`${url}/v1/patients`)).status, 401)
+    assert.equal((await fetch(`${url}/patients`)).status, 404)
+  }))

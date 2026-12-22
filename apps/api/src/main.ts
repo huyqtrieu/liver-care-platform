@@ -1,18 +1,15 @@
 import 'reflect-metadata'
+import { existsSync } from 'node:fs'
 import { NestFactory } from '@nestjs/core'
 import { AppModule } from './app.module'
+import { configureApp } from './app.setup'
+import { ENV, type Env } from './platform/env'
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule)
-  // CORS_ORIGIN: comma list of allowed origins; unset = no cross-origin access in production.
-  const devDefault = process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3100'
-  const origins = (process.env.CORS_ORIGIN ?? devDefault)
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean)
-  app.enableCors({ origin: origins.length > 0 ? origins : false })
-  app.enableShutdownHooks()
-  await app.listen(process.env.PORT ?? 3200)
+  // Local dev reads apps/api/.env (copy from .env.example); deployed envs inject real variables.
+  if (existsSync('.env')) process.loadEnvFile('.env')
+  const app = configureApp(await NestFactory.create(AppModule))
+  await app.listen(app.get<Env>(ENV).PORT)
 }
 
 void bootstrap()

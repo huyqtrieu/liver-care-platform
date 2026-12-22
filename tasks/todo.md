@@ -71,10 +71,10 @@ Build tsup → dist ESM+CJS+d.ts, exports map, giữ `main`/`types` top-level nh
 
 - [x] Kiểm tra mặc định xanh; api import `@liver-care/core`; `openapi.json` ổn định
 - [x] Review kiến trúc 5 vai trò (tech lead, solution lead, security, BA, risk) — 2026-12-22
-- [ ] Người duyệt xác nhận ADR-017 bản 1.12 (DangerAlert đồng bộ, transaction xuyên module, view công bố, sở hữu bảng,
+- [x] Người duyệt xác nhận ADR-017 bản 1.12 (DangerAlert đồng bộ, transaction xuyên module, view công bố, sở hữu bảng,
       bảng chế độ nhất quán) và HZ-48…HZ-53 (đề xuất, chờ CSO) trước khi làm F1
 
-## Task F1: Nền `apps/api` (env, DB, Valkey, validation, `/v1`)
+## Task F1: Nền `apps/api` (env, DB, Valkey, validation, `/v1`) ✅
 
 **Mô tả:** Hạ tầng chung `src/platform/` (không phải module): env zod fail-fast (ARC-09), `platform/db` (Drizzle client,
 role `liver_care_app`), Valkey client (AUTH), `ZodValidationPipe` (nestjs-zod đã cài), prefix `/v1` (trừ `/health`),
@@ -82,10 +82,10 @@ khóa JWT/AES từ env. Chưa có bảng.
 
 **Tiêu chí chấp nhận:**
 
-- [ ] Thiếu/sai biến env bắt buộc → app không khởi động, log tên biến (không log giá trị)
-- [ ] Body sai schema → 400 `VALIDATION_FAILED` kèm `details` tên trường, không phản chiếu giá trị (SEC-11)
-- [ ] `/health` vẫn public ngoài `/v1`; route nghiệp vụ dưới `/v1`
-- [ ] Test api chạy qua cùng cấu hình bootstrap với `main.ts` (hàm `configureApp(app)` dùng chung — TL-12)
+- [x] Thiếu/sai biến env bắt buộc → app không khởi động, log tên biến (không log giá trị)
+- [x] Body sai schema → 400 `VALIDATION_FAILED` kèm `details` tên trường, không phản chiếu giá trị (SEC-11)
+- [x] `/health` vẫn public ngoài `/v1`; route nghiệp vụ dưới `/v1`
+- [x] Test api chạy qua cùng cấu hình bootstrap với `main.ts` (hàm `configureApp(app)` dùng chung — TL-12)
 
 **Kiểm tra:** `pnpm test`
 **Phụ thuộc:** CP1

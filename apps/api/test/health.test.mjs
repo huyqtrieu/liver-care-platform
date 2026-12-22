@@ -1,6 +1,6 @@
 // Smoke test: boots the compiled Nest app (no DB) on a random port and checks GET /health.
 // Run via `pnpm --filter @liver-care/api test` (nest build, then Vitest against dist/ — Nest DI needs tsc decorator metadata).
-
+import './env.mjs'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { test } from 'vitest'
@@ -9,23 +9,10 @@ const require = createRequire(import.meta.url)
 require('reflect-metadata')
 const { NestFactory } = require('@nestjs/core')
 const { AppModule } = require('../dist/app.module.js')
-
-test('GET /health returns status ok', async () => {
-  const app = await NestFactory.create(AppModule, { logger: false })
-  await app.listen(0, '127.0.0.1')
-  try {
-    const res = await fetch(`${await app.getUrl()}/health`)
-    assert.equal(res.status, 200)
-    const body = await res.json()
-    assert.equal(body.status, 'ok')
-    assert.equal(typeof body.uptime, 'number')
-  } finally {
-    await app.close()
-  }
-})
+const { configureApp } = require('../dist/app.setup.js')
 
 async function withApp(fn) {
-  const app = await NestFactory.create(AppModule, { logger: false })
+  const app = configureApp(await NestFactory.create(AppModule, { logger: false }))
   await app.listen(0, '127.0.0.1')
   try {
     await fn(await app.getUrl())
@@ -34,9 +21,18 @@ async function withApp(fn) {
   }
 }
 
-test('GET /patients is denied by default with AUTH_REQUIRED envelope', () =>
+test('GET /health returns status ok', () =>
   withApp(async (url) => {
-    const res = await fetch(`${url}/patients`)
+    const res = await fetch(`${url}/health`)
+    assert.equal(res.status, 200)
+    const body = await res.json()
+    assert.equal(body.status, 'ok')
+    assert.equal(typeof body.uptime, 'number')
+  }))
+
+test('GET /v1/patients is denied by default with AUTH_REQUIRED envelope', () =>
+  withApp(async (url) => {
+    const res = await fetch(`${url}/v1/patients`)
     assert.equal(res.status, 401)
     const body = await res.json()
     assert.deepEqual(

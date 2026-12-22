@@ -52,7 +52,7 @@ Rủi ro cao làm sớm: S1, S2 (spike) chạy song song từ đầu M1. Thiết
 
 ### M1 — Nền móng (task chi tiết: `tasks/todo.md`)
 
-✅ T1 guard/envelope · ✅ T2 build core · ✅ T3 contracts M1 · ✅ E1 khung module + event envelope · F1 nền api ·
+✅ T1 guard/envelope · ✅ T2 build core · ✅ T3 contracts M1 · ✅ E1 khung module + event envelope · ✅ F1 nền api ·
 T4a identity/access · T4b patients + view phạm vi · T5 audit · T6a login · T6b TOTP/token · T7 idle · T8 `/v1/patients` + IDOR ·
 T9 outbox + event bus tối thiểu · S1 ai-extractor · S2 spike BullMQ PG.
 Thoát M1 (BRD 13.2): build contracts sạch, `openapi.json` commit, migration chạy trên Docker Compose local, kết luận
