@@ -11,6 +11,8 @@ import {
   visitKindLabel,
 } from '@liver-care/core'
 import { Body, Btn, Caption, Notice, Num, Pill, TextField, type Tint, useMe } from '@liver-care/ui'
+import { Video } from 'lucide-react-native'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { transitionAppointment } from '@/lib/client/appointments'
@@ -42,6 +44,7 @@ export function AppointmentRow({
   onChanged: (notice?: string) => void
 }) {
   const me = useMe()
+  const router = useRouter()
   const [cancelling, setCancelling] = useState(false)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
@@ -92,6 +95,12 @@ export function AppointmentRow({
         <Pill tint={TINT[a.status]}>{appointmentStatusLabel[a.status]}</Pill>
         {!cancelling && (
           <XStack gap={8}>
+            {/* The room page checks the window on the server clock; the token request decides (M4-L10, D-31). */}
+            {a.mode === 'video' && a.status === 'daXacNhan' && (
+              <Btn size="sm" icon={Video} onPress={() => router.push(`/doctor/appointments/${a.id}`)}>
+                Phòng khám video
+              </Btn>
+            )}
             {targets.includes('daXacNhan') && (
               <Btn tone="secondary" size="sm" disabled={busy} onPress={() => move('daXacNhan')}>
                 Xác nhận

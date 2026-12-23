@@ -11,8 +11,8 @@ import { AppointmentRow } from './AppointmentRow'
 
 /**
  * /doctor/appointments on the real API (M4-L8; FR-601, FR-602; D-12; HZ-66): appointments in scope, filtered by status
- * and Vietnam day, page by page; each row changes status through the API (AppointmentRow). Video room stays on the
- * prototype until L10.
+ * and Vietnam day, page by page; each row changes status through the API (AppointmentRow); a confirmed video row opens
+ * the LiveKit room (RealRoom, M4-L10).
  */
 type Status = AppointmentStatus | 'all'
 type Period = 'today' | 'upcoming' | 'all'

@@ -1,10 +1,13 @@
 import type {
   AppointmentCreateBody,
+  AppointmentDetail,
   AppointmentList,
   AppointmentListQuery,
   AppointmentResult,
   AppointmentTransitionBody,
   PatientAppointmentList,
+  VideoToken,
+  VideoTokenBody,
 } from '@liver-care/contracts'
 import type { RequestKind } from '@liver-care/core'
 import { bff } from './fetch'
@@ -22,3 +25,9 @@ export const createAppointment = (body: AppointmentCreateBody) =>
   bff<AppointmentResult>('/api/v1/appointments', { body })
 export const transitionAppointment = (id: string, body: AppointmentTransitionBody) =>
   bff<AppointmentResult>(`/api/v1/appointments/${encodeURIComponent(id)}/status`, { body })
+
+/** M4-L10: room header (full name + date of birth, D-38) and the LiveKit token (D-04); the token stays in memory. */
+export const appointmentDetail = (id: string) =>
+  bff<AppointmentDetail>(`/api/v1/appointments/${encodeURIComponent(id)}`)
+export const videoToken = (id: string, body: VideoTokenBody) =>
+  bff<VideoToken>(`/api/v1/appointments/${encodeURIComponent(id)}/video-token`, { body })
