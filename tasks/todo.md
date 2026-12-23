@@ -273,9 +273,11 @@ Code spike không merge vào app — chỉ giữ kết luận.
 
 ## Checkpoint CP4 — Thoát M1
 
-- [ ] Điều kiện thoát M1 (BRD 13.2) đạt, "CI xanh" thay bằng kiểm tra local (OQ-060)
-- [ ] Một event mẫu đi đủ producer → outbox → relay → consumer idempotent; cổng quyết định: kết luận S1/S2 ghi ADR-008/ADR-015
-- [ ] Người duyệt xem lại → tách task chi tiết M2 vào file này
+- [x] Điều kiện thoát M1 (BRD 13.2) đạt, "CI xanh" thay bằng kiểm tra local (OQ-060)
+- [x] Một event mẫu đi đủ producer → outbox → relay → consumer idempotent; cổng quyết định: kết luận S1/S2 ghi ADR-008/ADR-015
+- [x] Người duyệt xem lại → tách task chi tiết M2 vào file này (xem lại: xong; tách task M2: lượt lập kế hoạch M2 sau)
+
+**Ký CP4:** người dùng (chủ dự án) duyệt thay người duyệt, 2026-12-23, sau PR #5 (Vercel + `check` xanh). M1 đóng. Các mục dưới đây vẫn mở và không được coi là đã duyệt: CSO (OQ-003, HZ-48…HZ-54, SRS 6.7), Tech lead (`@nestjs/jwt` + `@nestjs/passport`), giá trị tạm OQ-077/080/083, PO (FR-1003 lockout → M2).
 
 Trạng thái để người duyệt CP4 xem (M1-L16b, 2026-12-23; agent không tự tick):
 
