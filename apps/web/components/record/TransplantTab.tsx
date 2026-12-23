@@ -90,7 +90,7 @@ export function TransplantTab({ patient, onChanged }: { patient: Patient; onChan
       {error && <Notice text={error} onClose={() => setError(undefined)} />}
 
       {patient.consultRequest?.status === 'moi' && (
-        <Surface padding={16} borderLeftWidth={3} borderLeftColor="$brand" gap={8}>
+        <Surface padding={16} gap={8}>
           <Body strong>
             {self ? 'Người bệnh' : 'Gia đình'} đăng ký nghe tư vấn ghép gan {fmt.ago(patient.consultRequest.at)}
           </Body>

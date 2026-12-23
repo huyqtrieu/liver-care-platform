@@ -59,6 +59,9 @@ badge), `Pill`, `StatCard` (KPI with skeleton while loading), `SectionHead` (ico
 reference limit), pill `TabBar`, pill-track `Segmented`. Icons: `lucide-react-native` + `react-native-svg`
 (aliased to `@tamagui/react-native-svg` on web); Tamagui's own v3 icon package is not stable yet.
 
+No coloured stripe on one edge of a card, tab or block (`borderLeftWidth` + accent colour): to make a block stand
+out, give it a soft fill (`$surfaceMuted`, a tint's `Soft`) or put the state in a `Pill`/`Notice`.
+
 ## Controls and density
 
 Controls follow the input, not the platform name. Tamagui's `touchable` media (`pointer: coarse`; always
