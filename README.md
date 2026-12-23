@@ -57,6 +57,12 @@ empty volume only; after pulling a change there, reset dev data with `docker com
 requires a password (`VALKEY_PASSWORD`, dev default in `docker-compose.yml`). Never put real patient data in local, CI or
 staging (`docs/04-quality/TEST-STRATEGY.md`); `client-docs/` is never used as test data.
 
+Seeded columns are encrypted with the keys in `apps/api/.env` (`AES_KEY_CURRENT`, `PHONE_HMAC_KEY`). Changing either key
+after seeding leaves those rows unreadable: patient detail answers 500 and the log shows `UNKNOWN_KEY` (no data leaks),
+and the seed does not re-encrypt rows it already inserted. Keep the keys, or reset dev data with
+`docker compose down -v && pnpm infra:up`, then `pnpm --filter @liver-care/api db:migrate && pnpm --filter @liver-care/api db:seed`.
+A new `TOKEN_HASH_PEPPER` signs every session out. Key rotation with old-key decryption is still open (OQ-016, HZ-56).
+
 ## Run
 
 ```bash

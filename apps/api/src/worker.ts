@@ -1,4 +1,5 @@
 import 'reflect-metadata'
+import { existsSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { Logger as NestLogger } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
@@ -22,6 +23,8 @@ const PURGE_INTERVAL_MS = 3_600_000
 
 /** Worker mode of the same apps/api image (ADR-017 §1): outbox relay + consumers, no HTTP. `pnpm start:worker`. */
 async function bootstrap(): Promise<void> {
+  // Same as main.ts: local dev reads apps/api/.env; deployed envs inject real variables.
+  if (existsSync('.env')) process.loadEnvFile('.env')
   const logger = new NestLogger('worker')
   const ctx = await NestFactory.createApplicationContext(PlatformModule, { bufferLogs: true })
   ctx.useLogger(ctx.get(Logger))
