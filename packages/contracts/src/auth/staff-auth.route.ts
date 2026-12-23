@@ -1,7 +1,9 @@
 import { errorEnvelopeSchema } from '../common/error'
+import { activityHeaderSchema, bearerAuth } from '../common/security'
 import { registry } from '../registry'
 import {
   authTokensSchema,
+  meSchema,
   mfaChallengeSchema,
   refreshBodySchema,
   staffLoginBodySchema,
@@ -49,7 +51,9 @@ registry.registerPath({
   summary: 'Làm mới token (rotation)',
   description:
     'Dùng lại refresh token đã xoay vòng → thu hồi cả family, trả 401. Không gia hạn cửa sổ idle (FR-1009). ' +
-    '401 luôn là AUTH_REQUIRED, lý do nằm ở details: phần tử {path: "reason", code: accessExpired | idle | sessionMax | refreshReused}.',
+    '401 luôn là AUTH_REQUIRED, lý do nằm ở details: phần tử {path: "reason", code: accessExpired | idle | sessionMax | refreshReused}. ' +
+    'Sau POST /auth/logout, mọi refresh token của phiên (hiện tại hay đã xoay) → 401 AUTH_REQUIRED; reason và audit giữ như FR-1002 ' +
+    '(refreshReused, auth.refreshReuse). Client coi 401 này là "về màn đăng nhập", không thử lại (single-flight, HZ-60).',
   tags: ['Auth'],
   security: [],
   request: { body: json(refreshBodySchema) },
@@ -57,5 +61,40 @@ registry.registerPath({
     200: { description: 'Cặp token mới.', ...json(authTokensSchema) },
     400: err('Dữ liệu không hợp lệ.'),
     401: err('Refresh token không hợp lệ / đã thu hồi / idle / quá trần phiên (AUTH_REQUIRED, details.reason).'),
+  },
+})
+
+registry.register('Me', meSchema)
+
+registry.registerPath({
+  method: 'get',
+  path: '/me',
+  summary: 'Thông tin người đang đăng nhập',
+  description:
+    'Vai trò, trạng thái, tên hiển thị, teamIds, dựng từ Me của guard (FR-1006, M2-L4a). Không có dữ liệu lâm sàng, grant hay links. ' +
+    'Mọi nhân viên có access token hợp lệ đều gọi được (@Authenticated()), không cần quyền vai trò.',
+  tags: ['Auth'],
+  security: bearerAuth,
+  request: { headers: activityHeaderSchema },
+  responses: {
+    200: { description: 'Người đang đăng nhập.', ...json(meSchema) },
+    401: err('Chưa đăng nhập / phiên hết hạn hoặc đã thu hồi (AUTH_REQUIRED, details.reason accessExpired | idle).'),
+  },
+})
+
+registry.registerPath({
+  method: 'post',
+  path: '/auth/logout',
+  summary: 'Đăng xuất',
+  description:
+    'Thu hồi refresh family và phiên hiện tại (session = jti của access token), ghi audit auth.logout (FR-1002, FR-1008). ' +
+    'Sau đó access token cũ → 401; refresh cũ → 401 AUTH_REQUIRED (xem POST /auth/refresh). ' +
+    'Phiên đã idle → 401 idle trước khi tới route, client tự xóa token cục bộ. @Authenticated().',
+  tags: ['Auth'],
+  security: bearerAuth,
+  request: { headers: activityHeaderSchema },
+  responses: {
+    204: { description: 'Đã đăng xuất.' },
+    401: err('Chưa đăng nhập / phiên hết hạn hoặc đã thu hồi (AUTH_REQUIRED, details.reason accessExpired | idle).'),
   },
 })

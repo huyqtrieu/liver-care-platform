@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import type { AuthFailureReason, AuthTokens } from '@liver-care/contracts'
-import { authPolicy } from '@liver-care/core'
+import { authPolicy, type Me } from '@liver-care/core'
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import { and, eq, isNull } from 'drizzle-orm'
@@ -101,6 +101,24 @@ export class TokenService {
       outcome: 'denied',
     })
     throw authRequired(outcome.reason)
+  }
+
+  /**
+   * Logout (M2-L4a, FR-1002): revokes the caller's session and refresh family and audits `auth.logout` in one
+   * transaction (FR-1008). A refresh token of that family used afterwards still answers 401 `refreshReused` as
+   * SRS FR-1002 has it (owner decision at approve-trd), so the check order in refresh() is unchanged.
+   */
+  async logout(me: Pick<Me, 'id' | 'name' | 'role'>, sessionId: string): Promise<void> {
+    const now = clock.now()
+    await this.db.transaction(async (tx) => {
+      await this.revokeFamily(tx, sessionId, now)
+      await this.audit.record(tx, {
+        actor: { kind: 'staff', id: me.id, name: me.name, role: me.role },
+        category: 'auth',
+        action: 'auth.logout',
+        outcome: 'ok',
+      })
+    })
   }
 
   /** Ends a session: the session row and every refresh token of its family (FR-1002, FR-1008). */

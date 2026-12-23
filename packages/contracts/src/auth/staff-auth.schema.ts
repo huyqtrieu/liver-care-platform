@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { isoDateTimeSchema } from '../common/datetime'
+import { idSchema } from '../common/ids'
 
 /** FR-1001 step 1: password. Wrong / unknown / locked all return the same 401 (no account enumeration). */
 export const staffLoginBodySchema = z
@@ -41,3 +42,21 @@ export type RefreshBody = z.infer<typeof refreshBodySchema>
  */
 export const authFailureReasonSchema = z.enum(['accessExpired', 'idle', 'sessionMax', 'refreshReused'])
 export type AuthFailureReason = z.infer<typeof authFailureReasonSchema>
+
+/** SRS 6.7 roles; same values as `Role` in @liver-care/core (the API checks both ways at type level). */
+export const roleSchema = z.enum(['caregiver', 'nurse', 'doctor', 'head', 'admin'])
+
+/** Same values as `AccountStatus` in @liver-care/core. The guard lets only `active` through. */
+export const accountStatusSchema = z.enum(['invited', 'active', 'locked', 'deactivated'])
+
+/**
+ * `GET /v1/me` (M2-L4a, FR-1006): who the caller is, built from the guard's `Me`. No clinical data, no grants
+ * (a break-glass grant carries patientId + reason), no links. Not `.strict()`: response schema, extra keys are dropped.
+ */
+export const meSchema = z.object({
+  role: roleSchema,
+  status: accountStatusSchema,
+  name: z.string().min(1),
+  teamIds: z.array(idSchema),
+})
+export type MeResponse = z.infer<typeof meSchema>

@@ -16,6 +16,9 @@ const { errorEnvelopeSchema } = require('@liver-care/contracts')
 
 // FR-1006: the only routes reachable without a token.
 const PUBLIC_ROUTES = ['/health', '/v1/auth/staff/login', '/v1/auth/staff/mfa', '/v1/auth/refresh']
+// M2-L4a: self-service routes that need a valid token but no role permission (@Authenticated(), metadata
+// `isAuthenticated`). Owner decision at approve-trd, an exception to the @RequirePerm convention (ARC-03).
+const AUTHENTICATED_ROUTES = ['/v1/me', '/v1/auth/logout']
 const T0 = new Date('2026-12-23T09:00:00.000Z').getTime()
 
 /** A route that forgot @RequirePerm: must answer 403 even with a valid token. */
@@ -145,7 +148,7 @@ test('fail-closed: a route with neither @Public nor @RequirePerm answers 403 to 
   assert.equal(res.body.code, 'SCOPE_DENIED')
 })
 
-test('every registered route is @Public or has @RequirePerm, and the public ones are exactly the FR-1006 list', () => {
+test('every route is @Public, @RequirePerm or @Authenticated; public and authenticated ones are exactly the lists', () => {
   const routes = []
   for (const mod of app.get(ModulesContainer).values())
     for (const { metatype } of mod.controllers.values()) {
@@ -160,16 +163,19 @@ test('every registered route is @Public or has @RequirePerm, and the public ones
           path: full === '/health' ? full : `/v1${full}`,
           isPublic: Reflect.getMetadata('isPublic', handler) ?? Reflect.getMetadata('isPublic', metatype),
           perm: Reflect.getMetadata('requirePerm', handler) ?? Reflect.getMetadata('requirePerm', metatype),
+          authenticated:
+            Reflect.getMetadata('isAuthenticated', handler) ?? Reflect.getMetadata('isAuthenticated', metatype),
         })
       }
     }
   assert.ok(routes.length >= 6)
-  for (const r of routes) assert.ok(r.isPublic || r.perm, `${r.path} has neither @Public nor @RequirePerm`)
-  assert.deepEqual(
+  for (const r of routes)
+    assert.ok(r.isPublic || r.perm || r.authenticated, `${r.path} has none of @Public, @RequirePerm, @Authenticated`)
+  const pathsWhere = (key) =>
     routes
-      .filter((r) => r.isPublic)
+      .filter((r) => r[key])
       .map((r) => r.path)
-      .sort(),
-    [...PUBLIC_ROUTES].sort(),
-  )
+      .sort()
+  assert.deepEqual(pathsWhere('isPublic'), [...PUBLIC_ROUTES].sort())
+  assert.deepEqual(pathsWhere('authenticated'), [...AUTHENTICATED_ROUTES].sort())
 })

@@ -13,8 +13,11 @@ import { staffSessions, staffUsers } from './schema'
 import { isIdle, isInteractive } from './session'
 import { type AccessClaims, authRequired, TokenService } from './tokens'
 
-/** Request after AuthGuard: `user` is the principal, `dbNow` the DB instant scope decisions use (M1-L9, L10). */
-export type AuthedRequest = Request & { user: Me; dbNow: Date }
+/**
+ * Request after AuthGuard: `user` is the principal, `dbNow` the DB instant scope decisions use (M1-L9, L10),
+ * `sessionId` the access token's `jti` (its session and refresh family, M2-L4a logout).
+ */
+export type AuthedRequest = Request & { user: Me; dbNow: Date; sessionId: string }
 
 /**
  * Verifies the access JWT signature (HS256) and builds `Me` from the DB on every request (ADR-017 §3, HZ-51):
@@ -75,6 +78,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     const { rows } = await this.db.$client.query<{ now: Date }>('select now() as now')
     req.dbNow = rows[0].now
+    req.sessionId = claims.jti
     const access = await loadMe(this.db, claims.sub, req.dbNow)
     return {
       id: claims.sub,

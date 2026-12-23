@@ -7,10 +7,12 @@ import {
   staffLoginBodySchema,
   staffMfaBodySchema,
 } from '@liver-care/contracts'
-import { Body, Controller, HttpCode, Post } from '@nestjs/common'
+import { Body, Controller, HttpCode, Post, Req } from '@nestjs/common'
 import { createZodDto, ZodSerializerDto } from 'nestjs-zod'
+import { Authenticated } from '../../common/authenticated.decorator'
 import { Public } from '../../common/public.decorator'
 import { AuthService } from './auth.service'
+import type { AuthedRequest } from './jwt.strategy'
 import { MfaService } from './mfa'
 import { TokenService } from './tokens'
 
@@ -49,5 +51,13 @@ export class AuthController {
   @ZodSerializerDto(authTokensSchema)
   refresh(@Body() { refreshToken }: RefreshBody): Promise<AuthTokens> {
     return this.tokenService.refresh(refreshToken)
+  }
+
+  // Behind the guard like any route, idle check included (OQ-086: an idle session gets 401, the client clears tokens).
+  @Authenticated()
+  @Post('logout')
+  @HttpCode(204)
+  logout(@Req() req: AuthedRequest): Promise<void> {
+    return this.tokenService.logout(req.user, req.sessionId)
   }
 }
