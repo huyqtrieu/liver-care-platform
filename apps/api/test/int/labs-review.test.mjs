@@ -22,6 +22,8 @@ let tokenService
 let teamA
 let teamB
 let doctor
+let audit
+let applyAiReadingWithdrawal
 
 const q = async (text, params) => (await db.$client.query(text, params)).rows
 const send = async (method, path, token, body) => {
@@ -79,8 +81,23 @@ const account = async (name, patientIds, status = 'active') => {
     )
   return u.id
 }
+/** A guardian's `aiReading` consent: the read below could only exist with one (FR-407). */
+const consent = async (patientId) => {
+  const [g] = await q(
+    "INSERT INTO patient_users (name, phone_enc, phone_hmac, status) VALUES ('Người Đồng Ý', 'x', $1, 'active') RETURNING id",
+    [`h_${randomUUID()}`],
+  )
+  await q(
+    `INSERT INTO consents (patient_id, kind, granted, notice_version, by_user_id, by_basis, channel, at)
+     VALUES ($1, 'aiReading', true, 'TB-2026.1', $2, 'guardian', 'app', now())`,
+    [patientId, g.id],
+  )
+}
+const withdraw = (patientId) =>
+  q("UPDATE consents SET withdrawn_at = now() WHERE patient_id = $1 AND kind = 'aiReading'", [patientId])
 /** An `extracted` document with its read as the M3.7 consumer leaves it: bilirubin, creatinine, alt. */
 const sheet = async (patientId, identity, sheetDate = '2026-12-01') => {
+  await consent(patientId)
   const id = randomUUID()
   await q(
     "INSERT INTO medical_documents (id, patient_id, kind, mime, size, object_key, uploaded_by, uploader_id, idempotency_key, scan_status, ai) VALUES ($1, $2, 'xetNghiem', 'image/png', 16, $3, 'staff', $4, $4, 'clean', 'extracted')",
@@ -132,12 +149,15 @@ beforeAll(async () => {
   const { configureApp } = require('../../dist/app.setup.js')
   const { DB } = require('../../dist/platform/db.js')
   const { FIELD_CRYPTO } = require('../../dist/platform/crypto.js')
+  const { AUDIT } = require('../../dist/platform/audit.js')
+  ;({ applyAiReadingWithdrawal } = require('../../dist/modules/labs/index.js'))
   const { TokenService } = require('../../dist/modules/identity/index.js')
   app = configureApp(await NestFactory.create(AppModule, { logger: false }))
   await app.listen(0, '127.0.0.1')
   url = await app.getUrl()
   db = app.get(DB)
   crypto = app.get(FIELD_CRYPTO)
+  audit = app.get(AUDIT)
   tokenService = app.get(TokenService)
   ;[{ id: teamA }] = await q("INSERT INTO care_teams (name) VALUES ('Nhóm M3.11') RETURNING id")
   ;[{ id: teamB }] = await q("INSERT INTO care_teams (name) VALUES ('Nhóm M3.11 khác') RETURNING id")
@@ -392,5 +412,87 @@ describe('mother name only, DOB/code unsure (D26)', () => {
     } finally {
       await q('UPDATE patients SET emergency_contact_enc = NULL WHERE id = $1', [broken.id])
     }
+  })
+})
+
+describe('aiReading withdrawn (FR-1604, SRS 4.1d, D7 — đề xuất, chờ pháp chế + khoa, OQ-027; HZ-51)', () => {
+  const valuesOf = async (id) =>
+    Object.fromEntries(
+      (await q('SELECT key, decision FROM extracted_values WHERE document_id = $1', [id])).map((v) => [
+        v.key,
+        v.decision,
+      ]),
+    )
+  const withdrawalAudit = (id) =>
+    q(
+      "SELECT actor_kind, actor_name, outcome, reason, detail FROM audit_events WHERE action = 'document.aiWithdrawal' AND target_id = $1",
+      [id],
+    )
+  const apply = (patientId, at) => db.transaction((tx) => applyAiReadingWithdrawal(tx, audit, patientId, at))
+
+  test('facade: unapproved values discarded, ai none, approved lab_results untouched, withdrawal time audited', async () => {
+    const p = await insertPatient(teamA)
+    const doc = await sheet(p.id, { name: p.name, dob: DOB })
+    assert.equal((await decide(doctor.token, doc.id, approveBili(doc))).status, 200)
+    const before = await labsOf(doc.id)
+    // Consent still valid → no-op.
+    assert.equal(await apply(p.id, new Date()), 0)
+    assert.deepEqual(await docOf(doc.id), { ai: 'extracted', version: 2 })
+    await withdraw(p.id)
+    const at = new Date('2026-12-20T03:00:00.000Z')
+    assert.equal(await apply(p.id, at), 1)
+    assert.deepEqual(await docOf(doc.id), { ai: 'none', version: 3 })
+    assert.deepEqual(await valuesOf(doc.id), { bilirubin: 'approved' })
+    assert.deepEqual(await labsOf(doc.id), before)
+    assert.deepEqual(await withdrawalAudit(doc.id), [
+      {
+        actor_kind: 'system',
+        actor_name: 'labs.aiReadingWithdrawal',
+        outcome: 'ok',
+        reason: 'aiReading withdrawn at 2026-12-20T03:00:00.000Z: ai extracted -> none, 2 unapproved values discarded',
+        detail: { count: 2 },
+      },
+    ])
+    // Applied once: a second call finds nothing left.
+    assert.equal(await apply(p.id, at), 0)
+  })
+
+  test('nothing decided yet → the whole read is removed', async () => {
+    const p = await insertPatient(teamA)
+    const doc = await sheet(p.id, { name: p.name, dob: DOB })
+    await withdraw(p.id)
+    await apply(p.id, new Date())
+    assert.deepEqual(await valuesOf(doc.id), {})
+    assert.deepEqual(await q('SELECT 1 FROM document_extractions WHERE document_id = $1', [doc.id]), [])
+  })
+
+  test('decisions after withdrawal → 403 CONSENT_REQUIRED; the unapproved values are discarded, nothing approved', async () => {
+    const p = await insertPatient(teamA)
+    const doc = await sheet(p.id, { name: p.name, dob: DOB })
+    await withdraw(p.id)
+    const res = await decide(doctor.token, doc.id, approveBili(doc))
+    assert.equal(res.status, 403)
+    assert.equal(codeOf(res), 'CONSENT_REQUIRED')
+    assert.deepEqual(await labsOf(doc.id), [])
+    assert.deepEqual(await eventsOf(doc.id), [])
+    assert.equal((await docOf(doc.id)).ai, 'none')
+    assert.deepEqual(await valuesOf(doc.id), {})
+    assert.equal((await withdrawalAudit(doc.id)).length, 1)
+    const [denied] = await q(
+      "SELECT outcome, reason FROM audit_events WHERE action = 'document.review' AND target_id = $1",
+      [doc.id],
+    )
+    assert.deepEqual(denied, { outcome: 'denied', reason: 'no aiReading consent' })
+  })
+
+  test('extraction read after withdrawal → ai none, no values', async () => {
+    const p = await insertPatient(teamA)
+    const doc = await sheet(p.id, { name: p.name, dob: DOB })
+    await withdraw(p.id)
+    const read = await extraction(doctor.token, doc.id)
+    assert.equal(read.ai, 'none')
+    assert.deepEqual(read.values, [])
+    assert.equal(read.identity, null)
+    assert.deepEqual(await valuesOf(doc.id), {})
   })
 })

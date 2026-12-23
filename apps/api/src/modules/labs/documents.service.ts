@@ -26,6 +26,7 @@ import { EXTRACT_REQUEST_ACTION, takeExtractSlot } from './extract-limit'
 import { reviewIdentity } from './identity-review'
 import { documentExtractions, extractedValues, medicalDocuments } from './schema'
 import { toDocument } from './uploads.service'
+import { applyAiReadingWithdrawal } from './withdrawal'
 
 const notReadable = () =>
   new HttpException(
@@ -236,13 +237,21 @@ export class DocumentsService {
   /**
    * FR-402/FR-405: the read waiting for review. Staff with `document:approve` only, not every `record:read` holder:
    * unapproved AI values are not part of the record (FR-404), so caregivers never see them (HZ-06). A document without
-   * a current read answers its `ai` state with no values (the contract has no 409 here).
+   * a current read answers its `ai` state with no values (the contract has no 409 here); so does one whose `aiReading`
+   * was withdrawn (M3.9: the unapproved values are discarded first, `ai` → `none`).
    */
   async extraction(me: Me, now: Date, documentId: string): Promise<Extraction> {
     const [found] = await this.db.select().from(medicalDocuments).where(eq(medicalDocuments.id, documentId))
     await this.assertCan(me, now, found?.patientId, 'document.extractionView', documentId, 'document:approve')
     // assertCan threw for a missing document.
-    const doc = found as typeof medicalDocuments.$inferSelect
+    let doc = found as typeof medicalDocuments.$inferSelect
+    // FR-1604 (M3.9): after a withdrawal, unapproved AI values are discarded (D7) before anything is shown.
+    if (
+      (doc.ai === 'extracted' || doc.ai === 'reading') &&
+      !(await hasValidConsent(this.db, doc.patientId, 'aiReading')) &&
+      (await this.db.transaction((tx) => applyAiReadingWithdrawal(tx, this.audit, doc.patientId, now)))
+    )
+      [doc] = await this.db.select().from(medicalDocuments).where(eq(medicalDocuments.id, documentId))
     const shown = SHOWN.has(doc.ai)
     const [read] = shown
       ? await this.db.select().from(documentExtractions).where(eq(documentExtractions.documentId, documentId))

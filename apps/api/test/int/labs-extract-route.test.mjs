@@ -205,6 +205,18 @@ describe('gate chain in order (FR-407, exit criterion b)', () => {
     assert.deepEqual(await requestedEvents(id), [])
   })
 
+  test('aiReading withdrawn → 403 CONSENT_REQUIRED (FR-1604)', async () => {
+    const patient = await insertPatient(teamA)
+    await consent(patient)
+    await q("UPDATE consents SET withdrawn_at = now() WHERE patient_id = $1 AND kind = 'aiReading'", [patient])
+    const id = await insertDocument(patient, { ai: 'failed' })
+    const res = await extract(await staff('doctor', teamA), id)
+    assert.equal(res.status, 403)
+    assert.equal(codeOf(res), 'CONSENT_REQUIRED')
+    assert.equal(await aiOf(id), 'failed')
+    assert.deepEqual(await requestedEvents(id), [])
+  })
+
   test('not clean → 409 DOCUMENT_NOT_CLEAN', async () => {
     for (const scanStatus of ['pending', 'infected', 'failed']) {
       const res = await extract(await staff('nurse', teamA), await insertDocument(patientA, { scanStatus }))

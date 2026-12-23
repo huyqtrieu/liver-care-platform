@@ -62,14 +62,21 @@ export async function consentsOf(db: Pick<Db, 'select'>, userId: string, patient
 /**
  * FR-407, FR-1604, HZ-51: whether the record holds a live consent of that kind, whoever gave it (staff uploads too).
  * Each deciding party's latest row counts (paper rows, `byUserId` null, form one party); `noticeVersion` is not checked
- * until OQ-027 decides re-consent.
+ * until OQ-027 decides re-consent. `lock` (inside a transaction) holds the rows FOR SHARE until commit, so a
+ * withdrawal cannot commit between this check and the caller's write (HZ-51).
  */
-export async function hasValidConsent(db: Pick<Db, 'select'>, patientId: string, kind: ConsentKind): Promise<boolean> {
-  const rows = await db
+export async function hasValidConsent(
+  db: Pick<Db, 'select'>,
+  patientId: string,
+  kind: ConsentKind,
+  lock = false,
+): Promise<boolean> {
+  const query = db
     .select({ by: consents.byUserId, granted: consents.granted, withdrawnAt: consents.withdrawnAt })
     .from(consents)
     .where(and(eq(consents.patientId, patientId), eq(consents.kind, kind)))
     .orderBy(desc(consents.at))
+  const rows = await (lock ? query.for('share') : query)
   const latest = new Map<string | null, (typeof rows)[number]>()
   for (const r of rows) if (!latest.has(r.by)) latest.set(r.by, r)
   // Several guardians: any one refusing or withdrawing blocks (conservative; đề xuất, chờ pháp chế — OQ-026d).

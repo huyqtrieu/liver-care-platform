@@ -2,3 +2,4 @@
 
 export { type ExtractDeps, extractDocument, type ScanDeps, scanDocument } from './consumers'
 export { LabsModule } from './labs.module'
+export { applyAiReadingWithdrawal } from './withdrawal'

@@ -186,8 +186,10 @@ export function extractDocument({ db, audit, storage, env }: ExtractDeps): Consu
       await setAi(tx, documentId, 'failed')
       return record(tx, doc, 'ok', 'failed', event.correlationId)
     }
-    // HZ-51, second check: inside the saving transaction, so a withdrawal during the call discards the result.
-    if (prepared.outcome === 'withdrawn' || !(await hasValidConsent(tx, doc.patientId, 'aiReading'))) {
+    // HZ-51, second check: inside the saving transaction, so a withdrawal during the call discards the result. The
+    // consent rows stay locked FOR SHARE until commit (M3.9): a withdrawal committing after this check waits for the
+    // save, then applyAiReadingWithdrawal finds `extracted` and discards it.
+    if (prepared.outcome === 'withdrawn' || !(await hasValidConsent(tx, doc.patientId, 'aiReading', true))) {
       await setAi(tx, documentId, 'none')
       return record(tx, doc, 'denied', 'aiReading withdrawn: result discarded', event.correlationId)
     }

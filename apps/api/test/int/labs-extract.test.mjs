@@ -71,6 +71,7 @@ let admin
 let parseEnv
 let processorFor
 let extractDocument
+let applyAiReadingWithdrawal
 let team
 let fake
 let fakeUrl
@@ -164,7 +165,7 @@ beforeAll(async () => {
   const { STORAGE } = require('../../dist/platform/storage.js')
   ;({ parseEnv } = require('../../dist/platform/env.js'))
   ;({ processorFor } = require('../../dist/platform/subscribe.js'))
-  ;({ extractDocument } = require('../../dist/modules/labs/index.js'))
+  ;({ extractDocument, applyAiReadingWithdrawal } = require('../../dist/modules/labs/index.js'))
   app = await NestFactory.createApplicationContext(AppModule, { logger: false })
   db = app.get(DB)
   audit = app.get(AUDIT)
@@ -335,6 +336,68 @@ describe('extraction job (FR-402, D27)', () => {
       outcome: 'denied',
       reason: 'aiReading withdrawn: result discarded',
     })
+  })
+
+  test('queued job after withdrawal (ai reading from a request) → handler sets none and audits, no call (FR-1604)', async () => {
+    const doc = await document({ ai: 'reading' })
+    await withdraw(doc.patientId)
+    await deliver(requested(doc))
+    assert.equal(requests.length, 0)
+    assert.equal(await aiOf(doc.id), 'none')
+    assert.deepEqual((await extractAudit(doc.id)).at(-1), {
+      actor_kind: 'system',
+      actor_name: 'labs.extractDocument',
+      outcome: 'denied',
+      reason: 'no aiReading consent: no job',
+    })
+  })
+
+  test('withdrawal committing after the in-transaction check waits for the save; the facade then discards (HZ-51)', async () => {
+    const doc = await document()
+    const blocker = await db.$client.connect()
+    const withdrawer = await db.$client.connect()
+    try {
+      // Hold the save after its consent check: its outbox insert waits on this lock.
+      await blocker.query('BEGIN')
+      await blocker.query('LOCK TABLE outbox IN EXCLUSIVE MODE')
+      const job = deliver(scanned(doc))
+      const waiting = () =>
+        q("SELECT 1 FROM pg_locks l JOIN pg_class c ON c.oid = l.relation WHERE c.relname = 'outbox' AND NOT l.granted")
+      for (let i = 0; i < 100 && !(await waiting()).length; i++) await sleep(50)
+      assert.equal((await waiting()).length, 1)
+      let withdrawn = false
+      const withdrawal = withdrawer
+        .query("UPDATE consents SET withdrawn_at = now() WHERE patient_id = $1 AND kind = 'aiReading'", [doc.patientId])
+        .then(() => {
+          withdrawn = true
+        })
+      await sleep(300)
+      assert.equal(withdrawn, false, 'the withdrawal must wait for the save (consent rows FOR SHARE)')
+      await blocker.query('COMMIT')
+      await job
+      await withdrawal
+      assert.equal(await aiOf(doc.id), 'extracted')
+      await db.transaction((tx) => applyAiReadingWithdrawal(tx, audit, doc.patientId, new Date()))
+      assert.equal(await aiOf(doc.id), 'none')
+      assert.deepEqual(await valuesOf(doc.id), [])
+    } finally {
+      await blocker.query('ROLLBACK').catch(() => undefined)
+      blocker.release()
+      withdrawer.release()
+    }
+  })
+
+  test('in-flight job whose document the facade moved to none → result dropped', async () => {
+    const doc = await document()
+    behaviour.onRequest = async () => {
+      await withdraw(doc.patientId)
+      await db.transaction((tx) => applyAiReadingWithdrawal(tx, audit, doc.patientId, new Date()))
+    }
+    await deliver(scanned(doc))
+    assert.equal(requests.length, 1)
+    assert.equal(await aiOf(doc.id), 'none')
+    assert.deepEqual(await valuesOf(doc.id), [])
+    assert.deepEqual(await extractedEvents(doc.id), [])
   })
 
   test('timeout → retried (reading kept, rolled back claim), last attempt → failed (D8)', async () => {

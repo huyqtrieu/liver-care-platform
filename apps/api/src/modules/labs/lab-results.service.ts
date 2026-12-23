@@ -29,11 +29,12 @@ import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
 import { publish } from '../../platform/outbox'
-import { scopeFilter } from '../access'
+import { hasValidConsent, scopeFilter } from '../access'
 import { patientCards, patientTeamId } from '../patients'
 import { reviewIdentity } from './identity-review'
 import { documentExtractions, extractedValues, labResults, medicalDocuments } from './schema'
 import { toDocument } from './uploads.service'
+import { applyAiReadingWithdrawal } from './withdrawal'
 
 type Row = typeof labResults.$inferSelect
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -293,7 +294,7 @@ export class LabResultsService {
 
   /**
    * FR-404, FR-405, FR-409 (M3.11): per-value approve/reject of an AI read by staff with `document:approve` on the
-   * patient. Order: scope 403 → stale `version` 409 `VERSION_CONFLICT` → not `extracted` 409 `INVALID_TRANSITION` →
+   * patient. Order: scope 403 → `aiReading` 403 `CONSENT_REQUIRED` (M3.9) → stale `version` 409 `VERSION_CONFLICT` → not `extracted` 409 `INVALID_TRANSITION` →
    * decisions 400 → identity (only when something is approved; rejecting a wrong sheet stays possible): blocked 409
    * `IDENTITY_MISMATCH`, no override (D21, D26), tick missing 400. Approved values become `lab_results` `source: ocr`
    * in the same transaction (D2) with `lab.approved.v1`; undecided values stay pending; the document ends `approved`
@@ -306,6 +307,20 @@ export class LabResultsService {
       throw outOfScope()
     }
     await this.assertCan(me, now, doc.patientId, 'document:approve', 'document.review', documentId)
+    // FR-1604 (M3.9): no AI value is approved after a withdrawal; the unapproved ones are discarded now (D7).
+    if (!(await hasValidConsent(this.db, doc.patientId, 'aiReading'))) {
+      await this.db.transaction((tx) => applyAiReadingWithdrawal(tx, this.audit, doc.patientId, now))
+      await this.audit.record(this.db, {
+        actor: actorOf(me),
+        category: 'edit',
+        action: 'document.review',
+        outcome: 'denied',
+        patientId: doc.patientId,
+        targetId: documentId,
+        reason: 'no aiReading consent',
+      })
+      throw new ForbiddenException({ code: 'CONSENT_REQUIRED', message: 'No valid aiReading consent' })
+    }
     if (doc.version !== body.version) throw conflict('VERSION_CONFLICT', 'The document changed since it was read')
     if (doc.ai !== 'extracted') throw conflict('INVALID_TRANSITION', 'The document has no read waiting for review')
     const [read] = await this.db
