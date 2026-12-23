@@ -17,17 +17,17 @@ Nguồn: [M2-BRD](../docs/01-requirements/milestones/M2-BRD.md) mục 6 "L8c"; S
 
 ## Bảng ánh xạ (câu chữ đề xuất, chờ PO + khoa; câu đường hỗ trợ chờ khoa duyệt)
 
-| Kết quả | Tiêu đề | Ghi chú |
-|---|---|---|
-| có liên kết `active` | — (vào app) | trạng thái khác của các liên kết còn lại không chặn |
-| `reconfirm` | Liên kết cần xác nhận lại | ưu tiên 1 khi không có `active` |
-| `pending` | Liên kết đang chờ khoa xác minh | ưu tiên 2 |
-| `invited` | Liên kết chưa được kích hoạt | ưu tiên 3; tài khoản `invited` cùng câu |
-| `expired` | Liên kết đã hết hạn | ưu tiên 4 |
-| `revoked` | Liên kết đã bị thu hồi | ưu tiên 5 |
-| không có liên kết | Số này chưa được liên kết với hồ sơ nào | |
-| 429 | Bạn đã yêu cầu mã quá nhiều lần | "Thử lại sau N giây/phút/giờ" từ `retryAfter` |
-| tài khoản `locked`/`deactivated` | Tài khoản đang tạm khóa | |
+| Kết quả                          | Tiêu đề                                 | Ghi chú                                             |
+| -------------------------------- | --------------------------------------- | --------------------------------------------------- |
+| có liên kết `active`             | — (vào app)                             | trạng thái khác của các liên kết còn lại không chặn |
+| `reconfirm`                      | Liên kết cần xác nhận lại               | ưu tiên 1 khi không có `active`                     |
+| `pending`                        | Liên kết đang chờ khoa xác minh         | ưu tiên 2                                           |
+| `invited`                        | Liên kết chưa được kích hoạt            | ưu tiên 3; tài khoản `invited` cùng câu             |
+| `expired`                        | Liên kết đã hết hạn                     | ưu tiên 4                                           |
+| `revoked`                        | Liên kết đã bị thu hồi                  | ưu tiên 5                                           |
+| không có liên kết                | Số này chưa được liên kết với hồ sơ nào |                                                     |
+| 429                              | Bạn đã yêu cầu mã quá nhiều lần         | "Thử lại sau N giây/phút/giờ" từ `retryAfter`       |
+| tài khoản `locked`/`deactivated` | Tài khoản đang tạm khóa                 |                                                     |
 
 Thứ tự ưu tiên: trạng thái người dùng xử lý được sớm nhất nói trước.
 

@@ -1,4 +1,6 @@
 import type { ErrorEnvelope } from '@liver-care/contracts'
+import { activityHeader, type RequestKind } from '@liver-care/core'
+import { idleClock } from './idle'
 
 /** A BFF error with the API's contract `code` (ADR-010); callers branch on `code` and `status`, never on `message`. */
 export class BffError extends Error {
@@ -6,12 +8,15 @@ export class BffError extends Error {
   readonly code?: ErrorEnvelope['code']
   /** `path:code` of each `details` entry (field-level reasons on 400). */
   readonly details: string[]
+  /** `details` code of the `reason` entry of a 401 (`idle`, `sessionMax`, …). */
+  readonly reason?: string
   constructor(status: number, code?: ErrorEnvelope['code'], details: ErrorEnvelope['details'] = []) {
     super(code ?? `HTTP ${status}`)
     this.name = 'BffError'
     this.status = status
     this.code = code
     this.details = details.map((d) => `${d.path}:${d.code}`)
+    this.reason = details.find((d) => d.path === 'reason')?.code
   }
 }
 
@@ -23,18 +28,32 @@ export const whenSessionEnds = (f: () => void) => {
 
 /**
  * Browser → BFF (same origin; cookies travel by themselves). The BFF already refreshed an expired access token, so a
- * 401 here means the session is over. `session: false` for the sign-in steps, where 401 is just a wrong answer.
+ * 401 here means the session is over — except `idle`, which locks the screen for reauth (FR-1009, M2-L9). `session:
+ * false` for the sign-in steps, where 401 is just a wrong answer. `kind`: what the person did is `interactive` (the
+ * default for a call made from a click or a submit); polling and prefetch pass `polling`/`background` (`passive`).
  */
-export async function bff<T>(path: string, init: { method?: string; body?: unknown; session?: boolean } = {}) {
+export async function bff<T>(
+  path: string,
+  init: { method?: string; body?: unknown; session?: boolean; kind?: RequestKind } = {},
+) {
+  const kind = init.kind ?? 'interactive'
+  const startedAt = Date.now()
   const res = await fetch(path, {
     method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
-    headers: init.body === undefined ? undefined : { 'content-type': 'application/json' },
+    headers: { ...activityHeader(kind), ...(init.body === undefined ? {} : { 'content-type': 'application/json' }) },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     credentials: 'same-origin',
     cache: 'no-store',
   })
-  if (res.ok) return (res.status === 204 ? undefined : await res.json()) as T
+  if (res.ok) {
+    if (kind === 'interactive') idleClock.touch(startedAt)
+    return (res.status === 204 ? undefined : await res.json()) as T
+  }
   const env = (await res.json().catch(() => null)) as Partial<ErrorEnvelope> | null
-  if (res.status === 401 && init.session !== false) onSessionEnded?.()
-  throw new BffError(res.status, env?.code, env?.details)
+  const err = new BffError(res.status, env?.code, env?.details)
+  if (res.status === 401 && init.session !== false) {
+    if (err.reason === 'idle') idleClock.lock()
+    else onSessionEnded?.()
+  }
+  throw err
 }

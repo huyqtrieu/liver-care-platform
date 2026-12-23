@@ -1,11 +1,15 @@
 'use client'
 
-import { api, authPolicy, demo, fmt } from '@liver-care/core'
+import { api, authPolicy, demo, fmt, IDLE_MS, idlePhase } from '@liver-care/core'
 import { Avatar, Body, Btn, Caption, Notice, Num, Surface, TextField, useMe } from '@liver-care/ui'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { fromEvent, interval, merge } from 'rxjs'
 import { YStack } from 'tamagui'
+import { reauth } from '@/lib/client/auth'
+import { BffError } from '@/lib/client/fetch'
+import { idleClock } from '@/lib/client/idle'
+import { getMe } from '@/lib/client/me'
 import { signOut } from '@/lib/demoSession'
 import { REAL_AUTH } from '@/lib/mode'
 
@@ -16,10 +20,22 @@ const mmss = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
+// Real mode: at most one keep-alive request a minute while the person is using the screen.
+const PING_MS = 60_000
+let lastPing = 0
+// Real mode: screens still run on the mock (GAP-28), so using them sends no request; a throttled interactive
+// `GET /api/me` stands in for the person's activity. A screen only polling sends nothing and locks at 15 min.
+const keepAlive = (force = false) => {
+  if (!REAL_AUTH || idleClock.isLocked() || (!force && Date.now() - lastPing < PING_MS)) return
+  lastPing = Date.now()
+  void getMe().catch(() => undefined)
+}
+
 /**
  * Idle warning, re-auth overlay and the absolute session limit (spec §5.4).
  * Renders beside the page, never around it, so drafts in notes, approvals and messages stay mounted.
- * [backend] the server enforces idle and absolute expiry; this is only the client-side courtesy.
+ * Mock: local clock only. Real sign-in (M2-L9, FR-1009): the server decides; the deadline comes from token responses
+ * and interactive requests (`idleClock`), a 401 `idle` locks at once, and reauth continues the same session.
  */
 export function IdleGuard({ inset = 24 }: { inset?: number }) {
   const me = useMe()
@@ -36,22 +52,29 @@ export function IdleGuard({ inset = 24 }: { inset?: number }) {
   useEffect(() => {
     if (sessionStorage.getItem('gan_locked')) setLocked(true)
     const events = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const
-    const sub = merge(...events.map((e) => fromEvent(window, e, { passive: true }))).subscribe(
-      () => (last.current = Date.now()),
-    )
+    const sub = merge(...events.map((e) => fromEvent(window, e, { passive: true }))).subscribe(() => {
+      last.current = Date.now()
+      keepAlive()
+    })
     sub.add(interval(1000).subscribe(() => setNow(Date.now())))
-    return () => sub.unsubscribe()
+    const off = idleClock.subscribe(() => setNow(Date.now()))
+    return () => {
+      sub.unsubscribe()
+      off()
+    }
   }, [])
 
-  const idle = now - last.current
+  // Real mode: time left from the server's deadline (unknown until the first response: count as fresh).
+  const deadline = REAL_AUTH ? idleClock.expiresAt() || now + IDLE_MS : last.current + IDLE_MS
+  const { phase, msLeft } = idlePhase(deadline, now)
+  // The API said `idle` (401) before the local clock did.
+  const serverLocked = REAL_AUTH && idleClock.isLocked()
   useEffect(() => {
-    if (!locked && idle >= authPolicy.staffIdleMin * MIN) {
-      // Real sign-in (M2-L4): the server ends an idle session, so sign in again; reauth on the web comes with M2-L9.
-      if (REAL_AUTH) return void signOut(router, 'expired')
+    if (!locked && (phase === 'locked' || serverLocked)) {
       sessionStorage.setItem('gan_locked', '1')
       setLocked(true)
     }
-  }, [idle, locked, router])
+  }, [phase, locked, serverLocked])
 
   // While locked, everything but the lock dialog is inert: out of focus order and the a11y tree.
   // The page stays mounted underneath so drafts survive the unlock.
@@ -61,8 +84,10 @@ export function IdleGuard({ inset = 24 }: { inset?: number }) {
     for (let el = document.getElementById('gan-lock'); el?.parentElement; el = el.parentElement)
       for (const sib of el.parentElement.children)
         if (sib !== el && sib instanceof HTMLElement && !sib.inert) others.push(sib)
-    others.forEach((el) => (el.inert = true))
-    return () => others.forEach((el) => (el.inert = false))
+    for (const el of others) el.inert = true
+    return () => {
+      for (const el of others) el.inert = false
+    }
   }, [locked])
 
   const since = Number(typeof window === 'undefined' ? 0 : sessionStorage.getItem('gan_since'))
@@ -76,22 +101,30 @@ export function IdleGuard({ inset = 24 }: { inset?: number }) {
     setBusy(true)
     setError(undefined)
     try {
-      await api.reauth(pw, code)
+      if (REAL_AUTH) idleClock.set((await reauth({ password: pw, code })).idleExpiresAt)
+      else await api.reauth(pw, code)
       sessionStorage.removeItem('gan_locked')
       last.current = Date.now()
       setLocked(false)
       setPw('')
       setCode('')
     } catch (e) {
-      setError((e as Error).message)
       setCode('')
+      if (!(e instanceof BffError)) return setError((e as Error).message)
+      // Past the 12 h cap the session is gone: sign in again. Otherwise one message for a wrong password or code.
+      if (e.reason === 'sessionMax') return void signOut(router, 'expired')
+      setError(
+        e.code === 'SERVICE_UNAVAILABLE'
+          ? 'Không kết nối được máy chủ. Thử lại sau ít phút.'
+          : `Mật khẩu hoặc mã xác thực không đúng. Sai ${authPolicy.failLock} lần liên tiếp thì phiên kết thúc và cần đăng nhập lại.`,
+      )
     } finally {
       setBusy(false)
     }
   }
 
   if (!me) return null
-  const warnIdle = !locked && idle >= authPolicy.staffIdleWarnMin * MIN
+  const warnIdle = !locked && phase === 'warning'
   const warnEnd = !!end && now >= end - 10 * MIN
 
   return (
@@ -110,12 +143,19 @@ export function IdleGuard({ inset = 24 }: { inset?: number }) {
                 <>
                   Phiên sẽ khóa sau{' '}
                   <Num scale="small" color="$caution">
-                    {mmss(authPolicy.staffIdleMin * MIN - idle)}
+                    {mmss(msLeft)}
                   </Num>{' '}
                   do không thao tác
                 </>
               }
-              action={{ label: 'Tiếp tục làm việc', onPress: () => ((last.current = Date.now()), setNow(Date.now())) }}
+              action={{
+                label: 'Tiếp tục làm việc',
+                onPress: () => {
+                  last.current = Date.now()
+                  keepAlive(true)
+                  setNow(Date.now())
+                },
+              }}
             />
           )}
           {warnEnd && (
@@ -156,7 +196,8 @@ export function IdleGuard({ inset = 24 }: { inset?: number }) {
               <Avatar name={me.name} size={48} />
               <Body strong>{me.name}</Body>
               <Caption textAlign="center">
-                Phiên đã khóa do không thao tác. Nhập lại mật khẩu và mã xác thực để tiếp tục.
+                Phiên đã khóa do không thao tác. Dữ liệu trên màn hình không cập nhật cho tới khi mở khóa. Nhập lại mật
+                khẩu và mã xác thực để tiếp tục, trang và nội dung đang soạn được giữ nguyên.
               </Caption>
             </YStack>
             {error && <Notice text={error} />}

@@ -8,6 +8,7 @@ import { YStack } from 'tamagui'
 import { AuthCard } from '@/components/Shell'
 import { login, verifyMfa } from '@/lib/client/auth'
 import { BffError } from '@/lib/client/fetch'
+import { idleClock } from '@/lib/client/idle'
 import { persist, restore } from '@/lib/demoSession'
 import { REAL_AUTH } from '@/lib/mode'
 
@@ -95,7 +96,7 @@ function Login() {
     try {
       let me: Me | undefined
       if (REAL_AUTH) {
-        await verifyMfa({ challengeToken: challenge, code })
+        idleClock.set((await verifyMfa({ challengeToken: challenge, code })).idleExpiresAt)
         me = await restore()
         if (!me) throw new Error('Tài khoản này không dùng được trên web.')
       } else me = await api.verifyMfa(challenge, code)

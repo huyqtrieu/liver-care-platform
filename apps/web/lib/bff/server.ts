@@ -1,5 +1,11 @@
 import type { AuthTokens, ErrorCode } from '@liver-care/contracts'
-import { type ApiReply, createSessionTokens, SessionEnded, type SessionEndReason } from '@liver-care/core'
+import {
+  type ApiReply,
+  activityHeader,
+  createSessionTokens,
+  SessionEnded,
+  type SessionEndReason,
+} from '@liver-care/core'
 import { cookies } from 'next/headers'
 
 /**
@@ -94,6 +100,9 @@ export function setTokens(store: CookieStore, tokens: AuthTokens) {
   store.set(REFRESH, tokens.refreshToken, options)
 }
 
+/** The session's access token, expired or not (reauth presents it, M2-L3). */
+export const accessToken = (store: CookieStore) => store.get(ACCESS)?.value
+
 export function clearTokens(store: CookieStore) {
   store.delete(ACCESS)
   store.delete(REFRESH)
@@ -103,13 +112,20 @@ export function clearTokens(store: CookieStore) {
 // shortcut: in-memory single-flight is per process; V1 runs one web container. Several replicas → sticky sessions.
 const holder = globalThis as typeof globalThis & { lcSessions?: ReturnType<typeof createSessionTokens> }
 holder.lcSessions ??= createSessionTokens({
-  refresh: (refreshToken) => callApi('/v1/auth/refresh', { method: 'POST', body: { refreshToken } }),
+  // A refresh is never the person's doing: `X-Activity: passive` (FR-1009, M2-L9).
+  refresh: (refreshToken) =>
+    callApi('/v1/auth/refresh', {
+      method: 'POST',
+      body: { refreshToken },
+      from: new Headers(activityHeader('refresh')),
+    }),
 })
 const sessions = holder.lcSessions
 
 /**
  * Runs `call` with the session's access token. Expired access → one shared refresh, new cookies, one retry.
- * Session over (idle, sessionMax, refreshReused, revoked) → cookies cleared, 401 with the reason.
+ * Session over (sessionMax, refreshReused, revoked) → cookies cleared, 401 with the reason. Idle keeps the cookies:
+ * reauth (M2-L3/L9) continues the same session with them.
  */
 export async function withSession(call: (accessToken: string) => Promise<ApiReply>): Promise<Response> {
   const store = await cookies()
@@ -122,7 +138,7 @@ export async function withSession(call: (accessToken: string) => Promise<ApiRepl
     return reply(r)
   } catch (e) {
     if (e instanceof SessionEnded) {
-      clearTokens(store)
+      if (e.reason !== 'idle') clearTokens(store)
       return sessionEnded(e.reason)
     }
     return apiDown()
