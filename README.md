@@ -45,7 +45,7 @@ pnpm install
 cp apps/api/.env.example apps/api/.env      # likewise apps/web, apps/mobile
 pnpm infra:up                # Postgres 18, Valkey, MinIO (+bucket), ClamAV — docker-compose.yml
                              # host ports overridable, e.g. VALKEY_PORT=6380 pnpm infra:up
-                             # LiveKit dev: docker compose --profile video up -d
+                             # LiveKit + TURN: see "Chạy video local" below
 pnpm contracts:build && pnpm core:build && pnpm typecheck && pnpm test && pnpm lint
 codegraph init -y            # optional: local code index for agents (brew/npm `codegraph`); git hooks keep it synced
 ```
@@ -210,6 +210,28 @@ consent and the DPIA are in place (Luật Bảo vệ dữ liệu cá nhân 91/20
 
 V1 dùng **LiveKit self-host trong nước** (VM cloud VN ở phương án A, on-prem ở phương án B) kèm TURN tự host — không dùng
 LiveKit Cloud. Sự cố video → khám trực tiếp hoặc gọi điện. Ghi hình là P2 (lưu MinIO/vStorage nội địa, cần đồng ý).
+
+### Chạy video local
+
+LiveKit chạy bằng file cấu hình `infra/livekit/livekit.yaml` (TURN tích hợp qua UDP 3478, không egress/ghi hình):
+
+```bash
+docker compose --profile video up -d livekit   # chỉ LiveKit; `pnpm infra:up` chạy phần còn lại
+curl -i http://127.0.0.1:7880                  # 200 OK
+docker compose --profile video stop livekit
+```
+
+- Khóa: compose đọc `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` từ shell hoặc `.env` ở gốc repo (mặc định chỉ cho dev:
+  `devkey` / `dev-only-livekit-secret-not-for-prod`); đặt cùng giá trị trong `apps/api/.env` (secret ≥ 32 ký tự).
+- `apps/api/.env`: `LIVEKIT_URL` (server gọi), `LIVEKIT_PUBLIC_URL` (trả cho thiết bị), `VIDEO_E2EE_ENABLED=false`.
+  Thiếu biến LiveKit thì API vẫn chạy (ngoài production), endpoint video trả 503 `SERVICE_UNAVAILABLE`. Host
+  `*.livekit.cloud` bị từ chối (FR-1304); `VIDEO_E2EE_ENABLED=true` bị từ chối ở production tới khi OQ-029 đóng.
+- Điện thoại thật trong LAN: `LIVEKIT_NODE_IP=<IP LAN> LIVEKIT_BIND_IP=0.0.0.0 docker compose --profile video up -d
+  livekit`, rồi `LIVEKIT_PUBLIC_URL=ws://<IP LAN>:7880`. Cổng: 7880/tcp (signal), 7881/tcp (WebRTC TCP), 3478/udp
+  (TURN), 50000–50100/udp (WebRTC), 30000–30050/udp (relay TURN). Kiểm từ máy khác: `curl http://<IP LAN>:7880`.
+- Webhook về API: mặc định `http://host.docker.internal:3200/v1/video/livekit-webhook` (API chạy trên máy); với
+  profile `app` đặt `LIVEKIT_WEBHOOK_URL=http://api:3200/v1/video/livekit-webhook`. Route webhook làm ở M4-L7b.
+- TURN/TLS (cần chứng chỉ) và kiểm ép relay thuộc staging (OQ-028, M4-L15).
 
 Data is an in-memory mock with simulated network latency (`packages/core/src/api.ts`). It resets on reload.
 In development, the "Giả lập mất mạng" button makes the next write fail, so the optimistic rollback can be seen.

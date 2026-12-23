@@ -1,3 +1,4 @@
+import { HttpException, HttpStatus } from '@nestjs/common'
 import { z } from 'zod'
 
 const secret = z.string().min(32, 'must be at least 32 characters')
@@ -12,6 +13,17 @@ const key32 = z
 const DEV_S3_SECRET = 'liver-care-dev-secret'
 // docker-compose `ai-extractor` dev token; production must replace it (refine below).
 const DEV_AI_EXTRACTOR_TOKEN = 'dev-only-ai-extractor-token-not-for-production'
+
+// FR-1304 / D-16: self-hosted LiveKit only, never LiveKit Cloud (`livekit.cloud` or any subdomain).
+const livekitUrl = z
+  .url({ protocol: /^(wss?|https?)$/ })
+  .refine(
+    (v) => !URL.canParse(v) || !/(^|\.)livekit\.cloud\.?$/.test(new URL(v).hostname),
+    'must not be LiveKit Cloud (FR-1304)',
+  )
+  .optional()
+
+const LIVEKIT_NAMES = ['LIVEKIT_URL', 'LIVEKIT_PUBLIC_URL', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET'] as const
 
 // Each key has one purpose; equal keys would let one leak or rotation affect the others (M1-L2 BR-4).
 const KEY_NAMES = ['AES_KEY_CURRENT', 'PHONE_HMAC_KEY', 'TOKEN_HASH_PEPPER'] as const
@@ -109,6 +121,15 @@ const envSchema = z
     // FR-408 dual control (D23): manual lab entries wait for a second person. ON by default — chủ dự án chọn tạm,
     // chờ khoa (OQ-025).
     LAB_DUAL_CONTROL: z.stringbool().default(true),
+    // FR-1301 (M4-L4, D-32): optional outside production; missing → video endpoints answer 503 (`livekitConfig`).
+    // Server-to-server URL (e.g. http://livekit:7880).
+    LIVEKIT_URL: livekitUrl,
+    // URL handed to devices in the video token response (e.g. wss://video.<domain> or ws://<LAN IP>:7880).
+    LIVEKIT_PUBLIC_URL: livekitUrl,
+    LIVEKIT_API_KEY: z.string().min(1).optional(),
+    LIVEKIT_API_SECRET: secret.optional(),
+    // FR-1303 / D-15: off by default; `true` only in development/test until OQ-029 closes (HZ-65).
+    VIDEO_E2EE_ENABLED: z.stringbool().default(false),
     // NFR-060: pino level; `silent` for tests.
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })
@@ -133,6 +154,15 @@ const envSchema = z
     path: ['S3_PUBLIC_ENDPOINT'],
     message: 'must use https:// in production',
   })
+  .refine((e) => !e.VIDEO_E2EE_ENABLED || e.NODE_ENV !== 'production', {
+    path: ['VIDEO_E2EE_ENABLED'],
+    message: 'must stay false outside development/test until OQ-029 closes (HZ-65)',
+  })
+  .superRefine((e, ctx) => {
+    if (e.NODE_ENV !== 'production') return
+    for (const name of LIVEKIT_NAMES)
+      if (e[name] === undefined) ctx.addIssue({ code: 'custom', path: [name], message: 'required in production' })
+  })
   .superRefine((e, ctx) => {
     // Runs even when a key failed above; then that value is still a string and is already reported.
     const keys = KEY_NAMES.map((name) => [name, e[name]] as const)
@@ -153,6 +183,24 @@ export function parseEnv(source: NodeJS.ProcessEnv): Env {
     (i) => `${i.path.join('.')}: ${i.code === 'invalid_type' ? 'missing or wrong type' : i.message}`,
   )
   throw new Error(`Invalid environment:\n  ${lines.join('\n  ')}`)
+}
+
+export type LivekitConfig = { url: string; publicUrl: string; apiKey: string; apiSecret: string; e2ee: boolean }
+
+/** LiveKit settings for video endpoints (incl. the webhook); any missing variable → 503 SERVICE_UNAVAILABLE (D-32). */
+export function livekitConfig(env: Env): LivekitConfig {
+  const {
+    LIVEKIT_URL: url,
+    LIVEKIT_PUBLIC_URL: publicUrl,
+    LIVEKIT_API_KEY: apiKey,
+    LIVEKIT_API_SECRET: apiSecret,
+  } = env
+  if (!url || !publicUrl || !apiKey || !apiSecret)
+    throw new HttpException(
+      { code: 'SERVICE_UNAVAILABLE', message: 'Video is not configured' },
+      HttpStatus.SERVICE_UNAVAILABLE,
+    )
+  return { url, publicUrl, apiKey, apiSecret, e2ee: env.VIDEO_E2EE_ENABLED }
 }
 
 export const ENV = Symbol('ENV')

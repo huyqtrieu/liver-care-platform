@@ -1,0 +1,23 @@
+# LiveKit server, local/LAN dev (M4-L4, D-02, D-03). Used by the `video` profile of docker-compose.yml.
+# Keys come from LIVEKIT_KEYS, node IP from NODE_IP (compose env); the webhook URL placeholder below is filled in at start,
+# since LiveKit has no env override for webhook URLs. No egress/recording service exists here (FR-1301: recording is P2).
+port: 7880
+bind_addresses: ["0.0.0.0"]
+rtc:
+  tcp_port: 7881
+  # Small UDP range: Docker publishes each port separately. Production uses 50000-60000 (DEPLOYMENT).
+  port_range_start: 50000
+  port_range_end: 50100
+  # LAN only: no STUN lookup of a public IP; NODE_IP is the address devices reach.
+  use_external_ip: false
+# Built-in TURN over UDP (D-02); TURN/TLS needs a certificate and is a staging item (OQ-028).
+turn:
+  enabled: true
+  udp_port: 3478
+  # Relay address is NODE_IP, so the SFU reaches its relays through these published ports.
+  relay_range_start: 30000
+  relay_range_end: 30050
+webhook:
+  urls: ["__WEBHOOK_URL__"]
+logging:
+  level: info
