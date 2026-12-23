@@ -169,6 +169,11 @@ test('refresh rotates; reusing a rotated token revokes the whole family and sess
 test('the staff session ends 12 hours after sign-in (sessionMax)', async () => {
   const staff = await makeStaff()
   const first = await signIn(staff)
+  // Keep the session interactive near the cap, so idle (M1-L8) is not what ends it.
+  await q('UPDATE staff_sessions SET last_activity_at = $1 WHERE staff_id = $2', [
+    new Date(T0 + 12 * 3_600_000 - 60_000),
+    staff.id,
+  ])
   at(12 * 3_600_000 - 1)
   const before = await post('/auth/refresh', { refreshToken: first.refreshToken })
   assert.equal(before.status, 200)

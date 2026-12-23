@@ -10,6 +10,7 @@ import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
 import { loadMe } from '../access'
 import { staffSessions, staffUsers } from './schema'
+import { isIdle, isInteractive } from './session'
 import { type AccessClaims, authRequired, TokenService } from './tokens'
 
 /** Request after AuthGuard: `user` is the principal, `dbNow` the DB instant scope decisions use (M1-L9, L10). */
@@ -50,6 +51,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         title: staffUsers.title,
         status: staffUsers.status,
         revokedAt: staffSessions.revokedAt,
+        lastActivityAt: staffSessions.lastActivityAt,
       })
       .from(staffSessions)
       .innerJoin(staffUsers, eq(staffUsers.id, staffSessions.staffId))
@@ -66,6 +68,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       })
       throw authRequired()
     }
+
+    if (isIdle(row.lastActivityAt, now)) throw authRequired('idle')
+    if (isInteractive(req.headers['x-activity']))
+      await this.db.update(staffSessions).set({ lastActivityAt: now }).where(eq(staffSessions.id, claims.jti))
 
     const { rows } = await this.db.$client.query<{ now: Date }>('select now() as now')
     req.dbNow = rows[0].now

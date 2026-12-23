@@ -9,11 +9,11 @@ import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
 import { refreshTokens, staffSessions, staffUsers } from './schema'
+import { IDLE_MS, isIdle } from './session'
 
 /** JWT access TTL (SRS 6.8: 15 minutes, FR-1002). */
 export const ACCESS_TTL_MS = 15 * 60_000
 const SESSION_MAX_MS = authPolicy.staffMaxHours * 3_600_000
-const IDLE_MS = authPolicy.staffIdleMin * 60_000
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 type Session = typeof staffSessions.$inferSelect
@@ -77,6 +77,9 @@ export class TokenService {
       if (row.revokedAt) return deny('refreshReused', 'auth.refreshReuse')
       if (session.revokedAt) return deny(undefined)
       if (now.getTime() >= session.startedAt.getTime() + SESSION_MAX_MS) return deny('sessionMax')
+      // Idle needs reauth (M2), not a new login, so the family stays; refresh never extends the window (FR-1009).
+      if (isIdle(session.lastActivityAt, now))
+        return { ok: false, staffId: row.staffId, reason: 'idle', action: 'auth.refresh' }
       // FR-1008 / NFR-014: a locked, invited or deactivated account loses its sessions.
       if (staff?.status !== 'active') return deny(undefined)
 
