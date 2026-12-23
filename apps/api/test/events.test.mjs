@@ -14,9 +14,9 @@ const valid = {
   type: 'alert.raised.v1',
   version: 1,
   occurredAt: '2026-12-22T08:00:00.000Z',
-  aggregateId: 'a1',
+  aggregateId: '50000000-0000-4000-8000-000000000001',
   aggregateVersion: 1,
-  patientId: 'p1',
+  patientId: '10000000-0000-4000-8000-000000000001',
   actor: { kind: 'system' },
   correlationId: 'req-1',
   payload: { alertId: 'a1' },
@@ -41,4 +41,13 @@ test('defineEvent rejects wrong type, wrong version, missing aggregateVersion an
 test('defineEvent refuses a malformed event name', () => {
   assert.throws(() => defineEvent('AlertRaised', 1, z.object({})), /Invalid event type/)
   assert.throws(() => defineEvent('alert', 1, z.object({})), /Invalid event type/)
+})
+
+test('envelope ids are UUIDs: aggregateId, patientId and actor.id', () => {
+  assert.ok(
+    alertRaised.safeParse({ ...valid, actor: { kind: 'staff', id: '30000000-0000-4000-8000-000000000001' } }).success,
+  )
+  assert.equal(alertRaised.safeParse({ ...valid, aggregateId: 'a1' }).success, false)
+  assert.equal(alertRaised.safeParse({ ...valid, patientId: 'p1' }).success, false)
+  assert.equal(alertRaised.safeParse({ ...valid, actor: { kind: 'staff', id: 'd1' } }).success, false)
 })

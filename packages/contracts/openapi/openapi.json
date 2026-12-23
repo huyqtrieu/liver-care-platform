@@ -24,13 +24,11 @@
         "properties": {
           "id": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 64
+            "format": "uuid"
           },
           "patientId": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 64
+            "format": "uuid"
           },
           "at": {
             "type": "string",
@@ -240,8 +238,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 64
+            "format": "uuid"
           },
           "code": {
             "type": "string",
@@ -274,16 +271,14 @@
           },
           "teamId": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 64
+            "format": "uuid"
           },
           "doctorId": {
             "type": [
               "string",
               "null"
             ],
-            "minLength": 1,
-            "maxLength": 64
+            "format": "uuid"
           },
           "transplantedAt": {
             "type": [
@@ -423,8 +418,7 @@
           {
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 64
+              "format": "uuid"
             },
             "required": true,
             "name": "id",
@@ -575,13 +569,11 @@
                   "properties": {
                     "id": {
                       "type": "string",
-                      "minLength": 1,
-                      "maxLength": 64
+                      "format": "uuid"
                     },
                     "patientId": {
                       "type": "string",
-                      "minLength": 1,
-                      "maxLength": 64
+                      "format": "uuid"
                     },
                     "at": {
                       "type": "string",
@@ -1118,8 +1110,7 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64
+                            "format": "uuid"
                           },
                           "code": {
                             "type": "string",
@@ -1152,16 +1143,14 @@
                           },
                           "teamId": {
                             "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64
+                            "format": "uuid"
                           },
                           "doctorId": {
                             "type": [
                               "string",
                               "null"
                             ],
-                            "minLength": 1,
-                            "maxLength": 64
+                            "format": "uuid"
                           },
                           "transplantedAt": {
                             "type": [
@@ -1499,8 +1488,7 @@
           {
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 64
+              "format": "uuid"
             },
             "required": true,
             "name": "id",
@@ -1528,8 +1516,7 @@
                   "properties": {
                     "id": {
                       "type": "string",
-                      "minLength": 1,
-                      "maxLength": 64
+                      "format": "uuid"
                     },
                     "code": {
                       "type": "string",
@@ -1562,16 +1549,14 @@
                     },
                     "teamId": {
                       "type": "string",
-                      "minLength": 1,
-                      "maxLength": 64
+                      "format": "uuid"
                     },
                     "doctorId": {
                       "type": [
                         "string",
                         "null"
                       ],
-                      "minLength": 1,
-                      "maxLength": 64
+                      "format": "uuid"
                     },
                     "transplantedAt": {
                       "type": [
@@ -1694,6 +1679,92 @@
                     "caregiver",
                     "emergencyContact",
                     "version"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Id không đúng định dạng UUID (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
                   ]
                 }
               }

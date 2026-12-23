@@ -27,7 +27,8 @@
     "build": "tsup",
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit",
-    "openapi": "tsx src/openapi.ts"
+    "openapi": "tsx src/openapi.ts",
+    "test": "node --import tsx --test test/*.test.mjs"
   },
   "peerDependencies": {
     "zod": "^4.0.0"

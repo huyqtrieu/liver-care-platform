@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.4 (review kiến trúc CP1 2026-12-22: thêm OQ-077…OQ-083; cập nhật OQ-060) |
+| Phiên bản | 1.5 (review BRD M1-L1a 2026-12-22: thêm OQ-084) |
 | Ngày | 2026-12-22 |
 | Chủ sở hữu sổ | PM (cập nhật); BA rà soát vết truy |
 | Phạm vi | Mọi câu hỏi mở / mục chờ chốt của BRD, SRS, ARCHITECTURE, DEPLOYMENT, TECH-STACK, HAZARD-LOG, TEST-STRATEGY |
@@ -11,6 +11,7 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 1.5 | 2026-12-22 | Review BRD lát M1-L1a (workflow brd-to-pr — id dạng UUID trong contracts): thêm OQ-084 (UUID nil/max trong `idSchema`, id chữ thường cho so sánh `===`, `z.uuid()` hay `z.guid()`); thêm OQ-084 vào dòng ưu tiên tuần. |
 | 1.4 | 2026-12-22 | Áp dụng review kiến trúc CP1 đa vai trò (2026-12-22): thêm OQ-077 (giới hạn thử TOTP), OQ-078 (lockout theo username bị lạm dụng — HZ-53), OQ-079 (ngân sách độ trễ báo cáo Nguy hiểm → thông báo đầu tiên — NFR-036), OQ-080 (thời hạn lưu outbox/`processed_events`/DLQ — NFR-077), OQ-081 (dead-man switch worker — HZ-52), OQ-082 (đối soát lâm sàng sau khôi phục PITR), OQ-083 (403 hay 404 cho tài nguyên ngoài phạm vi); OQ-060 cập nhật theo quyết định người dùng (có remote GitHub `origin`); bổ sung OQ-001 (bus factor — RA-08), OQ-048 (tải vận hành — SL-09/RA-13), OQ-022 (contract cho phép null), OQ-057 (đề xuất dời "cần trước" lên M2); ghi chú "chưa khởi động" cho OQ-003, OQ-006, OQ-009, OQ-023, OQ-061 (RA-10). |
 | 1.3 | 2026-12-22 | Ghi quyết định người dùng 2026-12-22: OQ-060 quyết định tạm (repo local, kiểm tra local trước commit; còn mở phần chọn remote); OQ-062 đóng (Vitest cho `apps/api`); OQ-064 đóng (`apps/ai-extractor` độc lập + adapter pattern); OQ-061 ghi chú chưa có thông tin; OQ-076 đang xử lý; cập nhật dòng ưu tiên tuần. |
 | 1.2 | 2026-12-22 | Thêm OQ-076 (phân tầng lại MoSCoW — audit sẵn sàng phát triển); dòng ưu tiên tuần chặn M1; bỏ nhắc "TRD" (OQ-008, OQ-029). |
@@ -18,7 +19,7 @@
 
 ## Cách dùng
 
-- **Ưu tiên tuần này (chặn M1): OQ-061, OQ-076; OQ-077 (trước T6), OQ-083 (trước T8), OQ-080 (trước T9); OQ-003 (CSO đánh giá HZ-48…HZ-53 trước T9); OQ-060 còn mở remote đích dài hạn + bật CI. OQ-062, OQ-064 đã đóng 2026-12-22.**
+- **Ưu tiên tuần này (chặn M1): OQ-061, OQ-076; OQ-077 (trước T6), OQ-083 (trước T8), OQ-080 (trước T9), OQ-084 (trước T4a — L1b); OQ-003 (CSO đánh giá HZ-48…HZ-53 trước T9); OQ-060 còn mở remote đích dài hạn + bật CI. OQ-062, OQ-064 đã đóng 2026-12-22.**
 
 - Đây là **sổ câu hỏi mở duy nhất** của dự án (thay BRD mục 14 + 13.3, SRS 2.5.1, ARCHITECTURE mục 12, DEPLOYMENT mục 11, TECH-STACK mục 10, HAZARD-LOG mục 6 và "sổ quyết định" ở TEST-STRATEGY). Tài liệu khác chỉ trỏ tới mã `OQ-xxx`, không giữ danh sách riêng.
 - **ID ổn định**: `OQ-001…` không đánh lại số, không tái sử dụng. Câu mới thêm vào cuối dải (OQ-060 trở đi) và đặt đúng nhóm milestone khi hiển thị.
@@ -54,6 +55,7 @@
 | OQ-077 | **Giới hạn số lần thử TOTP trên mỗi challenge** ở `/v1/auth/staff/mfa` (đề xuất 5 lần rồi hủy challenge, trả 429 `RATE_LIMITED`); lần sai TOTP có tính vào bộ đếm khóa FR-1003 không | FR-1001, FR-1003, NFR-015, SRS 6.8 | CSO + CNTT BV | M1 (trước T6) | Mở | Mới (review CP1 2026-12-22 — SEC-05, BA-06, TL-15) |
 | OQ-080 | **Thời hạn lưu dữ liệu hàng đợi**: outbox đã phát / `processed_events` / DLQ (đề xuất 30 / 30 / 14 ngày); dữ liệu này chứa `patientId` + loại sự kiện = dữ liệu cá nhân liên quan sức khỏe | NFR-077, NFR-074, SRS 6.8 | Pháp chế + CNTT BV | M1 (trước T9; giá trị tạm cấu hình được) | Mở | Mới (review CP1 2026-12-22 — SEC-08, RA-13) |
 | OQ-083 | **Tài nguyên/người bệnh ngoài phạm vi trả 403 `SCOPE_DENIED` hay 404 `NOT_FOUND`** (404 không lộ sự tồn tại của hồ sơ) — đề xuất 404 | FR-1006, FR-1404 | PO + CNTT BV | M1 (trước T8) | Mở | Mới (review CP1 2026-12-22 — BA-10) |
+| OQ-084 | **Định dạng id UUID trong contracts — ba điểm còn mở** (đề xuất, chờ Tech lead): (a) `idSchema` (`z.uuid()`) hiện nhận UUID nil (`00000000-…`) và max (`ffffffff-…`) — có từ chối làm id thực thể không; (b) `z.uuid()` nhận chữ hoa, PostgreSQL trả chữ thường — cần quy ước id chữ thường (canonical) cho mọi so sánh `===` giữa id từ request và id từ DB, gồm hàm `canManageUser` trong `packages/core/src/access.ts` (khóa tự sửa tài khoản của chính mình, FR-901) có thể bị lách bằng id viết hoa từ L1b trở đi; sửa trong `access.ts` cần FR SRS + test biên, hoặc chuẩn hóa chữ thường ngay ở contracts; (c) dùng `z.uuid()` (RFC 9562) hay `z.guid()` | FR-901, FR-1006, FR-1401 | Tech lead | M1 (trước T4a — L1b) | Mở | Mới (review BRD M1-L1a 2026-12-22) |
 | OQ-012 | **Phương án triển khai**: Cloud nội địa (A) / On-prem (B) / Hybrid (C — khuyến nghị); staging dựng khi chốt phương án | Hạ tầng V1 (DEPLOYMENT) | BGĐ + CNTT BV | M2 | Mở | DEPLOYMENT #1 |
 | OQ-013 | **Cấp độ an toàn thông tin**: đề xuất cấp độ 3 (kèm phương án cấp độ 4) theo NĐ 85/2016 + TT 12/2022/TT-BTTTT; chốt cấp độ trước M2, hồ sơ cấp độ được phê duyệt trước M8 | NFR-017, BR-45 | CNTT BV + cơ quan chủ quản | M2 | Mở | BRD §14 #29 (phần ATTT); SRS O-17 (phần ATTT); DEPLOYMENT #2 |
 | OQ-014 | **RPO/RTO**: mục tiêu đề xuất RPO ≤ 1 giờ (PITR/WAL) thay 24 h; RTO 4 h xung đột với ngân sách downtime tháng (~3,6 h ở 99,5%) | NFR-017, BR-26, NFR-034 | CNTT BV + BGĐ | M2 | Mở | BRD §14 #29 (phần RPO); SRS O-17 (phần RPO); ARCH #17; DEPLOYMENT #6 (phần RPO) |
@@ -213,3 +215,4 @@
 | HAZARD 1.1 (HZ-43, HZ-46) | OQ-032, OQ-073 |
 | HAZARD 1.2 (HZ-52, HZ-53) | OQ-081, OQ-078 |
 | Review kiến trúc CP1 2026-12-22 (SEC/BA/RA/SL) | OQ-077…OQ-083 |
+| Review BRD M1-L1a (workflow brd-to-pr) 2026-12-22 | OQ-084 |
