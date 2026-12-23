@@ -273,15 +273,17 @@ Code spike không merge vào app — chỉ giữ kết luận.
 
 ## Checkpoint CP4 — Thoát M1
 
-- [ ] Điều kiện thoát M1 (BRD 13.2) đạt, "CI xanh" thay bằng kiểm tra local (OQ-060)
-- [ ] Một event mẫu đi đủ producer → outbox → relay → consumer idempotent; cổng quyết định: kết luận S1/S2 ghi ADR-008/ADR-015
-- [ ] Người duyệt xem lại → tách task chi tiết M2 vào file này
+- [x] Điều kiện thoát M1 (BRD 13.2) đạt, "CI xanh" thay bằng kiểm tra local (OQ-060)
+- [x] Một event mẫu đi đủ producer → outbox → relay → consumer idempotent; cổng quyết định: kết luận S1/S2 ghi ADR-008/ADR-015
+- [x] Người duyệt xem lại → tách task chi tiết M2 vào file này (xem lại: xong; tách task M2: lượt lập kế hoạch M2 sau)
+
+**Ký CP4:** người dùng (chủ dự án) duyệt thay người duyệt, 2026-12-23, sau PR #5 (Vercel + `check` xanh). M1 đóng. Các mục dưới đây vẫn mở và không được coi là đã duyệt: CSO (OQ-003, HZ-48…HZ-54, SRS 6.7), Tech lead (`@nestjs/jwt` + `@nestjs/passport`), giá trị tạm OQ-077/080/083, PO (FR-1003 lockout → M2).
 
 Trạng thái để người duyệt CP4 xem (M1-L16b, 2026-12-23; agent không tự tick):
 
 - Kiểm tra local xanh: `pnpm typecheck && pnpm test && pnpm lint` (lint thoát 0, 138 warning nợ prototype) và `pnpm --filter @liver-care/api test:int` (92 test tích hợp, consumer/replay chạy trên cả Valkey và PostgreSQL). `openapi.json` commit; migration chạy trên Docker Compose local; `pnpm infra:up` chạy đủ trên Apple Silicon (ClamAV Debian multi-arch); `docker build` api/web/ai-extractor được.
 - Event mẫu producer → outbox → relay → consumer idempotent: `apps/api/test/int/relay.test.mjs`, `replay.test.mjs`. S1 → ADR-015 "chờ spec"; S2 → ARCHITECTURE 10.2, gate G-S2 người dùng chấp nhận tạm (OQ-010, Nhóm dự án xác nhận).
-- **Chưa merge** L11–L13 (event bus): chờ CSO đánh giá HZ-48…HZ-53 (OQ-003). **HZ-54** (phạm vi SQL ↔ `can()`) chờ CSO; logic phạm vi SRS 6.7 (L4, L9, L10) chờ Trưởng nhóm kỹ thuật + CSO.
+- M1 đã merge vào `main` (PR #4, 2026-12-23), gồm L11–L13 (event bus) **trước** khi CSO đánh giá HZ-48…HZ-53: người dùng quyết định, ghi ở OQ-003. CSO vẫn phải đánh giá sau. GitHub Actions `check` chạy trên PR và xanh (OQ-060 chưa cập nhật). Vercel đỏ sau merge vì web build không build `@liver-care/contracts` trước: sửa ở `apps/web/package.json` (PR #5). **HZ-54** (phạm vi SQL ↔ `can()`) chờ CSO; logic phạm vi SRS 6.7 (L4, L9, L10) chờ Trưởng nhóm kỹ thuật + CSO.
 - Giá trị tạm do người dùng chọn, vẫn mở: OQ-077 (5), OQ-083 (404), OQ-080 (30/30/14); `@nestjs/jwt` + `@nestjs/passport` chờ Tech lead xác nhận.
 - Lockout FR-1003 dời M2 (chờ PO). **OQ-061** (bundle ID/store) — PM xác nhận không chặn thoát M1.
 - Việc còn từ spike S2 đã xong (2026-12-23): chọn backend queue qua `QUEUE_BACKEND` + `ops:queue-migrate` (runbook #4 có lệnh thật); nguyên nhân 32 s trên Valkey là `stalledInterval` dùng chung cho cả queue, `WORKER_OPTIONS` chung cho mọi worker (ARCHITECTURE 10.2). Còn: diễn tập runbook trên staging (ADR-008, khi có staging — OQ-012); challenge MFA vẫn cần Valkey (fallback PostgreSQL cho bộ đếm auth — M2, NFR-002).
