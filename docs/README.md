@@ -14,6 +14,7 @@ Thư mục này chứa toàn bộ tài liệu đặc tả, kiến trúc và ch�
 docs/
 ├── README.md                  ← tài liệu này (mục lục)
 ├── 01-requirements/           BRD, SRS
+│   └── milestones/            BRD theo milestone (M1-BRD, M2-BRD)
 ├── 02-architecture/           ARCHITECTURE, DEPLOYMENT, TECH-STACK
 │   └── diagrams/              4 sơ đồ Archify (HTML + PNG) + diagrams-summary.md
 ├── 04-quality/                TEST-STRATEGY, HAZARD-LOG, PROTOTYPE-GAPS
@@ -27,6 +28,8 @@ docs/
 |---|---|---|---|
 | [BRD](./01-requirements/BRD.md) | Yêu cầu nghiệp vụ (BABOK v3): mục tiêu, phạm vi, BR, MoSCoW, milestone M1…M9 (mục 13.2), vết truy BR → FR (mục 11) | 2.9 | Chờ phê duyệt |
 | [SRS](./01-requirements/SRS.md) | Đặc tả yêu cầu phần mềm (IEEE 830): FR/NFR, mô hình dữ liệu, máy trạng thái, quyền (Phụ lục 6.7), vết truy FR → BR (mục 5.1) | 2.9 | Chờ phê duyệt |
+| [M1-BRD](./01-requirements/milestones/M1-BRD.md) | BRD milestone M1 (phần còn lại): tiêu chí thoát (trích BRD 13.2), phạm vi MoSCoW, GAP/OQ/HZ liên quan, lát tính năng L1a…L17 cho workflow brd-to-pr, thứ tự và song song | 1.0 | Chờ phê duyệt |
+| [M2-BRD](./01-requirements/milestones/M2-BRD.md) | BRD milestone M2 — Xác thực & phân quyền (FR-1001…FR-1009): tiêu chí thoát, phạm vi, GAP/OQ/HZ liên quan (HZ-55, HZ-57…HZ-60), lát tính năng cho workflow brd-to-pr | 1.1 | Chờ phê duyệt |
 | [ARCHITECTURE](./02-architecture/ARCHITECTURE.md) | Kiến trúc phần mềm mức cao (HLD): C4 L1/L2, luồng dữ liệu, ADR, rủi ro | 1.12 | Chờ phê duyệt |
 | [DEPLOYMENT](./02-architecture/DEPLOYMENT.md) | Kiến trúc triển khai: phương án A/B/C, sizing, TCO, bàn giao vận hành, bảo mật hạ tầng | 1.7 | Chờ phê duyệt |
 | [TECH-STACK](./02-architecture/TECH-STACK.md) | Stack kỹ thuật đã chốt (tóm tắt từ nghiên cứu) | 1.7 | Khuyến nghị đã chốt kỹ thuật, chờ hội đồng xác nhận (OQ-007) |
