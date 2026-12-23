@@ -17,8 +17,9 @@ import {
   useOptimistic,
   useQuery,
 } from '@liver-care/ui'
-import { router } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { Check } from 'lucide-react-native'
+import { useCallback } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { ListRow } from '@/lib/ListRow'
 import { Page } from '@/lib/Page'
@@ -91,6 +92,8 @@ function ReportRow({ item, onReviewed, first }: { item: TriageItem; onReviewed?:
 export default function Alerts() {
   const me = useMe()
   const q = useQuery(() => api.triageQueue(), [])
+  // A danger report that arrived after the first mount must show when the nurse comes back to this tab (HZ-60).
+  useFocusEffect(useCallback(() => q.reload(), [q.reload]))
   const opt = useOptimistic(q.data, q.setData)
 
   const markReviewed = (id: string) =>

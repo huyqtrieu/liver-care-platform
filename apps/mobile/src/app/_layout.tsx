@@ -41,7 +41,9 @@ export default function RootLayout() {
           if (!me) return store?.removeItem(KEY) // locked or gone meanwhile
           // Keep the chosen record across reloads for phones linked to several records.
           const pid = store?.getItem(PID_KEY)
-          if (pid && !me.patientId && me.links.some((l) => l.patientId === pid)) api.selectPatient(pid)
+          // Only an active link: a revoked one would make selectPatient throw inside this promise.
+          if (pid && !me.patientId && me.links.some((l) => l.patientId === pid && l.status === 'active'))
+            api.selectPatient(pid)
         })
         .finally(() => setRestored(true))
     return auth.subscribe(() => {

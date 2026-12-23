@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { usePoll, useQuery } from '../src/query.ts'
+import { useState } from 'react'
+import { useOptimistic, usePoll, useQuery } from '../src/query.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const deferred = () => {
@@ -102,4 +103,41 @@ test('usePoll never overlaps runs and stops when inactive', async () => {
     // A failed assertion must not leave the interval running, or the test process never exits.
     unmount()
   }
+})
+
+test('useOptimistic with revert: a failed write undoes only itself, a parallel write that saved stays', async () => {
+  const { result } = renderHook(() => {
+    const [state, setState] = useState(new Set())
+    return { state, opt: useOptimistic(state, setState) }
+  })
+  const fail = deferred()
+  const ok = deferred()
+  const tick = (key, request) =>
+    result.current.opt.run(
+      new Set([...result.current.state, key]),
+      () => request,
+      (cur) => {
+        const s = new Set(cur)
+        s.delete(key)
+        return s
+      },
+    )
+  let a
+  let b
+  act(() => {
+    a = tick('A', fail.promise)
+  })
+  act(() => {
+    b = tick('B', ok.promise)
+  })
+  await act(async () => {
+    ok.resolve()
+    await b
+  })
+  await act(async () => {
+    fail.reject(new Error('mất mạng'))
+    await a
+  })
+  assert.deepEqual([...result.current.state], ['B'])
+  assert.equal(result.current.opt.error, 'mất mạng')
 })

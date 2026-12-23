@@ -62,3 +62,33 @@ export function usePoll(fn: () => Promise<unknown>, ms: number, active: boolean)
     return () => sub.unsubscribe()
   }, [ms, active])
 }
+
+/**
+ * Optimistic write: apply the change now, send it, roll back on failure.
+ * `error` holds the last failure so the screen can say what was undone.
+ */
+export function useOptimistic<T>(state: T | undefined, setState: (v: T) => void) {
+  const [error, setError] = useState<string>()
+  const ref = useRef(state)
+  ref.current = state
+
+  const run = useCallback(
+    async (next: T, request: () => Promise<unknown>, revert?: (current: T) => T) => {
+      const previous = ref.current
+      setError(undefined)
+      setState(next)
+      try {
+        await request()
+      } catch (e) {
+        // `revert` undoes only this change on the latest state, so a parallel write that succeeded is kept;
+        // without it the whole snapshot from before this change comes back.
+        if (revert && ref.current !== undefined) setState(revert(ref.current))
+        else if (previous !== undefined) setState(previous)
+        setError((e as Error).message)
+      }
+    },
+    [setState],
+  )
+
+  return { run, error, clearError: () => setError(undefined) }
+}

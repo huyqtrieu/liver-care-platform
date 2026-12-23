@@ -1,5 +1,8 @@
 import { api, fmt, type Medication } from '@liver-care/core'
 import { useOptimistic, useQuery } from '@liver-care/ui'
+import { useFocusEffect } from 'expo-router'
+import { useCallback, useEffect, useState } from 'react'
+import { AppState } from 'react-native'
 import { useCan } from './session'
 
 export interface Dose {
@@ -10,14 +13,26 @@ export interface Dose {
 
 /** Today's doses for one patient, with optimistic toggling shared by "Hôm nay" and "Thuốc". */
 export function useDoses(patientId: string) {
-  const date = fmt.todayKey()
+  // Re-read on focus and on return to the foreground: tabs stay mounted, and an app left open overnight must not
+  // show yesterday's ticks as today's (a missed dose would look taken).
+  const [date, setDate] = useState(fmt.todayKey)
   const q = useQuery(async () => {
     const [meds, logs] = await Promise.all([api.meds(patientId), api.doses(patientId, date)])
     const doses: Dose[] = meds
       .flatMap((med) => med.times.map((time) => ({ med, time, key: `${med.id}@${time}` })))
       .sort((a, b) => a.time.localeCompare(b.time))
     return { doses, taken: new Set(logs.map((l) => `${l.medId}@${l.time}`)) }
-  }, [patientId])
+  }, [patientId, date])
+  const { reload } = q
+  const refresh = useCallback(() => {
+    setDate(fmt.todayKey())
+    reload()
+  }, [reload])
+  useFocusEffect(refresh)
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && refresh())
+    return () => sub.remove()
+  }, [refresh])
 
   const opt = useOptimistic(q.data, q.setData)
   // A view-only link sees the schedule but cannot tick doses; screens hide the control on canLog false.
@@ -29,7 +44,14 @@ export function useDoses(patientId: string) {
     const taken = new Set(q.data.taken)
     if (isTaken) taken.delete(d.key)
     else taken.add(d.key)
-    opt.run({ ...q.data, taken }, () => api.setDose({ medId: d.med.id, time: d.time, date }, !isTaken))
+    // On failure flip back only this dose: a dose ticked meanwhile that did save stays ticked.
+    const undo = (cur: { doses: Dose[]; taken: Set<string> }) => {
+      const t = new Set(cur.taken)
+      if (isTaken) t.add(d.key)
+      else t.delete(d.key)
+      return { ...cur, taken: t }
+    }
+    opt.run({ ...q.data, taken }, () => api.setDose({ medId: d.med.id, time: d.time, date }, !isTaken), undo)
   }
 
   return { ...q, toggle, canLog, error: opt.error ?? q.error, clearError: opt.clearError }
