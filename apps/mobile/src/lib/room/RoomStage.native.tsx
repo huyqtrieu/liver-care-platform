@@ -5,13 +5,14 @@ import {
   useConnectionState,
   useLocalParticipant,
   useParticipants,
+  useRNE2EEManager,
   useTracks,
   VideoTrack,
 } from '@livekit/react-native'
 import type { VideoToken } from '@liver-care/contracts'
-import { doctorWait, isStaffParticipant, roomParticipant } from '@liver-care/core'
-import { Body, Btn, Caption, Heading, Notice, Surface } from '@liver-care/ui'
-import { ConnectionState, Track } from 'livekit-client'
+import { doctorWait, isStaffParticipant, roomParticipant, VIDEO_E2EE_LABEL } from '@liver-care/core'
+import { Body, Btn, Caption, Heading, Notice, Pill, Surface } from '@liver-care/ui'
+import { ConnectionState, Room, Track } from 'livekit-client'
 import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
 import { Linking } from 'react-native'
@@ -23,8 +24,44 @@ registerGlobals()
 
 export const ROOM_SUPPORTED = true
 
-/** LiveKit room in the native dev build (M4-L11). Not recorded: no egress is started from the app or the API. */
-export function RoomStage({ token, onDropped }: { token: VideoToken; onDropped: (title: string) => void }) {
+type StageProps = { token: VideoToken; onDropped: (title: string) => void }
+
+/**
+ * LiveKit room in the native dev build (M4-L11). Not recorded: no egress is started from the app or the API. E2EE and
+ * its label only when the response carries `e2ee` (M4-L14, D-15, D-18, D-28, HZ-65); no `e2ee` → plain room as in L11.
+ */
+export function RoomStage(props: StageProps) {
+  return props.token.e2ee ? <EncryptedCall {...props} sharedKey={props.token.e2ee.key} /> : <Call {...props} />
+}
+
+/**
+ * D-18 (ADR-018 proposal, OQ-029 open; `useRNE2EEManager` is experimental): the base64url key goes in as a string
+ * passphrase (PBKDF2), the same form as the web room, so both sides derive one AES-GCM key. Memory only, never logged.
+ */
+function EncryptedCall({ sharedKey, ...props }: StageProps & { sharedKey: string }) {
+  const { keyProvider, e2eeManager } = useRNE2EEManager({ sharedKey })
+  const [room] = useState(() => new Room({ encryption: { e2eeManager } }))
+  const [ready, setReady] = useState(false)
+  const dropped = useRef(props.onDropped)
+  dropped.current = props.onDropped
+  useEffect(() => {
+    let stale = false
+    // The hook sets the key in an effect without telling when; set it again and wait so the room connects only after.
+    keyProvider
+      .setSharedKey(sharedKey)
+      .then(() => room.setE2EEEnabled(true))
+      .then(
+        () => !stale && setReady(true),
+        () => !stale && dropped.current('Không bật được mã hóa cho phòng khám video'),
+      )
+    return () => {
+      stale = true
+    }
+  }, [keyProvider, room, sharedKey])
+  return <Call {...props} room={room} connect={ready} />
+}
+
+function Call({ token, onDropped, room, connect = true }: StageProps & { room?: Room; connect?: boolean }) {
   const leaving = useRef(false)
   const [mediaBlocked, setMediaBlocked] = useState(false)
 
@@ -47,14 +84,16 @@ export function RoomStage({ token, onDropped }: { token: VideoToken; onDropped: 
     <LiveKitRoom
       serverUrl={token.url}
       token={token.token}
-      connect
+      room={room}
+      connect={connect}
       audio
       video
       onError={drop('Không kết nối được phòng khám video')}
+      onEncryptionError={drop('Lỗi mã hóa phòng khám video')}
       onDisconnected={drop('Mất kết nối phòng khám video')}
       onMediaDeviceFailure={() => setMediaBlocked(true)}
     >
-      <Stage mediaBlocked={mediaBlocked} onLeave={leave} />
+      <Stage mediaBlocked={mediaBlocked} encrypted={!!token.e2ee} onLeave={leave} />
     </LiveKitRoom>
   )
 }
@@ -64,7 +103,15 @@ const mmss = (ms: number) => {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 }
 
-function Stage({ mediaBlocked, onLeave }: { mediaBlocked: boolean; onLeave: () => void }) {
+function Stage({
+  mediaBlocked,
+  encrypted,
+  onLeave,
+}: {
+  mediaBlocked: boolean
+  encrypted: boolean
+  onLeave: () => void
+}) {
   const cameras = useTracks([Track.Source.Camera])
   const state = useConnectionState()
   const people = useParticipants()
@@ -97,6 +144,12 @@ function Stage({ mediaBlocked, onLeave }: { mediaBlocked: boolean; onLeave: () =
           text="App chưa được phép dùng camera hoặc micro. Mở Cài đặt của điện thoại, chọn Ghép Gan, cho phép Camera và Micro, rồi vào lại phòng."
           action={{ label: 'Mở Cài đặt', onPress: () => void Linking.openSettings() }}
         />
+      )}
+      {encrypted && (
+        <XStack gap={10} alignItems="center" flexWrap="wrap">
+          <Pill tint="stable">{VIDEO_E2EE_LABEL.title}</Pill>
+          <Caption color="$lineStrong">{VIDEO_E2EE_LABEL.body}</Caption>
+        </XStack>
       )}
       <YStack
         height={360}
