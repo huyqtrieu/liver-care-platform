@@ -22,7 +22,9 @@ import { useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { Intake } from '@/components/intake/Intake'
+import { RealDocuments } from '@/components/record/RealDocuments'
 import { PageHead, Shell } from '@/components/Shell'
+import { REAL_AUTH } from '@/lib/mode'
 
 type Tab = 'can-duyet' | 'dang-doc'
 
@@ -81,7 +83,7 @@ function Inbox() {
       />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={32} gap={14} maxWidth={1280}>
         {notice && <Notice tone="info" text={notice} onClose={() => setNotice(undefined)} />}
-        {upload && <Intake onUploaded={() => q.reload()} />}
+        {upload && (REAL_AUTH ? <RealDocuments /> : <Intake onUploaded={() => q.reload()} />)}
         <TabBar
           tabs={[
             { value: 'can-duyet', label: 'Cần duyệt', count: toReview.length },

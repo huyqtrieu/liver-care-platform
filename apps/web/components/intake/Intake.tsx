@@ -1,6 +1,6 @@
 'use client'
 
-import { api, type DocKind, docKindLabel, fmt, type MedicalDocument, qualityLabel } from '@liver-care/core'
+import { api, type DocKind, docKindLabel, fmt, type MedicalDocument } from '@liver-care/core'
 import {
   Avatar,
   Btn,
@@ -20,17 +20,14 @@ import { FileText, ScanText, X } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { ConsentPill } from './ConsentPill'
-import { type IntakePage, useIntake } from './useIntake'
+import { useIntake } from './useIntake'
 
 const KINDS: DocKind[] = ['xetNghiem', 'sieuAm', 'noiSoi', 'ctMri', 'toaThuoc']
 
-const statePill: Partial<Record<IntakePage['state'], { label: string; tint: 'brand' | 'danger' }>> = {
-  uploading: { label: 'Đang tải lên', tint: 'brand' },
-  reading: { label: 'AI đang đọc', tint: 'brand' },
-  failed: { label: 'Lỗi · Thử lại', tint: 'danger' },
-}
-
-/** Drop, paste or pick pages; each image is read by AI (with consent), then one document goes to review. */
+/**
+ * Mock/demo intake: drop, paste or pick pages; one mock document goes to review, read by the labelled demo reader
+ * (with consent) or typed in by staff. No OCR from the web tier (GAP-20); the real API intake is RealDocuments.
+ */
 export function Intake({ patientId, onUploaded }: { patientId?: string; onUploaded: (d: MedicalDocument) => void }) {
   const [picked, setPicked] = useState<{ id: string; name: string; code: string }>()
   const pid = patientId ?? picked?.id
@@ -49,18 +46,11 @@ export function Intake({ patientId, onUploaded }: { patientId?: string; onUpload
     return () => window.removeEventListener('paste', onPaste)
   }, [pid, it.add]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sending = it.pages.filter((p) => p.state !== 'ready')
-  const readCount = sending.filter((p) => p.state === 'done').length
-  const ready = it.pages.filter((p) => p.state === 'ready').length
+  const ready = it.pages.length
 
   return (
     <Surface padding={16} gap={12}>
-      <SectionHead
-        title="Nhập tài liệu"
-        icon={ScanText}
-        tint="neutral"
-        action={<ConsentPill aiOff={it.aiOff} consent={it.consent} />}
-      />
+      <SectionHead title="Nhập tài liệu" icon={ScanText} tint="neutral" action={<ConsentPill consent={it.consent} />} />
 
       {!patientId && <PatientPicker picked={picked} onPick={setPicked} locked={it.busy} />}
 
@@ -143,83 +133,60 @@ export function Intake({ patientId, onUploaded }: { patientId?: string; onUpload
           </XStack>
 
           <XStack gap={12} flexWrap="wrap" role="list" aria-label="Các trang đã chọn">
-            {it.pages.map((p, i) => {
-              const s = statePill[p.state]
-              return (
-                <YStack key={p.id} role="listitem" width={96} gap={4}>
-                  <YStack
-                    position="relative"
-                    width={72}
-                    height={96}
-                    borderRadius={8}
-                    borderWidth={1}
-                    borderColor="$line"
-                    overflow="hidden"
-                    backgroundColor="$surfaceMuted"
-                    alignItems="center"
-                    justifyContent="center"
-                  >
-                    {p.mime === 'application/pdf' ? (
-                      <Icon as={FileText} size={28} />
-                    ) : (
-                      <img
-                        src={p.uri}
-                        alt={`Trang ${i + 1}`}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                    )}
-                    {(p.state === 'ready' || p.state === 'failed') && !it.busy && (
-                      <XStack
-                        role="button"
-                        aria-label={`Bỏ trang ${i + 1}`}
-                        tabIndex={0}
-                        onPress={() => it.remove(p.id)}
-                        {...pressKeys(() => it.remove(p.id))}
-                        position="absolute"
-                        top={4}
-                        right={4}
-                        width={22}
-                        height={22}
-                        borderRadius={9999}
-                        backgroundColor="$surface"
-                        alignItems="center"
-                        justifyContent="center"
-                        cursor="pointer"
-                      >
-                        <Icon as={X} size={14} color="$ink" />
-                      </XStack>
-                    )}
-                  </YStack>
-                  <Caption>Trang {i + 1}</Caption>
-                  {s &&
-                    (p.state === 'failed' ? (
-                      <XStack
-                        role="button"
-                        aria-label={`Thử lại trang ${i + 1}: ${p.error ?? ''}`}
-                        tabIndex={0}
-                        cursor="pointer"
-                        onPress={() => it.send([p.id])}
-                        {...pressKeys(() => it.send([p.id]))}
-                        {...({ title: p.error } as object)}
-                      >
-                        <Pill tint={s.tint}>{s.label}</Pill>
-                      </XStack>
-                    ) : (
-                      <Pill tint={s.tint}>{s.label}</Pill>
-                    ))}
-                  {p.read?.quality && p.read.quality !== 'ok' && (
-                    <Pill tint="caution">{qualityLabel[p.read.quality]}</Pill>
+            {it.pages.map((p, i) => (
+              <YStack key={p.id} role="listitem" width={96} gap={4}>
+                <YStack
+                  position="relative"
+                  width={72}
+                  height={96}
+                  borderRadius={8}
+                  borderWidth={1}
+                  borderColor="$line"
+                  overflow="hidden"
+                  backgroundColor="$surfaceMuted"
+                  alignItems="center"
+                  justifyContent="center"
+                >
+                  {p.mime === 'application/pdf' ? (
+                    <Icon as={FileText} size={28} />
+                  ) : (
+                    <img
+                      src={p.uri}
+                      alt={`Trang ${i + 1}`}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  )}
+                  {!it.busy && (
+                    <XStack
+                      role="button"
+                      aria-label={`Bỏ trang ${i + 1}`}
+                      tabIndex={0}
+                      onPress={() => it.remove(p.id)}
+                      {...pressKeys(() => it.remove(p.id))}
+                      position="absolute"
+                      top={4}
+                      right={4}
+                      width={22}
+                      height={22}
+                      borderRadius={9999}
+                      backgroundColor="$surface"
+                      alignItems="center"
+                      justifyContent="center"
+                      cursor="pointer"
+                    >
+                      <Icon as={X} size={14} color="$ink" />
+                    </XStack>
                   )}
                 </YStack>
-              )
-            })}
+                <Caption>Trang {i + 1}</Caption>
+              </YStack>
+            ))}
           </XStack>
           {it.pages.some((p) => p.small) && (
             <Caption color="$caution">
               {it.pages.flatMap((p, i) => (p.small ? [`Trang ${i + 1}`] : [])).join(', ')}: Ảnh nhỏ, có thể khó đọc
             </Caption>
           )}
-          <Caption aria-live="polite">{sending.length ? `${readCount}/${sending.length} trang đã đọc` : ''}</Caption>
           <XStack>
             <Btn size="sm" onPress={() => it.send()} disabled={!ready || it.busy || !it.consent}>
               {it.busy ? 'Đang gửi…' : `Gửi ${ready} trang`}

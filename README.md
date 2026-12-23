@@ -192,10 +192,11 @@ prescriptions, transplant work-up, messages), `/doctor/review` (AI-read results 
 
 ## AI document reading
 
-`apps/web/app/api/ai/trich-xuat/route.ts` sends an uploaded image or PDF to the hospital's **internal OCR server**
-(inside the hospital / domestic network) at `OCR_SERVICE_URL` and returns lab values with confidence plus a findings
-summary. No AI traffic leaves the country. Without `OCR_SERVICE_URL` the route returns 503 and the UI falls back to a
-demo reader. Production `apps/ai-extractor` is a standalone app with an `OcrProvider` port (`BvOcrAdapter` for that server,
+The web tier never calls OCR (GAP-20, M3.12b). With the real API the intake uploads the file, the api worker reads it
+after a clean virus scan when the patient consented (`aiReading`), and staff can ask for a (re-)read with
+`POST /v1/documents/:id/extract` and see the values with `GET /v1/documents/:id/extraction`; 503 "dịch vụ đọc tài liệu
+tạm ngừng", missing consent or the rate limit lead to manual entry. The mock/demo mode fills labelled sample values in
+the browser, never from the file. No AI traffic leaves the country. Production `apps/ai-extractor` is a standalone app with an `OcrProvider` port (`BvOcrAdapter` for that server,
 `MockOcrAdapter` for dev/CI — ADR-015) (API contract, accuracy, units and SLA: open
 question for CNTT BV — `docs/decisions/OPEN-QUESTIONS.md` OQ-009, OQ-023).
 

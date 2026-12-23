@@ -2,12 +2,26 @@
 
 import {
   type DocKind,
+  type DocumentExtraction,
   docKindSchema,
   MAX_UPLOAD_BYTES,
   type MedicalDocument,
   uploadMimeSchema,
 } from '@liver-care/contracts'
-import { type DocumentTone, docKindLabel, documentStatus, fmt, hasPerm } from '@liver-care/core'
+import {
+  AUTO_READ_WAIT_MS,
+  type DocumentTone,
+  docKindLabel,
+  documentStatus,
+  type ExtractRefusal,
+  extractRefusal,
+  fmt,
+  hasPerm,
+  intakeRead,
+  type LabKey,
+  labMeta,
+  qualityLabel,
+} from '@liver-care/core'
 import {
   Body,
   Btn,
@@ -26,23 +40,28 @@ import {
   useQuery,
 } from '@liver-care/ui'
 import { FileUp } from 'lucide-react-native'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import {
+  documentExtraction,
   documentViewUrl,
   patientDocuments,
+  requestExtraction,
   rescanDocument,
   StorageUploadError,
   uploadDocument,
 } from '@/lib/client/documents'
 import { BffError } from '@/lib/client/fetch'
 import { apiPatients } from '@/lib/client/patients'
-import { PatientLabResults, PendingLabResults } from './RealLabResults'
+import { MANUAL_ENTRY_ID, PatientLabResults, PendingLabResults } from './RealLabResults'
 
 /**
  * Results-tab documents on the real API (M3.12; FR-401, FR-1101, FR-1103; HZ-62): upload in three steps, scan and AI
- * state per document, view through a short presigned GET, rescan a failed scan. GAP-28 bridge: the record around it
- * is still the mock patient, so the API record is picked explicitly (never guessed from the mock one).
+ * state per document, view through a short presigned GET, rescan a failed scan. M3.12b (FR-402, FR-406, GAP-20): this
+ * is the real intake — the sheet is read only by `POST /extract` and shown from `GET /extraction`; core `intakeRead`
+ * maps states and refusals (503, 403 consent, 429) to the steps, and a stop leads to manual entry (M3.14).
+ * GAP-28 bridge: the record around it is still the mock patient, so the API record is picked explicitly (never guessed
+ * from the mock one).
  */
 const TINT: Record<DocumentTone, Tint> = { neutral: 'neutral', ok: 'stable', warn: 'caution', danger: 'danger' }
 const MIMES: readonly string[] = uploadMimeSchema.options
@@ -111,12 +130,30 @@ function PatientDocuments({ patientId }: { patientId: string }) {
   const [done, setDone] = useState<string>()
   const input = useRef<HTMLInputElement>(null)
   const list = docs.data?.data ?? []
+  const [refusals, setRefusals] = useState<Record<string, ExtractRefusal>>({})
+  // Documents uploaded here → when they were first seen clean (null: not yet), to wait for the automatic read.
+  const [watched, setWatched] = useState<Record<string, number | null>>({})
+  const [now, setNow] = useState(Date.now)
+  const reads = list.map((d) => intakeRead(d, refusals[d.id], now, watched[d.id] ?? undefined))
 
   usePoll(
     () => patientDocuments(patientId, 'polling').then(docs.setData),
     POLL_MS,
-    list.some((d) => documentStatus(d).busy),
+    reads.some((r) => r.poll),
   )
+  useEffect(() => {
+    const seen = list.filter((d) => watched[d.id] === null && d.scanStatus === 'clean')
+    if (seen.length) setWatched((w) => ({ ...w, ...Object.fromEntries(seen.map((d) => [d.id, Date.now()])) }))
+  }, [list, watched])
+  // The clock behind the automatic-read wait and the 429 countdown.
+  const ticking =
+    Object.values(watched).some((t) => t !== null && now - t < AUTO_READ_WAIT_MS) ||
+    Object.values(refusals).some((r) => r.kind === 'rateLimited' && r.retryAt > now)
+  useEffect(() => {
+    if (!ticking) return
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [ticking])
 
   const act = async (run: () => Promise<unknown>, ok?: string) => {
     setBusy(true)
@@ -137,8 +174,25 @@ function PatientDocuments({ patientId }: { patientId: string }) {
     setDone(undefined)
     if (!MIMES.includes(file.type)) return setError('Chỉ nhận JPG, PNG, WEBP, PDF.')
     if (file.size > MAX_UPLOAD_BYTES) return setError('Tệp quá 20 MB.')
-    void act(() => uploadDocument(patientId, kind, file), `Đã tải lên ${file.name}. Đang quét virus.`)
+    void act(async () => {
+      const doc = await uploadDocument(patientId, kind, file)
+      setWatched((w) => ({ ...w, [doc.id]: null }))
+    }, `Đã tải lên ${file.name}. Đang quét virus, sau đó AI đọc nếu người bệnh đã đồng ý.`)
   }
+
+  const read = async (d: MedicalDocument) => {
+    setRefusals(({ [d.id]: _, ...rest }) => rest)
+    try {
+      await requestExtraction(d.id)
+    } catch (e) {
+      const r = e instanceof BffError ? extractRefusal(e, Date.now()) : ({ kind: 'error' } as const)
+      if (r.kind !== 'stale') setRefusals((all) => ({ ...all, [d.id]: r }))
+    } finally {
+      setNow(Date.now())
+      docs.reload()
+    }
+  }
+  const toManualEntry = () => document.getElementById(MANUAL_ENTRY_ID)?.scrollIntoView({ block: 'start' })
 
   // The tab opens on the click (popup blockers); the short-lived URL arrives after.
   const view = async (d: MedicalDocument) => {
@@ -197,48 +251,108 @@ function PatientDocuments({ patientId }: { patientId: string }) {
       ) : (
         <YStack role="list" aria-label="Tài liệu của hồ sơ">
           {list.map((d, i) => {
-            const s = documentStatus(d)
+            const r = reads[i]
             return (
-              <XStack
+              <YStack
                 key={d.id}
                 role="listitem"
-                gap={12}
+                gap={8}
                 paddingVertical={10}
-                alignItems="center"
-                flexWrap="wrap"
                 borderTopWidth={i ? 1 : 0}
                 borderColor="$line"
               >
-                <YStack flex={1} minWidth={200} gap={2}>
-                  <Body strong>{docKindLabel[d.kind]}</Body>
-                  <Caption>
-                    {fmt.date(d.uploadedAt)} {fmt.time(d.uploadedAt)} ·{' '}
-                    {d.uploadedBy === 'staff' ? 'Nhân viên tải' : 'Gia đình tải'} ·{' '}
-                    {d.mime === 'application/pdf' ? 'PDF' : 'Ảnh'}
+                <XStack gap={12} alignItems="center" flexWrap="wrap">
+                  <YStack flex={1} minWidth={200} gap={2}>
+                    <Body strong>{docKindLabel[d.kind]}</Body>
+                    <Caption>
+                      {fmt.date(d.uploadedAt)} {fmt.time(d.uploadedAt)} ·{' '}
+                      {d.uploadedBy === 'staff' ? 'Nhân viên tải' : 'Gia đình tải'} ·{' '}
+                      {d.mime === 'application/pdf' ? 'PDF' : 'Ảnh'}
+                    </Caption>
+                  </YStack>
+                  <Pill tint={TINT[r.tone]}>{r.label}</Pill>
+                  {documentStatus(d).canView && (
+                    <Btn size="sm" tone="secondary" onPress={() => view(d)} aria-label={`Xem ${docKindLabel[d.kind]}`}>
+                      Xem
+                    </Btn>
+                  )}
+                  {documentStatus(d).canRescan && hasPerm(me, 'document:approve') && (
+                    <Btn
+                      size="sm"
+                      tone="secondary"
+                      disabled={busy}
+                      onPress={() => act(() => rescanDocument(d.id), 'Đã gửi quét lại.')}
+                    >
+                      Quét lại
+                    </Btn>
+                  )}
+                  {r.canRead && hasPerm(me, 'document:approve') && (
+                    <Btn size="sm" tone="secondary" onPress={() => read(d)}>
+                      {d.ai === 'none' ? 'Đọc bằng AI' : 'Đọc lại'}
+                    </Btn>
+                  )}
+                  {r.manualEntry && hasPerm(me, 'record:edit') && (
+                    <Btn size="sm" tone="secondary" onPress={toManualEntry}>
+                      Nhập tay
+                    </Btn>
+                  )}
+                </XStack>
+                {r.note ? (
+                  <Caption color="$caution" role="status">
+                    {r.note}
                   </Caption>
-                  {s.manualEntry && <Caption color="$caution">AI không đọc được: nhập tay kết quả từ tệp gốc.</Caption>}
-                </YStack>
-                <Pill tint={TINT[s.tone]}>{s.label}</Pill>
-                {s.canView && (
-                  <Btn size="sm" tone="secondary" onPress={() => view(d)} aria-label={`Xem ${docKindLabel[d.kind]}`}>
-                    Xem
-                  </Btn>
+                ) : (
+                  r.manualEntry && <Caption color="$caution">AI không đọc được: nhập tay kết quả từ tệp gốc.</Caption>
                 )}
-                {s.canRescan && hasPerm(me, 'document:approve') && (
-                  <Btn
-                    size="sm"
-                    tone="secondary"
-                    disabled={busy}
-                    onPress={() => act(() => rescanDocument(d.id), 'Đã gửi quét lại.')}
-                  >
-                    Quét lại
-                  </Btn>
+                {r.showValues && hasPerm(me, 'document:approve') && (
+                  <ExtractionValues documentId={d.id} version={d.version} />
                 )}
-              </XStack>
+              </YStack>
             )
           })}
         </YStack>
       )}
+    </YStack>
+  )
+}
+
+// As printed, never rounded: the canonical digits of labMeta belong to the canonical unit, not the sheet's.
+const printed = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 10 })
+const valueText = (v: DocumentExtraction['values'][number]) =>
+  [v.value === null ? null : printed.format(v.value), v.text, v.unit].filter(Boolean).join(' ')
+
+/** What the AI read, as printed: not part of the record until staff review it (FR-404; review screen M3.13). */
+function ExtractionValues({ documentId, version }: { documentId: string; version: number }) {
+  const q = useQuery(() => documentExtraction(documentId), [documentId, version])
+  if (q.error && !q.data) return <Notice text="Không tải được kết quả AI đọc. Thử lại." onRetry={q.reload} />
+  if (!q.data) return <SkeletonList rows={2} label="Đang tải kết quả AI đọc" />
+  const x = q.data
+  return (
+    <YStack gap={6} borderWidth={1} borderColor="$line" borderRadius={12} padding={12}>
+      <Caption>
+        AI đã đọc{x.sheetDate ? ` · phiếu ngày ${x.sheetDate.split('-').reverse().join('/')}` : ''}
+        {x.identity?.name ? ` · tên trên phiếu: ${x.identity.name}` : ''}
+        {x.identity?.code ? ` · mã: ${x.identity.code}` : ''}
+        {x.quality && x.quality !== 'ok' ? ` · ${qualityLabel[x.quality]}` : ''}. Chưa vào hồ sơ: chờ nhân viên duyệt.
+      </Caption>
+      {x.values.length === 0 ? (
+        <Caption>Không đọc được giá trị nào trên phiếu.</Caption>
+      ) : (
+        <YStack role="list" aria-label="Giá trị AI đọc" gap={4}>
+          {x.values.map((v) => (
+            <XStack key={v.id} role="listitem" gap={8} alignItems="center" flexWrap="wrap">
+              <Body>{v.key in labMeta ? labMeta[v.key as LabKey].label : v.key}</Body>
+              <Body strong>{valueText(v)}</Body>
+              {v.flag && (
+                <Pill tint="caution">{v.flag === 'high' ? 'Cao' : v.flag === 'low' ? 'Thấp' : 'Dương tính'}</Pill>
+              )}
+              {v.flags.includes('lowConfidence') && <Pill tint="caution">Đối chiếu phiếu gốc</Pill>}
+              {v.flags.includes('scoreInput') && <Pill>Dùng tính PELD/MELD</Pill>}
+            </XStack>
+          ))}
+        </YStack>
+      )}
+      {x.findings && <Caption>Kết luận in trên phiếu: {x.findings}</Caption>}
     </YStack>
   )
 }

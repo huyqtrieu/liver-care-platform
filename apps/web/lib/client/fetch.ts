@@ -10,13 +10,21 @@ export class BffError extends Error {
   readonly details: string[]
   /** `details` code of the `reason` entry of a 401 (`idle`, `sessionMax`, …). */
   readonly reason?: string
-  constructor(status: number, code?: ErrorEnvelope['code'], details: ErrorEnvelope['details'] = []) {
+  /** Seconds, on 429. */
+  readonly retryAfter?: number
+  constructor(
+    status: number,
+    code?: ErrorEnvelope['code'],
+    details: ErrorEnvelope['details'] = [],
+    retryAfter?: number,
+  ) {
     super(code ?? `HTTP ${status}`)
     this.name = 'BffError'
     this.status = status
     this.code = code
     this.details = details.map((d) => `${d.path}:${d.code}`)
     this.reason = details.find((d) => d.path === 'reason')?.code
+    this.retryAfter = retryAfter
   }
 }
 
@@ -60,7 +68,7 @@ export async function bff<T>(
     return (res.status === 204 ? undefined : await res.json()) as T
   }
   const env = (await res.json().catch(() => null)) as Partial<ErrorEnvelope> | null
-  const err = new BffError(res.status, env?.code, env?.details)
+  const err = new BffError(res.status, env?.code, env?.details, env?.retryAfter)
   if (res.status === 401 && init.session !== false) {
     if (err.reason === 'idle') idleClock.lock()
     else onSessionEnded?.()

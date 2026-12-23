@@ -131,7 +131,8 @@ export function ResultsTab({ patient, onChanged }: { patient: Patient; onChanged
 
       {REAL_AUTH && <RealDocuments />}
 
-      {can(me, 'document:upload', patient) && (
+      {/* Real mode reads sheets in RealDocuments only (GAP-20); the mock intake would file them under the mock record. */}
+      {!REAL_AUTH && can(me, 'document:upload', patient) && (
         <Intake
           patientId={patient.id}
           onUploaded={() => {

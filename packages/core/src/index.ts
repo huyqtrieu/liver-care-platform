@@ -2,7 +2,6 @@ export * from './access'
 export {
   api,
   demo,
-  mockAiGate,
   score,
   scoreBand,
   scoreKind,
@@ -20,6 +19,7 @@ export * from './documentStatus'
 export * as fmt from './format'
 export * from './identity'
 export * from './idle'
+export * from './intakeRead'
 export * from './labEntry'
 export * from './labels'
 export * from './labs'

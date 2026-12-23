@@ -2,8 +2,8 @@
 # apps/web image (Next standalone server). Build from the repo root:
 #   docker build -f apps/web/Dockerfile -t liver-care/web --build-arg API_BASE_URL=http://api:3200 .
 # NEXT_PUBLIC_* are inlined at build time. API_BASE_URL is needed twice: as a build arg (selects real sign-in through
-# the BFF, M2-L4) and at runtime (where the BFF calls); OCR_SERVICE_URL is runtime only. NEXT_PUBLIC_DEMO=1 fails the
-# build (GAP-18).
+# the BFF, M2-L4) and at runtime (where the BFF calls). No OCR from the web tier: sheets are read by the api worker
+# through ai-extractor (GAP-20). NEXT_PUBLIC_DEMO=1 fails the build (GAP-18).
 
 FROM node:24-bookworm-slim AS build
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=true NEXT_TELEMETRY_DISABLED=1

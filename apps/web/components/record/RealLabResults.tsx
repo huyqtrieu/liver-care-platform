@@ -44,6 +44,8 @@ import { getMe } from '@/lib/client/me'
  * FR-408 manual lab entry on the real API (M3.14; FR-409, D23; HZ-05, HZ-07, HZ-20, HZ-62): the form, the record's
  * approved and pending values, and the team's "Chờ duyệt" queue. Form rules live in core `labEntry.ts`.
  */
+/** Anchor of the form: the intake's "Nhập tay" scrolls here (M3.12b). */
+export const MANUAL_ENTRY_ID = 'nhap-tay'
 const EMPTY: LabEntryDraft = { value: '', sampledAt: '', outOfRangeConfirmed: false }
 const day = (iso: string) => iso.split('-').reverse().join('/')
 const valueText = (r: Pick<LabResult, 'code' | 'value' | 'unit'>) => {
@@ -190,7 +192,7 @@ function EntryForm({ patient, onSaved }: { patient: PatientSummary; onSaved: () 
   }
 
   return (
-    <YStack gap={12} borderWidth={1} borderColor="$line" borderRadius={14} padding={16}>
+    <YStack id={MANUAL_ENTRY_ID} gap={12} borderWidth={1} borderColor="$line" borderRadius={14} padding={16}>
       <YStack gap={2}>
         <Body strong>Nhập xét nghiệm thủ công</Body>
         <Caption>

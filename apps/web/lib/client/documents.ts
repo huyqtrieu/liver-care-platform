@@ -1,5 +1,6 @@
 import type {
   DocKind,
+  DocumentExtraction,
   DocumentList,
   DocumentView,
   MedicalDocument,
@@ -13,6 +14,9 @@ export const patientDocuments = (patientId: string, kind?: 'polling') =>
   bff<DocumentList>(`/api/v1/patients/${patientId}/documents?pageSize=50`, { kind })
 export const documentViewUrl = (id: string) => bff<DocumentView>(`/api/v1/documents/${id}/view-url`)
 export const rescanDocument = (id: string) => bff<MedicalDocument>(`/api/v1/documents/${id}/rescan`, { body: {} })
+/** FR-402/FR-407 (M3.12b): the only way the web reads a sheet; the api worker calls ai-extractor (GAP-20). */
+export const requestExtraction = (id: string) => bff<MedicalDocument>(`/api/v1/documents/${id}/extract`, { body: {} })
+export const documentExtraction = (id: string) => bff<DocumentExtraction>(`/api/v1/documents/${id}/extraction`)
 
 /** The browser posts straight to storage; this failure never reaches the API. */
 export class StorageUploadError extends Error {}
