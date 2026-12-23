@@ -167,13 +167,15 @@ test('FR-903: a patient outside the team is 404 for nurse and doctor (OQ-083 pro
   // `/v1/me/...` routes act for the caller's own links (caregivers, M2-L17): staff get 403 there, not a scope 404.
   // `/v1/documents/:id` takes a document id, not a patient id: its scope is covered by labs-upload.test.mjs (M3.3b).
   // Document routes answer 403 SCOPE_DENIED (FR-1104), not the OQ-083 404: covered by labs-view.test.mjs (M3.4).
+  // Lab results answer 403 SCOPE_DENIED as documents do: covered by labs-manual.test.mjs (M3.10a).
   const byId = routes.filter(
     (r) =>
       PATIENT_SCOPED.includes(r.perm) &&
       /:[A-Za-z]+/.test(r.path) &&
       !r.path.startsWith('/v1/me/') &&
       !r.path.startsWith('/v1/documents/') &&
-      !r.path.endsWith('/documents'),
+      !r.path.endsWith('/documents') &&
+      !r.path.endsWith('/lab-results'),
   )
   assert.ok(byId.length > 0)
   for (const route of byId) {

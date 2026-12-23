@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common'
 import { DocumentsController, PatientDocumentsController } from './documents.controller'
 import { DocumentsService } from './documents.service'
+import { PatientLabResultsController } from './lab-results.controller'
+import { LabResultsService } from './lab-results.service'
 import { UploadsService } from './uploads.service'
 
 @Module({
-  controllers: [DocumentsController, PatientDocumentsController],
-  providers: [UploadsService, DocumentsService],
+  controllers: [DocumentsController, PatientDocumentsController, PatientLabResultsController],
+  providers: [UploadsService, DocumentsService, LabResultsService],
 })
 export class LabsModule {}
