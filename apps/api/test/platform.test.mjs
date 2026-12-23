@@ -36,6 +36,52 @@ test('missing or invalid env names every bad variable and never its value', () =
   )
 })
 
+test('BR-4 parseEnv decodes the HMAC key and token pepper to 32 bytes', () => {
+  const env = parseEnv(TEST_ENV)
+  assert.equal(env.PHONE_HMAC_KEY.length, 32)
+  assert.equal(env.TOKEN_HASH_PEPPER.length, 32)
+})
+
+test('BR-4 missing or invalid key → error names the variable, never the value', () => {
+  for (const name of ['PHONE_HMAC_KEY', 'TOKEN_HASH_PEPPER']) {
+    const missing = { ...TEST_ENV }
+    delete missing[name]
+    assert.throws(() => parseEnv(missing), new RegExp(name))
+    for (const value of ['change-me', 'c2hvcnQ=']) {
+      // One bad key next to two valid ones must not reach the pairwise check (it would see a string, not bytes).
+      assert.throws(
+        () => parseEnv({ ...TEST_ENV, [name]: value }),
+        (err) => {
+          assert.ok(err.message.startsWith('Invalid environment'))
+          assert.match(err.message, new RegExp(name))
+          assert.ok(!err.message.includes(value))
+          return true
+        },
+      )
+    }
+  }
+})
+
+test('BR-4 any two equal keys → error names both variables, never the value', () => {
+  const pairs = [
+    ['AES_KEY_CURRENT', 'PHONE_HMAC_KEY'],
+    ['AES_KEY_CURRENT', 'TOKEN_HASH_PEPPER'],
+    ['PHONE_HMAC_KEY', 'TOKEN_HASH_PEPPER'],
+  ]
+  for (const [a, b] of pairs) {
+    const value = TEST_ENV[a]
+    assert.throws(
+      () => parseEnv({ ...TEST_ENV, [b]: value }),
+      (err) => {
+        assert.match(err.message, new RegExp(a))
+        assert.match(err.message, new RegExp(b))
+        assert.ok(!err.message.includes(value))
+        return true
+      },
+    )
+  }
+})
+
 test('Valkey URL must carry a password (AUTH), and rediss:// in production', () => {
   assert.throws(() => parseEnv({ ...TEST_ENV, REDIS_URL: 'redis://127.0.0.1:6379' }), /REDIS_URL/)
   assert.throws(() => parseEnv({ ...TEST_ENV, NODE_ENV: 'production' }), /REDIS_URL/)

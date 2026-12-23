@@ -586,10 +586,12 @@ test('inQueue: noSymptoms stays out unless triage flags it (legacy/malformed dat
 test('severity: a later "no symptoms" check-in does not hide an earlier danger report', async () => {
   const { api } = await load()
   await as('u8') // self-linked adult, p7
-  await api.submitReport({ patientId: 'p7', at: '2026-12-22T08:00:00.000Z', symptoms: ['khoTho'], photoCount: 0 })
+  // Relative to now: the seed's own p7 report is hoursAgo(9), so fixed dates stop being the latest after a day.
+  const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString()
+  await api.submitReport({ patientId: 'p7', at: minutesAgo(2), symptoms: ['khoTho'], photoCount: 0 })
   await api.submitReport({
     patientId: 'p7',
-    at: '2026-12-22T09:00:00.000Z',
+    at: minutesAgo(1),
     symptoms: [],
     noSymptoms: true,
     photoCount: 0,
