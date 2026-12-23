@@ -4,21 +4,19 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
-import { afterAll, beforeAll, inject, test } from 'vitest'
-import { TEST_ENV } from '../env.mjs'
+import { afterAll, beforeAll, describe, inject, test } from 'vitest'
+import { BACKENDS, queueBackends } from './queue-backends.mjs'
 
 const require = createRequire(import.meta.url)
 const { defineEvent } = require('@liver-care/contracts/events')
-const { Queue } = require('bullmq')
 const { z } = require('zod')
 const { createDb } = require('../../dist/platform/db.js')
 const { createAudit } = require('../../dist/platform/audit.js')
 const { publish } = require('../../dist/platform/outbox.js')
 const { jobId, relayOnce } = require('../../dist/platform/relay.js')
 const { queueName, subscribe } = require('../../dist/platform/subscribe.js')
+const { openQueue } = require('../../dist/platform/queue.js')
 
-const PREFIX = `bull-test-${randomUUID().slice(0, 8)}`
-const connection = { url: TEST_ENV.REDIS_URL, maxRetriesPerRequest: null }
 // Event types allow letters only (contracts EVENT_TYPE): a per-run letter suffix keeps parallel runs apart.
 const letters = [...randomUUID().slice(0, 6)]
   .map((c) => String.fromCharCode(97 + (Number.parseInt(c, 16) % 26)))
@@ -40,6 +38,7 @@ const event = (fields = {}) => ({
 
 let db
 let audit
+let backends
 const q = async (text, params) => (await db.$client.query(text, params)).rows
 const outboxRow = async (id) => (await q('SELECT * FROM outbox WHERE id = $1', [id]))[0]
 /** Records every add; optionally fails on the n-th call. */
@@ -64,10 +63,14 @@ const waitFor = async (cond, ms = 15_000) => {
 beforeAll(async () => {
   db = createDb(inject('databaseUrl'))
   audit = createAudit(db)
+  backends = await queueBackends()
   // Earlier test files leave unpublished sample rows of other types; publish them so passes here start clean.
   await relayOnce(db, () => [], 10_000)
 })
-afterAll(() => db.$client.end())
+afterAll(async () => {
+  await backends?.close()
+  await db.$client.end()
+})
 
 test('a committed event survives an API crash: the next relay pass enqueues it, then sets publishedAt', async () => {
   const e = event()
@@ -131,7 +134,7 @@ test('a broken row is quarantined and the rows after it are still published (HZ-
 })
 
 /** Runs one consumer on real BullMQ; returns the queue, the worker and the handler's call log. */
-const runConsumer = (name, overrides = {}) => {
+const runConsumer = (kind, name, overrides = {}) => {
   const calls = []
   const consumer = {
     name,
@@ -142,81 +145,89 @@ const runConsumer = (name, overrides = {}) => {
     },
     ...overrides,
   }
-  const [worker] = subscribe(db, audit, [consumer], connection, PREFIX)
-  const queue = new Queue(queueName(name), { connection, prefix: PREFIX })
+  const [worker] = subscribe(db, audit, [consumer], backends[kind])
+  const queue = openQueue(backends[kind], queueName(name))
   return { calls, worker, queue, close: async () => Promise.all([worker.close(), queue.close()]) }
 }
 
-test('the same event delivered twice runs the handler once (processed_events)', async () => {
-  const c = runConsumer(`dup${randomUUID().slice(0, 6)}`)
-  try {
-    const e = event()
-    await c.queue.add(TYPE, e, { jobId: `a__${e.id}` })
-    await c.queue.add(TYPE, e, { jobId: `b__${e.id}` }) // redelivery after the first job was removed
-    await waitFor(async () => (await c.queue.getJobCounts('completed', 'wait', 'active')).wait === 0)
-    await waitFor(async () => (await q('SELECT 1 FROM processed_events WHERE event_id = $1', [e.id])).length === 1)
-    await new Promise((r) => setTimeout(r, 300))
-    assert.deepEqual(c.calls, [e.id])
-  } finally {
-    await c.close()
-  }
-})
+// Consumers behave the same on both queue backends (ADR-008: Valkey, BullMQ's PostgreSQL backend).
+for (const kind of BACKENDS)
+  describe(`consumers on ${kind}`, () => {
+    test('the same event delivered twice runs the handler once (processed_events)', async () => {
+      const c = runConsumer(kind, `dup${randomUUID().slice(0, 6)}`)
+      try {
+        const e = event()
+        await c.queue.add(TYPE, e, { jobId: `a__${e.id}` })
+        await c.queue.add(TYPE, e, { jobId: `b__${e.id}` }) // redelivery after the first job was removed
+        await waitFor(async () => (await c.queue.getJobCounts('completed', 'wait', 'active')).wait === 0)
+        await waitFor(async () => (await q('SELECT 1 FROM processed_events WHERE event_id = $1', [e.id])).length === 1)
+        await new Promise((r) => setTimeout(r, 300))
+        assert.deepEqual(c.calls, [e.id])
+      } finally {
+        await c.close()
+      }
+    })
 
-test('a stale aggregateVersion or a failed precheck is skipped and audited with actor system (HZ-49)', async () => {
-  const name = `skip${randomUUID().slice(0, 6)}`
-  const c = runConsumer(name, {
-    currentVersion: async () => 5,
-    precheck: async (e) => e.payload.refId !== '00000000-0000-4000-8000-000000000000',
+    test('a stale aggregateVersion or a failed precheck is skipped and audited with actor system (HZ-49)', async () => {
+      const name = `skip${randomUUID().slice(0, 6)}`
+      const c = runConsumer(kind, name, {
+        currentVersion: async () => 5,
+        precheck: async (e) => e.payload.refId !== '00000000-0000-4000-8000-000000000000',
+      })
+      try {
+        const stale = event({ aggregateVersion: 4 })
+        const refused = event({ aggregateVersion: 5, payload: { refId: '00000000-0000-4000-8000-000000000000' } })
+        const fine = event({ aggregateVersion: 6 })
+        for (const e of [stale, refused, fine]) await c.queue.add(TYPE, e, { jobId: `${name}__${e.id}` })
+        await waitFor(async () => c.calls.includes(fine.id))
+        await waitFor(async () => (await q('SELECT 1 FROM audit_events WHERE actor_name = $1', [name])).length === 2)
+        assert.deepEqual(c.calls, [fine.id])
+        const audit = await q(
+          'SELECT actor_kind, action, outcome, target_id FROM audit_events WHERE actor_name = $1 ORDER BY action',
+          [name],
+        )
+        assert.deepEqual(audit, [
+          { actor_kind: 'system', action: 'event.skipPrecheck', outcome: 'denied', target_id: refused.id },
+          { actor_kind: 'system', action: 'event.skipStale', outcome: 'denied', target_id: stale.id },
+        ])
+      } finally {
+        await c.close()
+      }
+    })
+
+    test('a payload that no longer matches the consumer schema goes to the DLQ at once; later jobs still run (HZ-50)', async () => {
+      const c = runConsumer(kind, `skew${randomUUID().slice(0, 6)}`)
+      try {
+        const skewed = { ...event(), payload: { refId: randomUUID(), addedInV2: true } }
+        const next = event()
+        const bad = await c.queue.add(TYPE, skewed, { jobId: `x__${skewed.id}`, attempts: 5 })
+        await c.queue.add(TYPE, next, { jobId: `x__${next.id}` })
+        await waitFor(async () => (await c.queue.getJobState(bad.id)) === 'failed')
+        assert.equal((await c.queue.getJob(bad.id)).attemptsMade, 1, 'no retry for an unparsable payload')
+        await waitFor(async () => c.calls.includes(next.id))
+      } finally {
+        await c.close()
+      }
+    })
+
+    test('a handler that keeps failing is retried, then left in the failed set (DLQ); its claim is rolled back', async () => {
+      const c = runConsumer(kind, `boom${randomUUID().slice(0, 6)}`, {
+        handle: async () => {
+          throw new Error('handler down')
+        },
+      })
+      try {
+        const e = event()
+        const job = await c.queue.add(TYPE, e, {
+          jobId: `y__${e.id}`,
+          attempts: 3,
+          backoff: { type: 'fixed', delay: 50 },
+        })
+        await waitFor(async () => (await c.queue.getJobState(job.id)) === 'failed')
+        assert.equal((await c.queue.getJob(job.id)).attemptsMade, 3)
+        assert.equal((await q('SELECT 1 FROM processed_events WHERE event_id = $1', [e.id])).length, 0)
+      } finally {
+        await c.close()
+      }
+    })
   })
-  try {
-    const stale = event({ aggregateVersion: 4 })
-    const refused = event({ aggregateVersion: 5, payload: { refId: '00000000-0000-4000-8000-000000000000' } })
-    const fine = event({ aggregateVersion: 6 })
-    for (const e of [stale, refused, fine]) await c.queue.add(TYPE, e, { jobId: `${name}__${e.id}` })
-    await waitFor(async () => c.calls.includes(fine.id))
-    await waitFor(async () => (await q('SELECT 1 FROM audit_events WHERE actor_name = $1', [name])).length === 2)
-    assert.deepEqual(c.calls, [fine.id])
-    const audit = await q(
-      'SELECT actor_kind, action, outcome, target_id FROM audit_events WHERE actor_name = $1 ORDER BY action',
-      [name],
-    )
-    assert.deepEqual(audit, [
-      { actor_kind: 'system', action: 'event.skipPrecheck', outcome: 'denied', target_id: refused.id },
-      { actor_kind: 'system', action: 'event.skipStale', outcome: 'denied', target_id: stale.id },
-    ])
-  } finally {
-    await c.close()
-  }
-})
-
-test('a payload that no longer matches the consumer schema goes to the DLQ at once; later jobs still run (HZ-50)', async () => {
-  const c = runConsumer(`skew${randomUUID().slice(0, 6)}`)
-  try {
-    const skewed = { ...event(), payload: { refId: randomUUID(), addedInV2: true } }
-    const next = event()
-    const bad = await c.queue.add(TYPE, skewed, { jobId: `x__${skewed.id}`, attempts: 5 })
-    await c.queue.add(TYPE, next, { jobId: `x__${next.id}` })
-    await waitFor(async () => (await c.queue.getJobState(bad.id)) === 'failed')
-    assert.equal((await c.queue.getJob(bad.id)).attemptsMade, 1, 'no retry for an unparsable payload')
-    await waitFor(async () => c.calls.includes(next.id))
-  } finally {
-    await c.close()
-  }
-})
-
-test('a handler that keeps failing is retried, then left in the failed set (DLQ); its claim is rolled back', async () => {
-  const c = runConsumer(`boom${randomUUID().slice(0, 6)}`, {
-    handle: async () => {
-      throw new Error('handler down')
-    },
-  })
-  try {
-    const e = event()
-    const job = await c.queue.add(TYPE, e, { jobId: `y__${e.id}`, attempts: 3, backoff: { type: 'fixed', delay: 50 } })
-    await waitFor(async () => (await c.queue.getJobState(job.id)) === 'failed')
-    assert.equal((await c.queue.getJob(job.id)).attemptsMade, 3)
-    assert.equal((await q('SELECT 1 FROM processed_events WHERE event_id = $1', [e.id])).length, 0)
-  } finally {
-    await c.close()
-  }
-})

@@ -1,14 +1,13 @@
 import 'reflect-metadata'
 import { Logger } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
-import { Queue } from 'bullmq'
-import IORedis from 'ioredis'
 import { CONSUMERS } from './consumers'
 import { AUDIT, type Audit } from './platform/audit'
 import { DB, type Db } from './platform/db'
 import { ENV, type Env } from './platform/env'
 import { purge } from './platform/outbox'
 import { PlatformModule } from './platform/platform.module'
+import { closeQueueBackend, createQueueBackend, openQueue } from './platform/queue'
 import { type Routes, relayOnce } from './platform/relay'
 import { queueName, subscribe } from './platform/subscribe'
 
@@ -30,15 +29,14 @@ async function bootstrap(): Promise<void> {
   const env = ctx.get<Env>(ENV)
   const db = ctx.get<Db>(DB)
   const audit = ctx.get<Audit>(AUDIT)
-  // BullMQ workers need maxRetriesPerRequest: null on their connection.
-  const connection = new IORedis(env.REDIS_URL, { maxRetriesPerRequest: null })
-  const queues = new Map(CONSUMERS.map((c) => [c.name, new Queue(queueName(c.name), { connection })]))
+  const backend = createQueueBackend(env)
+  const queues = new Map(CONSUMERS.map((c) => [c.name, openQueue(backend, queueName(c.name))]))
   const routes: Routes = (type) =>
     CONSUMERS.filter((c) => c.type === type).flatMap((c) => {
       const sink = queues.get(c.name)
       return sink ? [{ consumer: c.name, sink }] : []
     })
-  const workers = subscribe(db, audit, CONSUMERS, connection)
+  const workers = subscribe(db, audit, CONSUMERS, backend)
 
   let relaying = false
   const relay = setInterval(async () => {
@@ -67,12 +65,12 @@ async function bootstrap(): Promise<void> {
     clearInterval(retention)
     await Promise.all(workers.map((w) => w.close()))
     await Promise.all([...queues.values()].map((q) => q.close()))
-    await connection.quit()
+    await closeQueueBackend(backend)
     await ctx.close()
   }
   process.once('SIGTERM', shutdown)
   process.once('SIGINT', shutdown)
-  logger.log(`worker started: ${CONSUMERS.length} consumers`)
+  logger.log(`worker started: ${CONSUMERS.length} consumers on ${backend.kind}`)
 }
 
 void bootstrap()

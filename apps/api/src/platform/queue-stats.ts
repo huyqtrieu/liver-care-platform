@@ -1,10 +1,9 @@
 import { existsSync } from 'node:fs'
-import { Queue } from 'bullmq'
 import { and, count, isNotNull, isNull, min } from 'drizzle-orm'
-import IORedis from 'ioredis'
 import { CONSUMERS } from '../consumers'
 import { createDb, type Db } from './db'
 import { parseEnv } from './env'
+import { closeQueueBackend, createQueueBackend, openQueue, type QueueHandle } from './queue'
 import { outbox } from './schema'
 import { queueName } from './subscribe'
 
@@ -21,7 +20,7 @@ export type QueueStats = {
 /** Queue health without an HTTP endpoint or a metrics library (M1-L13); counts only, never payloads (NFR-077). */
 export async function queueStats(
   db: Db,
-  queues: { name: string; queue: Pick<Queue, 'getJobCounts'> }[],
+  queues: { name: string; queue: Pick<QueueHandle, 'getJobCounts'> }[],
   now: Date,
 ): Promise<QueueStats> {
   const [p] = await db
@@ -44,8 +43,8 @@ if (require.main === module) {
   if (existsSync('.env')) process.loadEnvFile('.env')
   const env = parseEnv(process.env)
   const db = createDb(env.DATABASE_URL)
-  const connection = new IORedis(env.REDIS_URL, { maxRetriesPerRequest: null })
-  const queues = CONSUMERS.map((c) => ({ name: c.name, queue: new Queue(queueName(c.name), { connection }) }))
+  const backend = createQueueBackend(env)
+  const queues = CONSUMERS.map((c) => ({ name: c.name, queue: openQueue(backend, queueName(c.name)) }))
   queueStats(db, queues, new Date())
     .then((stats) => console.log(JSON.stringify(stats)))
     .catch((err: unknown) => {
@@ -54,7 +53,7 @@ if (require.main === module) {
     })
     .finally(async () => {
       await Promise.all(queues.map((q) => q.queue.close()))
-      await connection.quit()
+      await closeQueueBackend(backend)
       await db.$client.end()
     })
 }

@@ -1,9 +1,10 @@
 import type { EventEnvelope } from '@liver-care/contracts/events'
 import { Logger } from '@nestjs/common'
-import { type ConnectionOptions, type Job, UnrecoverableError, Worker } from 'bullmq'
+import { type Job, UnrecoverableError } from 'bullmq'
 import type { z } from 'zod'
 import type { Audit } from './audit'
 import type { Db } from './db'
+import { openWorker, type QueueBackend, type WorkerHandle } from './queue'
 import { processedEvents } from './schema'
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -59,23 +60,15 @@ export function processorFor<E extends EventEnvelope>(db: Db, audit: Audit, cons
   }
 }
 
-/** One BullMQ worker per consumer queue. Connection errors (e.g. PostgreSQL 57P01, ADR-008 §10.2) never kill it. */
-export function subscribe(
-  db: Db,
-  audit: Audit,
-  consumers: Consumer[],
-  connection: ConnectionOptions,
-  prefix?: string,
-): Worker[] {
+/** One BullMQ worker per consumer queue, on Valkey or PostgreSQL (ADR-008). Connection errors (e.g. PostgreSQL 57P01,
+ * ARCHITECTURE 10.2) are logged, never fatal. */
+export function subscribe(db: Db, audit: Audit, consumers: Consumer[], backend: QueueBackend): WorkerHandle[] {
   const logger = new Logger('subscribe')
-  return consumers.map((consumer) => {
-    const worker = new Worker(queueName(consumer.name), processorFor(db, audit, consumer), {
-      connection,
-      ...(prefix && { prefix }),
-    })
-    // Names only: errors and job data can carry patient ids (NFR-077).
-    worker.on('error', (err) => logger.error(`${consumer.name}: ${err.name}`))
-    worker.on('failed', (_job, err) => logger.warn(`${consumer.name}: job failed (${err.name})`))
-    return worker
-  })
+  // Names only: errors and job data can carry patient ids (NFR-077).
+  return consumers.map((consumer) =>
+    openWorker(backend, queueName(consumer.name), processorFor(db, audit, consumer), {
+      onError: (err) => logger.error(`${consumer.name}: ${err.name}`),
+      onFailed: (err) => logger.warn(`${consumer.name}: job failed (${err.name})`),
+    }),
+  )
 }
