@@ -12,8 +12,11 @@ import {
   type PatientAppointmentList,
   patientAppointmentListSchema,
   patientParamsSchema,
+  type VideoToken,
+  videoTokenBodySchema,
+  videoTokenSchema,
 } from '@liver-care/contracts'
-import { Body, Controller, Get, HttpCode, Param, Post, Query, Req } from '@nestjs/common'
+import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, Req } from '@nestjs/common'
 import { createZodDto, ZodSerializerDto } from 'nestjs-zod'
 import { RequirePerm } from '../../common/require-perm.decorator'
 import type { AuthedRequest } from '../identity'
@@ -24,6 +27,7 @@ class AppointmentParams extends createZodDto(appointmentParamsSchema) {}
 class PatientParams extends createZodDto(patientParamsSchema) {}
 class AppointmentCreateBody extends createZodDto(appointmentCreateBodySchema) {}
 class AppointmentTransitionBody extends createZodDto(appointmentTransitionBodySchema) {}
+class VideoTokenBody extends createZodDto(videoTokenBodySchema) {}
 
 @Controller()
 export class AppointmentsController {
@@ -77,5 +81,19 @@ export class AppointmentsController {
     @Req() req: AuthedRequest,
   ): Promise<AppointmentResult> {
     return this.appointments.transition(req.user, req.dbNow, id, body)
+  }
+
+  /** POST /v1/appointments/:id/video-token (FR-1302, D-04, D-05): `video:join` on the patient, in the room window. */
+  @RequirePerm('video:join')
+  @Post('appointments/:id/video-token')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ZodSerializerDto(videoTokenSchema)
+  videoToken(
+    @Param() { id }: AppointmentParams,
+    @Body() { deviceId }: VideoTokenBody,
+    @Req() req: AuthedRequest,
+  ): Promise<VideoToken> {
+    return this.appointments.videoToken(req.user, req.dbNow, id, deviceId)
   }
 }

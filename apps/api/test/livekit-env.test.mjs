@@ -70,3 +70,18 @@ test('livekitConfig: 503 SERVICE_UNAVAILABLE when any LiveKit var is missing, el
     e2ee: false,
   })
 })
+
+test('D-06 token TTL env (M4-L7a, OQ-090 interim — chưa duyệt): defaults 120/60 min, configurable, validated', () => {
+  const env = parseEnv(TEST_ENV)
+  assert.equal(env.VIDEO_TOKEN_MAX_MIN, 120)
+  assert.equal(env.VIDEO_TOKEN_AFTER_WINDOW_MIN, 60)
+  const set = parseEnv({ ...TEST_ENV, VIDEO_TOKEN_MAX_MIN: '90', VIDEO_TOKEN_AFTER_WINDOW_MIN: '0' })
+  assert.equal(set.VIDEO_TOKEN_MAX_MIN, 90)
+  assert.equal(set.VIDEO_TOKEN_AFTER_WINDOW_MIN, 0)
+  for (const [name, bad] of [
+    ['VIDEO_TOKEN_MAX_MIN', '0'],
+    ['VIDEO_TOKEN_MAX_MIN', '1.5'],
+    ['VIDEO_TOKEN_AFTER_WINDOW_MIN', '-1'],
+  ])
+    assert.throws(() => parseEnv({ ...TEST_ENV, [name]: bad }), new RegExp(name))
+})

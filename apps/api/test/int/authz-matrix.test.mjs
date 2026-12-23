@@ -158,6 +158,10 @@ test('the route table is what this file covers: public, authenticated or one @Re
       ['appointment:request', 'appointment:manage'],
       path,
     )
+  // M4-L7a: the video token needs `video:join` only (D-35: break-glass and `head` join through `can()`).
+  assert.deepEqual(routes.find((r) => r.method === 'POST' && r.path === '/v1/appointments/:id/video-token')?.perms, [
+    'video:join',
+  ])
 })
 
 test('FR-1006: every non-public route answers 401 AUTH_REQUIRED without a token', async () => {

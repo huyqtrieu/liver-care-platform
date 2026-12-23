@@ -7,6 +7,7 @@ import type {
   appointmentListQuerySchema,
   appointmentTransitionBodySchema,
   PatientAppointmentList,
+  VideoToken,
 } from '@liver-care/contracts'
 import { appointmentStatusChangedEvent } from '@liver-care/contracts/events'
 import {
@@ -17,13 +18,19 @@ import {
   type Me,
   type Perm,
   type TransitionDenial,
+  VIDEO_WINDOW_UNAPPROVED,
+  type VideoWindowConfig,
+  videoTokenExpiry,
+  videoWindow,
 } from '@liver-care/core'
 import { HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { and, asc, count, eq, gte, lt, type SQL, sql } from 'drizzle-orm'
+import { AccessToken } from 'livekit-server-sdk'
 import type { z } from 'zod'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
+import { clock } from '../../platform/clock'
 import { DB, type Db } from '../../platform/db'
-import { ENV, type Env } from '../../platform/env'
+import { ENV, type Env, livekitConfig } from '../../platform/env'
 import { publish } from '../../platform/outbox'
 import { scopeFilter } from '../access'
 import { patientCards } from '../patients'
@@ -84,6 +91,17 @@ const BOOKING_PERMS: Perm[] = ['appointment:request', 'appointment:manage']
 // Audit `reason` carries the move as a short enum-like string (tech-lead choice, M4-L6): never the free-text reason.
 const move = (from: AppointmentStatus | null, to: AppointmentStatus, denial?: TransitionDenial) =>
   `status:${from}>${to}${denial ? `:${denial}` : ''}`
+
+// D-35: why this account may join, set by the server only (participant attributes, audit `reason`).
+const accessBasis = (me: Me, teamId: string) => {
+  if (me.role === 'caregiver') return 'caregiver'
+  if (me.teamIds.includes(teamId)) return 'team'
+  return me.role === 'head' ? 'head' : 'breakGlass'
+}
+
+// D-04: no patient data in the display name; a caregiver's own name may be the child's ("Bản thân"), so use the relation.
+const displayName = (me: Me, patientId: string) =>
+  me.kind === 'staff' ? me.name : (me.links.find((l) => l.patientId === patientId)?.relation ?? 'Người nhà')
 
 /** Read side of SRS 4 `Appointment` (M4-L5, FR-601, FR-602). Patient data only through the patients/access facades. */
 @Injectable()
@@ -224,6 +242,72 @@ export class AppointmentsService {
     }
   }
 
+  /**
+   * FR-1302 (M4-L7a; D-04, D-05, D-06, D-35): LiveKit join token for room `appt-{id}`. Scope by `video:join` on the
+   * appointment's patient (out of scope → 404), then the window on the server clock (`platform/clock`). Every issue and
+   * refusal is audited with the access basis. No LiveKit server API call here (second device, room close: L7c).
+   */
+  async videoToken(me: Me, dbNow: Date, id: string, deviceId: string): Promise<VideoToken> {
+    const livekit = livekitConfig(this.env)
+    const [row] = await this.db.select().from(appointments).where(eq(appointments.id, id))
+    const card = row && (await patientCards(this.db, [row.patientId])).get(row.patientId)
+    const audit = (outcome: 'ok' | 'denied', reason?: string) =>
+      this.audit.record(this.db, {
+        actor: actorOf(me),
+        category: 'view',
+        action: 'appointment.videoToken',
+        outcome,
+        reason,
+        targetId: id,
+        ...(row && { patientId: row.patientId }),
+      })
+    if (!row || !card || !can(me, 'video:join', { id: row.patientId, teamId: card.teamId }, dbNow)) {
+      await audit('denied')
+      throw notFound()
+    }
+    const basis = accessBasis(me, card.teamId)
+    const now = clock.now().getTime()
+    const config = this.videoConfig()
+    const window = videoWindow({
+      at: row.at.getTime(),
+      status: row.status as AppointmentStatus,
+      mode: row.mode as 'trucTiep' | 'video',
+      now,
+      config,
+    })
+    if (!window.open) {
+      await audit('denied', `basis:${basis}:${window.reason}`)
+      throw new HttpException(
+        {
+          code: 'VIDEO_WINDOW_CLOSED',
+          message: 'The video room is not open for this appointment',
+          details: [
+            { path: 'reason', code: window.reason, message: 'The video room is not open for this appointment' },
+          ],
+        },
+        HttpStatus.FORBIDDEN,
+      )
+    }
+    // Whole seconds: LiveKit counts `exp` from its own `Date.now()`; floor so it never outlives the D-06 bound.
+    const ttl = Math.floor((videoTokenExpiry(now, row.at.getTime(), config) - now) / 1000)
+    const token = new AccessToken(livekit.apiKey, livekit.apiSecret, {
+      identity: `${me.id}:${deviceId}`,
+      name: displayName(me, row.patientId),
+      ttl,
+      attributes: { accountId: me.id, role: me.role, accessBasis: basis },
+    })
+    token.addGrant({ roomJoin: true, room: `appt-${id}`, canUpdateOwnMetadata: false })
+    const jwt = await token.toJwt()
+    await audit('ok', `basis:${basis}`)
+    // `e2ee` stays absent: the key path (D-18) is L13, behind VIDEO_E2EE_ENABLED.
+    return {
+      token: jwt,
+      url: livekit.publicUrl,
+      roomName: `appt-${id}`,
+      expiresAt: new Date(now + ttl * 1000).toISOString(),
+    }
+  }
+
   private async page(where: SQL | undefined, { page, pageSize }: Query) {
     const [{ total }] = await this.db.select({ total: count() }).from(appointments).where(where)
     const rows = await this.db
@@ -262,6 +346,15 @@ export class AppointmentsService {
       throw notFound()
     }
     return BOOKING_PERMS.filter((perm) => can(me, perm, patient, now))
+  }
+
+  /** Window from SRS 6.8 (OQ-050); TTL from env (D-06, OQ-090 interim, chưa duyệt). */
+  private videoConfig(): VideoWindowConfig {
+    return {
+      ...VIDEO_WINDOW_UNAPPROVED,
+      tokenMaxMs: this.env.VIDEO_TOKEN_MAX_MIN * 60_000,
+      tokenAfterWindowMs: this.env.VIDEO_TOKEN_AFTER_WINDOW_MIN * 60_000,
+    }
   }
 
   /** D-22, D-23 from env (OQ-030 interim, chưa duyệt). */
