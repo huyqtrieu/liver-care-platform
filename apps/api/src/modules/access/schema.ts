@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
-import { check, index, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { check, index, pgTable, pgView, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { staffUsers } from '../identity/schema'
+import { patients } from '../patients/schema'
 
 // Columns: SRS 4 `CareTeam`, `AccessGrant`; FR-902, FR-903, FR-1007 (M1-L1b). Cross-module FKs only (ADR-017 §7).
 const at = () => timestamp({ withTimezone: true })
@@ -33,8 +34,9 @@ export const accessGrants = pgTable(
     staffId: uuid()
       .notNull()
       .references(() => staffUsers.id),
-    // FK to patients(id) is added with the patients table (M1-L4).
-    patientId: uuid().notNull(),
+    patientId: uuid()
+      .notNull()
+      .references(() => patients.id),
     kind: text().notNull(),
     reason: text().notNull(),
     grantedAt: at().notNull().defaultNow(),
@@ -52,3 +54,22 @@ export const accessGrants = pgTable(
     index('access_grants_staff_patient_idx').on(t.staffId, t.patientId),
   ],
 )
+
+/**
+ * Published read-only view (ADR-017 §3, G3): which staff may see which patient, by care team or by an unrevoked
+ * break-glass grant. `validUntil` is null for team rows; callers keep rows where `validUntil` is null or later than
+ * their `now`, so list and detail decide with the same instant. Role and account status are not considered here
+ * (`access.scopeFilter(me)` checks them, M1-L9). Scope logic SRS 6.7: proposal, pending Tech lead + CSO review.
+ */
+export const accessPatientScopeV = pgView('access_patient_scope_v', {
+  staffId: uuid().notNull(),
+  patientId: uuid().notNull(),
+  validUntil: timestamp({ withTimezone: true }),
+}).as(sql`
+  select tm.staff_id, p.id as patient_id, null::timestamptz as valid_until
+  from team_members tm join patients p on p.team_id = tm.team_id
+  union all
+  select g.staff_id, g.patient_id, g.expires_at
+  from access_grants g
+  where g.kind = 'breakGlass' and g.revoked_at is null
+`)

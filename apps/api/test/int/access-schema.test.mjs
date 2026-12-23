@@ -7,6 +7,7 @@ import { afterAll, beforeAll, inject, test } from 'vitest'
 let app
 let staffId
 let teamId
+let patientId
 
 beforeAll(async () => {
   app = new pg.Client({ connectionString: inject('databaseUrl') })
@@ -18,13 +19,19 @@ beforeAll(async () => {
     )
   ).rows[0].id
   teamId = (await app.query("INSERT INTO care_teams (name) VALUES ('Nhóm A') RETURNING id")).rows[0].id
+  patientId = (
+    await app.query(
+      "INSERT INTO patients (code, name, dob, sex, diagnosis, team_id) VALUES ($1, 'Bé Tổng Hợp', '2024-01-01', 'nu', 'Teo đường mật', $2) RETURNING id",
+      [`T-${randomUUID()}`, teamId],
+    )
+  ).rows[0].id
 })
 afterAll(() => app.end())
 
 const grant = (fields = {}) => {
   const row = {
     staff_id: staffId,
-    patient_id: randomUUID(),
+    patient_id: patientId,
     kind: 'breakGlass',
     reason: 'Cấp cứu ngoài giờ, cần xem hồ sơ',
     expires_at: new Date(Date.now() + 4 * 3_600_000),
@@ -59,6 +66,10 @@ test('team membership is unique per pair and needs an existing team and staff', 
   await add(teamId, staffId)
   await assert.rejects(add(teamId, staffId), /team_members_team_id_staff_id_pk/)
   await assert.rejects(add(randomUUID(), staffId), /team_members_team_id_care_teams_id_fk/)
+})
+
+test('a grant must point at an existing patient (M1-L4)', async () => {
+  await assert.rejects(grant({ patient_id: randomUUID() }), /access_grants_patient_id_patients_id_fk/)
 })
 
 test('a staff user referenced by a grant cannot be deleted (no cascade erases access history)', async () => {

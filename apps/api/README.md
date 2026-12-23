@@ -28,6 +28,7 @@ pnpm --filter @liver-care/api test        # builds core/contracts + api, then Vi
 pnpm --filter @liver-care/api test:int    # test/int on a throwaway database per run (needs `pnpm infra:up`)
 pnpm --filter @liver-care/api db:generate # drizzle-kit: schema change → new SQL in drizzle/ (commit it)
 pnpm --filter @liver-care/api db:migrate  # apply drizzle/ as liver_care_owner (MIGRATION_DATABASE_URL in .env)
+pnpm --filter @liver-care/api db:seed     # synthetic teams, staff (every role/status), patients; idempotent; refuses production
 ```
 
 Host port busy? Use the same overrides for compose and tests, e.g. `POSTGRES_PORT=55432 pnpm infra:up` then

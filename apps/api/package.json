@@ -11,7 +11,8 @@
     "test": "pnpm --filter @liver-care/core --filter @liver-care/contracts build && nest build && vitest run --dir test --exclude \"int/**\"",
     "test:int": "pnpm --filter @liver-care/core --filter @liver-care/contracts build && nest build && vitest run -c vitest.int.config.mjs",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "db:seed": "nest build && node dist/db/seed.js"
   },
   "dependencies": {
     "@liver-care/contracts": "workspace:*",

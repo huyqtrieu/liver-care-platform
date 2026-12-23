@@ -29,6 +29,13 @@
       "when": 1797995051966,
       "tag": "0003_audit_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797995710710,
+      "tag": "0004_patients_scope",
+      "breakpoints": true
     }
   ]
 }
