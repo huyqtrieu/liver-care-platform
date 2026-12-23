@@ -26,3 +26,6 @@ client-docs/
 
 # Local MCP servers (copy .mcp.example.json); tokens stay in the environment
 .mcp.json
+
+# Archify diagram sources (local tool output; rendered diagrams live in docs/02-architecture/diagrams)
+.archify/
