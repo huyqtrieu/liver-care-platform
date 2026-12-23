@@ -11,6 +11,7 @@
       "!docs",
       "!reports",
       "!packages/contracts/openapi",
+      "!apps/api/drizzle",
       "!**/public/tamagui.generated.css",
       "!**/next-env.d.ts",
       "!**/expo-env.d.ts",

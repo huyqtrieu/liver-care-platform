@@ -8,7 +8,10 @@
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main",
     "typecheck": "tsc --noEmit",
-    "test": "pnpm --filter @liver-care/core --filter @liver-care/contracts build && nest build && vitest run --dir test"
+    "test": "pnpm --filter @liver-care/core --filter @liver-care/contracts build && nest build && vitest run --dir test --exclude \"int/**\"",
+    "test:int": "pnpm --filter @liver-care/core --filter @liver-care/contracts build && nest build && vitest run -c vitest.int.config.mjs",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
     "@liver-care/contracts": "workspace:*",
@@ -30,6 +33,7 @@
     "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
     "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "catalog:",
