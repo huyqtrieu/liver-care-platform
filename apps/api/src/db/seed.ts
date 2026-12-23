@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { careTeams, teamMembers } from '../modules/access/schema'
-import { staffUsers } from '../modules/identity/schema'
+import { careTeams, consents, patientLinks, teamMembers } from '../modules/access/schema'
+import { patientUsers, staffUsers } from '../modules/identity/schema'
 import { patients } from '../modules/patients/schema'
 import { type FieldCrypto, fieldCrypto } from '../platform/crypto'
 import { createDb, type Db } from '../platform/db'
@@ -32,6 +32,40 @@ const PATIENTS = [
   { n: 303, code: 'GN-9003', name: 'Bé Tổng Hợp Ba', dob: '2024-06-20', sex: 'nu', team: TEAM_B, doctor: 203 },
   { n: 304, code: 'GH-9004', name: 'Người Tổng Hợp Bốn', dob: '2008-01-09', sex: 'nam', team: TEAM_B, doctor: 203 },
 ] as const
+
+// M2-L1: caregiver accounts; links cover all six SRS statuses, a guardian with two records and a `view` link.
+type UserSeed = [n: number, name: string, status: string]
+const PATIENT_USERS: UserSeed[] = [
+  [401, 'Mẹ Tổng Hợp An', 'active'],
+  [402, 'Bà Tổng Hợp Bình', 'active'],
+  [403, 'Người Tổng Hợp Bốn', 'active'],
+  [404, 'Cha Tổng Hợp Cường', 'invited'],
+  [405, 'Mẹ Tổng Hợp Dung', 'active'],
+  [406, 'Cô Tổng Hợp Hạnh', 'active'],
+  [407, 'Chú Tổng Hợp Khải', 'deactivated'],
+  [408, 'Dì Tổng Hợp Lan', 'active'],
+]
+type LinkSeed = [
+  n: number,
+  user: number,
+  patient: number,
+  relation: string,
+  basis: string,
+  level: string,
+  status: string,
+]
+const LINKS: LinkSeed[] = [
+  [501, 401, 301, 'Mẹ', 'guardian', 'full', 'active'],
+  [502, 401, 302, 'Mẹ', 'guardian', 'full', 'active'],
+  [503, 402, 301, 'Bà', 'authorised', 'view', 'active'],
+  [504, 403, 304, 'Bản thân', 'self', 'full', 'active'],
+  [505, 404, 303, 'Cha', 'guardian', 'full', 'invited'],
+  [506, 405, 303, 'Mẹ', 'guardian', 'full', 'pending'],
+  [507, 406, 302, 'Cô', 'authorised', 'full', 'reconfirm'],
+  [508, 407, 301, 'Chú', 'authorised', 'view', 'revoked'],
+  [509, 408, 303, 'Dì', 'legalRep', 'full', 'expired'],
+]
+const SEED_AT = new Date('2026-12-01T00:00:00Z')
 
 /** RFC 4648 base32, the TOTP secret format authenticator apps use. */
 const base32 = (bytes: Buffer): string => {
@@ -107,6 +141,119 @@ export async function seed(db: Db, crypto: FieldCrypto): Promise<void> {
           addressEnc: crypto.encrypt(`Địa chỉ tổng hợp số ${p.n}`, `patients.address_enc:${id(p.n)}`),
         })),
       )
+      .onConflictDoNothing()
+
+    await tx
+      .insert(patientUsers)
+      .values(
+        PATIENT_USERS.map(([n, name, status]) => {
+          const userId = id(n)
+          const phone = `0900${n.toString().padStart(6, '0')}`
+          return {
+            id: userId,
+            name,
+            status,
+            phoneEnc: crypto.encrypt(phone, `patient_users.phone_enc:${userId}`),
+            phoneHmac: crypto.phoneHmac(phone),
+            noticeAcceptedAt: status === 'active' ? SEED_AT : null,
+          }
+        }),
+      )
+      .onConflictDoNothing()
+
+    await tx
+      .insert(patientLinks)
+      .values(
+        LINKS.map(([n, user, patient, relation, basis, level, status]) => {
+          const verified = status !== 'invited' && status !== 'pending'
+          return {
+            id: id(n),
+            userId: id(user),
+            patientId: id(patient),
+            relation,
+            basis,
+            level,
+            status,
+            evidence: verified ? 'Giấy tờ tổng hợp đã đối chiếu' : null,
+            verifiedBy: verified ? id(202) : null,
+            verifiedAt: verified ? SEED_AT : null,
+            validUntil: status === 'expired' ? new Date('2026-12-10T00:00:00Z') : null,
+            revokedAt: status === 'revoked' ? new Date('2026-12-15T00:00:00Z') : null,
+            revokeReason: status === 'revoked' ? 'Người giám hộ thu hồi (tổng hợp)' : null,
+            createdAt: SEED_AT,
+          }
+        }),
+      )
+      .onConflictDoNothing()
+
+    const notice = { noticeVersion: 'TB-2026.1', at: SEED_AT }
+    await tx
+      .insert(consents)
+      .values([
+        {
+          id: id(601),
+          patientId: id(301),
+          kind: 'care',
+          granted: true,
+          byUserId: id(401),
+          byBasis: 'guardian',
+          channel: 'app',
+          ...notice,
+        },
+        {
+          id: id(602),
+          patientId: id(302),
+          kind: 'care',
+          granted: true,
+          byUserId: id(401),
+          byBasis: 'guardian',
+          channel: 'app',
+          ...notice,
+        },
+        {
+          id: id(603),
+          patientId: id(302),
+          kind: 'aiReading',
+          granted: false,
+          byUserId: id(401),
+          byBasis: 'guardian',
+          channel: 'app',
+          ...notice,
+        },
+        {
+          id: id(604),
+          patientId: id(304),
+          kind: 'care',
+          granted: true,
+          byUserId: id(403),
+          byBasis: 'self',
+          channel: 'app',
+          ...notice,
+        },
+        {
+          id: id(605),
+          patientId: id(304),
+          kind: 'aiReading',
+          granted: true,
+          byUserId: id(403),
+          byBasis: 'self',
+          channel: 'app',
+          withdrawnAt: new Date('2026-12-20T00:00:00Z'),
+          ...notice,
+        },
+        // Paper decision of a guardian without an account, recorded by staff (NFR-072).
+        {
+          id: id(606),
+          patientId: id(303),
+          kind: 'care',
+          granted: true,
+          byUserId: null,
+          byBasis: 'staff',
+          channel: 'paper',
+          verifiedBy: id(204),
+          ...notice,
+        },
+      ])
       .onConflictDoNothing()
   })
 }

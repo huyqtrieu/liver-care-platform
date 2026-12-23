@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { runMigrations } from 'bullmq'
 import { Client } from 'pg'
+import { describeError } from './logging'
 import { QUEUE_PG_SCHEMA } from './queue'
 
 const IDENT = /^[a-z_][a-z0-9_]{0,62}$/
@@ -39,7 +40,7 @@ if (require.main === module) {
     .then(() => migrateQueueSchema(client))
     .then(() => console.log(JSON.stringify({ queueSchema: QUEUE_PG_SCHEMA, migrated: true })))
     .catch((err: unknown) => {
-      console.error(`queue-migrate failed: ${err instanceof Error ? err.name : 'error'}`)
+      console.error(`queue-migrate failed: ${describeError(err)}`)
       process.exitCode = 1
     })
     .finally(() => client.end())

@@ -144,6 +144,11 @@ export function useIntake(patientId?: string, onUploaded?: (d: MedicalDocument) 
 
   useEffect(() => {
     setConsent(undefined)
+    // Pages queued for the previous patient must never be sent under the next one.
+    setPages([])
+    setTitle('')
+    setErrors([])
+    setError(undefined)
     if (!patientId) return
     let on = true
     Promise.all([api.consentGranted(patientId, 'aiReading'), api.consents(patientId)])

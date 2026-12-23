@@ -5,21 +5,28 @@
   "main": "src/index.tsx",
   "types": "src/index.tsx",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --import global-jsdom/register --test test/*.test.mjs"
   },
   "dependencies": {
     "@liver-care/core": "workspace:*",
-    "tamagui": "3.3.3",
     "@tamagui/config": "3.3.3",
+    "lucide-react-native": "^1.92.0",
     "react-native-svg": "15.16.0",
-    "lucide-react-native": "^1.92.0"
+    "rxjs": "^7.8.2",
+    "tamagui": "3.3.3"
   },
   "peerDependencies": {
     "react": "*",
     "react-native": "*"
   },
   "devDependencies": {
-    "typescript": "catalog:",
-    "@types/react": "~19.3.0"
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "~19.3.0",
+    "global-jsdom": "^31.0.0",
+    "jsdom": "^31.3.0",
+    "react-dom": "19.3.0",
+    "tsx": "^4.23.16",
+    "typescript": "catalog:"
   }
 }

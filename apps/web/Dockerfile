@@ -19,6 +19,8 @@ COPY packages/contracts/package.json packages/contracts/
 COPY packages/ui/package.json packages/ui/
 # --ignore-scripts: root `prepare` (lefthook) needs .git.
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --ignore-scripts
+# `pnpm --filter web build` builds @liver-care/contracts first, so its source must be here too.
+COPY packages/contracts packages/contracts
 COPY packages/core packages/core
 COPY packages/ui packages/ui
 COPY apps/web apps/web

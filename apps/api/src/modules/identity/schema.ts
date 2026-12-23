@@ -21,6 +21,8 @@ export const staffUsers = pgTable(
     phoneEnc: text(),
     phoneHmac: text(),
     lockedUntil: at(),
+    // Third automatic lock within 24 h (FR-1003): only an admin unlock clears it, whatever `lockedUntil` says.
+    lockNeedsAdmin: boolean().notNull().default(false),
     pledgeVersion: integer(),
     lastLoginAt: at(),
     invitedAt: at(),
@@ -73,4 +75,24 @@ export const refreshTokens = pgTable(
     createdAt: at().notNull().defaultNow(),
   },
   (t) => [index('refresh_tokens_family_id_idx').on(t.familyId)],
+)
+
+/** Caregiver / adult-patient account (SRS 4 `PatientUser`, FR-1005). Sign-in by phone + OTP comes with M2-L8b. */
+export const patientUsers = pgTable(
+  'patient_users',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    name: text().notNull(),
+    // Ciphertext in the platform/crypto format + blind index for lookup by phone (NFR-016).
+    phoneEnc: text().notNull(),
+    phoneHmac: text().notNull().unique('patient_users_phone_hmac_unique'),
+    // `hasPerm()` requires `active` (SRS 6.7).
+    status: text().notNull().default('invited'),
+    lastLoginAt: at(),
+    // Unset until the privacy notice is accepted on first login (FR-1601).
+    noticeAcceptedAt: at(),
+    createdAt: at().notNull().defaultNow(),
+    updatedAt: at().notNull().defaultNow(),
+  },
+  (t) => [check('patient_users_status_check', sql`${t.status} in ('invited', 'active', 'locked', 'deactivated')`)],
 )

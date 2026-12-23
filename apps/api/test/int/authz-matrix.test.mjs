@@ -1,0 +1,157 @@
+// M2-L6: every registered route over HTTP — no token → 401 (FR-1006 public list aside), each staff role → allowed or
+// 403 SCOPE_DENIED per SRS 6.7 (`grants`, pinned to the SRS by packages/core/src/access-matrix.test.ts). Synthetic only.
+// The caregiver role joins these tables with M2-L8a.
+import '../env.mjs'
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { createRequire } from 'node:module'
+import { afterAll, beforeAll, inject, test } from 'vitest'
+
+const require = createRequire(import.meta.url)
+require('reflect-metadata')
+const { RequestMethod } = require('@nestjs/common')
+const { METHOD_METADATA, PATH_METADATA } = require('@nestjs/common/constants')
+const { ModulesContainer } = require('@nestjs/core')
+const { Test } = require('@nestjs/testing')
+const { errorEnvelopeSchema } = require('@liver-care/contracts')
+const { grants, PATIENT_SCOPED } = require('@liver-care/core')
+
+const STAFF_ROLES = ['nurse', 'doctor', 'head', 'admin']
+
+let app
+let url
+let db
+let tokenService
+let routes
+let teamId
+let patientIn
+let patientOut
+
+const q = async (text, params) => (await db.$client.query(text, params)).rows
+const call = async ({ method, path }, token) => {
+  const res = await fetch(`${url}${path}`, {
+    method,
+    headers: { 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }) },
+    ...(method !== 'GET' && { body: '{}' }),
+  })
+  const text = await res.text()
+  return { status: res.status, body: text ? JSON.parse(text) : undefined }
+}
+const withPatient = (route, patientId) => ({ ...route, path: route.path.replace(/:[A-Za-z]+/g, patientId) })
+
+/** Active staff member of `teamId` (nurse/doctor) with a live session. */
+const signIn = async (role) => {
+  const [staff] = await q(
+    "INSERT INTO staff_users (username, role, name, status) VALUES ($1, $2, 'NV Tổng Hợp', 'active') RETURNING id",
+    [`u_${randomUUID()}`, role],
+  )
+  if (role === 'nurse' || role === 'doctor')
+    await q('INSERT INTO team_members (team_id, staff_id) VALUES ($1, $2)', [teamId, staff.id])
+  const tokens = await db.transaction((tx) => tokenService.startSession(tx, staff.id, new Date()))
+  return tokens.accessToken
+}
+const insertPatient = async (team) =>
+  (
+    await q(
+      "INSERT INTO patients (code, name, dob, sex, diagnosis, team_id) VALUES ($1, 'Bé Tổng Hợp', '2024-01-01', 'nu', 'Teo đường mật', $2) RETURNING id",
+      [`T-${randomUUID()}`, team],
+    )
+  )[0].id
+
+/** Every controller route with its HTTP method and guard metadata. */
+const registeredRoutes = () => {
+  const found = []
+  for (const mod of app.get(ModulesContainer).values())
+    for (const { metatype } of mod.controllers.values()) {
+      const base = Reflect.getMetadata(PATH_METADATA, metatype)
+      for (const name of Object.getOwnPropertyNames(metatype.prototype)) {
+        const handler = metatype.prototype[name]
+        const path = name === 'constructor' ? undefined : Reflect.getMetadata(PATH_METADATA, handler)
+        if (path === undefined) continue
+        const full = `/${[base, path].filter((p) => p && p !== '/').join('/')}`
+        const meta = (key) => Reflect.getMetadata(key, handler) ?? Reflect.getMetadata(key, metatype)
+        found.push({
+          method: RequestMethod[Reflect.getMetadata(METHOD_METADATA, handler)],
+          path: full === '/health' ? full : `/v1${full}`,
+          isPublic: !!meta('isPublic'),
+          authenticated: !!meta('isAuthenticated'),
+          perm: meta('requirePerm'),
+        })
+      }
+    }
+  return found
+}
+
+beforeAll(async () => {
+  process.env.DATABASE_URL = inject('databaseUrl')
+  const { AppModule } = require('../../dist/app.module.js')
+  const { configureApp } = require('../../dist/app.setup.js')
+  const { DB } = require('../../dist/platform/db.js')
+  const { TokenService } = require('../../dist/modules/identity/index.js')
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile()
+  app = configureApp(moduleRef.createNestApplication({ logger: false }))
+  await app.listen(0, '127.0.0.1')
+  url = await app.getUrl()
+  db = app.get(DB)
+  tokenService = app.get(TokenService)
+  routes = registeredRoutes()
+  teamId = (await q("INSERT INTO care_teams (name) VALUES ('Nhóm tổng hợp (L6)') RETURNING id"))[0].id
+  const otherTeam = (await q("INSERT INTO care_teams (name) VALUES ('Nhóm khác (L6)') RETURNING id"))[0].id
+  patientIn = await insertPatient(teamId)
+  patientOut = await insertPatient(otherTeam)
+})
+afterAll(() => app?.close())
+
+test('the route table is what this file covers: public, authenticated or one @RequirePerm each', () => {
+  assert.ok(routes.length >= 8)
+  for (const r of routes) {
+    assert.ok(r.method, `${r.path} has an HTTP method`)
+    assert.equal([r.isPublic, r.authenticated, !!r.perm].filter(Boolean).length, 1, `${r.method} ${r.path}`)
+  }
+})
+
+test('FR-1006: every non-public route answers 401 AUTH_REQUIRED without a token', async () => {
+  for (const route of routes.filter((r) => !r.isPublic)) {
+    const res = await call(withPatient(route, patientIn))
+    assert.equal(res.status, 401, `${route.method} ${route.path}`)
+    assert.equal(errorEnvelopeSchema.parse(res.body).code, 'AUTH_REQUIRED', `${route.method} ${route.path}`)
+  }
+})
+
+test('SRS 6.7: each staff role on each route → past the guard when granted, else 403 SCOPE_DENIED', async () => {
+  for (const role of STAFF_ROLES)
+    for (const route of routes.filter((r) => !r.isPublic)) {
+      const label = `${role} ${route.method} ${route.path}`
+      // A fresh session per call: logout revokes the one it runs on.
+      const res = await call(withPatient(route, patientIn), await signIn(role))
+      // Granted: anything but 401/403 (an empty body may well be 400 — the guard let it through).
+      if (route.authenticated || grants[role].includes(route.perm)) {
+        assert.ok(![401, 403].includes(res.status), `${label} → ${res.status}`)
+        continue
+      }
+      assert.equal(res.status, 403, label)
+      assert.equal(errorEnvelopeSchema.parse(res.body).code, 'SCOPE_DENIED', label)
+    }
+})
+
+test('FR-1006: admin is denied every clinical (patient-scoped) route', async () => {
+  const clinical = routes.filter((r) => r.perm && PATIENT_SCOPED.includes(r.perm))
+  assert.ok(clinical.length > 0)
+  for (const route of clinical) {
+    const res = await call(withPatient(route, patientIn), await signIn('admin'))
+    assert.equal(res.status, 403, `${route.method} ${route.path}`)
+  }
+})
+
+test('FR-903: a patient outside the team is 404 for nurse and doctor (OQ-083 proposal), visible to head', async () => {
+  const byId = routes.filter((r) => PATIENT_SCOPED.includes(r.perm) && /:[A-Za-z]+/.test(r.path))
+  assert.ok(byId.length > 0)
+  for (const route of byId) {
+    for (const role of ['nurse', 'doctor']) {
+      const res = await call(withPatient(route, patientOut), await signIn(role))
+      assert.equal(res.status, 404, `${role} ${route.path}`)
+      assert.equal(res.body.code, 'NOT_FOUND')
+    }
+    assert.equal((await call(withPatient(route, patientOut), await signIn('head'))).status, 200, route.path)
+  }
+})

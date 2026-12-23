@@ -63,6 +63,8 @@ export function TextField({
         {prefix ? <Caption>{prefix}</Caption> : null}
         <Field
           id={id}
+          // htmlFor/id only links the label on the web; native screen readers need the name on the field itself.
+          aria-label={label}
           flex={1}
           value={value}
           onChangeText={onChangeText}

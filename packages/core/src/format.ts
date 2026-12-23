@@ -30,11 +30,20 @@ export function time(iso: string): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+const VN_DAY = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+/** Calendar day (YYYY-MM-DD) of an instant in Vietnam, whatever the process time zone (SRS 2.4). */
+export const vnDay = (d: Date): string => VN_DAY.format(d)
+
+/** Whole months from the date of birth to the Vietnamese calendar day of `now`: drives PELD/MELD and age rules. */
 export function ageMonths(dob: string, now = new Date()): number {
-  const d = new Date(dob)
-  return (
-    (now.getFullYear() - d.getFullYear()) * 12 + now.getMonth() - d.getMonth() - (now.getDate() < d.getDate() ? 1 : 0)
-  )
+  const [by, bm, bd] = dob.slice(0, 10).split('-').map(Number)
+  const [ny, nm, nd] = vnDay(now).split('-').map(Number)
+  return (ny - by) * 12 + nm - bm - (nd < bd ? 1 : 0)
 }
 
 /** 18 or older: adult lab limits and adult family-link rules. The score type (PELD/MELD) switches at 12, not here. */

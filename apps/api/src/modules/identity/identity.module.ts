@@ -5,8 +5,11 @@ import { ENV, type Env } from '../../platform/env'
 import { AuthController } from './auth.controller'
 import { AuthService } from './auth.service'
 import { JwtStrategy } from './jwt.strategy'
+import { LockoutService } from './lockout'
 import { MeController } from './me.controller'
 import { MfaService } from './mfa'
+import { ReauthService } from './reauth'
+import { StaffAdminController } from './staff-admin.controller'
 import { TokenService } from './tokens'
 
 @Module({
@@ -18,8 +21,8 @@ import { TokenService } from './tokens'
       useFactory: (env: Env) => ({ secret: env.JWT_ACCESS_SECRET, signOptions: { algorithm: 'HS256' } }),
     }),
   ],
-  controllers: [AuthController, MeController],
-  providers: [AuthService, MfaService, TokenService, JwtStrategy],
+  controllers: [AuthController, MeController, StaffAdminController],
+  providers: [AuthService, MfaService, TokenService, JwtStrategy, LockoutService, ReauthService],
   exports: [AuthService, TokenService],
 })
 export class IdentityModule {}

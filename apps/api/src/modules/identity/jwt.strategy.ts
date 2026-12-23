@@ -17,7 +17,7 @@ import { type AccessClaims, authRequired, TokenService } from './tokens'
  * Request after AuthGuard: `user` is the principal, `dbNow` the DB instant scope decisions use (M1-L9, L10),
  * `sessionId` the access token's `jti` (its session and refresh family, M2-L4a logout).
  */
-export type AuthedRequest = Request & { user: Me; dbNow: Date; sessionId: string }
+export type AuthedRequest = Request & { user: Me; dbNow: Date; sessionId: string; reauth?: boolean }
 
 /**
  * Verifies the access JWT signature (HS256) and builds `Me` from the DB on every request (ADR-017 §3, HZ-51):
@@ -45,7 +45,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (claims.kind !== 'staff' || typeof claims.sub !== 'string' || typeof claims.jti !== 'string')
       throw authRequired()
     const now = clock.now()
-    if (typeof claims.exp !== 'number' || claims.exp * 1000 <= now.getTime()) throw authRequired('accessExpired')
+    // Reauth (M2-L3, owner 2026-12-23) may present the session's expired token: password + TOTP follow on that route.
+    const reauth = req.reauth === true
+    if (typeof claims.exp !== 'number' || (!reauth && claims.exp * 1000 <= now.getTime()))
+      throw authRequired('accessExpired')
 
     const [row] = await this.db
       .select({
@@ -72,8 +75,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw authRequired()
     }
 
-    if (isIdle(row.lastActivityAt, now)) throw authRequired('idle')
-    if (isInteractive(req.headers['x-activity']))
+    if (!reauth && isIdle(row.lastActivityAt, now)) throw authRequired('idle')
+    if (!reauth && isInteractive(req.headers['x-activity']))
       await this.db.update(staffSessions).set({ lastActivityAt: now }).where(eq(staffSessions.id, claims.jti))
 
     const { rows } = await this.db.$client.query<{ now: Date }>('select now() as now')

@@ -1,0 +1,1 @@
+ALTER TABLE "staff_users" ADD COLUMN "lock_needs_admin" boolean DEFAULT false NOT NULL;

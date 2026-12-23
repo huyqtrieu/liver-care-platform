@@ -4,6 +4,7 @@ import { type Job, UnrecoverableError } from 'bullmq'
 import type { z } from 'zod'
 import type { Audit } from './audit'
 import type { Db } from './db'
+import { describeError } from './logging'
 import { openWorker, type QueueBackend, type WorkerHandle } from './queue'
 import { processedEvents } from './schema'
 
@@ -67,8 +68,8 @@ export function subscribe(db: Db, audit: Audit, consumers: Consumer[], backend: 
   // Names only: errors and job data can carry patient ids (NFR-077).
   return consumers.map((consumer) =>
     openWorker(backend, queueName(consumer.name), processorFor(db, audit, consumer), {
-      onError: (err) => logger.error(`${consumer.name}: ${err.name}`),
-      onFailed: (err) => logger.warn(`${consumer.name}: job failed (${err.name})`),
+      onError: (err) => logger.error(`${consumer.name}: ${describeError(err)}`),
+      onFailed: (err) => logger.warn(`${consumer.name}: job failed (${describeError(err)})`),
     }),
   )
 }

@@ -21,9 +21,9 @@ import {
   TrendChart,
   useQuery,
 } from '@liver-care/ui'
-import { type Href, router } from 'expo-router'
+import { type Href, router, useFocusEffect } from 'expo-router'
 import { Bell, CalendarClock, Check, ChevronRight, FileHeart, type LucideIcon, Pill, Siren } from 'lucide-react-native'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Linking } from 'react-native'
 import { Text, XStack, YStack } from 'tamagui'
 import { ApptRow } from '@/lib/ApptRow'
@@ -71,6 +71,13 @@ export default function Today() {
   const pid = usePid()
   const patient = useQuery(() => api.patient(pid), [pid])
   const appts = useQuery(() => api.appointments(pid), [pid])
+  // The tab stays mounted: a stool report or a confirmed visit must show when the family comes back to it.
+  useFocusEffect(
+    useCallback(() => {
+      patient.reload()
+      appts.reload()
+    }, [patient.reload, appts.reload]),
+  )
   const articles = useQuery(() => api.articles(), [])
   const doses = useDoses(pid)
   const canReport = useCan('symptom:report')

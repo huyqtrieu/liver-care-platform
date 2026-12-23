@@ -4,6 +4,7 @@ import { and, gte, isNotNull, isNull, lte } from 'drizzle-orm'
 import { z } from 'zod'
 import { createDb, type Db } from './db'
 import { parseEnv } from './env'
+import { describeError } from './logging'
 import { outbox } from './schema'
 
 /**
@@ -43,7 +44,7 @@ if (require.main === module) {
   replay(db, new Date(window.from), new Date(window.to))
     .then((n) => console.log(JSON.stringify({ replayed: n, from: window.from, to: window.to })))
     .catch((err: unknown) => {
-      console.error(`replay failed: ${err instanceof Error ? err.name : 'error'}`)
+      console.error(`replay failed: ${describeError(err)}`)
       process.exitCode = 1
     })
     .finally(() => db.$client.end())

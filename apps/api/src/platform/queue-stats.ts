@@ -3,6 +3,7 @@ import { and, count, isNotNull, isNull, min } from 'drizzle-orm'
 import { CONSUMERS } from '../consumers'
 import { createDb, type Db } from './db'
 import { parseEnv } from './env'
+import { describeError } from './logging'
 import { closeQueueBackend, createQueueBackend, openQueue, type QueueHandle } from './queue'
 import { outbox } from './schema'
 import { queueName } from './subscribe'
@@ -48,7 +49,7 @@ if (require.main === module) {
   queueStats(db, queues, new Date())
     .then((stats) => console.log(JSON.stringify(stats)))
     .catch((err: unknown) => {
-      console.error(`queue-stats failed: ${err instanceof Error ? err.name : 'error'}`)
+      console.error(`queue-stats failed: ${describeError(err)}`)
       process.exitCode = 1
     })
     .finally(async () => {

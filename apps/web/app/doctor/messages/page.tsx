@@ -1,7 +1,7 @@
 'use client'
 
 import { api, fmt } from '@liver-care/core'
-import { Avatar, Body, Caption, EmptyState, SkeletonList, Surface, useQuery } from '@liver-care/ui'
+import { Avatar, Body, Caption, EmptyState, pressKeys, SkeletonList, Surface, useQuery } from '@liver-care/ui'
 import { useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { Thread } from '@/components/record/Thread'
@@ -59,6 +59,7 @@ export default function InboxPage() {
                   aria-current={on}
                   tabIndex={0}
                   onPress={() => setSelected(t.patient.id)}
+                  {...pressKeys(() => setSelected(t.patient.id))}
                   cursor="pointer"
                   padding={14}
                   gap={2}

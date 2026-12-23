@@ -18,7 +18,9 @@ const { errorEnvelopeSchema } = require('@liver-care/contracts')
 const PUBLIC_ROUTES = ['/health', '/v1/auth/staff/login', '/v1/auth/staff/mfa', '/v1/auth/refresh']
 // M2-L4a: self-service routes that need a valid token but no role permission (@Authenticated(), metadata
 // `isAuthenticated`). Owner decision at approve-trd, an exception to the @RequirePerm convention (ARC-03).
-const AUTHENTICATED_ROUTES = ['/v1/me', '/v1/auth/logout']
+const AUTHENTICATED_ROUTES = ['/v1/me', '/v1/auth/logout', '/v1/auth/reauth']
+// M2-L3: the only route whose guard waives access expiry and idle (@Reauth(), metadata `isReauth`).
+const REAUTH_ROUTES = ['/v1/auth/reauth']
 const T0 = new Date('2026-12-23T09:00:00.000Z').getTime()
 
 /** A route that forgot @RequirePerm: must answer 403 even with a valid token. */
@@ -165,6 +167,7 @@ test('every route is @Public, @RequirePerm or @Authenticated; public and authent
           perm: Reflect.getMetadata('requirePerm', handler) ?? Reflect.getMetadata('requirePerm', metatype),
           authenticated:
             Reflect.getMetadata('isAuthenticated', handler) ?? Reflect.getMetadata('isAuthenticated', metatype),
+          reauth: Reflect.getMetadata('isReauth', handler) ?? Reflect.getMetadata('isReauth', metatype),
         })
       }
     }
@@ -178,4 +181,5 @@ test('every route is @Public, @RequirePerm or @Authenticated; public and authent
       .sort()
   assert.deepEqual(pathsWhere('isPublic'), [...PUBLIC_ROUTES].sort())
   assert.deepEqual(pathsWhere('authenticated'), [...AUTHENTICATED_ROUTES].sort())
+  assert.deepEqual(pathsWhere('reauth'), REAUTH_ROUTES)
 })

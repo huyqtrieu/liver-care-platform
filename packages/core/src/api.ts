@@ -569,8 +569,12 @@ export const api = {
   ): Promise<void> {
     return write(() => {
       guard('profile:edit', pid)
-      Object.assign(findPatient(pid), patch)
-      log('profile.edit', { patientId: pid, detail: { fields: Object.keys(patch).join(',') } })
+      // Only the four profile fields, whatever the caller sends (FR-108): never teamId or clinical data.
+      const allowed = ['address', 'insuranceNo', 'caregiver', 'emergencyContact'] as const
+      const fields = allowed.filter((k) => k in patch)
+      const p = findPatient(pid)
+      for (const k of fields) Object.assign(p, { [k]: patch[k] })
+      log('profile.edit', { patientId: pid, detail: { fields: fields.join(',') } })
     })
   },
 
@@ -831,6 +835,8 @@ export const api = {
       const d = findDoc(docId)
       const me = guard('document:approve', d.patientId)
       const o: ApproveOpts = typeof opts === 'object' ? opts : {}
+      // A rejected sheet (maybe another person's, identity purged) never reaches the record from a stale screen.
+      if (d.ai === 'rejected') throw new Error('Tài liệu đã bị từ chối, không lưu vào hồ sơ được.')
       const p = findPatient(d.patientId)
       const check = identityCheck(p, d.identity)
       if (check.blocked) throw new Error('Thông tin hành chính không khớp hồ sơ.')
@@ -840,6 +846,9 @@ export const api = {
       if (labs.length && !at) throw new Error('Nhập ngày trên phiếu trước khi lưu.')
       if (at && new Date(at).getTime() > Date.now() + 86400_000)
         throw new Error('Ngày trên phiếu không được sau hôm nay.')
+      // Re-approving replaces this document's earlier values instead of adding a second point per test.
+      for (const key of Object.keys(p.labs) as (keyof typeof p.labs)[])
+        p.labs[key] = p.labs[key]?.filter((x) => x.docId !== d.id)
       for (const l of labs) {
         const series = (p.labs[l.key] ??= [])
         if (isDuplicate(series, at!, l.value)) continue // double submit stays idempotent

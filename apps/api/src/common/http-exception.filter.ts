@@ -2,6 +2,7 @@ import { STATUS_CODES } from 'node:http'
 import { type ErrorCode, type ErrorEnvelope, errorCodeSchema } from '@liver-care/contracts'
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common'
 import type { Response } from 'express'
+import { describeError } from '../platform/logging'
 
 const CODE_BY_STATUS: Partial<Record<number, ErrorCode>> = {
   400: 'VALIDATION_FAILED',
@@ -33,10 +34,6 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const res = host.switchToHttp().getResponse<Response>()
     const isHttp = exception instanceof HttpException
     const statusCode = isHttp ? exception.getStatus() : (clientStatus(exception) ?? HttpStatus.INTERNAL_SERVER_ERROR)
-    // Never log the raw exception: DB/driver errors embed SQL params (PHI). Name + status only.
-    if (statusCode >= 500)
-      this.logger.error(`${statusCode} ${exception instanceof Error ? exception.name : typeof exception}`)
-
     const raw = isHttp ? exception.getResponse() : undefined
     const body = typeof raw === 'object' && raw !== null ? (raw as Partial<ErrorEnvelope>) : {}
     const internal = statusCode >= 500 && statusCode !== 503
@@ -53,6 +50,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
       ...(own && body.details && { details: body.details }),
       ...(own && body.retryAfter !== undefined && { retryAfter: body.retryAfter }),
     }
+    // Never log the raw exception: DB/driver errors embed SQL params (PHI). Name + code; the request id comes from pino.
+    if (statusCode >= 500) this.logger.error({ statusCode, code: envelope.code, error: describeError(exception) })
     res.status(statusCode).json(envelope)
   }
 }

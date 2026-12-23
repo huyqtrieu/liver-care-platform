@@ -2,6 +2,7 @@
 // Run via `pnpm --filter @liver-care/api test` (nest build, then Vitest against dist/ — Nest DI needs tsc decorator metadata).
 import './env.mjs'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { test } from 'vitest'
 
@@ -81,4 +82,42 @@ test('unhandled error returns 500 INTERNAL_ERROR without leaking the message', (
 test('apps/api resolves @liver-care/core (CJS dist) — one source of clinical logic', () => {
   const core = require('@liver-care/core')
   for (const fn of ['can', 'triage', 'peld', 'meld3']) assert.equal(typeof core[fn], 'function', fn)
+})
+
+test('X-Request-ID: a well-formed client id is echoed, anything else gets a server UUID (NFR-060)', () =>
+  withApp(async (url) => {
+    const kept = await fetch(`${url}/health`, { headers: { 'x-request-id': 'bff-trace.42' } })
+    assert.equal(kept.headers.get('x-request-id'), 'bff-trace.42')
+    const replaced = await fetch(`${url}/v1/patients`, { headers: { 'x-request-id': 'bad id\u00e9' } })
+    assert.match(replaced.headers.get('x-request-id') ?? '', /^[0-9a-f-]{36}$/)
+  }))
+
+test('request log serializers keep no URL, query or headers (NFR-060)', () => {
+  const { loggerParams } = require('../dist/platform/logging.js')
+  const { serializers } = loggerParams({ LOG_LEVEL: 'info' }).pinoHttp
+  const req = { id: 'r1', method: 'GET', url: '/v1/patients/BN-123?q=nguyen', headers: { authorization: 'Bearer x' } }
+  assert.deepEqual(serializers.req(req), { id: 'r1', method: 'GET' })
+  const err = Object.assign(new Error('insert failed: params ($1) = BN-123'), { code: '23505' })
+  assert.deepEqual(serializers.err({ raw: err, message: err.message }), { type: 'Error 23505' })
+})
+
+test('request completion objects keep req id, status and timing, plus the route pattern (NFR-060)', () => {
+  const { pinoHttp } = require('../dist/platform/logging.js').loggerParams({ LOG_LEVEL: 'info' })
+  const req = { route: { path: '/v1/patients/:id' } }
+  const val = { req: { id: 'r1' }, res: { statusCode: 500 }, responseTime: 3 }
+  const failure = Object.assign(new Error('failed'), { detail: 'Key (mrn)=(BN-123)' })
+  const expected = { ...val, route: '/v1/patients/:id' }
+  assert.deepEqual(pinoHttp.customErrorObject(req, {}, failure, val), expected)
+  assert.deepEqual(pinoHttp.customSuccessObject(req, {}, val), expected)
+})
+
+test('fatal process errors log name + code only, then exit 1 (NFR-060)', () => {
+  const script = `require('reflect-metadata')
+    require('./dist/platform/logging.js').exitOnFatal()
+    Promise.reject(Object.assign(new Error('insert failed: BN-123'), { code: '23505' }))`
+  const run = spawnSync(process.execPath, ['-e', script], { cwd: new URL('..', import.meta.url), encoding: 'utf8' })
+  const out = run.stdout + run.stderr
+  assert.equal(run.status, 1)
+  assert.match(out, /unhandledRejection: Error 23505/)
+  assert.doesNotMatch(out, /BN-123/)
 })

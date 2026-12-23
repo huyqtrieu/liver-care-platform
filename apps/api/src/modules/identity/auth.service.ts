@@ -10,6 +10,7 @@ import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
 import { REDIS } from '../../platform/redis'
+import { isLocked, LockoutService } from './lockout'
 import { staffUsers } from './schema'
 
 /** What the TOTP step (M1-L6) needs from a challenge. */
@@ -34,6 +35,7 @@ export class AuthService {
     @Inject(AUDIT) private readonly audit: Audit,
     @Inject(FIELD_CRYPTO) private readonly crypto: FieldCrypto,
     @Inject(ENV) private readonly env: Env,
+    private readonly lockout: LockoutService,
   ) {}
 
   /** FR-1001 step 1: password → short-lived MFA challenge in Valkey. No JWT here. */
@@ -45,6 +47,8 @@ export class AuthService {
         role: staffUsers.role,
         status: staffUsers.status,
         passwordHash: staffUsers.passwordHash,
+        lockedUntil: staffUsers.lockedUntil,
+        lockNeedsAdmin: staffUsers.lockNeedsAdmin,
       })
       .from(staffUsers)
       .where(eq(staffUsers.username, username))
@@ -56,13 +60,18 @@ export class AuthService {
       ? { kind: 'staff' as const, id: user.id, name: user.name, role: user.role }
       : { kind: 'staff' as const }
 
-    if (!user || !passwordOk || user.status !== 'active') {
+    const now = clock.now()
+    // A locked account answers like a wrong password (OQ-070 default) and attempts during the lock do not count.
+    const locked = !!user && isLocked(user, now)
+    if (!user || !passwordOk || user.status !== 'active' || locked) {
+      if (user?.status === 'active' && !locked && !passwordOk) await this.lockout.recordFailure(user.id, now)
       await this.audit.record(this.db, { actor, category: 'auth', action: 'auth.login', outcome: 'denied' })
       throw loginFailed()
     }
+    await this.lockout.reset(user.id, 'password')
 
     const token = randomBytes(32).toString('base64url')
-    const expiresAt = new Date(clock.now().getTime() + this.env.MFA_CHALLENGE_TTL_SEC * 1000).toISOString()
+    const expiresAt = new Date(now.getTime() + this.env.MFA_CHALLENGE_TTL_SEC * 1000).toISOString()
     const state: ChallengeState = { staffId: user.id, expiresAt }
     await this.redis.set(
       challengeKey(this.crypto.hashToken(token)),

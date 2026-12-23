@@ -100,7 +100,7 @@ function PatientPage() {
         back={{ href: '/doctor/patients', label: 'Danh sách bệnh nhân' }}
       />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={32} gap={14} maxWidth={1680}>
-        <BreakGlassNotice pid={id} />
+        <BreakGlassNotice pid={id} onEnded={refresh} />
         {patient.loading && !patient.data ? (
           <HeaderSkeleton />
         ) : forbidden ? (
