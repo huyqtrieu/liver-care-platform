@@ -22,7 +22,12 @@ export function OtpSupport({ open = false }: { open?: boolean }) {
       </Btn>
     </YStack>
   )
-  if (!open) return <Disclosure label={otpSupport.label}>{content}</Disclosure>
+  if (!open)
+    return (
+      <Disclosure label={otpSupport.label} openLabel={otpSupport.label}>
+        {content}
+      </Disclosure>
+    )
   return (
     <YStack gap={8}>
       <Body small strong>
