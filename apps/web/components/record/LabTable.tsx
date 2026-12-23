@@ -14,7 +14,7 @@ import {
   labValueText,
   type Patient,
 } from '@liver-care/core'
-import { Caption, Chip, EmptyState, flagMark, Icon, Num, SectionHead, Surface } from '@liver-care/ui'
+import { Caption, Chip, EmptyState, flagMark, Icon, Num, pressKeys, SectionHead, Surface } from '@liver-care/ui'
 import { ChevronDown, ChevronUp, TestTubes } from 'lucide-react-native'
 import { useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
@@ -97,6 +97,7 @@ export function LabTable({
                   aria-expanded={expanded}
                   tabIndex={0}
                   onPress={() => toggle(g)}
+                  {...pressKeys(() => toggle(g))}
                   cursor="pointer"
                   paddingHorizontal={16}
                   paddingVertical={10}

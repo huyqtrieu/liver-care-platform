@@ -10,6 +10,7 @@ import {
   elevation,
   Icon,
   IconButton,
+  pressKeys,
   SearchField,
   SkeletonList,
   Surface,
@@ -308,6 +309,7 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
             aria-expanded={menu}
             aria-label={`${me.name}, mở menu tài khoản`}
             onPress={() => setMenu(!menu)}
+            {...pressKeys(() => setMenu(!menu))}
             cursor="pointer"
             gap={10}
             alignItems="center"

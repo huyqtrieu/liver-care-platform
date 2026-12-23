@@ -22,6 +22,7 @@ import {
   Notice,
   Num,
   Pill,
+  pressKeys,
   SectionHead,
   SkeletonList,
   Surface,
@@ -191,6 +192,7 @@ export function ResultsTab({ patient, onChanged }: { patient: Patient; onChanged
                   aria-expanded={openId === d.id}
                   tabIndex={0}
                   onPress={() => setOpenId(openId === d.id ? undefined : d.id)}
+                  {...pressKeys(() => setOpenId(openId === d.id ? undefined : d.id))}
                   cursor="pointer"
                   padding={16}
                   gap={16}

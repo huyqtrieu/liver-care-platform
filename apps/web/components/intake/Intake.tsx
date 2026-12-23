@@ -8,6 +8,7 @@ import {
   Icon,
   Notice,
   Pill,
+  pressKeys,
   SearchField,
   SectionHead,
   Segmented,
@@ -61,7 +62,7 @@ export function Intake({ patientId, onUploaded }: { patientId?: string; onUpload
         action={<ConsentPill aiOff={it.aiOff} consent={it.consent} />}
       />
 
-      {!patientId && <PatientPicker picked={picked} onPick={setPicked} />}
+      {!patientId && <PatientPicker picked={picked} onPick={setPicked} locked={it.busy} />}
 
       {pid && (
         <>
@@ -82,13 +83,7 @@ export function Intake({ patientId, onUploaded }: { patientId?: string; onUpload
               tabIndex={0}
               aria-label="Chọn tệp ảnh hoặc PDF"
               onPress={() => input.current?.click()}
-              {...{
-                onKeyDown: (e: { key: string; preventDefault: () => void }) => {
-                  if (e.key !== 'Enter' && e.key !== ' ') return
-                  e.preventDefault()
-                  input.current?.click()
-                },
-              }}
+              {...pressKeys(() => input.current?.click())}
               height={96}
               borderRadius={16}
               borderWidth={1.5}
@@ -179,6 +174,7 @@ export function Intake({ patientId, onUploaded }: { patientId?: string; onUpload
                         aria-label={`Bỏ trang ${i + 1}`}
                         tabIndex={0}
                         onPress={() => it.remove(p.id)}
+                        {...pressKeys(() => it.remove(p.id))}
                         position="absolute"
                         top={4}
                         right={4}
@@ -203,6 +199,7 @@ export function Intake({ patientId, onUploaded }: { patientId?: string; onUpload
                         tabIndex={0}
                         cursor="pointer"
                         onPress={() => it.send([p.id])}
+                        {...pressKeys(() => it.send([p.id]))}
                         {...({ title: p.error } as object)}
                       >
                         <Pill tint={s.tint}>{s.label}</Pill>
@@ -246,9 +243,11 @@ export function Intake({ patientId, onUploaded }: { patientId?: string; onUpload
 function PatientPicker({
   picked,
   onPick,
+  locked,
 }: {
   picked?: { id: string; name: string; code: string }
   onPick: (p?: { id: string; name: string; code: string }) => void
+  locked?: boolean
 }) {
   const [q, setQ] = useState('')
   const list = useQuery(() => api.patients())
@@ -260,7 +259,8 @@ function PatientPicker({
           {picked.name}
         </Text>
         <Caption>{picked.code}</Caption>
-        <Btn tone="quiet" size="sm" onPress={() => onPick(undefined)}>
+        {/* No switching while pages are being sent for this patient. */}
+        <Btn tone="quiet" size="sm" disabled={locked} onPress={() => onPick(undefined)}>
           Đổi người bệnh
         </Btn>
       </XStack>
@@ -288,6 +288,7 @@ function PatientPicker({
           role="button"
           tabIndex={0}
           onPress={() => onPick({ id: p.id, name: p.name, code: p.code })}
+          {...pressKeys(() => onPick({ id: p.id, name: p.name, code: p.code }))}
           gap={10}
           alignItems="center"
           paddingHorizontal={10}

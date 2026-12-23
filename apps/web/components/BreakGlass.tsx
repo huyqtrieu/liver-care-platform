@@ -3,7 +3,7 @@
 import { api, can } from '@liver-care/core'
 import { Btn, Disclosure, EmptyState, Notice, Num, Segmented, Surface, TextField, useMe } from '@liver-care/ui'
 import { ShieldAlert } from 'lucide-react-native'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { YStack } from 'tamagui'
 
 const PRESETS = ['Cấp cứu', 'Trực thay', 'Hội chẩn', 'Khác'] as const
@@ -72,8 +72,8 @@ export function BreakGlass({ pid, onOpened }: { pid: string; onOpened: () => voi
   )
 }
 
-/** Countdown for an active break-glass grant on this record; ticks each minute. */
-export function BreakGlassNotice({ pid }: { pid: string }) {
+/** Countdown for an active break-glass grant on this record; ticks each minute. `onEnded` fires when it runs out. */
+export function BreakGlassNotice({ pid, onEnded }: { pid: string; onEnded?: () => void }) {
   const me = useMe()
   // The interval only re-renders; the clock is read fresh so a grant made after mount shows 4:00, not 4:01.
   const [, tick] = useState(0)
@@ -82,7 +82,14 @@ export function BreakGlassNotice({ pid }: { pid: string }) {
     return () => clearInterval(t)
   }, [])
   const now = Date.now()
-  const g = me?.grants.find((x) => x.patientId === pid && new Date(x.expiresAt).getTime() > now)
+  // A revoked grant gives nothing, as in can() (FR-1007).
+  const g = me?.grants.find((x) => x.patientId === pid && !x.revokedAt && new Date(x.expiresAt).getTime() > now)
+  const had = useRef(false)
+  useEffect(() => {
+    // The grant just expired or was revoked: let the page reload, so the record gives way to the break-glass screen.
+    if (had.current && !g) onEnded?.()
+    had.current = !!g
+  })
   if (!g) return null
   const min = Math.ceil((new Date(g.expiresAt).getTime() - now) / 60_000)
   // Words, not H:MM: "4:00" read as four minutes for a four-hour grant.
