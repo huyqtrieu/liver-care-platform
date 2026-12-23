@@ -663,6 +663,90 @@
           "approvedAt",
           "version"
         ]
+      },
+      "Appointment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "taiKham",
+              "tuVanGhep",
+              "bilan",
+              "xetNghiem"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "trucTiep",
+              "video"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "choXacNhan",
+              "daXacNhan",
+              "hoanTat",
+              "huy"
+            ]
+          },
+          "with": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelledBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "cancelReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "patientId",
+          "at",
+          "kind",
+          "mode",
+          "status",
+          "with",
+          "reason",
+          "cancelledBy",
+          "cancelReason",
+          "version"
+        ]
       }
     },
     "parameters": {}
@@ -20990,6 +21074,3193 @@
           },
           "409": {
             "description": "Đã đổi bởi người khác (VERSION_CONFLICT) hoặc không còn chờ duyệt (INVALID_TRANSITION).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointments": {
+      "get": {
+        "summary": "Danh sách lịch hẹn trong phạm vi",
+        "description": "FR-602 (M4, D-12): nhân viên (`appointment:manage`) đọc lịch hẹn của người bệnh trong phạm vi. `patient.displayName` là tên thẻ hoặc chỉ mã người bệnh (tối thiểu PHI — đề xuất, chờ review-clinical). Lọc `status`, `from`, `to` (UTC).",
+        "tags": [
+          "Appointments"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "choXacNhan",
+                "daXacNhan",
+                "hoanTat",
+                "huy"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "passive"
+              ]
+            },
+            "required": false,
+            "name": "x-activity",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$"
+            },
+            "required": false,
+            "name": "x-request-id",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Theo giờ hẹn, `{data, pagination}`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "patientId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "taiKham",
+                              "tuVanGhep",
+                              "bilan",
+                              "xetNghiem"
+                            ]
+                          },
+                          "mode": {
+                            "type": "string",
+                            "enum": [
+                              "trucTiep",
+                              "video"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "choXacNhan",
+                              "daXacNhan",
+                              "hoanTat",
+                              "huy"
+                            ]
+                          },
+                          "with": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "cancelledBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "cancelReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "patient": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "displayName": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "code",
+                              "displayName"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "patientId",
+                          "at",
+                          "kind",
+                          "mode",
+                          "status",
+                          "with",
+                          "reason",
+                          "cancelledBy",
+                          "cancelReason",
+                          "version",
+                          "patient"
+                        ]
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "pageSize": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "totalItems": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "totalPages": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "totalItems",
+                        "totalPages"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "pagination"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số sai hoặc tham số lạ (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập / phiên hết hạn (AUTH_REQUIRED, details.reason).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có `appointment:manage` (SCOPE_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Tạo lịch hẹn",
+        "description": "FR-601, FR-602 (SRS 4.1a): người chăm sóc (`appointment:request`) hoặc nhân viên (`appointment:manage`) tạo lịch `choXacNhan`. Ghi audit; phát `appointment.statusChanged.v1` với trạng thái cũ `null`.",
+        "tags": [
+          "Appointments"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "passive"
+              ]
+            },
+            "required": false,
+            "name": "x-activity",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$"
+            },
+            "required": false,
+            "name": "x-request-id",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "patientId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "taiKham",
+                      "tuVanGhep",
+                      "bilan",
+                      "xetNghiem"
+                    ]
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "trucTiep",
+                      "video"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "patientId",
+                  "at",
+                  "kind",
+                  "mode"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Lịch mới.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "patientId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "taiKham",
+                        "tuVanGhep",
+                        "bilan",
+                        "xetNghiem"
+                      ]
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "trucTiep",
+                        "video"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "choXacNhan",
+                        "daXacNhan",
+                        "hoanTat",
+                        "huy"
+                      ]
+                    },
+                    "with": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cancelledBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "cancelReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "patientId",
+                    "at",
+                    "kind",
+                    "mode",
+                    "status",
+                    "with",
+                    "reason",
+                    "cancelledBy",
+                    "cancelReason",
+                    "version"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body sai (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập / phiên hết hạn (AUTH_REQUIRED, details.reason).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền đặt lịch (SCOPE_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có hồ sơ hoặc ngoài phạm vi (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/patients/{id}/appointments": {
+      "get": {
+        "summary": "Lịch hẹn của một người bệnh",
+        "description": "FR-601 (M4, D-12): ai có `record:read` trên hồ sơ, gồm người chăm sóc đã liên kết.",
+        "tags": [
+          "Appointments"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "choXacNhan",
+                "daXacNhan",
+                "hoanTat",
+                "huy"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "passive"
+              ]
+            },
+            "required": false,
+            "name": "x-activity",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$"
+            },
+            "required": false,
+            "name": "x-request-id",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Theo giờ hẹn, `{data, pagination}`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "patientId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "taiKham",
+                              "tuVanGhep",
+                              "bilan",
+                              "xetNghiem"
+                            ]
+                          },
+                          "mode": {
+                            "type": "string",
+                            "enum": [
+                              "trucTiep",
+                              "video"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "choXacNhan",
+                              "daXacNhan",
+                              "hoanTat",
+                              "huy"
+                            ]
+                          },
+                          "with": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "cancelledBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "cancelReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "patientId",
+                          "at",
+                          "kind",
+                          "mode",
+                          "status",
+                          "with",
+                          "reason",
+                          "cancelledBy",
+                          "cancelReason",
+                          "version"
+                        ]
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "pageSize": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "totalItems": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "totalPages": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "totalItems",
+                        "totalPages"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "pagination"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số sai hoặc tham số lạ (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập / phiên hết hạn (AUTH_REQUIRED, details.reason).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có `record:read` (SCOPE_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có hồ sơ hoặc ngoài phạm vi (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointments/{id}": {
+      "get": {
+        "summary": "Một lịch hẹn",
+        "description": "FR-602, FR-1302 (M4, D-12, D-38): `record:read` trên hồ sơ của lịch. Kèm họ tên đầy đủ + ngày sinh để hiện ở đầu phòng gọi (hai định danh).",
+        "tags": [
+          "Appointments"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "passive"
+              ]
+            },
+            "required": false,
+            "name": "x-activity",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$"
+            },
+            "required": false,
+            "name": "x-request-id",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lịch hẹn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "patientId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "taiKham",
+                        "tuVanGhep",
+                        "bilan",
+                        "xetNghiem"
+                      ]
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "trucTiep",
+                        "video"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "choXacNhan",
+                        "daXacNhan",
+                        "hoanTat",
+                        "huy"
+                      ]
+                    },
+                    "with": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cancelledBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "cancelReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "patient": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "code": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "fullName": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "dateOfBirth": {
+                          "type": "string",
+                          "format": "date"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "code",
+                        "fullName",
+                        "dateOfBirth"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "patientId",
+                    "at",
+                    "kind",
+                    "mode",
+                    "status",
+                    "with",
+                    "reason",
+                    "cancelledBy",
+                    "cancelReason",
+                    "version",
+                    "patient"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập / phiên hết hạn (AUTH_REQUIRED, details.reason).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có `record:read` (SCOPE_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có lịch hẹn hoặc ngoài phạm vi (NOT_FOUND — OQ-083, D-07).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointments/{id}/status": {
+      "post": {
+        "summary": "Chuyển trạng thái lịch hẹn",
+        "description": "FR-601 (SRS 4.1a, D-08): xác nhận, hoàn tất, hủy theo ma trận từ × đến × quyền. Nhân viên hủy phải có `reason`. Gửi `version` đọc lần cuối. Ghi audit; phát `appointment.statusChanged.v1`.",
+        "tags": [
+          "Appointments"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "passive"
+              ]
+            },
+            "required": false,
+            "name": "x-activity",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$"
+            },
+            "required": false,
+            "name": "x-request-id",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "daXacNhan",
+                      "hoanTat",
+                      "huy"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "to",
+                  "version"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lịch sau khi chuyển.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "patientId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "taiKham",
+                        "tuVanGhep",
+                        "bilan",
+                        "xetNghiem"
+                      ]
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "trucTiep",
+                        "video"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "choXacNhan",
+                        "daXacNhan",
+                        "hoanTat",
+                        "huy"
+                      ]
+                    },
+                    "with": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cancelledBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "cancelReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "patientId",
+                    "at",
+                    "kind",
+                    "mode",
+                    "status",
+                    "with",
+                    "reason",
+                    "cancelledBy",
+                    "cancelReason",
+                    "version"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body sai hoặc nhân viên hủy thiếu lý do (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập / phiên hết hạn (AUTH_REQUIRED, details.reason).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền chuyển này (SCOPE_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có lịch hẹn hoặc ngoài phạm vi (NOT_FOUND — OQ-083, D-07).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chuyển không có trong SRS 4.1a hoặc `hoanTat` trước giờ hẹn (INVALID_TRANSITION); lệch `version` (VERSION_CONFLICT).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointments/{id}/video-token": {
+      "post": {
+        "summary": "Token vào phòng video",
+        "description": "FR-1302 (M4, D-04, D-05): `video:join` trên hồ sơ. Chỉ lịch `daXacNhan`, hình thức `video`, trong cửa sổ quanh giờ hẹn theo giờ server (SRS 6.8). Phòng `appt-{id}`; identity LiveKit = `{accountId}:{deviceId}`. Ghi audit.",
+        "tags": [
+          "Appointments"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "passive"
+              ]
+            },
+            "required": false,
+            "name": "x-activity",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$"
+            },
+            "required": false,
+            "name": "x-request-id",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deviceId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "deviceId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token LiveKit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "url": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "roomName": {
+                      "type": "string",
+                      "pattern": "^appt-[0-9a-f-]{36}$"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "e2ee": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "key"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "token",
+                    "url",
+                    "roomName",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body sai (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập / phiên hết hạn (AUTH_REQUIRED, details.reason).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ngoài cửa sổ, chưa `daXacNhan` hoặc không phải `video` (VIDEO_WINDOW_CLOSED, details `[{path: \"reason\", code}]` `early`/`late`/`notConfirmed`/`notVideo`); không có `video:join` hoặc thiết bị khác của cùng tài khoản đang trong phòng (SCOPE_DENIED, `otherDevice`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có lịch hẹn hoặc ngoài phạm vi (NOT_FOUND — OQ-083, D-07).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Chưa cấu hình LiveKit (SERVICE_UNAVAILABLE).",
             "content": {
               "application/json": {
                 "schema": {
