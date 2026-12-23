@@ -2,6 +2,15 @@ import { z } from 'zod'
 
 const secret = z.string().min(32, 'must be at least 32 characters')
 
+// Base64 of exactly 32 bytes (NFR-016 field key, phoneHmac key, refresh-token pepper).
+const key32 = z
+  .base64()
+  .transform((v) => Buffer.from(v, 'base64'))
+  .refine((b) => b.length === 32, 'must decode to 32 bytes')
+
+// Each key has one purpose; equal keys would let one leak or rotation affect the others (M1-L2 BR-4).
+const KEY_NAMES = ['AES_KEY_CURRENT', 'PHONE_HMAC_KEY', 'TOKEN_HASH_PEPPER'] as const
+
 // Server-only env (ARC-09). Add a variable here when code starts reading it; `.env.example` lists the planned ones.
 const envSchema = z
   .object({
@@ -15,14 +24,24 @@ const envSchema = z
       .refine((v) => new URL(v).password !== '', 'must include a password (Valkey AUTH)'),
     JWT_ACCESS_SECRET: secret,
     // AES-256-GCM field key (NFR-016): base64 of exactly 32 bytes.
-    AES_KEY_CURRENT: z
-      .base64()
-      .transform((v) => Buffer.from(v, 'base64'))
-      .refine((b) => b.length === 32, 'must decode to 32 bytes'),
+    AES_KEY_CURRENT: key32,
+    // HMAC-SHA256 key for the phoneHmac blind index (NFR-016).
+    PHONE_HMAC_KEY: key32,
+    // Pepper for refresh-token hashes (NFR-013); rotating it signs every session out (DEPLOYMENT runbook #16).
+    TOKEN_HASH_PEPPER: key32,
   })
   .refine((e) => e.NODE_ENV !== 'production' || e.REDIS_URL.startsWith('rediss://'), {
     path: ['REDIS_URL'],
     message: 'must use rediss:// (TLS) in production',
+  })
+  .superRefine((e, ctx) => {
+    // Runs even when a key failed above; then that value is still a string and is already reported.
+    const keys = KEY_NAMES.map((name) => [name, e[name]] as const)
+    if (!keys.every(([, b]) => Buffer.isBuffer(b))) return
+    keys.forEach(([a, ka], i) => {
+      for (const [b, kb] of keys.slice(i + 1))
+        if (ka.equals(kb)) ctx.addIssue({ code: 'custom', path: [b], message: `must differ from ${a}` })
+    })
   })
 
 export type Env = z.infer<typeof envSchema>

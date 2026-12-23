@@ -6,5 +6,7 @@ export const TEST_ENV = {
   REDIS_URL: 'redis://:liver_care_dev@127.0.0.1:6379',
   JWT_ACCESS_SECRET: 'test-only-jwt-secret-0123456789abcdef',
   AES_KEY_CURRENT: Buffer.alloc(32, 7).toString('base64'),
+  PHONE_HMAC_KEY: Buffer.alloc(32, 8).toString('base64'),
+  TOKEN_HASH_PEPPER: Buffer.alloc(32, 9).toString('base64'),
 }
 Object.assign(process.env, TEST_ENV)
