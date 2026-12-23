@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.17 — ARC-03: ngoại lệ `@Authenticated()` cho route tự phục vụ (OQ-085, 2026-12-23) |
+| Phiên bản | 1.18 — mục 5.1: `identity` sở hữu `patient_users` (M2-L1, 2026-12-23) |
 | Ngày | 2026-12-23 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -43,6 +43,7 @@
 | 1.15 | 2026-12-23 | Nhóm kiến trúc | M1-L16b: ADR-015 ghi kết luận spike S1 — **chờ spec** API OCR của BV (OQ-009/OQ-023); M1 có `apps/ai-extractor` với port `OcrProvider` + `MockOcrAdapter` và schema kết quả trích xuất trong contracts (M1-L14); đề xuất giao thức gọi (OQ-008) ghi ở sổ OQ. |
 | 1.16 | 2026-12-23 | Nhóm kiến trúc | Mục 10.2: tìm ra nguyên nhân số đo 32 s trên Valkey — `lockDuration` có áp dụng; lượt kiểm job stalled trên Valkey bị điều tiết chung cho cả queue theo `stalledInterval` của worker chạy kiểm lần cuối (worker bị kill dùng mặc định 30 s). Đặt `stalledInterval` giống nhau cho mọi worker thì Valkey hồi phục 4,1 s như PostgreSQL; `apps/api` đặt `WORKER_OPTIONS` chung cho mọi worker. Backend queue chọn qua `QUEUE_BACKEND` (runbook #4). |
 | 1.17 | 2026-12-23 | Nhóm kiến trúc | M2-L4a: ARC-03 ghi ngoại lệ của quy ước fail-closed — route có `@Authenticated()` (chỉ `GET /v1/me`, `POST /v1/auth/logout`) cần access token hợp lệ nhưng không cần quyền vai trò; test quét route khóa danh sách này (OQ-085, chủ dự án chốt ở gate `approve-trd` 2026-12-23). |
+| 1.18 | 2026-12-23 | Nhóm kiến trúc | M2-L1: bảng sở hữu module ↔ bảng — `identity` có `patient_users` (migration `0006_caregiver_links`); `access` tạo `patient_links` và `consents` đã liệt kê sẵn, công bố facade chỉ đọc `access.linksOf(userId)`, `access.consentsOf(userId, patientId)`. |
 
 ### 0.2 Quy ước ID
 
@@ -648,7 +649,7 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
 
      | Module | Bảng sở hữu |
      |---|---|
-     | `identity` | `staff_users`, `staff_sessions`, `refresh_tokens` (`patient_users` sau) |
+     | `identity` | `staff_users`, `staff_sessions`, `refresh_tokens`, `patient_users` |
      | `access` | `care_teams`, `team_members`, `access_grants`, `consents`, `patient_links` |
      | `patients` | `patients` (+ bản ghi lâm sàng nhúng của hồ sơ: transplant, history, growth… cho tới khi tách lát cắt) |
      | `triage` | `symptom_reports`, `triage_rulesets` |

@@ -1,9 +1,9 @@
 import { sql } from 'drizzle-orm'
-import { check, index, pgTable, pgView, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
-import { staffUsers } from '../identity/schema'
+import { boolean, check, index, pgTable, pgView, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { patientUsers, staffUsers } from '../identity/schema'
 import { patients } from '../patients/schema'
 
-// Columns: SRS 4 `CareTeam`, `AccessGrant`; FR-902, FR-903, FR-1007 (M1-L1b). Cross-module FKs only (ADR-017 §7).
+// Columns: SRS 4 `CareTeam`, `AccessGrant`, `PatientLink`, `Consent`; FR-902, FR-903, FR-1007 (M1-L1b), M2-L1. Cross-module FKs only (ADR-017 §7).
 const at = () => timestamp({ withTimezone: true })
 
 export const careTeams = pgTable('care_teams', {
@@ -52,6 +52,74 @@ export const accessGrants = pgTable(
     check('access_grants_kind_check', sql`${t.kind} in ('breakGlass')`),
     check('access_grants_reason_check', sql`char_length(btrim(${t.reason})) >= 15`),
     index('access_grants_staff_patient_idx').on(t.staffId, t.patientId),
+  ],
+)
+
+/** Caregiver ↔ patient record (SRS 4 `PatientLink`); `can()` reads `basis`, `level` and `status` (SRS 6.7). Status
+ * moves per SRS 4.1; the link flows (FR-1501…FR-1506) are not here yet (M2-L1). */
+export const patientLinks = pgTable(
+  'patient_links',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => patientUsers.id),
+    patientId: uuid()
+      .notNull()
+      .references(() => patients.id),
+    relation: text().notNull(),
+    basis: text().notNull(),
+    level: text().notNull().default('full'),
+    status: text().notNull().default('invited'),
+    evidence: text(),
+    verifiedBy: uuid().references(() => staffUsers.id),
+    verifiedAt: at(),
+    validUntil: at(),
+    revokedAt: at(),
+    revokeReason: text(),
+    createdAt: at().notNull().defaultNow(),
+  },
+  (t) => [
+    check('patient_links_basis_check', sql`${t.basis} in ('self', 'guardian', 'authorised', 'legalRep')`),
+    check('patient_links_level_check', sql`${t.level} in ('full', 'view')`),
+    check(
+      'patient_links_status_check',
+      sql`${t.status} in ('invited', 'pending', 'active', 'reconfirm', 'revoked', 'expired')`,
+    ),
+    index('patient_links_user_id_idx').on(t.userId),
+    index('patient_links_patient_id_idx').on(t.patientId),
+  ],
+)
+
+/** Consent per patient record (SRS 4 `Consent`, FR-1601…FR-1604). `research` is after V1 (DEF-05). */
+export const consents = pgTable(
+  'consents',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    patientId: uuid()
+      .notNull()
+      .references(() => patients.id),
+    kind: text().notNull(),
+    granted: boolean().notNull(),
+    noticeVersion: text().notNull(),
+    // The deciding account; null when staff record a paper decision for someone without one.
+    byUserId: uuid().references(() => patientUsers.id),
+    byBasis: text().notNull(),
+    childAgreed: boolean(),
+    channel: text().notNull(),
+    at: at().notNull().defaultNow(),
+    verifiedBy: uuid().references(() => staffUsers.id),
+    withdrawnAt: at(),
+    withdrawReason: text(),
+  },
+  (t) => [
+    check('consents_kind_check', sql`${t.kind} in ('care', 'aiReading', 'research')`),
+    check('consents_by_basis_check', sql`${t.byBasis} in ('self', 'guardian', 'legalRep', 'authorised', 'staff')`),
+    check('consents_channel_check', sql`${t.channel} in ('app', 'paper')`),
+    // Staff record the subject's decision only after checking papers (NFR-072).
+    check('consents_staff_verified_check', sql`${t.byBasis} <> 'staff' or ${t.verifiedBy} is not null`),
+    index('consents_patient_id_idx').on(t.patientId),
+    index('consents_by_user_id_idx').on(t.byUserId),
   ],
 )
 
