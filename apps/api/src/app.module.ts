@@ -9,12 +9,13 @@ import { PermissionGuard } from './common/permission.guard'
 import { AccessModule } from './modules/access'
 import { AuditModule } from './modules/audit'
 import { IdentityModule } from './modules/identity'
+import { LabsModule } from './modules/labs'
 import { PatientsModule } from './modules/patients'
 import { PlatformModule } from './platform/platform.module'
 import { ValidationPipe } from './platform/validation'
 
 @Module({
-  imports: [PlatformModule, IdentityModule, PatientsModule, AuditModule, AccessModule],
+  imports: [PlatformModule, IdentityModule, PatientsModule, AuditModule, AccessModule, LabsModule],
   controllers: [AppController],
   providers: [
     AppService,
