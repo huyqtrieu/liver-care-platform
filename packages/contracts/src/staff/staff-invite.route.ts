@@ -1,6 +1,7 @@
 import { errorEnvelopeSchema } from '../common/error'
 import { activityHeaderSchema, bearerAuth } from '../common/security'
 import { registry } from '../registry'
+import { staffParamsSchema } from './staff-admin.schema'
 import {
   activationBodySchema,
   activationInfoSchema,
@@ -9,6 +10,9 @@ import {
   staffApprovalParamsSchema,
   staffInviteBodySchema,
   staffInviteResultSchema,
+  staffListSchema,
+  staffRequestResultSchema,
+  staffTeamsBodySchema,
 } from './staff-invite.schema'
 
 const err = (description: string) => ({ description, content: { 'application/json': { schema: errorEnvelopeSchema } } })
@@ -103,3 +107,56 @@ registry.registerPath({
     429: err('Sai mã quá 5 lần với liên kết này (RATE_LIMITED).'),
   },
 })
+
+registry.registerPath({
+  method: 'get',
+  path: '/staff',
+  summary: 'Danh sách nhân sự',
+  description:
+    'M2-L15a (`user:read` — admin, head): mọi tài khoản nhân viên, vai trò, trạng thái, 2FA, nhóm. Không có dữ liệu người bệnh.',
+  tags: ['Staff'],
+  security: bearerAuth,
+  request: { headers: activityHeaderSchema },
+  responses: {
+    200: { description: 'Nhân sự.', ...json(staffListSchema) },
+    401: unauth,
+    403: err('Không có `user:read` (SCOPE_DENIED).'),
+  },
+})
+
+const request = (
+  path: string,
+  summary: string,
+  description: string,
+  body?: ReturnType<typeof json<typeof staffTeamsBodySchema>>,
+) =>
+  registry.registerPath({
+    method: 'post',
+    path,
+    summary,
+    description,
+    tags: ['Staff'],
+    security: bearerAuth,
+    request: { params: staffParamsSchema, headers: activityHeaderSchema, ...(body && { body }) },
+    responses: {
+      202: { description: 'Đề nghị đã gửi head.', ...json(staffRequestResultSchema) },
+      400: err('Dữ liệu sai (VALIDATION_FAILED): nhóm không có, vai trò không gán nhóm được.'),
+      401: unauth,
+      403: err('Thiếu quyền, hoặc đề nghị cho chính mình (SCOPE_DENIED).'),
+      404: err('Không có nhân viên (NOT_FOUND).'),
+      409: err('Đã có đề nghị cùng loại đang chờ cho người này (INVALID_TRANSITION).'),
+    },
+  })
+request(
+  '/staff/{id}/teams',
+  'Đề nghị gán nhóm',
+  'FR-901, FR-902 (M2-L15a): admin (`team:manage`) đề nghị bộ nhóm mới cho bác sĩ/điều dưỡng; có hiệu lực khi head duyệt ' +
+    '(module `access` áp dụng qua sự kiện `identity.staffTeamsApproved.v1`). Không ai đề nghị cho chính mình.',
+  json(staffTeamsBodySchema),
+)
+request(
+  '/staff/{id}/mfa-reset',
+  'Đề nghị đặt lại xác thực 2 bước',
+  'FR-901 (M2-L15a): admin (`user:manage`) đề nghị; khi head duyệt, mọi phiên của người đó kết thúc, khóa TOTP bị xóa và ' +
+    'liên kết đặt lại mật khẩu + TOTP được gửi qua SMS (72 giờ, dùng một lần).',
+)

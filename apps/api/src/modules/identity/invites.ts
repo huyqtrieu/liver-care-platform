@@ -1,15 +1,9 @@
 import { randomBytes } from 'node:crypto'
-import type {
-  ActivationBody,
-  ActivationInfo,
-  StaffApprovalList,
-  StaffInviteBody,
-  StaffInviteResult,
-} from '@liver-care/contracts'
+import type { ActivationBody, ActivationInfo, StaffInviteBody, StaffInviteResult } from '@liver-care/contracts'
 import { authPolicy, type Me } from '@liver-care/core'
-import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { hash } from '@node-rs/argon2'
-import { and, asc, eq, gt, isNull } from 'drizzle-orm'
+import { and, eq, gt, inArray, isNull, or } from 'drizzle-orm'
 import type Redis from 'ioredis'
 import { generateSecret, generateURI } from 'otplib'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
@@ -20,7 +14,6 @@ import { ENV, type Env } from '../../platform/env'
 import { REDIS } from '../../platform/redis'
 import { SMS_SENDER, type SmsSender } from '../../platform/sms'
 import { totpOk } from './mfa'
-import { accountNames } from './names'
 import { staffApprovals, staffInvites, staffUsers } from './schema'
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -35,7 +28,6 @@ const ACTIVATE_MAX_TRIES = 5
 const notFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'Not found' })
 const invalid = (path: string, code: string, message: string) =>
   new HttpException({ code: 'VALIDATION_FAILED', message, details: [{ path, code, message }] }, HttpStatus.BAD_REQUEST)
-const decided = () => new HttpException({ code: 'INVALID_TRANSITION', message: 'Already decided' }, HttpStatus.CONFLICT)
 
 /**
  * FR-1004 staff invites and activation, FR-901 approval of clinical invites (M2-L14). `staff_approvals` is the store of
@@ -108,77 +100,6 @@ export class InviteService {
     }
   }
 
-  /** Requests waiting for a head, oldest first. */
-  async pending(): Promise<StaffApprovalList> {
-    const rows = await this.db
-      .select({
-        id: staffApprovals.id,
-        kind: staffApprovals.kind,
-        requestedBy: staffApprovals.requestedBy,
-        requestedAt: staffApprovals.createdAt,
-        targetId: staffUsers.id,
-        name: staffUsers.name,
-        username: staffUsers.username,
-        role: staffUsers.role,
-      })
-      .from(staffApprovals)
-      .innerJoin(staffUsers, eq(staffUsers.id, staffApprovals.staffId))
-      .where(eq(staffApprovals.status, 'pending'))
-      .orderBy(asc(staffApprovals.createdAt), asc(staffApprovals.id))
-    const names = await accountNames(this.db, [...new Set(rows.map((r) => r.requestedBy))])
-    return {
-      data: rows.map((r) => ({
-        id: r.id,
-        kind: r.kind as 'invite',
-        target: { id: r.targetId, name: r.name, username: r.username, role: r.role as Role },
-        requestedBy: { id: r.requestedBy, name: names.get(r.requestedBy) ?? null },
-        requestedAt: r.requestedAt.toISOString(),
-      })),
-    }
-  }
-
-  /** Head decides; an approved invite is sent, a rejected one leaves the account `deactivated`. */
-  async decide(me: Me, id: string, approve: boolean): Promise<void> {
-    const now = clock.now()
-    const [request] = await this.db.select().from(staffApprovals).where(eq(staffApprovals.id, id))
-    if (!request) throw notFound()
-    // Two people: whoever asked never decides (also a CHECK in the table).
-    if (request.requestedBy === me.id)
-      throw new ForbiddenException({ code: 'SCOPE_DENIED', message: 'Not on your own request' })
-    const result = await this.db.transaction(async (tx) => {
-      const [row] = await tx
-        .update(staffApprovals)
-        .set({ status: approve ? 'approved' : 'rejected', decidedBy: me.id, decidedAt: now })
-        .where(and(eq(staffApprovals.id, id), eq(staffApprovals.status, 'pending')))
-        .returning()
-      if (!row) throw decided()
-      await this.audit.record(tx, {
-        actor: actorOf(me),
-        category: 'admin',
-        action: approve ? 'admin.staffApprove' : 'admin.staffReject',
-        outcome: 'ok',
-        targetId: row.staffId,
-        detail: { fields: [row.kind] },
-      })
-      if (!approve) {
-        await tx.update(staffUsers).set({ status: 'deactivated', updatedAt: now }).where(eq(staffUsers.id, row.staffId))
-        return undefined
-      }
-      const [invite] = await tx
-        .select({ id: staffInvites.id })
-        .from(staffInvites)
-        .where(and(eq(staffInvites.staffId, row.staffId), isNull(staffInvites.usedAt)))
-      const [staff] = await tx
-        .select({ phoneEnc: staffUsers.phoneEnc })
-        .from(staffUsers)
-        .where(eq(staffUsers.id, row.staffId))
-      if (!invite || !staff?.phoneEnc) return undefined
-      const link = await this.issue(tx, invite.id, row.staffId, now)
-      return { link, phone: this.crypto.decrypt(staff.phoneEnc, `staff_users.phone_enc:${row.staffId}`) }
-    })
-    if (result) await this.deliver(result.phone, result.link.token)
-  }
-
   /** The token holder sees whom the link is for and the TOTP secret to enrol. Any dead link: the same 404. */
   async info(token: string): Promise<ActivationInfo> {
     const { invite, staff } = await this.live(token)
@@ -230,16 +151,59 @@ export class InviteService {
           status: 'active',
           updatedAt: now,
         })
-        .where(and(eq(staffUsers.id, staff.id), eq(staffUsers.status, 'invited')))
+        .where(and(eq(staffUsers.id, staff.id), inArray(staffUsers.status, ['invited', 'active'])))
       await this.audit.record(tx, {
         actor: { kind: 'staff', id: staff.id, name: staff.name, role: staff.role },
         category: 'admin',
-        action: 'admin.staffActivate',
+        action: invite.purpose === 'mfaReset' ? 'admin.staffMfaReenrol' : 'admin.staffActivate',
         outcome: 'ok',
         targetId: staff.id,
       })
     })
     await this.redis.del(key)
+  }
+
+  /** An approved invite (M2-L14): new link for its unused invite row, or nothing when the row is gone. */
+  async sendInvite(tx: Tx, staffId: string, now: Date) {
+    const [invite] = await tx
+      .select({ id: staffInvites.id })
+      .from(staffInvites)
+      .where(and(eq(staffInvites.staffId, staffId), eq(staffInvites.purpose, 'activate'), isNull(staffInvites.usedAt)))
+    return invite ? this.withPhone(tx, staffId, await this.issue(tx, invite.id, staffId, now)) : undefined
+  }
+
+  /**
+   * An approved MFA reset (M2-L15a): the account keeps its status but has no TOTP until the person sets password and
+   * TOTP again through a new single-use link (same activation page, purpose `mfaReset`).
+   */
+  async sendMfaReset(tx: Tx, staffId: string, requestedBy: string, now: Date) {
+    await tx
+      .update(staffInvites)
+      .set({ usedAt: now })
+      .where(and(eq(staffInvites.staffId, staffId), isNull(staffInvites.usedAt)))
+    const [invite] = await tx
+      .insert(staffInvites)
+      .values({ staffId, invitedBy: requestedBy, purpose: 'mfaReset', createdAt: now })
+      .returning({ id: staffInvites.id })
+    return this.withPhone(tx, staffId, await this.issue(tx, invite.id, staffId, now))
+  }
+
+  /** SMS the link; call after the transaction that made it committed. */
+  deliver(phone: string, token: string) {
+    // No diacritics: one GSM-7 segment. The link is the secret: never logged.
+    return this.sms.send(
+      phone,
+      `Moi kich hoat tai khoan Ghep Gan: ${this.env.WEB_PUBLIC_URL}/activate/${token} (het han sau ${authPolicy.inviteTtlHours} gio)`,
+    )
+  }
+
+  private async withPhone(tx: Tx, staffId: string, link: { token: string; expiresAt: Date }) {
+    const [staff] = await tx
+      .select({ phoneEnc: staffUsers.phoneEnc })
+      .from(staffUsers)
+      .where(eq(staffUsers.id, staffId))
+    if (!staff?.phoneEnc) return undefined
+    return { ...link, phone: this.crypto.decrypt(staff.phoneEnc, `staff_users.phone_enc:${staffId}`) }
   }
 
   /** New token + TOTP secret, valid 72 h from now; replaces any earlier link of the same invite. */
@@ -258,15 +222,7 @@ export class InviteService {
     return { token, expiresAt }
   }
 
-  private deliver(phone: string, token: string) {
-    // No diacritics: one GSM-7 segment. The link is the secret: never logged.
-    return this.sms.send(
-      phone,
-      `Moi kich hoat tai khoan Ghep Gan: ${this.env.WEB_PUBLIC_URL}/activate/${token} (het han sau ${authPolicy.inviteTtlHours} gio)`,
-    )
-  }
-
-  /** A sent, unused, unexpired invite of an `invited` account; anything else is the same 404. */
+  /** A sent, unused, unexpired link: a first activation of an `invited` account or an MFA reset of an `active` one. */
   private async live(token: string) {
     const now = clock.now()
     const [row] = await this.db
@@ -278,7 +234,10 @@ export class InviteService {
           eq(staffInvites.tokenHash, this.crypto.hashToken(token)),
           isNull(staffInvites.usedAt),
           gt(staffInvites.expiresAt, now),
-          eq(staffUsers.status, 'invited'),
+          or(
+            and(eq(staffInvites.purpose, 'activate'), eq(staffUsers.status, 'invited')),
+            and(eq(staffInvites.purpose, 'mfaReset'), eq(staffUsers.status, 'active')),
+          ),
         ),
       )
     if (!row) throw notFound()

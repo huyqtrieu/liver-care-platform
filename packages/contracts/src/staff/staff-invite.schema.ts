@@ -33,10 +33,12 @@ export const staffInviteResultSchema = z.object({
 })
 export type StaffInviteResult = z.infer<typeof staffInviteResultSchema>
 
-/** One request waiting for the head (M2-L14 invite; M2-L15a adds team assignment and MFA reset). */
+/** One request waiting for the head: an invite (M2-L14), a team set or an MFA reset (M2-L15a). */
 export const staffApprovalSchema = z.object({
   id: idSchema,
-  kind: z.enum(['invite']),
+  kind: z.enum(['invite', 'teams', 'mfaReset']),
+  /** `teams` only: the whole new set of teams, with names (empty = no team). */
+  teams: z.array(z.object({ id: idSchema, name: z.string() })).nullable(),
   target: z.object({ id: idSchema, name: z.string(), username: z.string(), role: staffRoleSchema }),
   requestedBy: z.object({ id: idSchema, name: z.string().nullable() }),
   requestedAt: isoDateTimeSchema,
@@ -68,3 +70,31 @@ export const activationBodySchema = z.strictObject({
   pledgeVersion: z.number().int(),
 })
 export type ActivationBody = z.input<typeof activationBodySchema>
+
+/** `GET /staff` (M2-L15a, `user:read`): every staff account for the admin pages; no patient data. */
+export const staffListSchema = z.object({
+  data: z.array(
+    z.object({
+      id: idSchema,
+      name: z.string(),
+      title: z.string().nullable(),
+      username: z.string(),
+      role: staffRoleSchema,
+      status: z.enum(['invited', 'active', 'locked', 'deactivated']),
+      mfa: z.boolean(),
+      teamIds: z.array(idSchema),
+      /** Automatic lock end (FR-1003) or a hard lock only an admin clears. */
+      lockedUntil: isoDateTimeSchema.nullable(),
+      lockNeedsAdmin: z.boolean(),
+    }),
+  ),
+})
+export type StaffList = z.infer<typeof staffListSchema>
+
+/** `POST /staff/{id}/teams` (FR-901, FR-902): the whole new team set; takes effect after the head approves. */
+export const staffTeamsBodySchema = z.strictObject({ teamIds: z.array(idSchema).max(20) })
+export type StaffTeamsBody = z.input<typeof staffTeamsBodySchema>
+
+/** A request filed for the head (202): it has no effect until approved. */
+export const staffRequestResultSchema = z.object({ approvalId: idSchema })
+export type StaffRequestResult = z.infer<typeof staffRequestResultSchema>

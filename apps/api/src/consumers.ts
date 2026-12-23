@@ -1,4 +1,5 @@
+import { applyStaffTeams } from './modules/access'
 import type { Consumer } from './platform/subscribe'
 
-/** Event consumers run by the worker (ADR-017 §8). Empty in M1: the first ones arrive with M3/M5. */
-export const CONSUMERS: Consumer[] = []
+/** Event consumers run by the worker (ADR-017 §8). M2-L15a: team sets approved by the head. */
+export const CONSUMERS: Consumer[] = [applyStaffTeams]

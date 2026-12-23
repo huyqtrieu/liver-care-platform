@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt'
 import { PassportModule } from '@nestjs/passport'
 import { ENV, type Env } from '../../platform/env'
 import { ActivationController } from './activation.controller'
+import { ApprovalService } from './approvals'
 import { AuthController } from './auth.controller'
 import { AuthService } from './auth.service'
 import { InviteService } from './invites'
@@ -35,6 +36,7 @@ import { TokenService } from './tokens'
     ReauthService,
     OtpService,
     InviteService,
+    ApprovalService,
   ],
   exports: [AuthService, TokenService],
 })

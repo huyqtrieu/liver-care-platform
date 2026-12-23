@@ -5,7 +5,6 @@ import {
   api,
   can,
   fmt,
-  hasPerm,
   normName,
   roleLabel,
   type StaffRole,
@@ -36,7 +35,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { PageHead, Shell } from '@/components/Shell'
-import { RealStaffApprovals } from '@/components/staff/RealStaffApprovals'
+import { RealStaffList } from '@/components/staff/RealStaffList'
 import { REAL_AUTH } from '@/lib/mode'
 
 // URL slugs, so other screens can deep-link a filtered list (?trang-thai=tam-khoa&roles=doctor).
@@ -56,11 +55,7 @@ const roleChip: Record<StaffRole, string> = {
 
 export default function Page() {
   // useSearchParams needs a Suspense boundary in the app router.
-  return (
-    <Suspense>
-      <StaffPage />
-    </Suspense>
-  )
+  return <Suspense>{REAL_AUTH ? <RealStaffList /> : <StaffPage />}</Suspense>
 }
 
 function StaffPage() {
@@ -178,7 +173,6 @@ function StaffPage() {
         }
       />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48} gap={12} maxWidth={1280}>
-        {REAL_AUTH && hasPerm(me, 'staff:approve') && <RealStaffApprovals />}
         <TabBar
           tabs={[
             { value: 'tat-ca', label: 'Tất cả', count: count() },
@@ -204,7 +198,10 @@ function StaffPage() {
           <YStack flex={1} minWidth={240} maxWidth={360} marginLeft="auto">
             <SearchField
               value={text}
-              onChangeText={(v) => (setText(v), setParam('q', v || undefined))}
+              onChangeText={(v) => {
+                setText(v)
+                setParam('q', v || undefined)
+              }}
               placeholder="Tìm theo tên hoặc tên đăng nhập"
               label="Tìm nhân sự"
             />
@@ -225,7 +222,13 @@ function StaffPage() {
             <EmptyState
               title="Không có tài khoản phù hợp"
               body="Thử bỏ bớt bộ lọc hoặc đổi từ khóa tìm kiếm."
-              action={{ label: 'Xóa bộ lọc', onPress: () => (setText(''), router.replace('?', { scroll: false })) }}
+              action={{
+                label: 'Xóa bộ lọc',
+                onPress: () => {
+                  setText('')
+                  router.replace('?', { scroll: false })
+                },
+              }}
             />
           ) : (
             <DataTable

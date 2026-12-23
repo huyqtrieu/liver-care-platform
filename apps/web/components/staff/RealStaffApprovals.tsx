@@ -9,11 +9,21 @@ import { XStack, YStack } from 'tamagui'
 import { BffError } from '@/lib/client/fetch'
 import { decideApproval, staffApprovals } from '@/lib/client/staff'
 
-const KIND: Record<StaffApproval['kind'], string> = { invite: 'Lời mời tài khoản' }
+const KIND: Record<StaffApproval['kind'], string> = {
+  invite: 'Lời mời tài khoản',
+  teams: 'Gán nhóm điều trị',
+  mfaReset: 'Đặt lại xác thực 2 bước',
+}
+// What approving does, said before the click (FR-901): the head is the second person.
+const EFFECT: Record<StaffApproval['kind'], string> = {
+  invite: 'Duyệt thì liên kết kích hoạt được gửi qua SMS.',
+  teams: 'Duyệt thì nhóm của người này thay bằng nhóm trên; quyền xem hồ sơ đổi theo.',
+  mfaReset: 'Duyệt thì mọi phiên của người này kết thúc và liên kết cài lại được gửi qua SMS.',
+}
 
 /**
- * FR-901 (M2-L14): requests that wait for the head (`staff:approve`) — today clinical invites; M2-L15a adds team
- * assignment and MFA reset. Nothing shows when the list is empty.
+ * FR-901 (M2-L14, L15a): requests that wait for the head (`staff:approve`) — clinical invites, team sets, MFA
+ * resets. Nothing shows when the list is empty.
  */
 export function RealStaffApprovals() {
   const list = useQuery(() => staffApprovals())
@@ -30,7 +40,7 @@ export function RealStaffApprovals() {
         e instanceof BffError && e.status === 409
           ? 'Đề nghị này đã được quyết định. Tải lại danh sách.'
           : e instanceof BffError && e.status === 403
-            ? 'Bạn không duyệt được đề nghị do chính mình tạo.'
+            ? 'Bạn không duyệt được đề nghị do chính mình tạo hoặc đề nghị về chính mình.'
             : 'Không lưu được quyết định. Thử lại.',
       )
     } finally {
@@ -59,9 +69,15 @@ export function RealStaffApprovals() {
               <Body small strong>
                 {KIND[a.kind]}: {a.target.name} ({roleLabel[a.target.role]})
               </Body>
+              {a.teams && (
+                <Body small>
+                  Nhóm mới: {a.teams.length ? a.teams.map((t) => t.name).join(', ') : 'không thuộc nhóm nào'}
+                </Body>
+              )}
               <Caption>
                 {a.target.username} · đề nghị bởi {a.requestedBy.name ?? 'không rõ'} · {fmt.ago(a.requestedAt)}
               </Caption>
+              <Caption>{EFFECT[a.kind]}</Caption>
             </YStack>
             <Btn size="sm" onPress={() => decide(a, true)} disabled={busy === a.id}>
               Duyệt

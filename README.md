@@ -135,6 +135,9 @@ NestJS 11, default port 3200 (override with `PORT`). Current endpoints:
 | POST   | `/v1/staff/approvals/:id/approve` | Head approves (never their own request); `/reject` deactivates the invite (`staff:approve`) |
 | GET    | `/v1/auth/activation/:token`      | Invite link: who, role, TOTP secret to enrol (public; dead link → 404)                      |
 | POST   | `/v1/auth/activation/:token`      | Password ≥ 12 + first TOTP code + pledge version; single use (public)                       |
+| GET    | `/v1/staff`                       | Staff accounts with role, status, 2FA, teams (`user:read`)                                  |
+| POST   | `/v1/staff/:id/teams`             | Request a nurse's/doctor's new team set; applied after the head approves (`team:manage`)    |
+| POST   | `/v1/staff/:id/mfa-reset`         | Request an MFA reset; after approval sessions end and a new link goes out (`user:manage`)   |
 
 Build with `pnpm api:build` (→ `dist/`). Contracts: `packages/contracts/openapi/openapi.json`. Web and mobile still
 use the mock in `packages/core/src/api.ts` until they switch to the API. See `apps/api/README.md`.

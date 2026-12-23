@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { boolean, check, index, pgTable, pgView, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { bigint, boolean, check, index, pgTable, pgView, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { patientUsers, staffUsers } from '../identity/schema'
 import { patients } from '../patients/schema'
 
@@ -141,3 +141,14 @@ export const accessPatientScopeV = pgView('access_patient_scope_v', {
   from access_grants g
   where g.kind = 'breakGlass' and g.revoked_at is null
 `)
+
+/**
+ * Last applied team approval per staff member (M2-L15a): the `aggregateVersion` of `identity.staffTeamsApproved`, so a
+ * late or repeated event never overwrites a newer team set.
+ */
+export const staffTeamVersions = pgTable('staff_team_versions', {
+  staffId: uuid()
+    .primaryKey()
+    .references(() => staffUsers.id),
+  version: bigint({ mode: 'number' }).notNull(),
+})

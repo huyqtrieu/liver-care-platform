@@ -97,11 +97,13 @@ test('purge drops only published rows and processed markers past their retention
   assert.equal(marks.rowCount, 0)
 })
 
-test('HZ-01 anchor: M1 defines no event types, so none can create a DangerAlert', () => {
+test('HZ-01 anchor: every event type is reviewed, none creates a DangerAlert', () => {
   // A new event type must be reviewed against HZ-01 / FR-1207: alerts are created synchronously, never by an event.
+  // Reviewed: identity.staffTeamsApproved.v1 (M2-L15a) only sets team_members.
   assert.deepEqual(Object.keys(require('@liver-care/contracts/events')).sort(), [
     'defineEvent',
     'eventActorSchema',
     'eventEnvelopeSchema',
+    'staffTeamsApprovedEvent',
   ])
 })

@@ -150,13 +150,18 @@ export const staffInvites = pgTable(
       .notNull()
       .references(() => staffUsers.id),
     tokenHash: text().unique('staff_invites_token_hash_unique'),
+    // `activate` = first sign-up; `mfaReset` = an active account sets password and TOTP again (M2-L15a).
+    purpose: text().notNull().default('activate'),
     totpSecretEnc: text(),
     createdAt: at().notNull().defaultNow(),
     sentAt: at(),
     expiresAt: at(),
     usedAt: at(),
   },
-  (t) => [index('staff_invites_staff_id_idx').on(t.staffId)],
+  (t) => [
+    check('staff_invites_purpose_check', sql`${t.purpose} in ('activate', 'mfaReset')`),
+    index('staff_invites_staff_id_idx').on(t.staffId),
+  ],
 )
 
 /**
@@ -181,7 +186,7 @@ export const staffApprovals = pgTable(
     createdAt: at().notNull().defaultNow(),
   },
   (t) => [
-    check('staff_approvals_kind_check', sql`${t.kind} in ('invite')`),
+    check('staff_approvals_kind_check', sql`${t.kind} in ('invite', 'teams', 'mfaReset')`),
     check('staff_approvals_status_check', sql`${t.status} in ('pending', 'approved', 'rejected')`),
     check('staff_approvals_not_self_check', sql`${t.decidedBy} is null or ${t.decidedBy} <> ${t.requestedBy}`),
     index('staff_approvals_status_idx').on(t.status),
