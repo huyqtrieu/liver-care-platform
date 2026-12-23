@@ -320,7 +320,8 @@ function EntryForm({ patient, onSaved }: { patient: PatientSummary; onSaved: () 
   )
 }
 
-function ChoiceRow<T extends string>({
+/** One choice out of a few, as radio chips; shared with the AI review (M3.13). */
+export function ChoiceRow<T extends string>({
   label,
   hint,
   error,
@@ -331,7 +332,7 @@ function ChoiceRow<T extends string>({
   label: string
   hint?: string
   error?: string
-  options: { value: T; label: string }[]
+  options: { value: T; label: string; disabled?: boolean }[]
   value?: T
   onChange: (v: T) => void
 }) {
@@ -340,7 +341,13 @@ function ChoiceRow<T extends string>({
       <Caption color="$ink">{label}</Caption>
       <XStack gap={8} flexWrap="wrap" role="radiogroup" aria-label={label}>
         {options.map((o) => (
-          <Chip key={o.value} role="radio" selected={o.value === value} onPress={() => onChange(o.value)}>
+          <Chip
+            key={o.value}
+            role="radio"
+            selected={o.value === value}
+            disabled={o.disabled}
+            onPress={() => onChange(o.value)}
+          >
             {o.label}
           </Chip>
         ))}

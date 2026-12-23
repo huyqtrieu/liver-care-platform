@@ -6,6 +6,7 @@ import {
   docKindSchema,
   MAX_UPLOAD_BYTES,
   type MedicalDocument,
+  type PatientSummary,
   uploadMimeSchema,
 } from '@liver-care/contracts'
 import {
@@ -53,6 +54,7 @@ import {
 } from '@/lib/client/documents'
 import { BffError } from '@/lib/client/fetch'
 import { apiPatients } from '@/lib/client/patients'
+import { RealAiReview } from './RealAiReview'
 import { MANUAL_ENTRY_ID, PatientLabResults, PendingLabResults } from './RealLabResults'
 
 /**
@@ -60,6 +62,7 @@ import { MANUAL_ENTRY_ID, PatientLabResults, PendingLabResults } from './RealLab
  * state per document, view through a short presigned GET, rescan a failed scan. M3.12b (FR-402, FR-406, GAP-20): this
  * is the real intake — the sheet is read only by `POST /extract` and shown from `GET /extraction`; core `intakeRead`
  * maps states and refusals (503, 403 consent, 429) to the steps, and a stop leads to manual entry (M3.14).
+ * M3.13: an `extracted` document opens the AI review (RealAiReview, core `aiReview`).
  * GAP-28 bridge: the record around it is still the mock patient, so the API record is picked explicitly (never guessed
  * from the mock one).
  */
@@ -110,7 +113,7 @@ export function RealDocuments() {
             ))}
           </XStack>
         )}
-        {patientId && <PatientDocuments key={patientId} patientId={patientId} />}
+        {patient && <PatientDocuments key={patient.id} patient={patient} onChanged={bump} />}
         {patient && <PatientLabResults key={`labs-${patient.id}`} patient={patient} tick={tick} onChanged={bump} />}
       </Surface>
       {hasPerm(me, 'document:approve') && (
@@ -120,8 +123,9 @@ export function RealDocuments() {
   )
 }
 
-function PatientDocuments({ patientId }: { patientId: string }) {
+function PatientDocuments({ patient, onChanged }: { patient: PatientSummary; onChanged: () => void }) {
   const me = useMe()
+  const patientId = patient.id
   // shortcut: first 50 documents only, newest first from the API; add paging when a record holds more.
   const docs = useQuery(() => patientDocuments(patientId), [patientId])
   const [kind, setKind] = useState<DocKind>('xetNghiem')
@@ -304,9 +308,23 @@ function PatientDocuments({ patientId }: { patientId: string }) {
                 ) : (
                   r.manualEntry && <Caption color="$caution">AI không đọc được: nhập tay kết quả từ tệp gốc.</Caption>
                 )}
-                {r.showValues && hasPerm(me, 'document:approve') && (
-                  <ExtractionValues documentId={d.id} version={d.version} />
-                )}
+                {r.showValues &&
+                  hasPerm(me, 'document:approve') &&
+                  (d.ai === 'extracted' ? (
+                    <RealAiReview
+                      documentId={d.id}
+                      version={d.version}
+                      patient={patient}
+                      onManualEntry={toManualEntry}
+                      onDone={(message) => {
+                        setDone(message)
+                        docs.reload()
+                        onChanged()
+                      }}
+                    />
+                  ) : (
+                    <ExtractionValues documentId={d.id} version={d.version} />
+                  ))}
               </YStack>
             )
           })}
@@ -321,7 +339,7 @@ const printed = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 10 })
 const valueText = (v: DocumentExtraction['values'][number]) =>
   [v.value === null ? null : printed.format(v.value), v.text, v.unit].filter(Boolean).join(' ')
 
-/** What the AI read, as printed: not part of the record until staff review it (FR-404; review screen M3.13). */
+/** What the AI read, as printed, after the review (FR-404); `extracted` documents show the review (M3.13). */
 function ExtractionValues({ documentId, version }: { documentId: string; version: number }) {
   const q = useQuery(() => documentExtraction(documentId), [documentId, version])
   if (q.error && !q.data) return <Notice text="Không tải được kết quả AI đọc. Thử lại." onRetry={q.reload} />
@@ -333,7 +351,10 @@ function ExtractionValues({ documentId, version }: { documentId: string; version
         AI đã đọc{x.sheetDate ? ` · phiếu ngày ${x.sheetDate.split('-').reverse().join('/')}` : ''}
         {x.identity?.name ? ` · tên trên phiếu: ${x.identity.name}` : ''}
         {x.identity?.code ? ` · mã: ${x.identity.code}` : ''}
-        {x.quality && x.quality !== 'ok' ? ` · ${qualityLabel[x.quality]}` : ''}. Chưa vào hồ sơ: chờ nhân viên duyệt.
+        {x.quality && x.quality !== 'ok' ? ` · ${qualityLabel[x.quality]}` : ''}.{' '}
+        {x.ai === 'extracted'
+          ? 'Chưa vào hồ sơ: chờ nhân viên duyệt.'
+          : 'Giá trị đã duyệt nằm trong Kết quả đã duyệt; giá trị đã hủy không vào hồ sơ.'}
       </Caption>
       {x.values.length === 0 ? (
         <Caption>Không đọc được giá trị nào trên phiếu.</Caption>
@@ -348,6 +369,8 @@ function ExtractionValues({ documentId, version }: { documentId: string; version
               )}
               {v.flags.includes('lowConfidence') && <Pill tint="caution">Đối chiếu phiếu gốc</Pill>}
               {v.flags.includes('scoreInput') && <Pill>Dùng tính PELD/MELD</Pill>}
+              {v.decision === 'approved' && <Pill tint="stable">Đã duyệt</Pill>}
+              {v.decision === 'rejected' && <Pill>Đã hủy</Pill>}
             </XStack>
           ))}
         </YStack>

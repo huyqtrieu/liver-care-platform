@@ -4,6 +4,7 @@ import type {
   DocumentList,
   DocumentView,
   MedicalDocument,
+  ReviewDecisionBody,
   UploadMime,
   UploadUrlResponse,
 } from '@liver-care/contracts'
@@ -17,6 +18,9 @@ export const rescanDocument = (id: string) => bff<MedicalDocument>(`/api/v1/docu
 /** FR-402/FR-407 (M3.12b): the only way the web reads a sheet; the api worker calls ai-extractor (GAP-20). */
 export const requestExtraction = (id: string) => bff<MedicalDocument>(`/api/v1/documents/${id}/extract`, { body: {} })
 export const documentExtraction = (id: string) => bff<DocumentExtraction>(`/api/v1/documents/${id}/extraction`)
+/** FR-404 per-value review (M3.13); the api re-checks identity, units, dialysis and the version (M3.11). */
+export const decideDocument = (id: string, body: ReviewDecisionBody) =>
+  bff<MedicalDocument>(`/api/v1/documents/${id}/decisions`, { body })
 
 /** The browser posts straight to storage; this failure never reaches the API. */
 export class StorageUploadError extends Error {}
