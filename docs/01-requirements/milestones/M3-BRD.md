@@ -2,16 +2,17 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.0 |
+| Phiên bản | 1.1 |
 | Nguồn | BRD 2.10 mục 13.2, MOSCOW-PROPOSAL (2026-12-22, đề xuất — chờ OQ-076), SRS 2.11 (FR-401…FR-409, FR-1101…FR-1105, FR-1604, mục 4.1c–d, Phụ lục 6.1–6.2, 6.7, 6.8, NFR-005, NFR-007, NFR-071), `tasks/plan.md` mục M3, `spec/capability-map-m3.md`, PROTOTYPE-GAPS 1.10, OPEN-QUESTIONS 1.18, HAZARD-LOG 1.17, ARCHITECTURE (ADR-006, ADR-008, ADR-014, ADR-015, ADR-017 mục 4 và 7), TECH-STACK |
 | Phụ thuộc milestone | M1 (M1-BRD), M2 (M2-BRD 1.2) |
-| Trạng thái | Chờ phê duyệt |
+| Trạng thái | Đã thực hiện trên nhánh (chưa merge) — chờ duyệt kết quả M3.17 |
 
 ## Lịch sử chỉnh sửa
 
 | Phiên bản | Ngày | Người soạn | Mô tả thay đổi |
 |---|---|---|---|
 | 1.0 | 2026-12-23 | Nhóm phân tích nghiệp vụ (workflow Muster milestone-brd) | Tạo mới (workflow Muster milestone-brd) từ capability map M3 sau ba vòng review chéo (truy vết, an toàn lâm sàng, task) và ba gate của chủ dự án (huyqtrieu, 2026-12-23): vòng 1 Q1–Q8, vòng 2 O1–O3, vòng 3 duyệt kèm sửa D3 (env AI và `GET /health` của `ai-extractor` chuyển sang M3.8a/M3.6) và D26 (cách đếm hồ sơ cùng người chăm sóc). Hazard mới HZ-61, HZ-62 ghi vào HAZARD-LOG; miễn tạm cổng CSO ghi vào OQ-003. |
+| 1.1 | 2026-12-24 | Nhóm phát triển | M3.17: thêm mục 10 (kết quả thực hiện, lệch so với BRD, việc còn chờ). Theo quyết định chủ dự án 2026-12-24 (OQ-003 đóng, không có vai trò cán bộ an toàn lâm sàng riêng), các chỗ ghi "CSO" ở mục 4, 5, 6, 7, 9 đổi thành "khoa"; miễn tạm D24 giữ nguyên, chờ Trưởng khoa xác nhận. |
 
 ## Thuật ngữ
 
@@ -93,7 +94,7 @@ Việc milestone khác làm (không thành task): bảng `consents` và ghi đ�
 
 | GAP | Mô tả ngắn | FR liên quan |
 |---|---|---|
-| GAP-06 | Màn duyệt AI: đơn vị chỉ đọc từ danh mục, ngoài miền chỉ tô màu, ô chọn 18×18 px, mọi dòng mặc định được giữ → cột "Đơn vị trên phiếu" + xem trước quy đổi, xác nhận giá trị ngoài miền chặn lưu, dòng độ tin cậy thấp và đầu vào điểm bắt đầu chưa chọn, vùng chạm ≥ 24 px (M3.13; gắn HZ-05, HZ-06, HZ-07: ghi "chờ CSO kiểm chứng") | FR-404, FR-409, NFR-020 |
+| GAP-06 | Màn duyệt AI: đơn vị chỉ đọc từ danh mục, ngoài miền chỉ tô màu, ô chọn 18×18 px, mọi dòng mặc định được giữ → cột "Đơn vị trên phiếu" + xem trước quy đổi, xác nhận giá trị ngoài miền chặn lưu, dòng độ tin cậy thấp và đầu vào điểm bắt đầu chưa chọn, vùng chạm ≥ 24 px (M3.13; gắn HZ-05, HZ-06, HZ-07: ghi "chờ khoa kiểm chứng") | FR-404, FR-409, NFR-020 |
 | GAP-07 | Nhãn "Công cụ hỗ trợ — bác sĩ quyết định cuối cùng" — phần màn duyệt AI (M3.13; phần hàng chờ/triage thuộc lát cắt M5, câu chữ gia đình M6; gắn HZ-22) | FR-404 |
 | GAP-20 | Route OCR ở tầng web gọi thẳng server OCR → bỏ route `apps/web/app/api/ai/trich-xuat`, OCR chỉ qua worker → `ai-extractor` (M3.12b) | FR-402, FR-406 |
 | GAP-28 | Màn hình chưa dùng API thật — phần màn tài liệu, duyệt AI, nhập tay (M3.12…M3.16; không đóng ở M3) | FR-1401, FR-1406 (cả hai thuộc M1; M3 chỉ chuyển các màn của mình) |
@@ -104,7 +105,7 @@ GAP-29 ("M3 (hồ sơ)") và GAP-30 ("M3 (báo cáo triệu chứng)") thuộc l
 
 | OQ | Câu hỏi | Chủ sở hữu | Chặn task |
 |---|---|---|---|
-| OQ-003 | Cử CSO; CSO đánh giá HZ-48…HZ-53 trước consumer đầu tiên (OPEN-QUESTIONS 1.11) | Khoa | Không chặn merge M3: chủ dự án miễn tạm cho mọi consumer merge trước M5, gồm `applyStaffTeams` (M2-L15a) và consumer M3 (M3.5b, M3.7, M3.9) (D24); bước write ghi vào OQ-003; CSO vẫn bắt buộc trước consumer cảnh báo/thông báo ở M5 và trước UAT M7 |
+| OQ-003 | Ai ký an toàn lâm sàng — đóng 2026-12-24: Trưởng khoa ký, khoa đánh giá HZ-48…HZ-53 trước consumer đầu tiên (OPEN-QUESTIONS 1.19) | Chủ dự án | Không chặn merge M3: chủ dự án miễn tạm cho mọi consumer merge trước M5, gồm `applyStaffTeams` (M2-L15a) và consumer M3 (M3.5b, M3.7, M3.9) (D24); bước write ghi vào OQ-003; khoa vẫn bắt buộc trước consumer cảnh báo/thông báo ở M5 và trước UAT M7 |
 | OQ-008 | Endpoint AI đích + giao thức worker → `ai-extractor` | Nhóm dự án | Không chặn: dùng đề xuất M1-L14 (D3) |
 | OQ-009 | Hợp đồng API server OCR nội bộ (đơn vị, confidence) | CNTT BV (khoa duyệt chỉ tiêu độ chính xác) | Không chặn M3 (Mock, D17); chặn adapter thật và go-live phần AI |
 | OQ-023 | SLA server OCR, đường mạng | CNTT BV | Không chặn: timeout là cấu hình (D8) |
@@ -128,11 +129,11 @@ Hazard bị ảnh hưởng (task chỉ sửa dòng của mình; mức rủi ro g
 | HZ-06 | M3.7, M3.11, M3.13 | Cờ confidence < 0,8; đầu vào điểm luôn đánh dấu (D6 — đề xuất, chờ khoa, FR-405); không chọn sẵn khi duyệt |
 | HZ-07 | M3.10b | Nhập tay: người nhập ≠ người duyệt theo cấu hình (D23). **M3 không kiểm soát đường duyệt AI** (một người có `document:approve` duyệt một mình) — rủi ro tồn dư chờ khoa (OQ-024, OQ-025, D22) |
 | HZ-16 | — | Không kiểm soát ở M3: giá trị nguy hiểm đi vào hồ sơ nhưng chưa sinh cảnh báo; danh sách critical values chờ khoa, thuộc lát cắt M5/FR-1207 |
-| HZ-18 | M3.7, M3.11, M3.13 | Lưu `identity` từ kết quả trích xuất; server chạy `identityCheck` (`packages/core/src/identity.ts`) khi duyệt: `blocked` → từ chối, không ghi đè (D21); `needsTick` → bắt buộc xác nhận; ca chỉ khớp tên mẹ ("CON BÀ …"), thiếu ngày sinh/mã: chặn khi người chăm sóc có ≥ 2 hồ sơ (đếm toàn viện, không lọc theo phạm vi; không xác định được → chặn), 1 hồ sơ thì tick xác nhận (D26 — chủ dự án chọn tạm, chờ khoa + CSO); biện pháp "bắt buộc ngày sinh hoặc mã" của HAZARD-LOG — đề xuất, chờ khoa; màn duyệt hiện "chỉ khớp tên mẹ", tên các trẻ cùng người chăm sóc trong phạm vi người duyệt và số lượng hồ sơ ngoài phạm vi |
+| HZ-18 | M3.7, M3.11, M3.13 | Lưu `identity` từ kết quả trích xuất; server chạy `identityCheck` (`packages/core/src/identity.ts`) khi duyệt: `blocked` → từ chối, không ghi đè (D21); `needsTick` → bắt buộc xác nhận; ca chỉ khớp tên mẹ ("CON BÀ …"), thiếu ngày sinh/mã: chặn khi người chăm sóc có ≥ 2 hồ sơ (đếm toàn viện, không lọc theo phạm vi; không xác định được → chặn), 1 hồ sơ thì tick xác nhận (D26 — chủ dự án chọn tạm, chờ khoa); biện pháp "bắt buộc ngày sinh hoặc mã" của HAZARD-LOG — đề xuất, chờ khoa; màn duyệt hiện "chỉ khớp tên mẹ", tên các trẻ cùng người chăm sóc trong phạm vi người duyệt và số lượng hồ sơ ngoài phạm vi |
 | HZ-19 | M3.10a, M3.11 | Lưu `sampledAt` đúng để lõi tính tuổi tại ngày lấy mẫu; phần tính điểm thuộc lõi FR-301/FR-302 |
 | HZ-20 | M3.10a, M3.11 | Người nhập/duyệt ghi `dialysis` cho nhóm MELD |
 | HZ-22 | M3.13 | Nhãn hỗ trợ quyết định trên màn duyệt AI (GAP-07) |
-| HZ-36, HZ-48, HZ-49, HZ-50, HZ-52 | M3.5b, M3.7, M3.9 | Consumer đầu tiên của luồng tài liệu/AI: idempotent qua `processed_events`, payload validate bằng schema, retry/DLQ theo M1; CSO chưa đánh giá — miễn tạm theo D24 (OQ-003); bước write thêm ghi chú này vào các dòng HZ, mức giữ "Chờ đánh giá" |
+| HZ-36, HZ-48, HZ-49, HZ-50, HZ-52 | M3.5b, M3.7, M3.9 | Consumer đầu tiên của luồng tài liệu/AI: idempotent qua `processed_events`, payload validate bằng schema, retry/DLQ theo M1; khoa chưa đánh giá — miễn tạm theo D24 (OQ-003); bước write thêm ghi chú này vào các dòng HZ, mức giữ "Chờ đánh giá" |
 | HZ-37 | M3.11 | Duyệt theo `version`; người duyệt sau → 409 `VERSION_CONFLICT` |
 | HZ-51 | M3.7a, M3.7, M3.9 | Kiểm lại `aiReading` trước khi gọi OCR và trước khi lưu; job đã rút đồng ý được handler đưa `ai` về `none` |
 | HZ-61 | M3.3b, M3.4, M3.15 | Key UUID do server cấp, `complete` bỏ key client, kiểm phạm vi mọi bước, test chéo người bệnh, màn tải lên mobile hiện tên + ngày sinh trẻ đang chọn |
@@ -142,10 +143,10 @@ Hazard bị ảnh hưởng (task chỉ sửa dòng của mình; mức rủi ro g
 
 | ID | Mối nguy | Nguyên nhân | Hậu quả | Biện pháp kiểm soát hiện có / đề xuất | Yêu cầu liên quan | Mức rủi ro ban đầu | Chủ sở hữu | Trạng thái | Nguồn |
 |---|---|---|---|---|---|---|---|---|---|
-| HZ-61 | Tệp tài liệu (object) gắn nhầm người bệnh khi tải lên | Client gửi object key/`patientId` khác; `complete` tin key client; job trích xuất đọc nhầm object; người chăm sóc nhiều hồ sơ chọn nhầm trẻ | Kết quả của trẻ này nằm ở hồ sơ trẻ khác, điểm PELD/MELD sai | Đề xuất: key UUID do server cấp gắn `documentId` + `patientId`, `complete` bỏ key client (FR-1102), kiểm phạm vi ở mọi bước, test chéo người bệnh, màn tải lên hiện tên + ngày sinh trẻ đang chọn; đề xuất, chờ CSO + khoa | FR-1102, FR-1104, FR-404 | Chờ đánh giá | Trưởng nhóm kỹ thuật; khoa xác nhận | Mở | M3-BRD; liên quan HZ-18 (phiếu của trẻ khác), HZ-57 (sai định danh khi tiếp nhận) |
-| HZ-62 | Phiếu xét nghiệm đã tải lên không được ai xem xét | Scan `failed`/kẹt `pending`, `ai: failed`, OCR tắt; rút `aiReading` khi `extracted` làm hủy giá trị chưa duyệt (D7); nhập tay chờ duyệt mà ngoài giờ không có người duyệt thứ hai (D23); trạng thái không hiện cho người tải và nhân viên | Kết quả bất thường không được nhập hồ sơ, chậm xử trí | Đề xuất: trạng thái tài liệu hiện trên web + mobile, quét lại `failed → pending`, `ai: failed`/503 dẫn tới nhập tay (FR-408), nhóm điều trị thấy danh sách nhập tay chờ duyệt; đề xuất, chờ CSO + khoa | FR-1103, FR-406, FR-408 | Chờ đánh giá | Kỹ thuật + khoa | Mở | M3-BRD |
+| HZ-61 | Tệp tài liệu (object) gắn nhầm người bệnh khi tải lên | Client gửi object key/`patientId` khác; `complete` tin key client; job trích xuất đọc nhầm object; người chăm sóc nhiều hồ sơ chọn nhầm trẻ | Kết quả của trẻ này nằm ở hồ sơ trẻ khác, điểm PELD/MELD sai | Đề xuất: key UUID do server cấp gắn `documentId` + `patientId`, `complete` bỏ key client (FR-1102), kiểm phạm vi ở mọi bước, test chéo người bệnh, màn tải lên hiện tên + ngày sinh trẻ đang chọn; đề xuất, chờ khoa | FR-1102, FR-1104, FR-404 | Chờ đánh giá | Trưởng nhóm kỹ thuật; khoa xác nhận | Mở | M3-BRD; liên quan HZ-18 (phiếu của trẻ khác), HZ-57 (sai định danh khi tiếp nhận) |
+| HZ-62 | Phiếu xét nghiệm đã tải lên không được ai xem xét | Scan `failed`/kẹt `pending`, `ai: failed`, OCR tắt; rút `aiReading` khi `extracted` làm hủy giá trị chưa duyệt (D7); nhập tay chờ duyệt mà ngoài giờ không có người duyệt thứ hai (D23); trạng thái không hiện cho người tải và nhân viên | Kết quả bất thường không được nhập hồ sơ, chậm xử trí | Đề xuất: trạng thái tài liệu hiện trên web + mobile, quét lại `failed → pending`, `ai: failed`/503 dẫn tới nhập tay (FR-408), nhóm điều trị thấy danh sách nhập tay chờ duyệt; đề xuất, chờ khoa | FR-1103, FR-406, FR-408 | Chờ đánh giá | Kỹ thuật + khoa | Mở | M3-BRD |
 
-Không đặt giá trị lâm sàng: hệ số quy đổi lấy từ SRS Phụ lục 6.1–6.2 (chỉ các quy đổi FR-409 nêu); 0,8 từ FR-405; 30/giờ từ FR-407 và 6.8 (đề xuất cần duyệt); miền sinh lý chờ khoa (OQ-025). Task an toàn (M3.1, M3.3b, M3.4, M3.5b, M3.7a, M3.7, M3.9, M3.10a, M3.10b, M3.11, M3.12, M3.13, M3.14, M3.15) ghi trong PR: "Cập nhật dòng HZ-xx; logic an toàn: ký duyệt CSO + khoa chờ (gate trước UAT M7); không đánh dấu control đã kiểm chứng; mức rủi ro giữ 'Chờ đánh giá'". PR của consumer (M3.5b, M3.7, M3.9) thêm: "CSO chưa đánh giá HZ-48…HZ-53 — miễn tạm theo D24 (OQ-003); CSO bắt buộc trước consumer M5 và UAT M7".
+Không đặt giá trị lâm sàng: hệ số quy đổi lấy từ SRS Phụ lục 6.1–6.2 (chỉ các quy đổi FR-409 nêu); 0,8 từ FR-405; 30/giờ từ FR-407 và 6.8 (đề xuất cần duyệt); miền sinh lý chờ khoa (OQ-025). Task an toàn (M3.1, M3.3b, M3.4, M3.5b, M3.7a, M3.7, M3.9, M3.10a, M3.10b, M3.11, M3.12, M3.13, M3.14, M3.15) ghi trong PR: "Cập nhật dòng HZ-xx; logic an toàn: ký duyệt khoa chờ (gate trước UAT M7); không đánh dấu control đã kiểm chứng; mức rủi ro giữ 'Chờ đánh giá'". PR của consumer (M3.5b, M3.7, M3.9) thêm: "khoa chưa đánh giá HZ-48…HZ-53 — miễn tạm theo D24 (OQ-003); khoa bắt buộc trước consumer M5 và UAT M7".
 
 ## 6. Quyết định đề xuất
 
@@ -176,9 +177,9 @@ Dòng ghi "chủ dự án chọn tạm 2026-12-23" là lựa chọn tại gate v
 | D21 | Danh tính trên phiếu lệch (HZ-18) | Chặn duyệt, không ghi đè (giữ hành vi `identityCheck` của prototype) — chủ dự án chọn tạm 2026-12-23, chờ khoa | lâm sàng | Khoa |
 | D22 | Bác sĩ đồng ký giá trị AI đầu vào điểm | M3 không thêm cấu hình đồng ký; ghi rủi ro tồn dư HZ-07; chốt cùng OQ-024/OQ-025 — chủ dự án chọn tạm 2026-12-23 | lâm sàng | Khoa |
 | D23 | Đối soát hai người khi nhập tay (OQ-025) | `labDualControl` bật mặc định (người nhập ≠ người duyệt), danh sách chờ duyệt hiện cho nhóm điều trị, nhãn "chưa duyệt" — chủ dự án chọn tạm 2026-12-23, chờ khoa | lâm sàng | Khoa |
-| D24 | Cổng CSO trước consumer đầu tiên (OQ-003) | Miễn tạm cho mọi consumer merge trước M5, gồm `applyStaffTeams` (M2-L15a) và consumer M3 (M3.5b, M3.7, M3.9): merge trước khi CSO đánh giá HZ-48…HZ-53; bước write của workflow này cập nhật OQ-003 (tăng phiên bản sổ, thêm dòng lịch sử, như bản 1.11) và thêm ghi chú vào HZ-36, HZ-48, HZ-49, HZ-50, HZ-52 trước khi M3.5b merge; CSO vẫn bắt buộc trước consumer cảnh báo/thông báo ở M5 và trước UAT M7 — chủ dự án chọn 2026-12-23 | lâm sàng | Chủ dự án; Khoa (OQ-003) |
+| D24 | Cổng khoa đánh giá trước consumer đầu tiên (OQ-003) | Miễn tạm cho mọi consumer merge trước M5, gồm `applyStaffTeams` (M2-L15a) và consumer M3 (M3.5b, M3.7, M3.9): merge trước khi khoa đánh giá HZ-48…HZ-53; bước write của workflow này cập nhật OQ-003 (tăng phiên bản sổ, thêm dòng lịch sử, như bản 1.11) và thêm ghi chú vào HZ-36, HZ-48, HZ-49, HZ-50, HZ-52 trước khi M3.5b merge; khoa vẫn bắt buộc trước consumer cảnh báo/thông báo ở M5 và trước UAT M7 — chủ dự án chọn 2026-12-23 | lâm sàng | Chủ dự án; Khoa (OQ-003) |
 | D25 | App nhân viên tải tài liệu (M3.16) | Không chặn thoát (Q3); làm nếu PO muốn trong V1 | phạm vi | PO |
-| D26 | Phiếu chỉ khớp tên mẹ ("CON BÀ …"), thiếu ngày sinh/mã (HZ-18) | Chặn duyệt khi người chăm sóc có ≥ 2 hồ sơ; 1 hồ sơ thì tick xác nhận. Cách đếm: mọi hồ sơ trong viện có tên mẹ/người chăm sóc trùng tên mẹ trên phiếu, cộng hồ sơ liên kết cùng tài khoản người chăm sóc; không lọc theo phạm vi người duyệt; không xác định được → coi là ≥ 2 (chặn). Luật đặt phía server ở M3.11, `identityCheck` thêm trường additive cho biết khớp qua tên mẹ (các ca khác giữ nguyên kết quả), có test — chủ dự án chọn tạm 2026-12-23 (gate vòng 2, cách đếm gate vòng 3), chờ khoa + CSO | lâm sàng | Khoa + CSO |
+| D26 | Phiếu chỉ khớp tên mẹ ("CON BÀ …"), thiếu ngày sinh/mã (HZ-18) | Chặn duyệt khi người chăm sóc có ≥ 2 hồ sơ; 1 hồ sơ thì tick xác nhận. Cách đếm: mọi hồ sơ trong viện có tên mẹ/người chăm sóc trùng tên mẹ trên phiếu, cộng hồ sơ liên kết cùng tài khoản người chăm sóc; không lọc theo phạm vi người duyệt; không xác định được → coi là ≥ 2 (chặn). Luật đặt phía server ở M3.11, `identityCheck` thêm trường additive cho biết khớp qua tên mẹ (các ca khác giữ nguyên kết quả), có test — chủ dự án chọn tạm 2026-12-23 (gate vòng 2, cách đếm gate vòng 3), chờ khoa | lâm sàng | khoa |
 | D27 | Handler trích xuất | M3.7 đăng ký một handler cho cả `document.scanned.v1` và `lab.extract-requested.v1`; M3.8 chỉ phát event — chủ dự án chọn 2026-12-23 | kỹ thuật | Tech lead |
 
 ## 7. Task (mỗi task chạy brd-to-pr thành 1 PR)
@@ -349,7 +350,7 @@ Quy ước chung:
 
 ### M3.17: Kiểm tiêu chí thoát M3
 - FR: tiêu chí thoát BRD 13.2
-- Tiêu chí chấp nhận: Given mọi task M3 bắt buộc đã merge, When chạy (a), (b), (c) của mục 1 trên `main`, Then xanh; `tasks/plan.md` ghi M3 xong và ghi việc còn chờ (OQ-009, OQ-023, `BvOcrAdapter` — D17; FR-1105 — D11; M3.16 nếu chưa làm); PROTOTYPE-GAPS, HAZARD-LOG ghi "chờ CSO kiểm chứng" cho GAP/HZ gắn hazard.
+- Tiêu chí chấp nhận: Given mọi task M3 bắt buộc đã merge, When chạy (a), (b), (c) của mục 1 trên `main`, Then xanh; `tasks/plan.md` ghi M3 xong và ghi việc còn chờ (OQ-009, OQ-023, `BvOcrAdapter` — D17; FR-1105 — D11; M3.16 nếu chưa làm); PROTOTYPE-GAPS, HAZARD-LOG ghi "chờ khoa kiểm chứng" cho GAP/HZ gắn hazard.
 - Phụ thuộc: M3.1, M3.2, M3.3a, M3.3b, M3.4, M3.5a, M3.5b, M3.6, M3.7a, M3.7, M3.8a, M3.8, M3.9, M3.10a, M3.10b, M3.11, M3.12, M3.12b, M3.13, M3.14, M3.15 (+ M3.16 nếu PO giữ)
 - Vùng: docs, api (test)
 - Task đưa vào brd-to-pr: "M3.17: Chạy kiểm tiêu chí thoát M3 và cập nhật sổ."
@@ -391,13 +392,41 @@ SRS deviation cần BA xử lý:
 - FR-408 "nếu khoa yêu cầu đối soát hai người" — M3 mặc định bật (D23).
 - `TECH-STACK.md:32` ghi kiểm magic bytes ở job scan, ARCHITECTURE ADR-006 ghi ở `complete` — theo ARCHITECTURE (D9), bước write sửa TECH-STACK.
 - `LabResult` theo ADR-014 chưa có `dialysis`, `status` (chờ duyệt nhập tay) — bổ sung ở M3.2 (contract-first), cột DB ở M3.10a; BA cập nhật SRS 3.3.
-- HZ-18 ca chỉ khớp tên mẹ: chặn khi người chăm sóc có ≥ 2 hồ sơ (D26) chưa có trong SRS FR-404 — chờ khoa + CSO.
+- HZ-18 ca chỉ khớp tên mẹ: chặn khi người chăm sóc có ≥ 2 hồ sơ (D26) chưa có trong SRS FR-404 — chờ khoa.
 
 Rủi ro:
 - OQ-009/OQ-023 chưa có → phần AI chỉ chạy Mock; go-live AI phụ thuộc CNTT BV (D17); FR-408 là đường dự phòng.
 - Miền sinh lý chưa chốt (OQ-025) → cảnh báo ngoài miền chưa hoạt động, HZ-05 chỉ kiểm soát một phần.
 - HZ-07 trên đường duyệt AI không được kiểm soát ở M3 (D22); HZ-16 không kiểm soát ở M3.
 - HZ-18 ca anh chị em cùng mẹ chỉ kiểm soát một phần tới khi khoa chốt: người chăm sóc 1 hồ sơ vẫn tick được; biện pháp "bắt buộc ngày sinh hoặc mã" chờ khoa.
-- Consumer trước M5 (M2-L15a, M3) merge trước khi CSO đánh giá HZ-48…HZ-53 (D24); chưa cử CSO (OQ-003) thì M5 (consumer cảnh báo), M7 và M8 bị chặn.
+- Consumer trước M5 (M2-L15a, M3) merge trước khi khoa đánh giá HZ-48…HZ-53 (D24); khoa chưa đánh giá thì M5 (consumer cảnh báo), M7 và M8 bị chặn.
 - `labDualControl` bật có thể làm giá trị nhập tay kẹt "chờ duyệt" ngoài giờ (HZ-62).
 - Bus factor 1 (OQ-001): 23 task M3 sau M2.
+
+## 10. Kết quả thực hiện (M3.17, 2026-12-24)
+
+Chuỗi nhánh `docs/m3-brd` → `feat/m3-2-contracts` → … → `feat/m3-13-web-ai-review` → `feat/m3-17-exit-check`, mỗi task một commit, ghép trên `main` (đã gồm M2). Chưa push, chưa merge. M3.16 (app nhân viên, tùy chọn — D25) không làm.
+
+Tiêu chí thoát (mục 1):
+- (a) Upload 3 phía — đạt. API: test tích hợp `labs-upload`, `labs-view`, `labs-scan` trên MinIO + ClamAV thật. Web nhân viên và app người chăm sóc (Expo web) kiểm tay với api + worker + MinIO + ClamAV thật: tải lên → `pending` → `clean` → xem qua presigned GET; liên kết mức `view` không có nút tải. Chưa kiểm trên thiết bị thật; app mobile chạy bản web.
+- (b) Chuỗi cổng — đạt: `apps/api/test/int/labs-extract-route.test.mjs` kiểm theo thứ tự 503 `SERVICE_UNAVAILABLE` → 401 `AUTH_REQUIRED` → 403 `SCOPE_DENIED` → 403 `CONSENT_REQUIRED`, thêm 409 `DOCUMENT_NOT_CLEAN` và 429 `RATE_LIMITED` (30/31).
+- (c) Test thoát M2 vẫn xanh: `pnpm typecheck && pnpm test && pnpm lint` đạt; `pnpm test:int` 40 tệp, 344 test đạt (gồm `authz-matrix`, `auth-guard`).
+
+Lệch so với BRD (đề xuất, chờ người duyệt nêu ở cột cuối):
+
+| Nội dung | Task | Chờ |
+|---|---|---|
+| Tên event `lab.extractRequested.v1` (camelCase theo pattern envelope), không phải `lab.extract-requested.v1` | M3.2 | Tech lead |
+| Body `complete` gửi kèm key/`patientId` bị từ chối 400 (contract body rỗng strict), không "bỏ qua" | M3.3b | Tech lead |
+| Tài liệu/kết quả không tồn tại hoặc ngoài phạm vi trả 403 `SCOPE_DENIED` (không 404) để không lộ sự tồn tại | M3.3b, M3.4, M3.10b | Tech lead |
+| Quét lại cần `document:approve` (nhân viên) | M3.5b | PO |
+| Giới hạn 30/giờ chỉ đếm yêu cầu được chấp nhận | M3.8 | PO |
+| Đọc kết quả trích xuất chỉ cho nhân viên; danh sách nhập tay chờ duyệt cần `record:edit` | M3.8, M3.10a | Khoa |
+| `GET /v1/me` trả thêm `id` (đảo lựa chọn M2-L4a) để khóa nút tự duyệt | M3.14 | Tech lead |
+| D26 đếm cả tên liên hệ khẩn cấp; một liên hệ không giải mã được → chặn | M3.11 | Khoa |
+| Nhiều người giám hộ: một người rút/từ chối `aiReading` → không hợp lệ; chưa xét `noticeVersion` | M3.7a | Pháp chế (OQ-026, OQ-027) |
+| Màn dùng API thật nằm ở mục "Tài liệu trên hệ thống" của tab Kết quả; duyệt AI ngay trong mục này (không qua `/doctor/review/[id]`); tab mock giữ cho demo (GAP-28) | M3.12, M3.12b, M3.13 | PO |
+| Chặn ≤ 0 áp cho mọi chỉ số (vd. `basoPct` 0 %); `biliDirect` mg/dL không quy đổi | M3.1 | Khoa |
+| GAP-06 xong phần code, chờ khoa kiểm chứng (chưa đóng) | M3.13 | Khoa |
+
+Việc còn chờ: OQ-009, OQ-023, `BvOcrAdapter` (D17); FR-1105 (D11); M3.16 (D25); D24 — OQ-003 đã đóng (Trưởng khoa ký, khoa đánh giá HZ-48…HZ-53 trước consumer đầu tiên), miễn tạm cho consumer M3 chờ Trưởng khoa xác nhận trước khi merge; task lõi FR-1601 phải gọi `applyAiReadingWithdrawal` trong cùng transaction rút đồng ý (M3.9); SRS FR-402/FR-406 và BRD còn nhắc route OCR tầng web đã xóa (BA cập nhật); object tải lên mà không gọi `complete` chưa được dọn; job scan giữ transaction tới 60 giây mỗi lần thử; `docker-compose.stack.yml` chưa có MinIO/ClamAV; CI không chạy ClamAV (test ClamAV thật tự bỏ qua).
