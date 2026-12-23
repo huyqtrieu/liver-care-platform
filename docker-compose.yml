@@ -67,7 +67,8 @@ services:
 
   # ClamAV (clamd on :3310): upload malware scan. First start downloads signatures (needs Internet once); the volume keeps them for offline use.
   clamav:
-    image: clamav/clamav:1.4
+    # Debian variant: same ClamAV 1.4, but multi-arch (the Alpine `clamav/clamav` image has no arm64 build).
+    image: clamav/clamav-debian:1.4
     ports: ["127.0.0.1:${CLAMAV_PORT:-3310}:3310"]
     volumes: [clamavdb:/var/lib/clamav]
 

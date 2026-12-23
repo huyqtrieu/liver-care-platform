@@ -30,14 +30,14 @@ Không có endpoint, service hay seed (seed ở L4).
 
 ## Cột theo bảng
 
-| Bảng | Cột (camelCase trong TS) | Nguồn |
-|---|---|---|
-| `staff_users` | `id`, `username` unique, `passwordHash` null (tài khoản `invited` chưa có mật khẩu), `role`, `name`, `title` null, `status` mặc định `invited`, `mfa` bool, `totpSecretEnc` null, `phoneEnc` null, `phoneHmac` null + index, `lockedUntil`, `pledgeVersion`, `lastLoginAt`, `invitedAt`, `createdAt`, `updatedAt` | SRS 4 `StaffUser`; NFR-013, NFR-016; ciphertext định dạng L2 |
-| `staff_sessions` | `id` (= `familyId`, = `jti` ở L6), `staffId` FK, `startedAt`, `lastActivityAt`, `revokedAt` | FR-1002, FR-1009 |
-| `refresh_tokens` | `id`, `staffId` FK, `familyId` FK → `staff_sessions.id`, `tokenHash` unique, `expiresAt`, `revokedAt`, `createdAt` | FR-1002, NFR-013 (không lưu token rõ) |
-| `care_teams` | `id`, `name`, `createdAt` | SRS 4 `CareTeam` |
-| `team_members` | PK (`teamId` FK, `staffId` FK) | SRS 4 `StaffUser.teamIds[]` / `CareTeam.memberIds[]` |
-| `access_grants` | `id`, `staffId` FK, `patientId` (FK ở L4), `kind`, `reason` (`CHECK` ≥ 15 ký tự), `grantedAt`, `expiresAt`, `revokedAt`, `reviewedBy` FK null, `reviewedAt`, `reviewNote` + index (`staffId`, `patientId`) | SRS 4 `AccessGrant`; FR-1007 |
+| Bảng             | Cột (camelCase trong TS)                                                                                                                                                                                                                                                                                          | Nguồn                                                        |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `staff_users`    | `id`, `username` unique, `passwordHash` null (tài khoản `invited` chưa có mật khẩu), `role`, `name`, `title` null, `status` mặc định `invited`, `mfa` bool, `totpSecretEnc` null, `phoneEnc` null, `phoneHmac` null + index, `lockedUntil`, `pledgeVersion`, `lastLoginAt`, `invitedAt`, `createdAt`, `updatedAt` | SRS 4 `StaffUser`; NFR-013, NFR-016; ciphertext định dạng L2 |
+| `staff_sessions` | `id` (= `familyId`, = `jti` ở L6), `staffId` FK, `startedAt`, `lastActivityAt`, `revokedAt`                                                                                                                                                                                                                       | FR-1002, FR-1009                                             |
+| `refresh_tokens` | `id`, `staffId` FK, `familyId` FK → `staff_sessions.id`, `tokenHash` unique, `expiresAt`, `revokedAt`, `createdAt`                                                                                                                                                                                                | FR-1002, NFR-013 (không lưu token rõ)                        |
+| `care_teams`     | `id`, `name`, `createdAt`                                                                                                                                                                                                                                                                                         | SRS 4 `CareTeam`                                             |
+| `team_members`   | PK (`teamId` FK, `staffId` FK)                                                                                                                                                                                                                                                                                    | SRS 4 `StaffUser.teamIds[]` / `CareTeam.memberIds[]`         |
+| `access_grants`  | `id`, `staffId` FK, `patientId` (FK ở L4), `kind`, `reason` (`CHECK` ≥ 15 ký tự), `grantedAt`, `expiresAt`, `revokedAt`, `reviewedBy` FK null, `reviewedAt`, `reviewNote` + index (`staffId`, `patientId`)                                                                                                        | SRS 4 `AccessGrant`; FR-1007                                 |
 
 `team_members` và `access_grants` (module `access`) có FK sang `staff_users` (module `identity`). Test kiến trúc cho phép
 `schema.ts` import `schema.ts` của module khác.
@@ -52,6 +52,7 @@ không nhận biểu thức). `test:int` build, rồi dùng URL bootstrap (super
 áp file theo DB, chạy test trong `test/int/**`, cuối cùng `DROP DATABASE … WITH (FORCE)`. `pnpm test` loại `test/int/**`.
 
 **Tiêu chí chấp nhận:**
+
 - [x] Docker init (volume rỗng) và `test:int` cùng dùng một file SQL theo DB; `pnpm test` không cần Postgres chạy
 - [x] Test khói: role owner tạo được bảng trong DB test; `liver_care_app` không tạo được bảng nhưng INSERT/SELECT được bảng do owner tạo
 - [x] DB test bị xóa kể cả khi test đỏ
@@ -62,6 +63,7 @@ không nhận biểu thức). `test:int` build, rồi dùng URL bootstrap (super
 **Quy mô:** M
 
 ### Checkpoint A (sau Task 1)
+
 - [x] `pnpm typecheck && pnpm test && pnpm lint` xanh; `test:int` xanh trên volume mới
 
 ### Task 2: drizzle-kit + schema `identity` + migration đầu
@@ -71,6 +73,7 @@ không nhận biểu thức). `test:int` build, rồi dùng URL bootstrap (super
 sinh migration. Trong `createDb` đặt `casing: 'snake_case'`. `setup.mjs` chạy `migrate()` bằng role owner.
 
 **Tiêu chí chấp nhận:**
+
 - [x] `drizzle-kit generate` chạy sạch khi chưa có `src/platform/schema.ts`; chạy lại thì không sinh migration mới
 - [x] Test tích hợp: `migrate()` chạy 2 lần trên DB rỗng không lỗi; có 3 bảng; các `CHECK` của `role`/`status` từ chối giá trị lạ
 - [x] `refresh_tokens` không có cột chứa token rõ; `liver_care_app` INSERT được `staff_users` với `phoneEnc` lấy từ `fieldCrypto().encrypt` (L2)
@@ -85,6 +88,7 @@ sinh migration. Trong `createDb` đặt `casing: 'snake_case'`. `setup.mjs` ch�
 **Mô tả:** `modules/access/schema.ts` (`care_teams`, `team_members`, `access_grants`) có FK sang `identity/schema.ts`; sinh migration thứ hai.
 
 **Tiêu chí chấp nhận:**
+
 - [x] Test tích hợp: `kind = 'onCall'` bị từ chối; `reason` dưới 15 ký tự bị từ chối; `team_members` trùng cặp bị từ chối
 - [x] Xóa `staff_users` đang được tham chiếu thì bị FK chặn (không cascade xóa dấu vết grant)
 - [x] Test kiến trúc vẫn xanh (import `access/schema.ts` → `identity/schema.ts`)
@@ -95,19 +99,20 @@ sinh migration. Trong `createDb` đặt `casing: 'snake_case'`. `setup.mjs` ch�
 **Quy mô:** S
 
 ### Checkpoint B — xong L1b
+
 - [x] Mọi tiêu chí L1b trong M1-BRD §6 đạt; `docker compose down -v && pnpm infra:up && db:migrate` ×2 sạch
 - [ ] PR ghi: SRS mục 4 chưa có `StaffSession`, `RefreshToken`, `phoneHmac`, TOTP secret (BRD L16a xử lý, không tự sửa SRS)
 - [ ] Người duyệt xem trước khi bắt đầu L3
 
 ## Rủi ro
 
-| Rủi ro | Mức | Giảm thiểu |
-|---|---|---|
-| `docker compose down -v` xóa dữ liệu dev local | Thấp (chỉ dữ liệu giả) | Ghi trong PR và README; bắt buộc vì init chỉ chạy trên volume rỗng |
-| Glob drizzle-kit báo lỗi khi `platform/schema.ts` chưa có | Thấp | Kiểm ở Task 2; nếu lỗi thì liệt kê đường dẫn module rõ ràng, thêm `platform` ở L11 |
-| `pnpm format` (Biome) định dạng lại `drizzle/meta/*.json`, lần generate sau ra diff | Trung bình | Thêm `!apps/api/drizzle` vào `biome.json` `files.includes` (thêm 1 file vào Task 2) |
-| L6 cần cột chưa có (vd lý do thu hồi phiên) → vi phạm "L5–L8 không migration" | Trung bình | Lý do (`refreshReused`, `sessionMax`, `idle`) chỉ trả trong response/audit, không lưu ở bảng; rà lại L5–L8 trước khi merge |
-| Hội đồng đổi ORM (OQ-007) | Thấp | Đã ghi trong BRD §4; không làm thêm gì |
+| Rủi ro                                                                              | Mức                    | Giảm thiểu                                                                                                                 |
+| ----------------------------------------------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `docker compose down -v` xóa dữ liệu dev local                                      | Thấp (chỉ dữ liệu giả) | Ghi trong PR và README; bắt buộc vì init chỉ chạy trên volume rỗng                                                         |
+| Glob drizzle-kit báo lỗi khi `platform/schema.ts` chưa có                           | Thấp                   | Kiểm ở Task 2; nếu lỗi thì liệt kê đường dẫn module rõ ràng, thêm `platform` ở L11                                         |
+| `pnpm format` (Biome) định dạng lại `drizzle/meta/*.json`, lần generate sau ra diff | Trung bình             | Thêm `!apps/api/drizzle` vào `biome.json` `files.includes` (thêm 1 file vào Task 2)                                        |
+| L6 cần cột chưa có (vd lý do thu hồi phiên) → vi phạm "L5–L8 không migration"       | Trung bình             | Lý do (`refreshReused`, `sessionMax`, `idle`) chỉ trả trong response/audit, không lưu ở bảng; rà lại L5–L8 trước khi merge |
+| Hội đồng đổi ORM (OQ-007)                                                           | Thấp                   | Đã ghi trong BRD §4; không làm thêm gì                                                                                     |
 
 ## Ghi chú triển khai
 
