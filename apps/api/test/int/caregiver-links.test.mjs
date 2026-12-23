@@ -34,19 +34,22 @@ const rejectedBy = async (sql, params) => {
   assert.fail('expected the insert to be rejected')
 }
 
+// Seed rows only: other test files add synthetic caregivers and links to the same database (M2-L8a).
+const SEED = "id::text LIKE '00000000-0000-4000-8000-%'"
+
 test('seed adds caregivers idempotently: phones encrypted, blind index matches, active accounts saw the notice', async () => {
   const counts = async () =>
     (
-      await q(`SELECT (SELECT count(*) FROM patient_users)::int AS users,
-                      (SELECT count(*) FROM patient_links)::int AS links,
-                      (SELECT count(*) FROM consents)::int AS consents`)
+      await q(`SELECT (SELECT count(*) FROM patient_users WHERE ${SEED})::int AS users,
+                      (SELECT count(*) FROM patient_links WHERE ${SEED})::int AS links,
+                      (SELECT count(*) FROM consents WHERE ${SEED})::int AS consents`)
     )[0]
   const first = await counts()
   await seed(db, crypto)
   assert.deepEqual(await counts(), first)
   assert.deepEqual(first, { users: 8, links: 9, consents: 6 })
 
-  for (const u of await q('SELECT * FROM patient_users')) {
+  for (const u of await q(`SELECT * FROM patient_users WHERE ${SEED}`)) {
     const phone = crypto.decrypt(u.phone_enc, `patient_users.phone_enc:${u.id}`)
     assert.match(phone, /^0900\d{6}$/)
     assert.ok(!u.phone_enc.includes(phone))
@@ -57,7 +60,7 @@ test('seed adds caregivers idempotently: phones encrypted, blind index matches, 
 
 test('seed links: all six statuses, a guardian with two active records, a view link, patients of the M1 teams', async () => {
   const links = await q(
-    'SELECT l.*, p.team_id FROM patient_links l JOIN patients p ON p.id = l.patient_id ORDER BY l.created_at',
+    `SELECT l.*, p.team_id FROM patient_links l JOIN patients p ON p.id = l.patient_id WHERE l.${SEED} ORDER BY l.created_at`,
   )
   assert.deepEqual(
     new Set(links.map((l) => l.status)),

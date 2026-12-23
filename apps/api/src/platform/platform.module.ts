@@ -7,6 +7,7 @@ import { createDb, DB, type Db } from './db'
 import { ENV, type Env, parseEnv } from './env'
 import { loggerParams } from './logging'
 import { closeRedis, createRedis, REDIS } from './redis'
+import { createSms, SMS_SENDER } from './sms'
 
 /** Shared infra for every module: validated env, Drizzle handle, Valkey client, field crypto, audit writer, JSON logger. Bad env throws at boot (ARC-09). */
 @Global()
@@ -18,8 +19,9 @@ import { closeRedis, createRedis, REDIS } from './redis'
     { provide: REDIS, inject: [ENV], useFactory: (env: Env) => createRedis(env.REDIS_URL) },
     { provide: FIELD_CRYPTO, inject: [ENV], useFactory: (env: Env) => fieldCrypto(env) },
     { provide: AUDIT, inject: [DB], useFactory: (db: Db) => createAudit(db) },
+    { provide: SMS_SENDER, inject: [ENV], useFactory: (env: Env) => createSms(env) },
   ],
-  exports: [ENV, DB, REDIS, FIELD_CRYPTO, AUDIT],
+  exports: [ENV, DB, REDIS, FIELD_CRYPTO, AUDIT, SMS_SENDER],
 })
 export class PlatformModule implements OnApplicationShutdown {
   constructor(

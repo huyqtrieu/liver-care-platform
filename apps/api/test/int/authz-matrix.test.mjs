@@ -1,6 +1,6 @@
 // M2-L6: every registered route over HTTP — no token → 401 (FR-1006 public list aside), each staff role → allowed or
 // 403 SCOPE_DENIED per SRS 6.7 (`grants`, pinned to the SRS by packages/core/src/access-matrix.test.ts). Synthetic only.
-// The caregiver role joins these tables with M2-L8a.
+// The caregiver role (M2-L8a) signs in with an `active` link to the in-team patient.
 import '../env.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -17,6 +17,9 @@ const { errorEnvelopeSchema } = require('@liver-care/contracts')
 const { grants, PATIENT_SCOPED } = require('@liver-care/core')
 
 const STAFF_ROLES = ['nurse', 'doctor', 'head', 'admin']
+const ROLES = [...STAFF_ROLES, 'caregiver']
+// @Authenticated() routes that are still staff-only: reauth needs a password + TOTP a caregiver does not have.
+const STAFF_ONLY_AUTHENTICATED = ['/v1/auth/reauth']
 
 let app
 let url
@@ -39,8 +42,19 @@ const call = async ({ method, path }, token) => {
 }
 const withPatient = (route, patientId) => ({ ...route, path: route.path.replace(/:[A-Za-z]+/g, patientId) })
 
-/** Active staff member of `teamId` (nurse/doctor) with a live session. */
+/** Active staff member of `teamId` (nurse/doctor) with a live session; a caregiver linked to `patientIn`. */
 const signIn = async (role) => {
+  if (role === 'caregiver') {
+    const [u] = await q(
+      "INSERT INTO patient_users (name, phone_enc, phone_hmac, status) VALUES ('Mẹ Tổng Hợp', 'x', $1, 'active') RETURNING id",
+      [`h_${randomUUID()}`],
+    )
+    await q(
+      "INSERT INTO patient_links (user_id, patient_id, relation, basis, level, status) VALUES ($1, $2, 'Mẹ', 'guardian', 'full', 'active')",
+      [u.id, patientIn],
+    )
+    return (await db.transaction((tx) => tokenService.startPatientSession(tx, u.id, new Date()))).accessToken
+  }
   const [staff] = await q(
     "INSERT INTO staff_users (username, role, name, status) VALUES ($1, $2, 'NV Tổng Hợp', 'active') RETURNING id",
     [`u_${randomUUID()}`, role],
@@ -118,14 +132,15 @@ test('FR-1006: every non-public route answers 401 AUTH_REQUIRED without a token'
   }
 })
 
-test('SRS 6.7: each staff role on each route → past the guard when granted, else 403 SCOPE_DENIED', async () => {
-  for (const role of STAFF_ROLES)
+test('SRS 6.7: each role on each route → past the guard when granted, else 403 SCOPE_DENIED', async () => {
+  for (const role of ROLES)
     for (const route of routes.filter((r) => !r.isPublic)) {
       const label = `${role} ${route.method} ${route.path}`
       // A fresh session per call: logout revokes the one it runs on.
       const res = await call(withPatient(route, patientIn), await signIn(role))
       // Granted: anything but 401/403 (an empty body may well be 400 — the guard let it through).
-      if (route.authenticated || grants[role].includes(route.perm)) {
+      const staffOnly = role === 'caregiver' && STAFF_ONLY_AUTHENTICATED.includes(route.path)
+      if ((route.authenticated && !staffOnly) || grants[role].includes(route.perm)) {
         assert.ok(![401, 403].includes(res.status), `${label} → ${res.status}`)
         continue
       }
@@ -144,10 +159,13 @@ test('FR-1006: admin is denied every clinical (patient-scoped) route', async () 
 })
 
 test('FR-903: a patient outside the team is 404 for nurse and doctor (OQ-083 proposal), visible to head', async () => {
-  const byId = routes.filter((r) => PATIENT_SCOPED.includes(r.perm) && /:[A-Za-z]+/.test(r.path))
+  // `/v1/me/...` routes act for the caller's own links (caregivers, M2-L17): staff get 403 there, not a scope 404.
+  const byId = routes.filter(
+    (r) => PATIENT_SCOPED.includes(r.perm) && /:[A-Za-z]+/.test(r.path) && !r.path.startsWith('/v1/me/'),
+  )
   assert.ok(byId.length > 0)
   for (const route of byId) {
-    for (const role of ['nurse', 'doctor']) {
+    for (const role of ['nurse', 'doctor', 'caregiver']) {
       const res = await call(withPatient(route, patientOut), await signIn(role))
       assert.equal(res.status, 404, `${role} ${route.path}`)
       assert.equal(res.body.code, 'NOT_FOUND')

@@ -47,6 +47,28 @@ const envSchema = z
     // FR-1009 reauth (M2-L3): consecutive wrong attempts on one session before it is revoked. Interim value =
     // authPolicy.failLock, not approved (OQ-078).
     REAUTH_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(5),
+    // FR-109 (M2-L16): prefix of record codes the server makes when none is given (OQ-022 open — interim, not approved;
+    // codes read by AI or typed in are kept as given, owner decision 2026-12-23).
+    PATIENT_CODE_PREFIX: z.string().max(10).default('HS-'),
+    // FR-109 duplicate rules (OQ-022/OQ-057 — interim values from M2-BRD L16, not approved): same hospital code,
+    // and/or same normalized name + date of birth.
+    PATIENT_DUPLICATE_RULES: z
+      .string()
+      .default('hospitalCode,nameDob')
+      .transform((s) => s.split(',').filter(Boolean))
+      .pipe(z.array(z.enum(['hospitalCode', 'nameDob']))),
+    // FR-1007 (M2-L13, OQ-045 open): break-glass grants per staff member in 24 h; 0 = no limit (default until OQ-045).
+    BREAK_GLASS_DAILY_LIMIT: z.coerce.number().int().min(0).default(0),
+    // FR-1007: an unreviewed grant older than this shows as overdue (72 h — SRS proposal, OQ-045).
+    BREAK_GLASS_REVIEW_HOURS: z.coerce.number().int().min(1).default(72),
+    // FR-1005 (M2-L8b): SMS provider. Vendor + brandname open (OQ-006), so only `fake` (sends nothing) exists.
+    SMS_PROVIDER: z.enum(['fake']).default('fake'),
+    // FR-1004 (M2-L14): base of the activation link sent by SMS (`<WEB_PUBLIC_URL>/activate/<token>`).
+    WEB_PUBLIC_URL: z.url().default('http://localhost:3100'),
+    // FR-1004: pledge version an activation must sign; bump when the department changes the pledge text.
+    STAFF_PLEDGE_VERSION: z.coerce.number().int().min(1).default(1),
+    // FR-1601 (M2-L17): privacy notice version a consent must name; the legal team owns the text and its version.
+    CONSENT_NOTICE_VERSION: z.string().min(1).max(32).default('TB-2026.1'),
     // NFR-060: pino level; `silent` for tests.
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })

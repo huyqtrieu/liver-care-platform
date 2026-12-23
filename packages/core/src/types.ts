@@ -274,7 +274,8 @@ export interface Me {
   links: PatientLink[] // active only
   grants: AccessGrant[] // unexpired
   patientId?: string // selected record (patient side)
-  needsConsent?: boolean // patient side: first login, send to activate
+  /** Patient side (M2-L17): records this account decides for and has not consented to yet; asked one by one. */
+  consentPending?: string[]
 }
 
 export type AuditGroup = 'auth' | 'view' | 'edit' | 'document' | 'export' | 'admin' | 'alert'

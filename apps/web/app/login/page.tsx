@@ -1,16 +1,23 @@
 'use client'
 
-import { api, demo, fmt, homeFor, type Me } from '@liver-care/core'
+import { api, demo, homeFor, type Me } from '@liver-care/core'
 import { Btn, Caption, DemoPicker, Notice, Num, SkeletonList, TextField, Title } from '@liver-care/ui'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import { YStack } from 'tamagui'
 import { AuthCard } from '@/components/Shell'
-import { persist } from '@/lib/demoSession'
+import { login, verifyMfa } from '@/lib/client/auth'
+import { BffError } from '@/lib/client/fetch'
+import { idleClock } from '@/lib/client/idle'
+import { persist, restore } from '@/lib/demoSession'
+import { REAL_AUTH } from '@/lib/mode'
 
+// GAP-25 (FR-1001): one message for wrong password, unknown account and locked account alike; no lock status shown.
 const GENERIC = 'Tên đăng nhập hoặc mật khẩu không đúng.'
-// [mock] demo accounts; shown only in development or when NEXT_PUBLIC_DEMO=1.
-const showDemo = process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_DEMO === '1'
+const OFFLINE = 'Không kết nối được máy chủ. Thử lại sau ít phút.'
+// [mock] demo accounts; shown only in development or when NEXT_PUBLIC_DEMO=1, and never with real sign-in.
+const showDemo = !REAL_AUTH && (process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_DEMO === '1')
+const unreachable = (e: unknown) => !(e instanceof BffError) || e.status >= 500
 const demoUsers = [
   ['lqbao', 'Trưởng khoa', 'BS. Lâm Quốc Bảo'],
   ['ttha', 'Bác sĩ', 'BS. Trịnh Thu Hà, nhóm trẻ em'],
@@ -44,13 +51,15 @@ export default function LoginPage() {
 
 function Login() {
   const router = useRouter()
-  const next = safeNext(useSearchParams().get('next'))
+  const search = useSearchParams()
+  const next = safeNext(search.get('next'))
+  // Back from the activation page (M2-L14): the first sign-in uses the new password and the app just set up.
+  const activated = search.get('kich-hoat') === '1'
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [challenge, setChallenge] = useState<string>()
   const [error, setError] = useState<string>()
-  const [lockedUntil, setLockedUntil] = useState<string>()
   const [busy, setBusy] = useState(false)
 
   // Demo only: fill both fields (back to step 1 if the 2FA step is open) so the tester just presses Đăng nhập.
@@ -66,18 +75,18 @@ function Login() {
     if (busy) return
     setBusy(true)
     setError(undefined)
-    setLockedUntil(undefined)
     try {
-      const r = await api.login(username, password)
-      if ('lockedUntil' in r) setLockedUntil(r.lockedUntil)
-      else {
+      if (REAL_AUTH) {
+        setChallenge((await login({ username: username.trim(), password })).challengeToken)
+        setCode('')
+      } else {
+        const r = await api.login(username, password)
+        if ('lockedUntil' in r) throw new Error(GENERIC)
         setChallenge(r.challengeId)
         setCode('')
       }
     } catch (e) {
-      // One message for every failure, so the form never reveals which accounts exist; an admin lock is the exception.
-      const m = (e as Error).message
-      setError(m.includes('khóa') ? m : GENERIC)
+      setError(REAL_AUTH && unreachable(e) ? OFFLINE : GENERIC)
     } finally {
       setBusy(false)
     }
@@ -88,13 +97,25 @@ function Login() {
     setBusy(true)
     setError(undefined)
     try {
-      const me: Me = await api.verifyMfa(challenge, code)
+      let me: Me | undefined
+      if (REAL_AUTH) {
+        idleClock.set((await verifyMfa({ challengeToken: challenge, code })).idleExpiresAt)
+        me = await restore()
+        if (!me) throw new Error('Tài khoản này không dùng được trên web.')
+      } else me = await api.verifyMfa(challenge, code)
       persist(me)
       router.replace(next ?? homeFor(me))
     } catch (e) {
-      setError((e as Error).message)
       setCode('') // a wrong code is retyped whole, never edited
       setBusy(false)
+      if (!REAL_AUTH || !(e instanceof BffError)) return setError((e as Error).message)
+      if (unreachable(e)) return setError(OFFLINE)
+      // 429: the challenge is void after too many codes; 401: wrong code, or the challenge expired.
+      if (e.code === 'RATE_LIMITED') {
+        setChallenge(undefined)
+        return setError('Nhập sai mã quá nhiều lần. Hãy đăng nhập lại.')
+      }
+      setError('Mã xác thực không đúng hoặc đã hết hạn.')
     }
   }
 
@@ -112,22 +133,10 @@ function Login() {
             <Title aria-level={1} fontSize="$5" lineHeight="$5">
               Đăng nhập nhân viên
             </Title>
-            {lockedUntil ? (
-              <Notice
-                tone="caution"
-                text={
-                  <>
-                    Tài khoản tạm khóa đến{' '}
-                    <Num scale="small" color="$caution">
-                      {fmt.time(lockedUntil)}
-                    </Num>{' '}
-                    do nhập sai nhiều lần.
-                  </>
-                }
-              />
-            ) : error ? (
-              <Notice text={error} />
-            ) : null}
+            {activated && !error && (
+              <Notice tone="info" text="Đã kích hoạt tài khoản. Đăng nhập bằng mật khẩu vừa đặt và mã xác thực." />
+            )}
+            {error && <Notice text={error} />}
             <TextField
               label="Tên đăng nhập"
               value={username}

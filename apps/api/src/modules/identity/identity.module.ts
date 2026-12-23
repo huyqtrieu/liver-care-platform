@@ -2,13 +2,19 @@ import { Module } from '@nestjs/common'
 import { JwtModule } from '@nestjs/jwt'
 import { PassportModule } from '@nestjs/passport'
 import { ENV, type Env } from '../../platform/env'
+import { ActivationController } from './activation.controller'
+import { ApprovalService } from './approvals'
 import { AuthController } from './auth.controller'
 import { AuthService } from './auth.service'
+import { InviteService } from './invites'
 import { JwtStrategy } from './jwt.strategy'
 import { LockoutService } from './lockout'
 import { MeController } from './me.controller'
 import { MfaService } from './mfa'
+import { OtpService } from './otp'
+import { PatientAuthController } from './patient-auth.controller'
 import { ReauthService } from './reauth'
+import { StaffAdminService } from './staff-admin'
 import { StaffAdminController } from './staff-admin.controller'
 import { TokenService } from './tokens'
 
@@ -21,8 +27,19 @@ import { TokenService } from './tokens'
       useFactory: (env: Env) => ({ secret: env.JWT_ACCESS_SECRET, signOptions: { algorithm: 'HS256' } }),
     }),
   ],
-  controllers: [AuthController, MeController, StaffAdminController],
-  providers: [AuthService, MfaService, TokenService, JwtStrategy, LockoutService, ReauthService],
+  controllers: [AuthController, MeController, StaffAdminController, PatientAuthController, ActivationController],
+  providers: [
+    AuthService,
+    MfaService,
+    TokenService,
+    JwtStrategy,
+    LockoutService,
+    ReauthService,
+    OtpService,
+    InviteService,
+    ApprovalService,
+    StaffAdminService,
+  ],
   exports: [AuthService, TokenService],
 })
 export class IdentityModule {}

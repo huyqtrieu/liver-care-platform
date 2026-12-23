@@ -6,9 +6,14 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { PageHead, Shell } from '@/components/Shell'
+import { BffError } from '@/lib/client/fetch'
+import { inviteStaff } from '@/lib/client/staff'
+import { REAL_AUTH } from '@/lib/mode'
 
 const roles: StaffRole[] = ['doctor', 'nurse', 'head', 'admin']
 const clinical = (r: StaffRole) => r === 'doctor' || r === 'nurse'
+// Real sign-in (M2-L14): teams are assigned after activation through a head-approved request (M2-L15a).
+const pickTeams = (r: StaffRole) => !REAL_AUTH && clinical(r)
 const phoneOk = (s: string) => /^0\d{9}$/.test(s.replace(/\s/g, ''))
 
 /** Same shape as the seed (Lâm Quốc Bảo → lqbao): initials of the other words, then the given name; title prefixes dropped. */
@@ -37,14 +42,14 @@ export default function InviteStaff() {
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
-  const [sent, setSent] = useState<{ name: string; token: string }>()
+  const [sent, setSent] = useState<{ name: string; token?: string; waiting?: boolean }>()
 
   const user = username ?? suggestUsername(name)
   const errors = {
     name: !name.trim() ? 'Nhập họ tên.' : undefined,
     username: !user.trim() ? 'Nhập tên đăng nhập.' : undefined,
     phone: !phoneOk(phone) ? 'Số điện thoại cần 10 số, bắt đầu bằng 0.' : undefined,
-    teams: clinical(role) && !teamIds.length ? 'Chọn ít nhất một nhóm điều trị.' : undefined,
+    teams: pickTeams(role) && !teamIds.length ? 'Chọn ít nhất một nhóm điều trị.' : undefined,
   }
 
   async function submit() {
@@ -53,6 +58,10 @@ export default function InviteStaff() {
     setBusy(true)
     setError(undefined)
     try {
+      if (REAL_AUTH) {
+        const r = await inviteStaff({ name, title: title || undefined, username: user, phone, role })
+        return setSent({ name, waiting: r.status === 'pendingApproval' })
+      }
       const r = await api.inviteStaff({
         name,
         title,
@@ -63,7 +72,15 @@ export default function InviteStaff() {
       })
       setSent({ name: r.user.name, token: r.demoToken })
     } catch (e) {
-      setError((e as Error).message)
+      setError(
+        e instanceof BffError
+          ? e.details.includes('username:taken')
+            ? 'Tên đăng nhập đã được dùng.'
+            : e.status === 400
+              ? 'Thông tin chưa hợp lệ. Kiểm tra tên đăng nhập (chữ thường, số, dấu chấm) và số điện thoại.'
+              : 'Không gửi được lời mời. Thử lại.'
+          : (e as Error).message,
+      )
     } finally {
       setBusy(false)
     }
@@ -84,11 +101,19 @@ export default function InviteStaff() {
                   Client navigation keeps the in-memory invite; pasting the URL (full reload) would lose it. */}
               <Notice
                 tone="info"
-                text={`Đã gửi lời mời đến ${sent.name}.`}
-                action={{
-                  label: 'Mở liên kết kích hoạt (bản thử)',
-                  onPress: () => router.push(`/activate/${sent.token}`),
-                }}
+                text={
+                  sent.waiting
+                    ? `Đã tạo lời mời cho ${sent.name}. Liên kết kích hoạt được gửi sau khi trưởng khoa duyệt.`
+                    : `Đã gửi lời mời đến ${sent.name}.`
+                }
+                action={
+                  sent.token
+                    ? {
+                        label: 'Mở liên kết kích hoạt (bản thử)',
+                        onPress: () => router.push(`/activate/${sent.token}`),
+                      }
+                    : undefined
+                }
               />
               <Btn alignSelf="flex-start" onPress={() => router.push('/admin/staff?trang-thai=da-moi')}>
                 Về danh sách
@@ -134,8 +159,13 @@ export default function InviteStaff() {
                 {!clinical(role) && (
                   <Caption color="$caution">Vai trò có quyền rộng. Thay đổi này được đưa vào mục cần xem xét.</Caption>
                 )}
+                {REAL_AUTH && role !== 'admin' && (
+                  <Caption>
+                    Vai trò lâm sàng: liên kết chỉ được gửi sau khi trưởng khoa duyệt. Gán nhóm sau khi kích hoạt.
+                  </Caption>
+                )}
               </YStack>
-              {clinical(role) && (
+              {pickTeams(role) && (
                 <YStack gap={6}>
                   <Text fontFamily="$body" fontSize="$2" lineHeight="$2" fontWeight="500" color="$ink">
                     Nhóm điều trị

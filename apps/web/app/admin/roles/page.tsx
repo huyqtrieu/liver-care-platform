@@ -10,6 +10,9 @@ const roles: Role[] = ['caregiver', 'nurse', 'doctor', 'head', 'admin']
 // Only notes that add something to the permission's own label.
 const sensitiveNote: Partial<Record<Perm, string>> = {
   'access:breakGlass': 'Mở hồ sơ ngoài nhóm, được ghi lại',
+  // GAP-21 (M2-L7): proposed SRS 6.7 change, pending BA.
+  'link:record': 'Nhân viên ghi nhận, không tự quyết; không có qua truy cập khẩn cấp',
+  'consent:record': 'Nhân viên ghi nhận, không tự quyết; không có qua truy cập khẩn cấp',
 }
 const ROLE_W = 84
 const roleCell = { width: ROLE_W, flexShrink: 0, alignItems: 'center' as const, justifyContent: 'center' as const }

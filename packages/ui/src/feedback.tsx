@@ -142,10 +142,13 @@ export function Notice({
 /** Progressive disclosure: the summary is always visible, details on request. */
 export function Disclosure({
   label,
+  openLabel,
   children,
   defaultOpen = false,
 }: {
   label: string
+  /** Label while open; default "Ẩn <label>". Pass it when that reads wrong, as for a question. */
+  openLabel?: string
   children: ReactNode
   defaultOpen?: boolean
 }) {
@@ -162,7 +165,7 @@ export function Disclosure({
         onPress={() => setOpen(!open)}
         iconAfter={<Icon as={open ? ChevronUp : ChevronDown} size={16} color="$brand" />}
       >
-        {open ? `Ẩn ${label[0].toLowerCase()}${label.slice(1)}` : label}
+        {open ? (openLabel ?? `Ẩn ${label[0].toLowerCase()}${label.slice(1)}`) : label}
       </Btn>
       {open && <YStack paddingTop={8}>{children}</YStack>}
     </YStack>

@@ -5,7 +5,7 @@ import { authRequired } from '../modules/identity'
 import { IS_PUBLIC_KEY } from './public.decorator'
 import { IS_REAUTH_KEY } from './reauth.decorator'
 
-/** Deny by default: every route needs a valid staff access JWT unless marked @Public() (FR-1006). */
+/** Deny by default: every route needs a valid access JWT (staff, or caregiver since M2-L8a) unless marked @Public() (FR-1006). */
 @Injectable()
 export class AuthGuard extends PassportAuthGuard('jwt') {
   constructor(private readonly reflector: Reflector) {

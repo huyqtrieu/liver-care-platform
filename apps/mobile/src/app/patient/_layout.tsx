@@ -1,10 +1,11 @@
 import { carePalette, useMe } from '@liver-care/ui'
-import { Redirect, router, Tabs } from 'expo-router'
+import { Redirect, router, Tabs, usePathname } from 'expo-router'
 import { FolderHeart, Home, MessageCircle, Pill } from 'lucide-react-native'
 import { Platform } from 'react-native'
 import { Theme, YStack } from 'tamagui'
+import { DemoDataBanner } from '@/lib/DemoDataBanner'
 import { FloatingTabBar, type TabSpec } from '@/lib/FloatingTabBar'
-import { useCan } from '@/lib/session'
+import { nextRoute, useCan } from '@/lib/session'
 
 // Symptom entry is the centre "+" rather than a tab: it is the one action the bar exists for.
 const tabs: TabSpec[] = [
@@ -23,17 +24,20 @@ const careVars =
 
 export default function PatientTabs() {
   const me = useMe()
+  const path = usePathname()
   const canReport = useCan('symptom:report')
 
   // Signing out lands here too: the redirect unmounts every patient screen and its cached data.
   if (!me) return <Redirect href="/" />
   if (me.kind === 'staff') return <Redirect href="/staff" />
-  if (me.needsConsent) return <Redirect href="/login/activate" />
-  if (!me.patientId) return <Redirect href="/login/select-record" />
+  // Consent per record (M2-L17); emergency help and symptom reports stay open while it is pending (HZ-59).
+  const next = nextRoute(me, path)
+  if (next !== '/patient') return <Redirect href={next} />
 
   return (
     <Theme name="care" forceClassName>
       <YStack flex={1} style={careVars}>
+        <DemoDataBanner />
         <Tabs
           // Remount on record switch so no screen keeps showing the previous patient's data.
           key={me.patientId}

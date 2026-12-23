@@ -15,7 +15,8 @@ import { isDuplicate, labMeta } from './labs'
 import { meld3 } from './meld'
 import * as seed from './mock'
 import { peld } from './peld'
-import { AuthError, auth, ForbiddenError } from './session'
+import { AccountStatusError, AuthError, auth, ForbiddenError, RateLimitedError } from './session'
+import type { LinkStatus } from './signInNotice'
 import { severityRank, triage } from './triage'
 import type {
   AccessGrant,
@@ -76,6 +77,8 @@ const db = {
   ghostLocks: new Map<string, string>(),
   /** [mock] pending OTP per normalised phone. [backend] hashed code with a 5-min TTL. */
   otp: new Map<string, { tries: number }>(),
+  /** [mock] send times per normalised phone (60 s gap, 5 an hour, as the API of M2-L8b). */
+  otpSends: new Map<string, number[]>(),
   /** Password passed, waiting for the TOTP code: challengeId → staff id. */
   challenges: new Map<string, string>(),
 }
@@ -122,6 +125,7 @@ const toSummary = (p: Patient): PatientSummary => ({
   bloodGroup: p.bloodGroup ?? null,
   diagnosis: p.diagnosis,
   teamId: p.teamId,
+  hospitalCode: null,
   doctorId: p.doctorId ?? null,
   transplantedAt: p.transplantedAt ?? null,
 })
@@ -176,7 +180,7 @@ function toMe(u: StaffUser | PatientUser): Me {
     }
   }
   const links = structuredClone(db.links.filter((l) => l.userId === u.id && l.status === 'active'))
-  return {
+  const me: Me = {
     id: u.id,
     kind: 'patient',
     name: u.name,
@@ -186,8 +190,17 @@ function toMe(u: StaffUser | PatientUser): Me {
     links,
     grants: [],
     patientId: links.length === 1 ? links[0].patientId : undefined,
-    needsConsent: !u.noticeAcceptedAt,
   }
+  // GAP-05 (M2-L17): consent per record, from the person who decides for it; before the notice, every such record.
+  me.consentPending = links
+    .filter((l) => can(me, 'consent:manage', findPatient(l.patientId)))
+    .filter(
+      (l) =>
+        !u.noticeAcceptedAt ||
+        !db.consents.some((c) => c.patientId === l.patientId && c.kind === 'care' && c.byUserId === u.id && c.granted),
+    )
+    .map((l) => l.patientId)
+  return me
 }
 
 const account = (uid: string): StaffUser | PatientUser | undefined =>
@@ -1282,14 +1295,27 @@ export const api = {
   async requestOtp(phone: string): Promise<{ resendAfterSec: number }> {
     await wait()
     const key = normPhone(phone)
+    // Same limits for every number, with or without an account (M2-L8b): 60 s between sends, 5 an hour.
+    const now = Date.now()
+    const sends = (db.otpSends.get(key) ?? []).filter((t) => t > now - 3600_000)
+    const last = sends.at(-1)
+    const waitMs = Math.max(
+      last === undefined ? 0 : last + authPolicy.otpResendSec * 1000 - now,
+      sends.length >= authPolicy.otpMaxSendsPerHour ? sends[0] + 3600_000 - now : 0,
+    )
+    if (waitMs > 0) throw new RateLimitedError(Math.ceil(waitMs / 1000))
+    db.otpSends.set(key, [...sends, now])
     db.otp.set(key, { tries: 0 })
     const u = db.patientUsers.find((x) => normPhone(x.phone) === key)
     if (u) log('auth.otpSent', actorOf(u))
     return { resendAfterSec: authPolicy.otpResendSec }
   },
 
-  /** Right code for an unknown phone returns a principal with no links (and no session). */
-  async verifyOtp(phone: string, code: string): Promise<Me> {
+  /**
+   * As `POST /v1/auth/patient/otp/verify` (M2-L8b): the status of every link comes back so the screen can say why
+   * there is nothing to open (M2-L8c). Signs in only with at least one active link; an unknown phone has no links.
+   */
+  async verifyOtp(phone: string, code: string): Promise<{ me?: Me; linkStatuses: LinkStatus[] }> {
     await wait()
     const key = normPhone(phone)
     const entry = db.otp.get(key)
@@ -1306,23 +1332,15 @@ export const api = {
       throw new Error(`Mã không đúng. Còn ${left} lần thử.`)
     }
     db.otp.delete(key)
-    if (!u)
-      return {
-        id: '',
-        kind: 'patient',
-        name: '',
-        role: 'caregiver',
-        status: 'active',
-        teamIds: [],
-        links: [],
-        grants: [],
-      }
-    if (u.status !== 'active') throw new Error('Tài khoản đã bị khóa. Liên hệ khoa.')
+    if (!u) return { linkStatuses: [] }
+    if (u.status !== 'active') throw new AccountStatusError(u.status)
+    const linkStatuses = db.links.filter((l) => l.userId === u.id).map((l) => l.status)
+    if (!linkStatuses.includes('active')) return { linkStatuses }
     u.lastLoginAt = nowIso()
     const me = toMe(u)
     auth.set(me)
     log('auth.login')
-    return me
+    return { me, linkStatuses }
   },
 
   /** Picks the record to work on when one phone has several links. */
@@ -1347,24 +1365,22 @@ export const api = {
       })
   },
 
-  /** First login: privacy notice accepted, care consent plus the two optional choices per record the user decides for. */
-  async acceptNotice(c: { aiReading: boolean; research: boolean; childAgreed?: boolean }): Promise<Me> {
+  /**
+   * GAP-05 (M2-L17), as `POST /v1/me/records/:patientId/consents`: care consent plus the optional AI reading for ONE
+   * record. The notice counts as accepted once nothing is pending any more.
+   */
+  async consentRecord(pid: string, c: { aiReading: boolean; childAgreed?: boolean }): Promise<Me> {
     return write(() => {
       const me = auth.get()
       const u = me && db.patientUsers.find((x) => x.id === me.id)
       if (!me || !u || u.status !== 'active') throw new AuthError('Phiên đăng nhập đã hết hạn.')
-      u.noticeAcceptedAt = nowIso()
-      for (const l of me.links) {
-        if (!can(me, 'consent:manage', findPatient(l.patientId))) continue
-        writeConsents(
-          me,
-          l.patientId,
-          { care: true, aiReading: c.aiReading, research: c.research },
-          l.basis,
-          c.childAgreed,
-        )
-      }
-      const next = { ...me, needsConsent: false }
+      const l = me.links.find((x) => x.patientId === pid)
+      if (!l || !can(me, 'consent:manage', findPatient(pid)))
+        throw new ForbiddenError('Bạn không đồng ý thay cho hồ sơ này được.')
+      writeConsents(me, pid, { care: true, aiReading: c.aiReading, research: false }, l.basis, c.childAgreed)
+      const pending = (me.consentPending ?? []).filter((x) => x !== pid)
+      if (!pending.length) u.noticeAcceptedAt = nowIso()
+      const next = { ...me, consentPending: pending }
       auth.set(next)
       return next
     })
@@ -1645,7 +1661,8 @@ export const api = {
     l: { name: string; phone: string; relation: string; basis: LinkBasis; level: 'full' | 'view'; evidence?: string },
   ): Promise<PatientLink> {
     return write(() => {
-      const me = guard('link:manage', pid)
+      // GAP-21 (M2-L7): staff record the decision (papers checked), they do not decide it.
+      const me = guard('link:record', pid)
       if (me.kind !== 'staff') throw new ForbiddenError('Bạn không có quyền thực hiện thao tác này.')
       const phone = l.phone.replace(/\s/g, '')
       if (!l.name.trim()) throw new Error('Nhập họ tên.')
@@ -1686,7 +1703,9 @@ export const api = {
       const l = db.links.find((x) => x.id === linkId)
       if (!l) throw new Error('Không tìm thấy liên kết.')
       // Admin revokes from the patient-accounts page (account:manage) without any access to the record itself.
-      const me = can(auth.get(), 'account:manage') ? guard('account:manage') : guard('link:manage', l.patientId)
+      const me = can(auth.get(), 'account:manage')
+        ? guard('account:manage')
+        : guard(['link:manage', 'link:record'], l.patientId)
       if (me.kind === 'patient' && l.basis === 'self')
         throw new ForbiddenError('Bạn không có quyền thực hiện thao tác này.')
       needReason(reason)
@@ -1711,7 +1730,8 @@ export const api = {
 
   async setConsents(pid: string, c: Partial<Record<ConsentKind, boolean>>, childAgreed?: boolean): Promise<void> {
     return write(() => {
-      const me = guard('consent:manage', pid)
+      // The subject decides (`consent:manage`); staff record a paper decision (`consent:record`, GAP-21).
+      const me = guard(['consent:manage', 'consent:record'], pid)
       const basis = me.kind === 'staff' ? 'staff' : me.links.find((l) => l.patientId === pid)!.basis
       writeConsents(me, pid, c, basis, childAgreed)
     })
@@ -1739,6 +1759,19 @@ export const api = {
       auth.set({ ...me, grants: [...me.grants, grant] })
       log('access.breakGlass', { patientId: pid, targetId: grant.id, reason: grant.reason })
       return structuredClone(grant)
+    })
+  },
+
+  /** GAP-22: the creator ends a live grant early; the record closes on the next call (FR-1007, HZ-51). */
+  async endBreakGlass(grantId: string): Promise<void> {
+    return write(() => {
+      const me = guard('access:breakGlass')
+      const g = db.grants.find((x) => x.id === grantId && x.userId === me.id)
+      if (!g) throw new Error('Không tìm thấy lượt truy cập khẩn cấp.')
+      if (g.revokedAt || new Date(g.expiresAt) <= new Date()) throw new Error('Lượt truy cập khẩn cấp này đã kết thúc.')
+      g.revokedAt = nowIso()
+      auth.set({ ...me, grants: me.grants.map((x) => (x.id === g.id ? { ...x, revokedAt: g.revokedAt } : x)) })
+      log('access.breakGlassRevoked', { patientId: g.patientId, targetId: g.id })
     })
   },
 

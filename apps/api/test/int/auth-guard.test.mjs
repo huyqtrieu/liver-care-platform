@@ -15,7 +15,18 @@ const { Test } = require('@nestjs/testing')
 const { errorEnvelopeSchema } = require('@liver-care/contracts')
 
 // FR-1006: the only routes reachable without a token.
-const PUBLIC_ROUTES = ['/health', '/v1/auth/staff/login', '/v1/auth/staff/mfa', '/v1/auth/refresh']
+const PUBLIC_ROUTES = [
+  '/health',
+  '/v1/auth/staff/login',
+  '/v1/auth/staff/mfa',
+  '/v1/auth/refresh',
+  // M2-L8b: caregiver sign-in by SMS code (FR-1005).
+  '/v1/auth/patient/otp',
+  '/v1/auth/patient/otp/verify',
+  // M2-L14: the staff activation link (FR-1004), GET + POST.
+  '/v1/auth/activation/:token',
+  '/v1/auth/activation/:token',
+]
 // M2-L4a: self-service routes that need a valid token but no role permission (@Authenticated(), metadata
 // `isAuthenticated`). Owner decision at approve-trd, an exception to the @RequirePerm convention (ARC-03).
 const AUTHENTICATED_ROUTES = ['/v1/me', '/v1/auth/logout', '/v1/auth/reauth']

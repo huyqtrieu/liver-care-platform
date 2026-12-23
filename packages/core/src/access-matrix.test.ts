@@ -1,4 +1,6 @@
 // M2-L6: full PERMS × role table and can() scope rules, written from SRS 6.7 (not derived from `grants`).
+// M2-L7 (GAP-21): with the proposed SRS 6.7 change — staff `link:record` / `consent:record` instead of `link:manage` /
+// `consent:manage` (pending BA; owner decision 2026-12-23 to implement first).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { can, grants, hasPerm, PATIENT_SCOPED, PERMS, type Perm } from './access.ts'
@@ -27,6 +29,8 @@ const SRS_PERMS = [
   'consult:request',
   'link:manage',
   'consent:manage',
+  'link:record',
+  'consent:record',
   'access:breakGlass',
   'access:review',
   'alert:ack',
@@ -56,7 +60,19 @@ const CAREGIVER = [
   'consent:manage',
 ]
 const NURSE = [
-  ...CAREGIVER.filter((p) => !['symptom:report', 'med:log', 'consult:request', 'appointment:request'].includes(p)),
+  ...CAREGIVER.filter(
+    (p) =>
+      ![
+        'symptom:report',
+        'med:log',
+        'consult:request',
+        'appointment:request',
+        'link:manage',
+        'consent:manage',
+      ].includes(p),
+  ),
+  'link:record',
+  'consent:record',
   'patient:create',
   'alert:ack',
   'note:read',
@@ -110,7 +126,7 @@ const grant = (patientId: string, extra: Partial<AccessGrant> = {}): AccessGrant
 const link = (patientId: string, extra: Partial<PatientLink> = {}): PatientLink =>
   ({ patientId, status: 'active', level: 'full', basis: 'self', ...extra }) as PatientLink
 
-test('PERMS is exactly the 33 permissions of SRS 6.7', () => {
+test('PERMS is exactly the 33 permissions of SRS 6.7 plus the 2 record permissions proposed by M2-L7', () => {
   assert.deepEqual([...PERMS], SRS_PERMS)
 })
 
@@ -165,7 +181,7 @@ test('break-glass: a live grant opens the patient except link/consent; expiry is
     for (const perm of SRS_GRANTS[role] as Perm[])
       assert.equal(
         can(live, perm, outside, NOW),
-        !['link:manage', 'consent:manage'].includes(perm),
+        !['link:manage', 'consent:manage', 'link:record', 'consent:record'].includes(perm),
         `${role} / ${perm} via grant`,
       )
     const at = (ms: number) => me(role, { grants: [grant(outside.id, { expiresAt: new Date(ms).toISOString() })] })
@@ -194,4 +210,14 @@ test('caregiver: active link only; view level → record:read and video:join; au
       `authorised / ${perm}`,
     )
   }
+})
+
+test('GAP-21: no staff role decides a link or a consent; the care team only records them', () => {
+  for (const role of ['nurse', 'doctor', 'head', 'admin'] as const) {
+    assert.equal(hasPerm(me(role), 'link:manage'), false, `${role} / link:manage`)
+    assert.equal(hasPerm(me(role), 'consent:manage'), false, `${role} / consent:manage`)
+  }
+  for (const role of ['nurse', 'doctor', 'head'] as const)
+    for (const perm of ['link:record', 'consent:record'] as const) assert.equal(can(me(role), perm, inTeam, NOW), true)
+  assert.equal(can(me('caregiver', { links: [link(inTeam.id)] }), 'consent:record', inTeam, NOW), false)
 })

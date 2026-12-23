@@ -1,4 +1,4 @@
-import { can, DEMO_IDS, hasPerm, type Me, type Perm } from '@liver-care/core'
+import { can, consentGate, DEMO_IDS, hasPerm, type Me, type Perm } from '@liver-care/core'
 import { useMe } from '@liver-care/ui'
 import type { Href } from 'expo-router'
 
@@ -56,10 +56,16 @@ export function useCan(perm: Perm): boolean {
 /** Admin and DPO work with personal data in bulk: web only, behind its idle lock. */
 export const webOnly = (me: Me) => me.role === 'admin'
 
-/** Where a signed-in user goes next on mobile: consent, record picker, then the app. */
-export function nextRoute(me: Me): Href {
+/**
+ * Where a signed-in user goes next on mobile (M2-L17): with several records the picker comes first, so a record still
+ * waiting for consent never keeps the family out of one already consented; then the consent of the chosen record.
+ * `path` = where they are heading: the consent gate never blocks emergency help or a symptom report (HZ-59).
+ */
+export function nextRoute(me: Me, path?: string): Href {
   if (me.kind === 'staff') return '/staff'
-  if (me.needsConsent) return '/login/activate'
+  const pending = me.consentPending ?? []
+  if (!me.patientId && me.links.length > 1 && pending.length < me.links.length) return '/login/select-record'
+  if (consentGate({ pending, selectedId: me.patientId, path }).kind === 'ask') return '/login/activate'
   if (!me.patientId) return '/login/select-record'
   return '/patient'
 }

@@ -1,12 +1,19 @@
-import type { PatientDetail, PatientList, PatientSummary, pageQuerySchema } from '@liver-care/contracts'
+import type {
+  PatientDetail,
+  PatientList,
+  PatientSummary,
+  PatientTeamBody,
+  PatientTeamResult,
+  pageQuerySchema,
+} from '@liver-care/contracts'
 import { can, type Me } from '@liver-care/core'
-import { Inject, Injectable, NotFoundException } from '@nestjs/common'
-import { asc, count, eq } from 'drizzle-orm'
+import { HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { and, asc, count, eq, sql } from 'drizzle-orm'
 import type { z } from 'zod'
-import { AUDIT, type Audit } from '../../platform/audit'
+import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
-import { scopeFilter } from '../access'
+import { scopeFilter, teamExists } from '../access'
 import { patients } from './schema'
 
 type Row = typeof patients.$inferSelect
@@ -21,6 +28,7 @@ const toSummary = (r: Row): PatientSummary => ({
   bloodGroup: r.bloodGroup,
   diagnosis: r.diagnosis,
   teamId: r.teamId,
+  hospitalCode: r.hospitalCode,
   doctorId: r.doctorId,
   transplantedAt: r.transplantedAt?.toISOString() ?? null,
 })
@@ -65,7 +73,48 @@ export class PatientsService {
     return this.toDetail(row)
   }
 
-  private toDetail(r: Row): PatientDetail {
+  /**
+   * FR-902 (M2-L11): head moves the patient to another team. Access follows `teamId` through the scope view, so the
+   * next request of either team already sees the change. Stale `version` → 409, never a silent overwrite.
+   */
+  async assignTeam(me: Me, id: string, { teamId, version }: PatientTeamBody): Promise<PatientTeamResult> {
+    if (!(await teamExists(this.db, teamId)))
+      throw new HttpException(
+        {
+          code: 'VALIDATION_FAILED',
+          message: 'Unknown team',
+          details: [{ path: 'teamId', code: 'unknownTeam', message: 'Unknown team' }],
+        },
+        HttpStatus.BAD_REQUEST,
+      )
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(patients)
+        .set({ teamId, version: sql`${patients.version} + 1`, updatedAt: new Date() })
+        .where(and(eq(patients.id, id), eq(patients.version, version)))
+        .returning({ id: patients.id, teamId: patients.teamId, version: patients.version })
+      if (!row) {
+        const [exists] = await tx.select({ id: patients.id }).from(patients).where(eq(patients.id, id))
+        if (!exists) throw notFound()
+        throw new HttpException(
+          { code: 'VERSION_CONFLICT', message: 'The record changed since it was read' },
+          HttpStatus.CONFLICT,
+        )
+      }
+      await this.audit.record(tx, {
+        actor: { kind: 'staff', id: me.id, name: me.name, role: me.role },
+        category: 'edit',
+        action: 'patient.assignTeam',
+        outcome: 'ok',
+        patientId: id,
+        detail: { fields: ['teamId'] },
+      })
+      return row
+    })
+  }
+
+  /** Contract shape of one record, address and insurance number decrypted (also used by the intake service). */
+  toDetail(r: Row): PatientDetail {
     const open = (cipher: string | null, column: string) =>
       cipher ? this.crypto.decrypt(cipher, `patients.${column}:${r.id}`) : null
     const contact = open(r.emergencyContactEnc, 'emergency_contact_enc')
@@ -91,7 +140,7 @@ export class PatientsService {
     extra: { patientId?: string; targetId?: string; detail?: { count: number } },
   ) {
     return this.audit.record(this.db, {
-      actor: { kind: 'staff', id: me.id, name: me.name, role: me.role },
+      actor: actorOf(me),
       category: 'view',
       action,
       outcome,

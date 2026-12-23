@@ -73,6 +73,24 @@ pnpm format     # Biome: apply format + safe fixes, whole repo
 pnpm infra:down # stop local infrastructure
 ```
 
+## Test stack (always on)
+
+`docker-compose.stack.yml` runs PostgreSQL, Valkey, api, worker and web with real staff sign-in (BFF) as a separate
+Compose project (`liver-care-stack`) with its own data and ports, so it stays up beside `pnpm infra:up` and the dev
+servers, and restarts with Docker. Synthetic seed data and dev-only secrets only.
+
+```bash
+pnpm stack:up      # build + start; rerun after a code change (migrations + seed run again, data kept)
+pnpm stack:totp    # current 6-digit code for every seeded staff account
+pnpm stack:logs    # follow api/worker/web logs
+pnpm stack:down    # stop, data kept;  pnpm stack:reset  stop and wipe the data
+```
+
+Web http://localhost:13100, API http://localhost:13200 (override with `STACK_WEB_PORT`, `STACK_API_PORT`). Sign in as
+`bs.an`, `dd.binh` (team A), `bs.cuong` (team B), `tk.hoa` (head) or `qt.khoa` (admin) with password `Demo@2026` and
+the code from `pnpm stack:totp`; `bs.lam` is locked. The session cookies are `Secure`: use Chrome or Firefox, which
+accept them on `localhost`. The demo password is set only when `SEED_DEMO_PASSWORD` is given to the seed (this stack).
+
 ## Docker images
 
 `apps/api/Dockerfile` and `apps/web/Dockerfile` (Next standalone) build from the repo root, run as the non-root
@@ -81,7 +99,7 @@ pnpm infra:down # stop local infrastructure
 ```bash
 docker compose --profile app up -d --build   # postgres + valkey + api (:3200) + web (:3100), dev-only secrets
 docker build -f apps/api/Dockerfile -t liver-care/api .
-docker build -f apps/web/Dockerfile -t liver-care/web --build-arg NEXT_PUBLIC_DEMO=1 .
+docker build -f apps/web/Dockerfile -t liver-care/web .
 ```
 
 Busy host port? Override, e.g. `POSTGRES_PORT=55432 VALKEY_PORT=56379 API_PORT=13200 WEB_PORT=13100`.
@@ -90,17 +108,68 @@ Busy host port? Override, e.g. `POSTGRES_PORT=55432 VALKEY_PORT=56379 API_PORT=1
 
 NestJS 11, default port 3200 (override with `PORT`). Current endpoints:
 
-| Method | Path                   | Description                                                             |
-| ------ | ---------------------- | ----------------------------------------------------------------------- |
-| GET    | `/health`              | Liveness probe → `{ status: 'ok', uptime }` (public)                    |
-| POST   | `/v1/auth/staff/login` | Staff sign-in step 1: password → MFA challenge (public)                 |
-| POST   | `/v1/auth/staff/mfa`   | Step 2: TOTP → access JWT + refresh token (public)                      |
-| POST   | `/v1/auth/refresh`     | Refresh rotation with reuse detection (public)                          |
-| GET    | `/v1/patients`         | In-scope patients from PostgreSQL, `{data, pagination}` (`record:read`) |
-| GET    | `/v1/patients/:id`     | One patient; out of scope and missing both answer 404 (`record:read`)   |
+| Method | Path                                 | Description                                                                                 |
+| ------ | ------------------------------------ | ------------------------------------------------------------------------------------------- |
+| GET    | `/health`                            | Liveness probe → `{ status: 'ok', uptime }` (public)                                        |
+| POST   | `/v1/auth/staff/login`               | Staff sign-in step 1: password → MFA challenge (public)                                     |
+| POST   | `/v1/auth/staff/mfa`                 | Step 2: TOTP → access JWT + refresh token (public)                                          |
+| POST   | `/v1/auth/refresh`                   | Refresh rotation with reuse detection (public)                                              |
+| GET    | `/v1/patients`                       | In-scope patients from PostgreSQL, `{data, pagination}` (`record:read`)                     |
+| GET    | `/v1/patients/:id`                   | One patient; out of scope and missing both answer 404 (`record:read`)                       |
+| GET    | `/v1/audit-events`                   | Audit log, newest first, category/outcome/since filters (`audit:read`)                      |
+| PATCH  | `/v1/patients/:id/team`              | Head moves a patient to another team, `version` checked (`patient:assign`)                  |
+| GET    | `/v1/reports/team-coverage`          | Active nurses/doctors and patients per team, counts only (`report:view`)                    |
+| GET    | `/v1/reports/uncovered-patients`     | Patients of teams with no active clinical staff (`patient:assign`)                          |
+| POST   | `/v1/patients`                       | New record; code kept as given or server-made, duplicate rules from env (`patient:create`)  |
+| POST   | `/v1/patients/import`                | CSV import, interim template; failed and duplicate rows listed (`patient:create`)           |
+| GET    | `/v1/care-teams`                     | Team names for pickers (`patient:create`)                                                   |
+| POST   | `/v1/access-grants`                  | Break-glass on one patient, reason ≥ 15 characters, 4 h (`access:breakGlass`)               |
+| POST   | `/v1/access-grants/:id/revoke`       | The creator ends a grant early; the next request loses access (`access:breakGlass`)         |
+| GET    | `/v1/access-grants`                  | Grants for review: reason, who, record code, overdue after 72 h (`audit:read`)              |
+| POST   | `/v1/access-grants/:id/review`       | Head records the review once (`access:review`)                                              |
+| GET    | `/v1/me/records`                     | Caregiver: records of `active` links with basis, level, dob (`record:read`)                 |
+| POST   | `/v1/me/records/:patientId/consents` | Caregiver's first consent for one record (full link, not `authorised`; staff → 403)         |
+| POST   | `/v1/auth/patient/otp`               | Caregiver asks for an SMS code; same answer for any number; 60 s / 5 per hour (public)      |
+| POST   | `/v1/auth/patient/otp/verify`        | Code → caregiver session + every link status; 5 wrong answers void the code (public)        |
+| POST   | `/v1/staff/invites`                  | Admin invites; clinical roles wait for the head, admin is sent at once (`user:manage`)      |
+| GET    | `/v1/staff/approvals`                | Requests waiting for a head (`staff:approve`)                                               |
+| POST   | `/v1/staff/approvals/:id/approve`    | Head approves (never their own request); `/reject` deactivates the invite (`staff:approve`) |
+| GET    | `/v1/auth/activation/:token`         | Invite link: who, role, TOTP secret to enrol (public; dead link → 404)                      |
+| POST   | `/v1/auth/activation/:token`         | Password ≥ 12 + first TOTP code + pledge version; single use (public)                       |
+| GET    | `/v1/staff`                          | Staff accounts with role, status, 2FA, teams (`user:read`)                                  |
+| POST   | `/v1/staff/:id/teams`                | Request a nurse's/doctor's new team set; applied after the head approves (`team:manage`)    |
+| POST   | `/v1/staff/:id/mfa-reset`            | Request an MFA reset; after approval sessions end and a new link goes out (`user:manage`)   |
+| PATCH  | `/v1/staff/:id/role`                 | Admin changes a role directly; never their own; the last admin stays (`user:manage`)        |
+| POST   | `/v1/staff/:id/status`               | Lock, deactivate (sessions end at once) or reactivate, with a reason (`user:manage`)        |
 
 Build with `pnpm api:build` (→ `dist/`). Contracts: `packages/contracts/openapi/openapi.json`. Web and mobile still
 use the mock in `packages/core/src/api.ts` until they switch to the API. See `apps/api/README.md`.
+
+## Web sign-in (BFF)
+
+Set `API_BASE_URL` (e.g. `http://localhost:3200`) for `apps/web` and staff sign in against `apps/api` through the BFF
+route handlers `app/api/auth/{login,mfa,logout}`, `app/api/me` and `app/api/v1/[...path]` (ADR-011). Tokens stay in
+`httpOnly; SameSite=Strict` cookies; an expired access token is refreshed once for all waiting requests
+(`packages/core/src/session-tokens.ts`). The flag is read at build time too, so rebuild after changing it. Screens
+still show mock data under a mock account of the same role ("Dữ liệu mẫu", GAP-28). Without `API_BASE_URL` the web
+keeps the demo sign-in. A production build with `NEXT_PUBLIC_DEMO=1` fails unless `VERCEL_ENV=preview` (GAP-18).
+
+```bash
+API_BASE_URL=http://localhost:3200 pnpm web   # real sign-in; apps/api and its seed must be running
+```
+
+## Mobile sign-in (real API)
+
+`apps/mobile` runs on the mock unless the build sets `EXPO_PUBLIC_API_BASE_URL` (M2-L5). With it, staff sign in with
+password + TOTP and caregivers with the SMS code, straight against the API with a Bearer token; the token pair lives in
+`expo-secure-store` on a phone (memory only on Expo web, so a reload signs out). Screens still show the mock data of the
+same role, with a "Dữ liệu mẫu" banner (GAP-28). Against the test stack:
+
+```bash
+cd apps/mobile && EXPO_PUBLIC_API_BASE_URL=http://localhost:13200 npx expo start --web --port 8082
+```
+
+A production build (`expo export`, EAS) with `EXPO_PUBLIC_DEMO=1` stops in `app.config.ts` (GAP-18).
 
 ## Web routes
 

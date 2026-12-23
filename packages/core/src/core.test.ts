@@ -272,9 +272,11 @@ test('can: break-glass never changes consent or links; revoked grants give nothi
   for (const role of ['doctor', 'nurse'] as const) {
     const bg = mk({ role, teamIds: [DEMO_IDS.t2], grants: [g] })
     assert.equal(can(bg, 'record:read', p1, now), true)
-    assert.equal(can(bg, 'consent:manage', p1, now), false)
-    assert.equal(can(bg, 'link:manage', p1, now), false)
-    assert.equal(can(mk({ role, teamIds: [DEMO_IDS.t1] }), 'consent:manage', p1, now), true) // own team still records consent
+    for (const perm of ['consent:manage', 'link:manage', 'consent:record', 'link:record'] as const)
+      assert.equal(can(bg, perm, p1, now), false, perm)
+    // Own team still records consent (GAP-21: record, not decide).
+    assert.equal(can(mk({ role, teamIds: [DEMO_IDS.t1] }), 'consent:record', p1, now), true)
+    assert.equal(can(mk({ role, teamIds: [DEMO_IDS.t1] }), 'consent:manage', p1, now), false)
     assert.equal(
       can(
         mk({ role, teamIds: [DEMO_IDS.t2], grants: [{ ...g, revokedAt: now.toISOString() }] }),
@@ -465,9 +467,19 @@ test('api auth: lockout after 5 wrong passwords, OTP shows every linked record',
   assert.ok('lockedUntil' in (await api.login('hmduc', 'Demo@2026')))
   await api.requestOtp('+84 918 774 290')
   await assert.rejects(api.verifyOtp('0918774290', '111111'), /Còn 4 lần/)
-  const me = await api.verifyOtp('0918 774 290', '000000')
-  assert.deepEqual([me.links.length, me.patientId], [2, undefined])
+  const { me } = await api.verifyOtp('0918 774 290', '000000')
+  assert.deepEqual([me?.links.length, me?.patientId], [2, undefined])
   assert.equal((await api.myRecords()).length, 2)
+})
+
+test('api OTP (M2-L8b shape): resend waits 60 s; no active link → statuses back, no session', async () => {
+  const { api } = await load()
+  const { RateLimitedError } = await import('./session.ts')
+  // A number of no account: the limits hold all the same.
+  await api.requestOtp('0999999999')
+  await assert.rejects(api.requestOtp('0999999999'), (e) => e instanceof RateLimitedError && e.retryAfterSec === 60)
+  const unknown = await api.verifyOtp('0999999999', '000000')
+  assert.deepEqual(unknown, { linkStatuses: [] })
 })
 
 test('fmt: true minus sign, no −0, signed change rounds first', async () => {

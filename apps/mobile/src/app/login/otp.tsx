@@ -1,11 +1,26 @@
-import { api, authPolicy, demo, fmt } from '@liver-care/core'
+import {
+  AccountStatusError,
+  api,
+  authPolicy,
+  demo,
+  fmt,
+  RateLimitedError,
+  type SignInNotice,
+  signInNotice,
+} from '@liver-care/core'
 import { Btn, Caption, EmptyState, Notice, Num } from '@liver-care/ui'
 import { Redirect, router, useLocalSearchParams } from 'expo-router'
 import { Link2Off } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
+import { me as fetchMe, requestOtp, verifyOtp } from '@/lib/api/auth'
+import { ApiError } from '@/lib/api/client'
+import { REAL_API } from '@/lib/api/mode'
+import { myRecords } from '@/lib/api/records'
 import { OtpInput } from '@/lib/OtpInput'
+import { OtpSupport } from '@/lib/OtpSupport'
 import { Page } from '@/lib/Page'
+import { adopt } from '@/lib/realSession'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { nextRoute } from '@/lib/session'
 
@@ -19,7 +34,8 @@ export default function OtpScreen() {
   const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
-  const [unlinked, setUnlinked] = useState(false)
+  // No session to open (no active link, or the account is blocked): the screen says why (GAP-24).
+  const [stop, setStop] = useState<SignInNotice>()
 
   useEffect(() => {
     if (left <= 0) return
@@ -33,14 +49,34 @@ export default function OtpScreen() {
     setBusy(true)
     setError(undefined)
     try {
-      const me = await api.verifyOtp(phone, code)
-      if (!me.links.length) {
-        // A known phone whose links are all pending or revoked is signed in by the api: sign it out again.
-        await api.logout()
-        setUnlinked(true)
-      } else router.replace(nextRoute(me))
+      if (REAL_API) {
+        const linkStatuses = await verifyOtp(phone, code)
+        const notice = signInNotice({ kind: 'signedIn', linkStatuses })
+        if (notice) return setStop(notice)
+        // GAP-05 (M2-L17): consent per real record first, then the app (screens on the mock, GAP-28).
+        if ((await myRecords()).data.some((r) => r.consentNeeded)) return router.replace('/login/activate')
+        const me = await adopt(await fetchMe())
+        return me ? router.replace(nextRoute(me)) : setError('Không mở được ứng dụng. Thử lại.')
+      }
+      const { me, linkStatuses } = await api.verifyOtp(phone, code)
+      const notice = signInNotice({ kind: 'signedIn', linkStatuses })
+      if (me && !notice) router.replace(nextRoute(me))
+      else setStop(notice ?? signInNotice({ kind: 'signedIn', linkStatuses: [] }) ?? undefined)
     } catch (e) {
-      const msg = (e as Error).message
+      if (e instanceof AccountStatusError)
+        return setStop(signInNotice({ kind: 'account', status: e.status }) ?? undefined)
+      if (e instanceof ApiError && e.code === 'ACCOUNT_LOCKED') {
+        const status = e.details.find((d) => d.startsWith('status:'))?.slice(7) ?? 'locked'
+        return setStop(signInNotice({ kind: 'account', status }) ?? undefined)
+      }
+      const msg =
+        e instanceof ApiError
+          ? e.code === 'OTP_EXPIRED'
+            ? 'Mã đã hết hiệu lực. Hãy nhận mã mới.'
+            : e.details.includes('code:mismatch')
+              ? 'Mã không đúng.'
+              : 'Không xác minh được. Thử lại.'
+          : (e as Error).message
       setError(msg)
       setAttempt((a) => a + 1) // clears the cells
       // No live code (reload, deep link, used up): offer a new one now instead of a dead-end countdown.
@@ -53,24 +89,26 @@ export default function OtpScreen() {
   const resend = async () => {
     setError(undefined)
     try {
-      const r = await api.requestOtp(phone)
+      const r = await (REAL_API ? requestOtp(phone) : api.requestOtp(phone))
       setLeft(r.resendAfterSec)
       setAttempt((a) => a + 1)
     } catch (e) {
-      setError((e as Error).message)
+      const n =
+        e instanceof RateLimitedError ? signInNotice({ kind: 'rateLimited', retryAfterSec: e.retryAfterSec }) : null
+      setError(n ? `${n.title}. ${n.body}` : (e as Error).message)
+      if (e instanceof RateLimitedError) setLeft(e.retryAfterSec)
     }
   }
 
   return (
     <Page bottomSpace={32}>
       <ScreenHeader back="Đăng nhập" title="Nhập mã xác nhận" />
-      {unlinked ? (
-        // No self-registration: an account exists only once the department has linked the phone to a record.
-        <EmptyState
-          icon={Link2Off}
-          title="Số này chưa được liên kết với hồ sơ nào"
-          body="Khoa tạo tài khoản khi bạn đến khám. Hỏi điều dưỡng tại quầy."
-        />
+      {stop ? (
+        // No self-registration: only the department links a phone to a record, so every case points to the desk.
+        <YStack gap={16}>
+          <EmptyState icon={Link2Off} title={stop.title} body={stop.body} />
+          <OtpSupport open />
+        </YStack>
       ) : (
         <YStack gap={16}>
           <Caption fontSize="$2" lineHeight="$2">
@@ -86,7 +124,7 @@ export default function OtpScreen() {
               .
             </Caption>
           )}
-          {error ? <Notice text={error} /> : null}
+          {error ? <Notice tone="caution" text={error} /> : null}
           {left > 0 ? (
             <XStack minHeight={48} alignItems="center" gap={4}>
               <Text fontFamily="$body" fontSize="$2" lineHeight="$2" color="$inkMuted">
@@ -101,6 +139,8 @@ export default function OtpScreen() {
               Gửi lại mã
             </Btn>
           )}
+          {/* Every branch, not only errors: a code that never arrives is itself the error (GAP-24). */}
+          <OtpSupport open={!!error} />
         </YStack>
       )}
     </Page>

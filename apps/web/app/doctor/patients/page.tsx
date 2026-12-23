@@ -1,9 +1,10 @@
 'use client'
 
-import { api, fmt, type Patient, scoreKind, scoreSeries, severityRank } from '@liver-care/core'
+import { api, fmt, hasPerm, type Patient, scoreKind, scoreSeries, severityRank } from '@liver-care/core'
 import {
   Avatar,
   Body,
+  Btn,
   Caption,
   Chip,
   EmptyState,
@@ -14,12 +15,15 @@ import {
   SkeletonList,
   StoolStrip,
   Surface,
+  useMe,
   useQuery,
 } from '@liver-care/ui'
+import { Plus } from 'lucide-react-native'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { PageHead, Shell } from '@/components/Shell'
+import { REAL_AUTH } from '@/lib/mode'
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase()
 // Clinical order for the blood-group filter: O first (most common, universal donor), then A, B, AB; Rh+ before Rh−.
@@ -30,6 +34,7 @@ export default function PatientsPage() {
   const [query, setQuery] = useState('')
   const [bloodGroups, setBloodGroups] = useState<string[]>([])
   const router = useRouter()
+  const me = useMe()
 
   // Distinct blood groups present, so the filter only offers groups that have patients.
   const groups = useMemo(() => {
@@ -61,6 +66,13 @@ export default function PatientsPage() {
       <PageHead
         title="Bệnh nhân"
         description="Sắp theo mức nguy hiểm, rồi theo điểm. PELD dưới 12 tuổi, MELD 3.0 từ 12 tuổi"
+        action={
+          REAL_AUTH && hasPerm(me, 'patient:create') ? (
+            <Btn icon={Plus} onPress={() => router.push('/doctor/patients/new')}>
+              Tạo hồ sơ
+            </Btn>
+          ) : undefined
+        }
       />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48} maxWidth={1680}>
         <Surface overflow="hidden">

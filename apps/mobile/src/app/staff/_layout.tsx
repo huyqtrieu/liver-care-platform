@@ -3,7 +3,9 @@ import { useMe, useQuery } from '@liver-care/ui'
 import { Redirect, router, Tabs, usePathname } from 'expo-router'
 import { CalendarClock, HeartPulse, MessagesSquare, Search, Siren } from 'lucide-react-native'
 import { useEffect } from 'react'
+import { DemoDataBanner } from '@/lib/DemoDataBanner'
 import { FloatingTabBar, type TabSpec } from '@/lib/FloatingTabBar'
+import { StaffLock } from '@/lib/StaffLock'
 import { webOnly } from '@/lib/session'
 
 export default function StaffTabs() {
@@ -35,24 +37,27 @@ export default function StaffTabs() {
   const hidden = (name: string) => (tabs.some((t) => t.name === name) ? {} : { href: null })
 
   return (
-    <Tabs
-      screenOptions={{ headerShown: false }}
-      tabBar={(props) => (
-        <FloatingTabBar
-          {...props}
-          tabs={tabs}
-          fab={
-            allowed('record:read')
-              ? { label: 'Tìm bệnh nhân', icon: Search, onPress: () => router.navigate('/staff/patients?tim=1') }
-              : undefined
-          }
-        />
-      )}
-    >
-      <Tabs.Screen name="index" options={{ title: 'Cảnh báo', ...hidden('index') }} />
-      <Tabs.Screen name="patients" options={{ title: 'Bệnh nhân', ...hidden('patients') }} />
-      <Tabs.Screen name="appointments" options={{ title: 'Lịch hẹn', ...hidden('appointments') }} />
-      <Tabs.Screen name="messages" options={{ title: 'Tin nhắn', ...hidden('messages') }} />
-    </Tabs>
+    <StaffLock>
+      <DemoDataBanner />
+      <Tabs
+        screenOptions={{ headerShown: false }}
+        tabBar={(props) => (
+          <FloatingTabBar
+            {...props}
+            tabs={tabs}
+            fab={
+              allowed('record:read')
+                ? { label: 'Tìm bệnh nhân', icon: Search, onPress: () => router.navigate('/staff/patients?tim=1') }
+                : undefined
+            }
+          />
+        )}
+      >
+        <Tabs.Screen name="index" options={{ title: 'Cảnh báo', ...hidden('index') }} />
+        <Tabs.Screen name="patients" options={{ title: 'Bệnh nhân', ...hidden('patients') }} />
+        <Tabs.Screen name="appointments" options={{ title: 'Lịch hẹn', ...hidden('appointments') }} />
+        <Tabs.Screen name="messages" options={{ title: 'Tin nhắn', ...hidden('messages') }} />
+      </Tabs>
+    </StaffLock>
   )
 }

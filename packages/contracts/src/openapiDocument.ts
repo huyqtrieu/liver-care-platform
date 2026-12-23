@@ -5,7 +5,14 @@ import { registry } from './registry'
 import './patients/symptom-report.route' // side-effect: registers endpoints (add new routes here)
 import './patients/patient.route'
 import './auth/staff-auth.route'
+import './auth/patient-otp.route'
 import './staff/staff-admin.route'
+import './staff/staff-invite.route'
+import './audit/audit-event.route'
+import './patients/team-coverage.route'
+import './access/access-grant.route'
+import './access/care-team.route'
+import './access/my-records.route'
 
 export function buildOpenApiDocument() {
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({

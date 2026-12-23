@@ -34,6 +34,7 @@ const detail = {
   bloodGroup: null,
   diagnosis: 'Teo mật bẩm sinh',
   teamId: TEAM,
+  hospitalCode: null,
   doctorId: DOCTOR,
   transplantedAt: null,
   address: null,

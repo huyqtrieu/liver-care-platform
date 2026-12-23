@@ -1,6 +1,6 @@
 import type { AuthTokens, ReauthBody } from '@liver-care/contracts'
 import type { Me } from '@liver-care/core'
-import { Inject, Injectable } from '@nestjs/common'
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common'
 import { verify } from '@node-rs/argon2'
 import { eq } from 'drizzle-orm'
 import type Redis from 'ioredis'
@@ -33,7 +33,13 @@ export class ReauthService {
     private readonly lockout: LockoutService,
   ) {}
 
-  async reauth(me: Pick<Me, 'id' | 'name' | 'role'>, sessionId: string, body: ReauthBody): Promise<AuthTokens> {
+  async reauth(
+    me: Pick<Me, 'id' | 'kind' | 'name' | 'role'>,
+    sessionId: string,
+    body: ReauthBody,
+  ): Promise<AuthTokens> {
+    // Staff only (FR-1009): a caregiver session has no password, TOTP or idle lock (M2-L8a).
+    if (me.kind !== 'staff') throw new ForbiddenException({ code: 'SCOPE_DENIED', message: 'Staff only' })
     const now = clock.now()
     const actor = { kind: 'staff' as const, id: me.id, name: me.name, role: me.role }
     const [row] = await this.db
