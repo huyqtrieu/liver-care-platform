@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.15 — đóng M1: kết luận spike S1 vào ADR-015 (2026-12-23) |
+| Phiên bản | 1.16 — mục 10.2: nguyên nhân hồi phục job stalled 32 s trên Valkey (2026-12-23) |
 | Ngày | 2026-12-23 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -41,6 +41,7 @@
 | 1.13 | 2026-12-22 | Nhóm kiến trúc | Áp dụng code review M1 (2026-12-22): ADR-010 thêm mã `BAD_REQUEST` (4xx khác — 413/415…), 17 mã; khớp SRS 2.10. |
 | 1.14 | 2026-12-23 | Nhóm kiến trúc | M1-L15 (spike S2): ADR-008 ghi kết quả spike BullMQ 6.9.0 trên Valkey 8 và PostgreSQL 18 (mục 10.2 mới: phiên bản, kịch bản restart broker/worker, số đo, runbook chuyển thủ công) và **đề xuất kết luận** giữ BullMQ — Valkey là backend chính, backend PostgreSQL của BullMQ là đích chuyển thủ công; chờ Nhóm dự án chấp nhận (OQ-010, gate G-S2). |
 | 1.15 | 2026-12-23 | Nhóm kiến trúc | M1-L16b: ADR-015 ghi kết luận spike S1 — **chờ spec** API OCR của BV (OQ-009/OQ-023); M1 có `apps/ai-extractor` với port `OcrProvider` + `MockOcrAdapter` và schema kết quả trích xuất trong contracts (M1-L14); đề xuất giao thức gọi (OQ-008) ghi ở sổ OQ. |
+| 1.16 | 2026-12-23 | Nhóm kiến trúc | Mục 10.2: tìm ra nguyên nhân số đo 32 s trên Valkey — `lockDuration` có áp dụng; lượt kiểm job stalled trên Valkey bị điều tiết chung cho cả queue theo `stalledInterval` của worker chạy kiểm lần cuối (worker bị kill dùng mặc định 30 s). Đặt `stalledInterval` giống nhau cho mọi worker thì Valkey hồi phục 4,1 s như PostgreSQL; `apps/api` đặt `WORKER_OPTIONS` chung cho mọi worker. Backend queue chọn qua `QUEUE_BACKEND` (runbook #4). |
 
 ### 0.2 Quy ước ID
 
@@ -695,7 +696,7 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
 | Retry `attempts: 3` + backoff → hết lượt | `failed` sau 3 lần, `attemptsMade=3` (DLQ = tập failed) | Như Valkey |
 | Job hẹn giờ `delay: 1500 ms` | chạy sau ~1,6 s | chạy sau ~1,5 s |
 | Thông lượng 2.000 job, `concurrency: 10` | ~13.800 job/s | ~3.650 job/s |
-| Worker bị `SIGKILL` khi đang giữ job (`lockDuration` 4 s, `stalledInterval` 2 s) | job được nhận lại, hoàn tất sau **~32 s** (2 lần đo; khớp lock mặc định 30 s — lockDuration 4 s ở worker bị kill dường như không áp dụng trên Valkey, kiểm lại ở M1-L12) | job được nhận lại, hoàn tất sau **~4 s** (2 lần đo) |
+| Worker bị `SIGKILL` khi đang giữ job (`lockDuration` 4 s, `stalledInterval` 2 s) | job được nhận lại, hoàn tất sau **~32 s** khi worker bị kill dùng `stalledInterval` mặc định 30 s; **~4,1 s** khi mọi worker dùng `stalledInterval` 2 s (xem đo kiểm lại bên dưới) | job được nhận lại, hoàn tất sau **~4 s** (2 lần đo) |
 | Restart broker khi 200 job đang xử lý (`concurrency: 2`) | xong toàn bộ **~3,7 s** sau restart, **0** job chạy trùng, 0 lỗi worker (3 lần đo) | xong toàn bộ **~18 s** sau restart, **2** job chạy lại (đúng các job đang chạy lúc restart), 7 sự kiện lỗi `57P01 terminating connection` trên worker (5 lần đo ổn định); bản đầu của script (tạo `Queue` kiểm tra sau restart) có 1 lần không xong trong 120 s, không tái hiện ở 5 lần sau |
 
 - **Diễn giải:**
@@ -711,7 +712,8 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
   4. Chạy lệnh replay outbox cho khoảng thời gian từ `t0` (M1-L13); consumer bỏ qua event đã xử lý nhờ `processed_events`.
   5. Kiểm tra số liệu hàng đợi (outbox lag, độ dài DLQ, dòng cách ly) về mức bình thường; ghi sự cố.
   6. Chuyển ngược khi Valkey sẵn sàng: lặp bước 2–5 theo chiều ngược lại.
-- **Việc còn lại cho M1-L11…L13:** cấu hình backend queue chọn được qua env; worker xử lý lỗi `57P01`; test idempotency với job chạy lại sau restart; kiểm lại `lockDuration` trên Valkey; diễn tập runbook trên staging (ADR-008).
+- **Đo kiểm lại job stalled trên Valkey (2026-12-23):** `lockDuration` có áp dụng (lock 60 s → hồi phục 60 s). Số 32 s đến từ khóa điều tiết lượt kiểm stalled dùng chung cho cả queue trên Valkey, có TTL bằng `stalledInterval` của worker đặt khóa — worker bị kill dùng mặc định 30 s. Số đo (lock / stalled của worker mới / stalled của worker bị kill → thời gian): 4 s / 2 s / 30 s → 32 s; 4 s / 10 s / 30 s → 40 s; 1 s / 0,5 s / 30 s → 30,7 s; 4 s / 2 s / 2 s → **4,1 s**; 4 s / 2 s / 5 s → 8,1 s. Backend PostgreSQL không có hiện tượng này (4,1 s). Hệ quả: mọi worker cùng queue phải có cùng `stalledInterval`; `apps/api` đặt `WORKER_OPTIONS` (mặc định BullMQ 30 s / 30 s) cho mọi worker; thời gian hồi phục ≈ `lockDuration` + tối đa 2 × `stalledInterval`. Giảm các giá trị này cho consumer đường cảnh báo (M5) là quyết định có ảnh hưởng an toàn — đề xuất, chờ Tech lead + CSO.
+- **Việc còn lại cho M1-L11…L13 (cập nhật 2026-12-23):** ✅ backend queue chọn qua `QUEUE_BACKEND` + `ops:queue-migrate` (runbook #4); ✅ worker bắt lỗi kết nối (`57P01`); ✅ test idempotency + phát lại trên cả hai backend; ✅ kiểm lại `lockDuration` (trên). Còn: diễn tập runbook trên staging (ADR-008).
 
 ---
 

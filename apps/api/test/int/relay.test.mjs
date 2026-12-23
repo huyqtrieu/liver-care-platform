@@ -15,7 +15,7 @@ const { createAudit } = require('../../dist/platform/audit.js')
 const { publish } = require('../../dist/platform/outbox.js')
 const { jobId, relayOnce } = require('../../dist/platform/relay.js')
 const { queueName, subscribe } = require('../../dist/platform/subscribe.js')
-const { openQueue } = require('../../dist/platform/queue.js')
+const { openQueue, openWorker, WORKER_OPTIONS } = require('../../dist/platform/queue.js')
 
 // Event types allow letters only (contracts EVENT_TYPE): a per-run letter suffix keeps parallel runs apart.
 const letters = [...randomUUID().slice(0, 6)]
@@ -153,6 +153,19 @@ const runConsumer = (kind, name, overrides = {}) => {
 // Consumers behave the same on both queue backends (ADR-008: Valkey, BullMQ's PostgreSQL backend).
 for (const kind of BACKENDS)
   describe(`consumers on ${kind}`, () => {
+    test('every worker gets the shared stall settings (ARCHITECTURE 10.2)', async () => {
+      const w = openWorker(backends[kind], queueName(`opts${randomUUID().slice(0, 6)}`), async () => {}, {
+        onError: () => {},
+        onFailed: () => {},
+      })
+      try {
+        assert.equal(w.opts.lockDuration, WORKER_OPTIONS.lockDuration)
+        assert.equal(w.opts.stalledInterval, WORKER_OPTIONS.stalledInterval)
+      } finally {
+        await w.close()
+      }
+    })
+
     test('the same event delivered twice runs the handler once (processed_events)', async () => {
       const c = runConsumer(kind, `dup${randomUUID().slice(0, 6)}`)
       try {

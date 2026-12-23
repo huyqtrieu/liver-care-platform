@@ -40,18 +40,29 @@ export function openQueue(b: QueueBackend, name: string): QueueHandle {
   return new Queue(name, { connection: b.redis, ...(b.prefix && { prefix: b.prefix }) })
 }
 
+/**
+ * Same stall settings on every worker (ARCHITECTURE 10.2): on Valkey the stalled-job check is throttled queue-wide
+ * by the stalledInterval of whichever worker ran it last, so one worker with a longer interval delays recovery for
+ * all. A crashed worker's job comes back after about lockDuration + up to 2 × stalledInterval (BullMQ defaults kept).
+ */
+export const WORKER_OPTIONS = { lockDuration: 30_000, stalledInterval: 30_000 } as const
+
 export type WorkerHandle = { close(): Promise<void> }
 type WorkerEvents = { onError: (err: Error) => void; onFailed: (err: Error) => void }
 
 /** A worker with its error listeners attached: without them a connection error would crash the process. */
 export function openWorker(b: QueueBackend, name: string, processor: Processor, on: WorkerEvents): WorkerHandle {
   if (b.kind === 'postgres') {
-    const w = new Worker(name, processor, { connection: pgConnection(b) }, createPostgresBackend)
+    const w = new Worker(name, processor, { connection: pgConnection(b), ...WORKER_OPTIONS }, createPostgresBackend)
     w.on('error', on.onError)
     w.on('failed', (_job, err) => on.onFailed(err))
     return w
   }
-  const w = new Worker(name, processor, { connection: b.redis, ...(b.prefix && { prefix: b.prefix }) })
+  const w = new Worker(name, processor, {
+    connection: b.redis,
+    ...WORKER_OPTIONS,
+    ...(b.prefix && { prefix: b.prefix }),
+  })
   w.on('error', on.onError)
   w.on('failed', (_job, err) => on.onFailed(err))
   return w
