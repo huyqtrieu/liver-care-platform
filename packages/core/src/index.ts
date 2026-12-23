@@ -10,6 +10,7 @@ export {
   simulateFailureOnce,
   type TriageItem,
 } from './api'
+export { DEMO_IDS } from './demoIds'
 export * as fmt from './format'
 export * from './identity'
 export * from './labels'

@@ -1,3 +1,12 @@
+import {
+  type PageQuery,
+  type PatientDetail,
+  type PatientList,
+  type PatientSummary,
+  pageQuerySchema,
+  patientDetailSchema,
+  patientListSchema,
+} from '@liver-care/contracts'
 import { authPolicy, can, canManageUser, hasPerm, type Perm } from './access'
 import { ageMonths, maskPhone } from './format'
 import { type IdentityCheck, identityCheck, normName } from './identity'
@@ -93,9 +102,41 @@ async function write<T>(fn: () => T): Promise<T> {
 }
 
 let seq = 0
-const id = (prefix: string) => `${prefix}${Date.now().toString(36)}${++seq}`
+// Mock only (Math.random): staff and team ids are UUIDs like the API's (M1-L17); other entities keep short ids.
+const uuidV4 = () =>
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16)
+  })
+const id = (prefix: string) =>
+  prefix === 's' || prefix === 't' ? uuidV4() : `${prefix}${Date.now().toString(36)}${++seq}`
 const last = <T>(xs: T[] | undefined) => xs?.[xs.length - 1]
 const nowIso = () => new Date().toISOString()
+// Prototype Patient → contract shape (FR-1406, M1-L17); missing optional fields become null, version is always 1.
+const toSummary = (p: Patient): PatientSummary => ({
+  id: p.id,
+  code: p.code,
+  name: p.name,
+  dob: p.dob,
+  sex: p.sex,
+  bloodGroup: p.bloodGroup ?? null,
+  diagnosis: p.diagnosis,
+  teamId: p.teamId,
+  doctorId: p.doctorId ?? null,
+  transplantedAt: p.transplantedAt ?? null,
+})
+const toDetail = (p: Patient): PatientDetail => ({
+  ...toSummary(p),
+  address: p.address ?? null,
+  insuranceNo: p.insuranceNo ?? null,
+  kasaiDate: p.kasaiDate ?? null,
+  weightKg: p.weightKg ?? null,
+  heightCm: p.heightCm ?? null,
+  growthZ: p.growthZ ?? null,
+  caregiver: p.caregiver ?? null,
+  emergencyContact: p.emergencyContact ?? null,
+  version: 1,
+})
 const findPatient = (pid: string) => {
   const p = db.patients.find((x) => x.id === pid)
   if (!p) throw new Error('Không tìm thấy hồ sơ bệnh nhân.')
@@ -499,6 +540,27 @@ export const api = {
     logView(me, pid)
     // Copy, so a re-fetch after a write is a new object and React re-renders.
     return structuredClone(findPatient(pid))
+  },
+
+  /** What GET /v1/patients returns, parsed by the contract before it leaves the mock, so drift fails a test. */
+  async patientPage(query: PageQuery = {}): Promise<PatientList> {
+    await wait()
+    const me = guard('record:read')
+    const { page, pageSize } = pageQuerySchema.parse(query)
+    const rows = db.patients.filter((p) => can(me, 'record:read', p))
+    return patientListSchema.parse({
+      data: rows.slice((page - 1) * pageSize, page * pageSize).map(toSummary),
+      pagination: { page, pageSize, totalItems: rows.length, totalPages: Math.ceil(rows.length / pageSize) },
+    })
+  },
+
+  /** What GET /v1/patients/:id returns, parsed by the contract. */
+  async patientDetail(pid: string): Promise<PatientDetail | undefined> {
+    await wait()
+    if (!db.patients.some((x) => x.id === pid)) return undefined
+    const me = guard('record:read', pid)
+    logView(me, pid)
+    return patientDetailSchema.parse(toDetail(findPatient(pid)))
   },
 
   async updateProfile(
@@ -923,7 +985,7 @@ export const api = {
       guard('transplant:edit', pid)
       const p = findPatient(pid)
       if (p.transplant.length) return
-      p.transplant = structuredClone(seed.patients.find((x) => x.id === 'p5')!.transplant)
+      p.transplant = structuredClone(seed.patients.find((x) => x.id === seed.DEMO_IDS.p5)!.transplant)
       log('transplant.edit', { patientId: pid, detail: { step: 'start' } })
     })
   },

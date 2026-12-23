@@ -2,8 +2,8 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.3 |
-| Ngày | 2026-12-22 |
+| Phiên bản | 1.4 |
+| Ngày | 2026-12-23 |
 | Chủ sở hữu | PO (cập nhật); Tech lead (xác minh mã nguồn); BA (đối chiếu FR/NFR) |
 | Tham chiếu | SRS 2.7 (nguồn chuẩn), BRD 2.7 (milestone 13.2), ARCHITECTURE 1.8, `docs/04-quality/HAZARD-LOG.md` 1.1, `docs/04-quality/TEST-STRATEGY.md` 1.1, [OPEN-QUESTIONS.md](../decisions/OPEN-QUESTIONS.md) |
 
@@ -11,6 +11,7 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 1.4 | 2026-12-23 | M1-L17: thêm GAP-28 (màn hình web/mobile còn dùng hình dạng `Patient` của prototype; mock đã có hàm dạng hợp đồng `api.patientPage`/`api.patientDetail` parse bằng `@liver-care/contracts`, id người bệnh/nhân viên/nhóm là UUID tổng hợp `DEMO_IDS`). |
 | 1.3 | 2026-12-22 | Áp dụng review kiến trúc CP1 đa vai trò (2026-12-22): GAP-18 bổ sung rủi ro cookie demo giả được + cờ `NEXT_PUBLIC_DEMO` trên bản build (SEC-14). |
 | 1.2 | 2026-12-22 | GAP-19 (khung API: guard default-deny, `/health` công khai, CORS theo env) và GAP-27 (`code` bắt buộc + 4 mã) đã xử lý — chuyển sang mục 3. Bỏ nhắc "TRD" (GAP-21). |
 | 1.1 | 2026-12-22 | Thêm GAP-27 (enum mã lỗi hợp đồng thiếu `NOT_FOUND`, `VERSION_CONFLICT`, `INVALID_TRANSITION`, `INTERNAL_ERROR`). |
@@ -54,6 +55,7 @@
 | GAP-24 | FR-1005: trạng thái liên kết rõ ràng, đường hỗ trợ khi không nhận được OTP | Liên kết đang chờ xác minh/đã thu hồi đều hiện "Số này chưa được liên kết với hồ sơ nào": `apps/mobile/src/app/login/otp.tsx:69`; không có "Không nhận được mã?" | Người chăm sóc bị khóa khỏi hướng dẫn nguy hiểm | M2: tách trạng thái chờ xác minh / đã thu hồi / không có; thêm đường gọi khoa/quầy |
 | GAP-25 | FR-1001: sai mật khẩu / không tồn tại / bị khóa trả cùng một lỗi | UI báo trạng thái khóa: `apps/mobile/src/app/login/staff.tsx:35`, `apps/web/app/login/page.tsx:86`, `:132` | Lộ trạng thái tài khoản (chống dò tài khoản yếu hơn) | M2: PO + CNTT BV chọn giữ (sửa FR-1001, ghi rủi ro chấp nhận) hoặc bỏ (đề xuất OQ mới) |
 | GAP-26 | NFR-066 (F7), SRS (app.json khai `ios.bundleIdentifier`, `android.package`, `extra.eas.projectId`) | Không có `eas.json`; không có `expo-updates`; `apps/mobile/app.json` chưa có bundle id/projectId | Chưa phát hành được bản thử; OTA chưa có ký mã, `runtimeVersion`, rollback | Trước M7 (UAT mobile): cấu hình phát hành + OTA có ký mã theo NFR-066; tài khoản store đứng tên BV |
+| GAP-28 | FR-1406, FR-1401: client dùng chung hợp đồng `@liver-care/contracts` | Màn hình web/mobile còn đọc hình dạng `Patient` của prototype (`packages/core/src/types.ts:92`, `api.patients()`/`api.patient()` trong `packages/core/src/api.ts`); chỉ `api.patientPage`/`api.patientDetail` (M1-L17) trả đúng `patientListSchema`/`patientDetailSchema` | Lúc chuyển sang API thật, màn hình phải đổi trường (vd `caregiver` chỉ có sau liên kết đã xác minh, `version` cho 409) — dễ sót nếu đổi một lần | Chuyển dần theo milestone: mỗi lát cắt dọc đổi màn hình của mình sang hàm dạng hợp đồng rồi sang API (quyết định gate vòng 2 M1-BRD) |
 
 ## 3. Đã khớp đặc tả trong prototype (xác minh 2026-12-22)
 
