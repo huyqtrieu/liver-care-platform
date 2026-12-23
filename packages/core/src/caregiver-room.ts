@@ -1,6 +1,6 @@
 /*
  * Caregiver app room (M4-L11; FR-1301; D-30, D-35; HZ-63): while no department staff is in the room the app says
- * "bác sĩ chưa vào", and after a configured wait shows the in-person/phone fallback. Safety logic: sign-off by CSO +
+ * "bác sĩ chưa vào", and after a configured wait shows the in-person/phone fallback. Safety logic: sign-off by
  * khoa pending (gate before UAT M7).
  */
 

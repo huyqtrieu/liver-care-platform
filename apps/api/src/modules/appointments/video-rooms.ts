@@ -61,7 +61,7 @@ export class VideoRooms {
   /**
    * D-33 facade, not called in M4 (OQ-093): disconnect every device of `accountId` (identity prefix `{accountId}:`) from
    * the open rooms of the patient's video appointments. The caller re-checks `can('video:join', patientId)` first and
-   * calls this only when no basis is left (proposal, pending PO + tech lead + CSO). Returns how many were removed.
+   * calls this only when no basis is left (proposal, pending PO + tech lead + khoa). Returns how many were removed.
    */
   async removeParticipant(patientId: string, accountId: string): Promise<number> {
     const rows = await this.db

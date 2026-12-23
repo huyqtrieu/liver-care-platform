@@ -1,6 +1,6 @@
 /*
  * Staff appointment screens on the real API (M4-L8; FR-601, FR-602; D-08, D-17; HZ-66): Vietnam calendar days for
- * filters and booking, and the words for a refused write. Safety logic: sign-off by CSO + khoa pending (gate before
+ * filters and booking, and the words for a refused write. Safety logic: sign-off by khoa pending (gate before
  * UAT M7).
  */
 

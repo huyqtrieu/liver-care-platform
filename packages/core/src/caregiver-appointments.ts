@@ -4,7 +4,7 @@ import { VIDEO_WINDOW_UNAPPROVED, type VideoWindowConfig, videoWindow } from './
 /*
  * Caregiver app buttons on the real API (M4-L9; FR-602, FR-601, FR-1302; D-22, D-23, D-31): server-corrected now
  * for the join window and the cancel deadline. The API decides again on every call.
- * Safety logic (HZ-63, HZ-66): sign-off by CSO + khoa pending (gate before UAT M7).
+ * Safety logic (HZ-63, HZ-66): sign-off by khoa pending (gate before UAT M7).
  */
 
 interface Row {

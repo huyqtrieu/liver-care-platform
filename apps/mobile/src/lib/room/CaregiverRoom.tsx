@@ -15,7 +15,7 @@ import { ROOM_SUPPORTED, RoomStage } from './RoomStage'
  * Caregiver video room on the real API (M4-L11; FR-1301; D-04, D-21, D-28, D-29, D-30, D-31, D-38; HZ-02, HZ-63,
  * HZ-64): header from `GET /v1/appointments/:id` (never from the token), token kept in memory only, and the
  * in-person/phone fallback on every failure. LiveKit runs in the native dev build only (`RoomStage.native.tsx`); Expo
- * web shows the fallback. No E2EE label (D-28). Wording: proposal, pending PO + khoa; sign-off CSO + khoa pending.
+ * web shows the fallback. No E2EE label (D-28). Wording: proposal, pending PO + khoa; sign-off khoa pending.
  */
 const reasonDetails = (code?: string) => ({ details: code ? [{ path: 'reason', code }] : [] })
 

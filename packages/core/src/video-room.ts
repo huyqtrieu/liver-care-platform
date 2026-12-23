@@ -3,7 +3,7 @@ import type { Role } from './types'
 
 /*
  * Web/app video room helpers (M4-L10; FR-1301, FR-1302; D-21, D-29, D-35; HZ-63, HZ-64). Wording: proposal, pending PO +
- * khoa (D-28). Safety logic: sign-off by CSO + khoa pending (gate before UAT M7).
+ * khoa (D-28). Safety logic: sign-off by khoa pending (gate before UAT M7).
  */
 
 /** Access basis the API puts in the participant attributes (L7a, D-35). */

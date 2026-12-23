@@ -2,7 +2,7 @@ import type { Perm } from './access'
 
 /*
  * Appointment state machine, SRS 4.1a (M4-L2, D-08). The API decides with it; clients use it to enable buttons.
- * Safety logic (HZ-66): sign-off by CSO + khoa pending (gate before UAT M7).
+ * Safety logic (HZ-66): sign-off by khoa pending (gate before UAT M7).
  */
 
 export type AppointmentStatusValue = 'choXacNhan' | 'daXacNhan' | 'hoanTat' | 'huy'

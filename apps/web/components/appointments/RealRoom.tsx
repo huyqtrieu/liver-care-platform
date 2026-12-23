@@ -53,7 +53,7 @@ import { restore } from '@/lib/demoSession'
  * header from `GET /v1/appointments/:id` (never from the token), token from the API through the BFF and kept in memory
  * only, people in the room with role and access basis, and the in-person/phone fallback on every failure. E2EE and its
  * label only when the response carries `e2ee` (M4-L13, D-15, D-18, D-28, HZ-65). Wording: proposal, pending PO + khoa.
- * Safety sign-off: CSO + khoa pending (gate before UAT M7).
+ * Safety sign-off: khoa pending (gate before UAT M7).
  */
 const DEVICE_KEY = 'lc_video_device'
 const BACK = '/doctor/appointments'

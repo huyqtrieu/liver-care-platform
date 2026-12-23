@@ -10,7 +10,7 @@ FR-602; ADR-017; D-07, D-12, D-38; HZ-54, HZ-64. Contract từ M4-L1 (`packages/
 - Module `apps/api/src/modules/appointments/` (ADR-017): sở hữu bảng `appointments`, `index.ts` chỉ lộ
   `AppointmentsModule`. Đọc người bệnh/phạm vi chỉ qua facade: `scopeFilter` (`access`), `patientCards` (`patients`,
   thêm `teamId` để xét `can()`; `GET /me/records` chọn trường tường minh nên không lộ `teamId`).
-- Bảng `appointments` (migration `0012_appointments.sql` sinh bằng `drizzle-kit generate`): `id`, `patient_id` (FK
+- Bảng `appointments` (migration `0015_appointments.sql` (0012 trước rebase lên M3) sinh bằng `drizzle-kit generate`): `id`, `patient_id` (FK
   `patients`), `at` timestamptz (UTC), `kind`, `mode`, `status` (CHECK theo enum SRS 4/4.1a, mặc định `choXacNhan`),
   `with`, `reason`, `created_by` (id tài khoản người đặt — nhân viên hoặc người chăm sóc, không FK vì hai bảng; L6 dùng
   cho D-22), `cancelled_by`, `cancel_reason`, `version` (≥ 1), `created_at`, `updated_at`; index `(patient_id, at)`,

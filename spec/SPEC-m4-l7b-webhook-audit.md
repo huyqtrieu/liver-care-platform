@@ -28,7 +28,7 @@ Nguồn: [M4-BRD](../docs/01-requirements/milestones/M4-BRD.md) mục 7 "L7b"; S
   `targetId` = id lịch; `patientId` khi lịch có; `reason = basis:<accessBasis>` (thiếu → `basis:unknown`). Thời điểm
   là lúc API nhận (`at` của `audit_events`); LiveKit gửi gần thời gian thực. Không tên, không token, không PHI.
 - Chống ghi trùng (LiveKit gửi lại): bảng `video_webhook_events` (module `appointments` sở hữu, migration
-  `0013_video_webhook_events.sql` sinh bằng drizzle-kit), khóa chính `event_id`; `INSERT … ON CONFLICT DO NOTHING
+  `0016_video_webhook_events.sql` (0013 trước rebase lên M3) sinh bằng drizzle-kit), khóa chính `event_id`; `INSERT … ON CONFLICT DO NOTHING
   RETURNING` cùng transaction với audit — trùng thì bỏ qua, audit lỗi thì rollback cả hai để lần gửi lại vẫn ghi được.
   Không tra `audit_events` (ADR-017). Bảng chưa có retention (ghi chú `shortcut:` trong `schema.ts`).
 

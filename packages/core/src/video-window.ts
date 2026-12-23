@@ -4,7 +4,7 @@ import { contacts } from './labels'
 /*
  * Video room window, token TTL, denial messages and Vietnam-time display (M4-L3; FR-1302, SRS 6.8; D-05, D-06, D-17,
  * D-31). The API decides with these (L7a); clients use them only to enable the join button (L9).
- * Safety logic (HZ-63, HZ-66): sign-off by CSO + khoa pending (gate before UAT M7).
+ * Safety logic (HZ-63, HZ-66): sign-off by khoa pending (gate before UAT M7).
  */
 
 /** Same literals as the contract's `videoDeniedReasonSchema` (L1); kept here so core does not import contracts. */
@@ -84,7 +84,7 @@ const FALLBACK = `Nếu không vào được phòng, gia đình đưa trẻ đ�
 
 const minutes = (v: number) => `${Math.round(v / MIN)} phút`
 
-// Wording: proposal, pending CSO + khoa.
+// Wording: proposal, pending khoa.
 const MESSAGES = (
   c: VideoWindowConfig,
 ): Record<VideoDeniedReason | 'generic', Pick<VideoDeniedMessage, 'title' | 'body'>> => ({
