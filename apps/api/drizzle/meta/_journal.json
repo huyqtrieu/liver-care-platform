@@ -64,6 +64,13 @@
       "when": 1798030584338,
       "tag": "0008_patient_create",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798033110438,
+      "tag": "0009_caregiver_sessions",
+      "breakpoints": true
     }
   ]
 }

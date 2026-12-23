@@ -1,9 +1,11 @@
 import { type accountStatusSchema, type MeResponse, meSchema, type roleSchema } from '@liver-care/contracts'
 import type { AccountStatus, Role } from '@liver-care/core'
-import { Controller, Get, Req } from '@nestjs/common'
+import { Controller, Get, Inject, Req } from '@nestjs/common'
 import { ZodSerializerDto } from 'nestjs-zod'
 import type { z } from 'zod'
 import { Authenticated } from '../../common/authenticated.decorator'
+import { DB, type Db } from '../../platform/db'
+import { patientCodes } from '../patients'
 import type { AuthedRequest } from './jwt.strategy'
 
 // The contract enums are copies of core's Role / AccountStatus: fail the build if either side drifts.
@@ -16,11 +18,26 @@ void contractsMatchCore
 
 @Controller()
 export class MeController {
-  /** GET /v1/me (M2-L4a, FR-1006): the guard's fresh `Me`, mapped field by field so grants and links never leave. */
+  constructor(@Inject(DB) private readonly db: Db) {}
+
+  /**
+   * GET /v1/me (M2-L4a, FR-1006): the guard's fresh `Me`, mapped field by field so grants and links never leave; a
+   * caregiver gets the record codes of the `active` links (M2-L8a).
+   */
   @Authenticated()
   @Get('me')
   @ZodSerializerDto(meSchema)
-  me(@Req() { user }: AuthedRequest): MeResponse {
-    return { role: user.role, status: user.status, name: user.name, teamIds: user.teamIds }
+  async me(@Req() { user }: AuthedRequest): Promise<MeResponse> {
+    const codes = await patientCodes(
+      this.db,
+      user.links.map((l) => l.patientId),
+    )
+    return {
+      role: user.role,
+      status: user.status,
+      name: user.name,
+      teamIds: user.teamIds,
+      patientCodes: user.links.flatMap((l) => codes.get(l.patientId) ?? []),
+    }
   }
 }

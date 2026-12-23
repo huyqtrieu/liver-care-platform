@@ -3,6 +3,6 @@
 export { AccessModule } from './access.module'
 
 export { consentsOf, linksOf } from './links'
-export { type AccessPart, loadMe } from './me'
+export { type AccessPart, loadLinks, loadMe } from './me'
 export { type ScopeSubject, scopeFilter } from './scope'
 export { teamExists, teamRoster } from './teams'

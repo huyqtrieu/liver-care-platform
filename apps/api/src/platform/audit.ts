@@ -50,4 +50,12 @@ export function createAudit(db: Db): Audit {
   }
 }
 
+/** Audit actor of a signed-in principal: caregiver accounts are `patientUser`, everyone else `staff` (M2-L8a). */
+export const actorOf = (me: { id: string; kind: 'staff' | 'patient'; name: string; role: string }) => ({
+  kind: me.kind === 'patient' ? ('patientUser' as const) : ('staff' as const),
+  id: me.id,
+  name: me.name,
+  role: me.role,
+})
+
 export const AUDIT = Symbol('AUDIT')

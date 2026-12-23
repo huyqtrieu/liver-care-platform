@@ -10,6 +10,7 @@ import './audit/audit-event.route'
 import './patients/team-coverage.route'
 import './access/access-grant.route'
 import './access/care-team.route'
+import './access/my-records.route'
 
 export function buildOpenApiDocument() {
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({

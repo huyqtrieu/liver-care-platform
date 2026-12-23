@@ -1,4 +1,5 @@
-// M2-L4a BR-1 (FR-1006): GET /v1/me returns role, status, display name and teamIds only. Synthetic values.
+// M2-L4a BR-1 (FR-1006): GET /v1/me returns role, status, display name, teamIds and (M2-L8a) the codes of a caregiver's
+// active links only. Synthetic values.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { meSchema } from '../src/index.ts'
@@ -15,13 +16,14 @@ const fullMe = {
   title: 'Bác sĩ điều trị',
   status: 'active',
   teamIds: [TEAM],
+  patientCodes: [],
   links: [],
   grants: [{ id: 'g1', userId: 'u1', patientId: PATIENT, reason: 'Cấp cứu ngoài giờ', at: 'x', expiresAt: 'y' }],
 }
 
-test('meSchema keeps exactly role, status, name and teamIds; grants, links and ids are dropped', () => {
+test('meSchema keeps exactly role, status, name, teamIds and patientCodes; grants, links and ids are dropped', () => {
   const parsed = meSchema.parse(fullMe)
-  assert.deepEqual(Object.keys(parsed).sort(), ['name', 'role', 'status', 'teamIds'])
+  assert.deepEqual(Object.keys(parsed).sort(), ['name', 'patientCodes', 'role', 'status', 'teamIds'])
   assert.ok(!JSON.stringify(parsed).includes(PATIENT))
 })
 
@@ -30,7 +32,7 @@ test('meSchema accepts an empty teamIds (head, admin)', () => {
 })
 
 test('meSchema rejects a missing key, an unknown role or a non-UUID team id', () => {
-  for (const key of ['role', 'status', 'name', 'teamIds']) {
+  for (const key of ['role', 'status', 'name', 'teamIds', 'patientCodes']) {
     const { [key]: _, ...rest } = fullMe
     assert.equal(meSchema.safeParse(rest).success, false, key)
   }

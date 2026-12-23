@@ -64,5 +64,7 @@ export const meSchema = z.object({
   status: accountStatusSchema,
   name: z.string().min(1),
   teamIds: z.array(idSchema),
+  /** Caregiver (M2-L8a): record codes of the `active` links, read from the DB on this request; staff: empty. */
+  patientCodes: z.array(z.string()),
 })
 export type MeResponse = z.infer<typeof meSchema>

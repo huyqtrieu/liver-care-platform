@@ -1,7 +1,7 @@
 import { hasPerm, type Me, type Perm } from '@liver-care/core'
 import { CanActivate, ExecutionContext, ForbiddenException, Inject, Injectable } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
-import { AUDIT, type Audit } from '../platform/audit'
+import { AUDIT, type Audit, actorOf } from '../platform/audit'
 import { DB, type Db } from '../platform/db'
 import { IS_AUTHENTICATED_KEY } from './authenticated.decorator'
 import { IS_PUBLIC_KEY } from './public.decorator'
@@ -28,7 +28,7 @@ export class PermissionGuard implements CanActivate {
     // Only routes marked @Authenticated() and without @RequirePerm pass on a principal alone; anything else stays 403.
     if (!perm && me && this.reflector.getAllAndOverride<boolean>(IS_AUTHENTICATED_KEY, targets)) return true
     await this.audit.record(this.db, {
-      actor: { kind: 'staff', id: me?.id, name: me?.name, role: me?.role },
+      actor: me ? actorOf(me) : { kind: 'staff' },
       category: 'access',
       action: 'access.denied',
       outcome: 'denied',

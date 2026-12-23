@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.24 — break-glass có thu hồi sớm và rà soát (M2-L13), 2026-12-23 |
+| Phiên bản | 1.25 — phiên người chăm sóc (M2-L8a), 2026-12-23 |
 | Ngày | 2026-12-23 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -50,6 +50,7 @@
 | 1.22 | 2026-12-23 | M2-L11: module `patients` thêm `PATCH /v1/patients/:id/team` (`patient:assign`) và `GET /v1/reports/{team-coverage,uncovered-patients}`; dữ liệu nhóm và trạng thái nhân viên lấy qua facade chỉ đọc mới `access.teamRoster`, `access.teamExists`, `identity.activeClinicalStaff` (ADR-017). |
 | 1.23 | 2026-12-23 | M2-L16: module `patients` thêm `POST /v1/patients`, `POST /v1/patients/import` (`patient:create`), cột `hospital_code` và sequence `patient_code_seq` (migration `0008_patient_create`); module `access` có Nest module đầu tiên (`AccessModule`) với `GET /v1/care-teams` cho ô chọn nhóm. |
 | 1.24 | 2026-12-23 | M2-L13: module `access` thêm `GrantsService` và `/v1/access-grants` (tạo break-glass, người tạo thu hồi sớm, danh sách rà soát, head ghi nhận rà soát) trên bảng `access_grants` của chính module; tên người và mã hồ sơ qua facade `identity.accountNames`, `patients.patientCodes`; người bệnh không tồn tại nhận ra qua khóa ngoại (không đọc bảng `patients` — ADR-017). Hiệu lực ngay ở request kế tiếp vì `loadMe` đọc grant từ DB mỗi request (HZ-51). |
+| 1.25 | 2026-12-23 | M2-L8a: module `identity` thêm bảng `patient_sessions`, `patient_refresh_tokens` (migration `0009_caregiver_sessions`; refresh hash, xoay vòng, dùng lại thu hồi cả họ, 30 ngày, không idle, không trần 12 giờ); access JWT có `kind=patient` (`sub` = `patient_users.id`), guard dựng `Me` người chăm sóc với liên kết `active` qua facade mới `access.loadLinks`; `scopeFilter` có nhánh `caregiver` đọc `patient_links` của chính module `access`; `GET /v1/me/records` ở module `access`, tên/ngày sinh qua facade mới `patients.patientCards`. Phát hành phiên chỉ qua OTP (M2-L8b). |
 
 ### 0.2 Quy ước ID
 

@@ -442,13 +442,20 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "patientCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
           "role",
           "status",
           "name",
-          "teamIds"
+          "teamIds",
+          "patientCodes"
         ]
       }
     },
@@ -3955,7 +3962,7 @@
     "/me": {
       "get": {
         "summary": "Thông tin người đang đăng nhập",
-        "description": "Vai trò, trạng thái, tên hiển thị, teamIds, dựng từ Me của guard (FR-1006, M2-L4a). Không có dữ liệu lâm sàng, grant hay links. Mọi nhân viên có access token hợp lệ đều gọi được (@Authenticated()), không cần quyền vai trò.",
+        "description": "Vai trò, trạng thái, tên hiển thị, teamIds, dựng từ Me của guard (FR-1006, M2-L4a). Không có dữ liệu lâm sàng, grant hay links. Mọi tài khoản có access token hợp lệ đều gọi được (@Authenticated()), không cần quyền vai trò. Người chăm sóc (M2-L8a): `role = caregiver`, `patientCodes` = mã hồ sơ của các liên kết `active`.",
         "tags": [
           "Auth"
         ],
@@ -4023,13 +4030,20 @@
                         "type": "string",
                         "format": "uuid"
                       }
+                    },
+                    "patientCodes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
                     "role",
                     "status",
                     "name",
-                    "teamIds"
+                    "teamIds",
+                    "patientCodes"
                   ]
                 }
               }
@@ -8676,6 +8690,281 @@
           },
           "403": {
             "description": "Không có `patient:create` (SCOPE_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/records": {
+      "get": {
+        "summary": "Hồ sơ của người chăm sóc",
+        "description": "M2-L8a (FR-1006, HZ-55): hồ sơ người gọi được xem qua liên kết `active` (đọc từ DB mỗi request), kèm `basis`, `level`, ngày sinh. Liên kết trạng thái khác không có trong danh sách (trả gì cho chúng: đề xuất, chờ PO + pháp chế). Nhân viên nhận danh sách rỗng. Ghi audit `view` / `record.list`.",
+        "tags": [
+          "Access"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "passive"
+              ]
+            },
+            "required": false,
+            "name": "x-activity",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$"
+            },
+            "required": false,
+            "name": "x-request-id",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Các hồ sơ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "patientId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "dob": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "relation": {
+                            "type": "string"
+                          },
+                          "basis": {
+                            "type": "string",
+                            "enum": [
+                              "self",
+                              "guardian",
+                              "authorised",
+                              "legalRep"
+                            ]
+                          },
+                          "level": {
+                            "type": "string",
+                            "enum": [
+                              "full",
+                              "view"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "patientId",
+                          "code",
+                          "name",
+                          "dob",
+                          "relation",
+                          "basis",
+                          "level"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập / phiên hết hạn (AUTH_REQUIRED, details.reason).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có `record:read`, ví dụ admin (SCOPE_DENIED).",
             "content": {
               "application/json": {
                 "schema": {

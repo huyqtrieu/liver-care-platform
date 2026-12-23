@@ -96,3 +96,40 @@ export const patientUsers = pgTable(
   },
   (t) => [check('patient_users_status_check', sql`${t.status} in ('invited', 'active', 'locked', 'deactivated')`)],
 )
+
+/**
+ * One row per caregiver sign-in (M2-L8a, FR-1002, FR-1005); its id is the refresh family and the access JWT `jti`.
+ * No idle lock and no 12 h cap (both staff-only, FR-1009 / SRS 6.8); the refresh token lives `patientRefreshDays`.
+ * Sessions are started only by the OTP sign-in (M2-L8b).
+ */
+export const patientSessions = pgTable(
+  'patient_sessions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => patientUsers.id),
+    startedAt: at().notNull().defaultNow(),
+    revokedAt: at(),
+  },
+  (t) => [index('patient_sessions_user_id_idx').on(t.userId)],
+)
+
+/** Caregiver refresh tokens: same rules as `refresh_tokens` (hash only, rotation, reuse revokes the family). */
+export const patientRefreshTokens = pgTable(
+  'patient_refresh_tokens',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => patientUsers.id),
+    familyId: uuid()
+      .notNull()
+      .references(() => patientSessions.id),
+    tokenHash: text().notNull().unique('patient_refresh_tokens_token_hash_unique'),
+    expiresAt: at().notNull(),
+    revokedAt: at(),
+    createdAt: at().notNull().defaultNow(),
+  },
+  (t) => [index('patient_refresh_tokens_family_id_idx').on(t.familyId)],
+)

@@ -8,18 +8,24 @@ import { AUDIT, type Audit } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
-import { refreshTokens, staffSessions, staffUsers } from './schema'
+import { patientRefreshTokens, patientSessions, patientUsers, refreshTokens, staffSessions, staffUsers } from './schema'
 import { IDLE_MS, isIdle } from './session'
 
 /** JWT access TTL (SRS 6.8: 15 minutes, FR-1002). */
 export const ACCESS_TTL_MS = 15 * 60_000
 const SESSION_MAX_MS = authPolicy.staffMaxHours * 3_600_000
+// Caregiver refresh token lifetime (FR-1002: 30 days); each rotation starts a new 30 days.
+const PATIENT_REFRESH_MS = authPolicy.patientRefreshDays * 86_400_000
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 type Session = typeof staffSessions.$inferSelect
+type PatientSession = typeof patientSessions.$inferSelect
 
-/** Access JWT claims: nothing but who, what kind, and which session row (M1-L6; Tech lead to confirm). */
-export type AccessClaims = { sub: string; kind: 'staff'; jti: string; iat: number; exp: number }
+/**
+ * Access JWT claims: nothing but who, what kind, and which session row (M1-L6; Tech lead to confirm). `patient` =
+ * caregiver account, `sub` a `patient_users` id and `jti` a `patient_sessions` id (M2-L8a).
+ */
+export type AccessClaims = { sub: string; kind: 'staff' | 'patient'; jti: string; iat: number; exp: number }
 
 /** 401 AUTH_REQUIRED, with the reason in the standard `details` array when clients must tell cases apart. */
 export const authRequired = (reason?: AuthFailureReason) =>
@@ -32,7 +38,13 @@ export const authRequired = (reason?: AuthFailureReason) =>
 const iso = (ms: number) => new Date(ms).toISOString()
 
 type RefreshOutcome =
-  { ok: true; tokens: AuthTokens } | { ok: false; staffId?: string; reason?: AuthFailureReason; action: string }
+  | { ok: true; tokens: AuthTokens }
+  | {
+      ok: false
+      actor?: { kind: 'staff' | 'patientUser'; id: string }
+      reason?: AuthFailureReason
+      action: string
+    }
 
 @Injectable()
 export class TokenService {
@@ -52,18 +64,23 @@ export class TokenService {
     return this.issue(tx, session, now)
   }
 
+  /** New caregiver session + first token pair (M2-L8a); only the OTP sign-in of M2-L8b calls it. */
+  async startPatientSession(tx: Tx, userId: string, now: Date): Promise<AuthTokens> {
+    const [session] = await tx.insert(patientSessions).values({ userId, startedAt: now }).returning()
+    return this.issuePatient(tx, session, now)
+  }
+
   /**
    * Rotation with reuse detection (FR-1002): a token that was already rotated revokes its whole family and session.
-   * Refresh never extends the idle window (FR-1009). Revocations commit before the 401 is thrown.
+   * Refresh never extends the idle window (FR-1009). Revocations commit before the 401 is thrown. A token that is
+   * not a staff one is tried as a caregiver one (same endpoint, M2-L8a).
    */
   async refresh(token: string): Promise<AuthTokens> {
     const now = clock.now()
     const outcome = await this.db.transaction(async (tx): Promise<RefreshOutcome> => {
-      const [row] = await tx
-        .select()
-        .from(refreshTokens)
-        .where(eq(refreshTokens.tokenHash, this.crypto.hashToken(token)))
-      if (!row) return { ok: false, action: 'auth.refresh' }
+      const hash = this.crypto.hashToken(token)
+      const [row] = await tx.select().from(refreshTokens).where(eq(refreshTokens.tokenHash, hash))
+      if (!row) return this.refreshPatient(tx, hash, now)
       const [session] = await tx.select().from(staffSessions).where(eq(staffSessions.id, row.familyId))
       const [staff] = await tx
         .select({ status: staffUsers.status })
@@ -71,7 +88,7 @@ export class TokenService {
         .where(eq(staffUsers.id, row.staffId))
       const deny = async (reason: AuthFailureReason | undefined, action = 'auth.refresh'): Promise<RefreshOutcome> => {
         await this.revokeFamily(tx, session.id, now)
-        return { ok: false, staffId: row.staffId, reason, action }
+        return { ok: false, actor: { kind: 'staff', id: row.staffId }, reason, action }
       }
 
       if (row.revokedAt) return deny('refreshReused', 'auth.refreshReuse')
@@ -79,7 +96,7 @@ export class TokenService {
       if (TokenService.pastCap(session.startedAt, now)) return deny('sessionMax')
       // Idle needs reauth (M2), not a new login, so the family stays; refresh never extends the window (FR-1009).
       if (isIdle(session.lastActivityAt, now))
-        return { ok: false, staffId: row.staffId, reason: 'idle', action: 'auth.refresh' }
+        return { ok: false, actor: { kind: 'staff', id: row.staffId }, reason: 'idle', action: 'auth.refresh' }
       // FR-1008 / NFR-014: a locked, invited or deactivated account loses its sessions.
       if (staff?.status !== 'active') return deny(undefined)
 
@@ -95,7 +112,7 @@ export class TokenService {
 
     if (outcome.ok) return outcome.tokens
     await this.audit.record(this.db, {
-      actor: { kind: 'staff', id: outcome.staffId },
+      actor: outcome.actor ?? { kind: 'staff' },
       category: 'auth',
       action: outcome.action,
       outcome: 'denied',
@@ -108,12 +125,13 @@ export class TokenService {
    * transaction (FR-1008). A refresh token of that family used afterwards still answers 401 `refreshReused` as
    * SRS FR-1002 has it (owner decision at approve-trd), so the check order in refresh() is unchanged.
    */
-  async logout(me: Pick<Me, 'id' | 'name' | 'role'>, sessionId: string): Promise<void> {
+  async logout(me: Pick<Me, 'id' | 'kind' | 'name' | 'role'>, sessionId: string): Promise<void> {
     const now = clock.now()
+    const patient = me.kind === 'patient'
     await this.db.transaction(async (tx) => {
-      await this.revokeFamily(tx, sessionId, now)
+      await (patient ? this.revokePatientFamily(tx, sessionId, now) : this.revokeFamily(tx, sessionId, now))
       await this.audit.record(tx, {
-        actor: { kind: 'staff', id: me.id, name: me.name, role: me.role },
+        actor: { kind: patient ? 'patientUser' : 'staff', id: me.id, name: me.name, role: me.role },
         category: 'auth',
         action: 'auth.logout',
         outcome: 'ok',
@@ -165,6 +183,73 @@ export class TokenService {
       .update(staffSessions)
       .set({ revokedAt: now })
       .where(and(eq(staffSessions.id, sessionId), isNull(staffSessions.revokedAt)))
+  }
+
+  /** Ends a caregiver session and its refresh family (FR-1002). */
+  async revokePatientFamily(tx: Tx | Db, sessionId: string, now: Date): Promise<void> {
+    await tx
+      .update(patientRefreshTokens)
+      .set({ revokedAt: now })
+      .where(and(eq(patientRefreshTokens.familyId, sessionId), isNull(patientRefreshTokens.revokedAt)))
+    await tx
+      .update(patientSessions)
+      .set({ revokedAt: now })
+      .where(and(eq(patientSessions.id, sessionId), isNull(patientSessions.revokedAt)))
+  }
+
+  /** Caregiver half of refresh(): same reuse rule; no idle window; expired after `patientRefreshDays`. */
+  private async refreshPatient(tx: Tx, hash: string, now: Date): Promise<RefreshOutcome> {
+    const [row] = await tx.select().from(patientRefreshTokens).where(eq(patientRefreshTokens.tokenHash, hash))
+    if (!row) return { ok: false, action: 'auth.refresh' }
+    const [session] = await tx.select().from(patientSessions).where(eq(patientSessions.id, row.familyId))
+    const [user] = await tx
+      .select({ status: patientUsers.status })
+      .from(patientUsers)
+      .where(eq(patientUsers.id, row.userId))
+    const actor = { kind: 'patientUser' as const, id: row.userId }
+    const deny = async (reason: AuthFailureReason | undefined, action = 'auth.refresh'): Promise<RefreshOutcome> => {
+      await this.revokePatientFamily(tx, session.id, now)
+      return { ok: false, actor, reason, action }
+    }
+
+    if (row.revokedAt) return deny('refreshReused', 'auth.refreshReuse')
+    if (session.revokedAt) return deny(undefined)
+    if (row.expiresAt <= now) return deny('sessionMax')
+    if (user?.status !== 'active') return deny(undefined)
+    const rotated = await tx
+      .update(patientRefreshTokens)
+      .set({ revokedAt: now })
+      .where(and(eq(patientRefreshTokens.id, row.id), isNull(patientRefreshTokens.revokedAt)))
+      .returning({ id: patientRefreshTokens.id })
+    if (!rotated.length) return deny('refreshReused', 'auth.refreshReuse')
+    return { ok: true, tokens: await this.issuePatient(tx, session, now) }
+  }
+
+  /** Access 15 min like staff; no idle window or cap for caregivers, so both "expires" fields carry the refresh expiry. */
+  private async issuePatient(tx: Tx, session: PatientSession, now: Date): Promise<AuthTokens> {
+    const refreshToken = randomBytes(32).toString('base64url')
+    const refreshExpiresAt = iso(now.getTime() + PATIENT_REFRESH_MS)
+    await tx.insert(patientRefreshTokens).values({
+      userId: session.userId,
+      familyId: session.id,
+      tokenHash: this.crypto.hashToken(refreshToken),
+      expiresAt: new Date(refreshExpiresAt),
+    })
+    const iat = Math.floor(now.getTime() / 1000)
+    const claims: AccessClaims = {
+      sub: session.userId,
+      kind: 'patient',
+      jti: session.id,
+      iat,
+      exp: iat + ACCESS_TTL_MS / 1000,
+    }
+    return {
+      accessToken: await this.jwt.signAsync(claims),
+      accessExpiresAt: iso(claims.exp * 1000),
+      refreshToken,
+      idleExpiresAt: refreshExpiresAt,
+      sessionExpiresAt: refreshExpiresAt,
+    }
   }
 
   private async issue(tx: Tx, session: Session, now: Date): Promise<AuthTokens> {

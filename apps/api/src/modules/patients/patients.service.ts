@@ -10,7 +10,7 @@ import { can, type Me } from '@liver-care/core'
 import { HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { and, asc, count, eq, sql } from 'drizzle-orm'
 import type { z } from 'zod'
-import { AUDIT, type Audit } from '../../platform/audit'
+import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
 import { scopeFilter, teamExists } from '../access'
@@ -140,7 +140,7 @@ export class PatientsService {
     extra: { patientId?: string; targetId?: string; detail?: { count: number } },
   ) {
     return this.audit.record(this.db, {
-      actor: { kind: 'staff', id: me.id, name: me.name, role: me.role },
+      actor: actorOf(me),
       category: 'view',
       action,
       outcome,

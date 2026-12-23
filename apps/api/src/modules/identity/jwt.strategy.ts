@@ -1,5 +1,5 @@
 import type { Me, Role } from '@liver-care/core'
-import { Inject, Injectable } from '@nestjs/common'
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common'
 import { PassportStrategy } from '@nestjs/passport'
 import { and, eq } from 'drizzle-orm'
 import type { Request } from 'express'
@@ -8,8 +8,8 @@ import { AUDIT, type Audit } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
-import { loadMe } from '../access'
-import { staffSessions, staffUsers } from './schema'
+import { loadLinks, loadMe } from '../access'
+import { patientSessions, patientUsers, staffSessions, staffUsers } from './schema'
 import { isIdle, isInteractive } from './session'
 import { type AccessClaims, authRequired, TokenService } from './tokens'
 
@@ -21,7 +21,8 @@ export type AuthedRequest = Request & { user: Me; dbNow: Date; sessionId: string
 
 /**
  * Verifies the access JWT signature (HS256) and builds `Me` from the DB on every request (ADR-017 §3, HZ-51):
- * identity part here, teams + break-glass grants from the access facade. Expiry is checked against
+ * identity part here, teams + break-glass grants (staff) or `active` links (caregiver, M2-L8a) from the access
+ * facade. Expiry is checked against
  * platform/clock (passport's own check is off) so `accessExpired` can be reported.
  */
 @Injectable()
@@ -42,11 +43,18 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(req: AuthedRequest, claims: AccessClaims): Promise<Me> {
-    if (claims.kind !== 'staff' || typeof claims.sub !== 'string' || typeof claims.jti !== 'string')
+    if (!['staff', 'patient'].includes(claims.kind) || typeof claims.sub !== 'string' || typeof claims.jti !== 'string')
       throw authRequired()
     const now = clock.now()
     // Reauth (M2-L3, owner 2026-12-23) may present the session's expired token: password + TOTP follow on that route.
+    // It is staff-only: a caregiver gets 403 here, before the body is even read (M2-L8a).
     const reauth = req.reauth === true
+    if (claims.kind === 'patient') {
+      // No reauth for caregivers: an expired token is just expired (FR-1009 is staff-only).
+      if (reauth) throw new ForbiddenException({ code: 'SCOPE_DENIED', message: 'Staff only' })
+      if (typeof claims.exp !== 'number' || claims.exp * 1000 <= now.getTime()) throw authRequired('accessExpired')
+      return this.caregiver(req, claims, now)
+    }
     if (typeof claims.exp !== 'number' || (!reauth && claims.exp * 1000 <= now.getTime()))
       throw authRequired('accessExpired')
 
@@ -92,6 +100,39 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       status: 'active',
       links: [],
       ...access,
+    }
+  }
+
+  /** Caregiver `Me` (M2-L8a): role `caregiver`, no teams or grants, links `active` at the DB instant of this request. */
+  private async caregiver(req: AuthedRequest, claims: AccessClaims, now: Date): Promise<Me> {
+    const [row] = await this.db
+      .select({ name: patientUsers.name, status: patientUsers.status, revokedAt: patientSessions.revokedAt })
+      .from(patientSessions)
+      .innerJoin(patientUsers, eq(patientUsers.id, patientSessions.userId))
+      .where(and(eq(patientSessions.id, claims.jti), eq(patientSessions.userId, claims.sub)))
+    if (!row || row.revokedAt) throw authRequired()
+    if (row.status !== 'active') {
+      await this.tokens.revokePatientFamily(this.db, claims.jti, now)
+      await this.audit.record(this.db, {
+        actor: { kind: 'patientUser', id: claims.sub },
+        category: 'auth',
+        action: 'auth.sessionEnded',
+        outcome: 'denied',
+      })
+      throw authRequired()
+    }
+    const { rows } = await this.db.$client.query<{ now: Date }>('select now() as now')
+    req.dbNow = rows[0].now
+    req.sessionId = claims.jti
+    return {
+      id: claims.sub,
+      kind: 'patient',
+      name: row.name,
+      role: 'caregiver',
+      status: 'active',
+      teamIds: [],
+      grants: [],
+      links: await loadLinks(this.db, claims.sub, req.dbNow),
     }
   }
 }

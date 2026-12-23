@@ -73,7 +73,8 @@ registry.registerPath({
   summary: 'Thông tin người đang đăng nhập',
   description:
     'Vai trò, trạng thái, tên hiển thị, teamIds, dựng từ Me của guard (FR-1006, M2-L4a). Không có dữ liệu lâm sàng, grant hay links. ' +
-    'Mọi nhân viên có access token hợp lệ đều gọi được (@Authenticated()), không cần quyền vai trò.',
+    'Mọi tài khoản có access token hợp lệ đều gọi được (@Authenticated()), không cần quyền vai trò. Người chăm sóc ' +
+    '(M2-L8a): `role = caregiver`, `patientCodes` = mã hồ sơ của các liên kết `active`.',
   tags: ['Auth'],
   security: bearerAuth,
   request: { headers: activityHeaderSchema },
