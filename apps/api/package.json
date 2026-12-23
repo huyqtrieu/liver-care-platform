@@ -12,7 +12,8 @@
     "test:int": "pnpm --filter @liver-care/core --filter @liver-care/contracts build && nest build && vitest run -c vitest.int.config.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "nest build && node dist/db/seed.js"
+    "db:seed": "nest build && node dist/db/seed.js",
+    "start:worker": "node dist/worker.js"
   },
   "dependencies": {
     "@liver-care/contracts": "workspace:*",
@@ -23,6 +24,7 @@
     "@nestjs/passport": "^12.0.3",
     "@nestjs/platform-express": "^11.0.0",
     "@node-rs/argon2": "^2.2.2",
+    "bullmq": "^6.9.0",
     "drizzle-orm": "^0.45.4",
     "ioredis": "^6.2.0",
     "nestjs-zod": "^5.6.0",
