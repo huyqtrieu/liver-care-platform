@@ -1743,6 +1743,19 @@ export const api = {
     })
   },
 
+  /** GAP-22: the creator ends a live grant early; the record closes on the next call (FR-1007, HZ-51). */
+  async endBreakGlass(grantId: string): Promise<void> {
+    return write(() => {
+      const me = guard('access:breakGlass')
+      const g = db.grants.find((x) => x.id === grantId && x.userId === me.id)
+      if (!g) throw new Error('Không tìm thấy lượt truy cập khẩn cấp.')
+      if (g.revokedAt || new Date(g.expiresAt) <= new Date()) throw new Error('Lượt truy cập khẩn cấp này đã kết thúc.')
+      g.revokedAt = nowIso()
+      auth.set({ ...me, grants: me.grants.map((x) => (x.id === g.id ? { ...x, revokedAt: g.revokedAt } : x)) })
+      log('access.breakGlassRevoked', { patientId: g.patientId, targetId: g.id })
+    })
+  },
+
   /* ---------- Search and export ---------- */
 
   /** In-scope names only. An exact out-of-scope code returns just its id, for the break-glass row. */

@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.23 — tạo hồ sơ người bệnh và nhập CSV (M2-L16), 2026-12-23 |
+| Phiên bản | 1.24 — break-glass có thu hồi sớm và rà soát (M2-L13), 2026-12-23 |
 | Ngày | 2026-12-23 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -49,6 +49,7 @@
 | 1.21 | 2026-12-23 | Nhóm kiến trúc | M2-L12: module `audit` thêm đường đọc `GET /v1/audit-events` (`audit:read`); tên người thực hiện và mã hồ sơ lấy qua facade chỉ đọc mới `identity.accountNames`, `patients.patientCodes` (không join bảng của module khác — ADR-017). |
 | 1.22 | 2026-12-23 | M2-L11: module `patients` thêm `PATCH /v1/patients/:id/team` (`patient:assign`) và `GET /v1/reports/{team-coverage,uncovered-patients}`; dữ liệu nhóm và trạng thái nhân viên lấy qua facade chỉ đọc mới `access.teamRoster`, `access.teamExists`, `identity.activeClinicalStaff` (ADR-017). |
 | 1.23 | 2026-12-23 | M2-L16: module `patients` thêm `POST /v1/patients`, `POST /v1/patients/import` (`patient:create`), cột `hospital_code` và sequence `patient_code_seq` (migration `0008_patient_create`); module `access` có Nest module đầu tiên (`AccessModule`) với `GET /v1/care-teams` cho ô chọn nhóm. |
+| 1.24 | 2026-12-23 | M2-L13: module `access` thêm `GrantsService` và `/v1/access-grants` (tạo break-glass, người tạo thu hồi sớm, danh sách rà soát, head ghi nhận rà soát) trên bảng `access_grants` của chính module; tên người và mã hồ sơ qua facade `identity.accountNames`, `patients.patientCodes`; người bệnh không tồn tại nhận ra qua khóa ngoại (không đọc bảng `patients` — ADR-017). Hiệu lực ngay ở request kế tiếp vì `loadMe` đọc grant từ DB mỗi request (HZ-51). |
 
 ### 0.2 Quy ước ID
 

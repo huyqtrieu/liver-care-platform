@@ -57,6 +57,10 @@ const envSchema = z
       .default('hospitalCode,nameDob')
       .transform((s) => s.split(',').filter(Boolean))
       .pipe(z.array(z.enum(['hospitalCode', 'nameDob']))),
+    // FR-1007 (M2-L13, OQ-045 open): break-glass grants per staff member in 24 h; 0 = no limit (default until OQ-045).
+    BREAK_GLASS_DAILY_LIMIT: z.coerce.number().int().min(0).default(0),
+    // FR-1007: an unreviewed grant older than this shows as overdue (72 h — SRS proposal, OQ-045).
+    BREAK_GLASS_REVIEW_HOURS: z.coerce.number().int().min(1).default(72),
     // NFR-060: pino level; `silent` for tests.
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })

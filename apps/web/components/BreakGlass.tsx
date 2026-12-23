@@ -1,7 +1,7 @@
 'use client'
 
 import { api, can } from '@liver-care/core'
-import { Btn, Disclosure, EmptyState, Notice, Num, Segmented, Surface, TextField, useMe } from '@liver-care/ui'
+import { Btn, Caption, Disclosure, EmptyState, Notice, Num, Segmented, Surface, TextField, useMe } from '@liver-care/ui'
 import { ShieldAlert } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
 import { YStack } from 'tamagui'
@@ -60,6 +60,8 @@ export function BreakGlass({ pid, onOpened }: { pid: string; onOpened: () => voi
                 placeholder="Ví dụ: người bệnh vào cấp cứu đêm, bác sĩ phụ trách vắng"
                 error={reason && short ? `Cần ít nhất ${MIN} ký tự.` : undefined}
               />
+              {/* Wording proposed in M2-BRD L13, pending PO + legal: the reason is read later by the head and admin. */}
+              <Caption>Không ghi chi tiết bệnh (triệu chứng, kết quả xét nghiệm) vào lý do.</Caption>
               {error && <Notice text={error} onClose={() => setError(undefined)} />}
               <Btn alignSelf="flex-start" disabled={short || busy} onPress={open}>
                 {busy ? 'Đang mở…' : 'Mở hồ sơ'}
@@ -85,12 +87,23 @@ export function BreakGlassNotice({ pid, onEnded }: { pid: string; onEnded?: () =
   // A revoked grant gives nothing, as in can() (FR-1007).
   const g = me?.grants.find((x) => x.patientId === pid && !x.revokedAt && new Date(x.expiresAt).getTime() > now)
   const had = useRef(false)
+  const [ending, setEnding] = useState<{ busy?: boolean; error?: string }>({})
   useEffect(() => {
     // The grant just expired or was revoked: let the page reload, so the record gives way to the break-glass screen.
     if (had.current && !g) onEnded?.()
     had.current = !!g
   })
   if (!g) return null
+  // GAP-22: end it as soon as the work is done, rather than leave the record open until the 4 h run out.
+  const end = async () => {
+    setEnding({ busy: true })
+    try {
+      await api.endBreakGlass(g.id)
+      setEnding({})
+    } catch (e) {
+      setEnding({ error: (e as Error).message })
+    }
+  }
   const min = Math.ceil((new Date(g.expiresAt).getTime() - now) / 60_000)
   // Words, not H:MM: "4:00" read as four minutes for a four-hour grant.
   const left = min >= 60 ? `${Math.floor(min / 60)} giờ ${String(min % 60).padStart(2, '0')} phút` : `${min} phút`
@@ -104,8 +117,10 @@ export function BreakGlassNotice({ pid, onEnded }: { pid: string; onEnded?: () =
             {left}
           </Num>
           . Mọi thao tác được ghi lại.
+          {ending.error ? ` ${ending.error}` : ''}
         </>
       }
+      action={{ label: ending.busy ? 'Đang kết thúc…' : 'Kết thúc truy cập khẩn cấp', onPress: end }}
     />
   )
 }

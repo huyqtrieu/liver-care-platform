@@ -123,6 +123,10 @@ NestJS 11, default port 3200 (override with `PORT`). Current endpoints:
 | POST   | `/v1/patients`                   | New record; code kept as given or server-made, duplicate rules from env (`patient:create`) |
 | POST   | `/v1/patients/import`            | CSV import, interim template; failed and duplicate rows listed (`patient:create`)          |
 | GET    | `/v1/care-teams`                 | Team names for pickers (`patient:create`)                                                  |
+| POST   | `/v1/access-grants`              | Break-glass on one patient, reason ≥ 15 characters, 4 h (`access:breakGlass`)              |
+| POST   | `/v1/access-grants/:id/revoke`   | The creator ends a grant early; the next request loses access (`access:breakGlass`)        |
+| GET    | `/v1/access-grants`              | Grants for review: reason, who, record code, overdue after 72 h (`audit:read`)             |
+| POST   | `/v1/access-grants/:id/review`   | Head records the review once (`access:review`)                                             |
 
 Build with `pnpm api:build` (→ `dist/`). Contracts: `packages/contracts/openapi/openapi.json`. Web and mobile still
 use the mock in `packages/core/src/api.ts` until they switch to the API. See `apps/api/README.md`.
