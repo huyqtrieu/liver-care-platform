@@ -13457,6 +13457,9 @@
                               "full",
                               "view"
                             ]
+                          },
+                          "consentNeeded": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -13466,7 +13469,8 @@
                           "dob",
                           "relation",
                           "basis",
-                          "level"
+                          "level",
+                          "consentNeeded"
                         ]
                       }
                     }
@@ -13566,6 +13570,427 @@
           },
           "403": {
             "description": "Không có `record:read`, ví dụ admin (SCOPE_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/records/{patientId}/consents": {
+      "post": {
+        "summary": "Đồng ý cho một hồ sơ",
+        "description": "FR-1601, FR-1603, GAP-05 (M2-L17): người chăm sóc đồng ý riêng cho từng hồ sơ (`care` bắt buộc, `aiReading` tùy chọn, kênh `app`, `noticeVersion`, `byBasis` từ liên kết). Chỉ chủ thể `kind=patient` có liên kết `active` mức `full`, căn cứ không phải `authorised`. Nhân viên → 403 kể cả cùng nhóm.",
+        "tags": [
+          "Access"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "patientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "passive"
+              ]
+            },
+            "required": false,
+            "name": "x-activity",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$"
+            },
+            "required": false,
+            "name": "x-request-id",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "noticeVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                  },
+                  "aiReading": {
+                    "type": "boolean"
+                  },
+                  "childAgreed": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "noticeVersion",
+                  "aiReading"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã ghi đồng ý."
+          },
+          "400": {
+            "description": "Phiên bản thông báo không còn hiện hành (`noticeVersion:outdated`) hoặc body sai (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập / phiên hết hạn (AUTH_REQUIRED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Liên kết mức `view`, căn cứ `authorised`, hoặc nhân viên (SCOPE_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có liên kết `active` tới hồ sơ này (NOT_FOUND).",
             "content": {
               "application/json": {
                 "schema": {

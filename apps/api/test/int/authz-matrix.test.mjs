@@ -159,7 +159,10 @@ test('FR-1006: admin is denied every clinical (patient-scoped) route', async () 
 })
 
 test('FR-903: a patient outside the team is 404 for nurse and doctor (OQ-083 proposal), visible to head', async () => {
-  const byId = routes.filter((r) => PATIENT_SCOPED.includes(r.perm) && /:[A-Za-z]+/.test(r.path))
+  // `/v1/me/...` routes act for the caller's own links (caregivers, M2-L17): staff get 403 there, not a scope 404.
+  const byId = routes.filter(
+    (r) => PATIENT_SCOPED.includes(r.perm) && /:[A-Za-z]+/.test(r.path) && !r.path.startsWith('/v1/me/'),
+  )
   assert.ok(byId.length > 0)
   for (const route of byId) {
     for (const role of ['nurse', 'doctor', 'caregiver']) {

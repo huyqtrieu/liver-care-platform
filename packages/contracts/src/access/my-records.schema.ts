@@ -16,7 +16,22 @@ export const myRecordsSchema = z.object({
       relation: z.string(),
       basis: z.enum(['self', 'guardian', 'authorised', 'legalRep']),
       level: z.enum(['full', 'view']),
+      /** M2-L17 (GAP-05): this account decides for the record (full link, not `authorised`) and has no care consent yet. */
+      consentNeeded: z.boolean(),
     }),
   ),
 })
 export type MyRecords = z.infer<typeof myRecordsSchema>
+
+export const myRecordParamsSchema = z.object({ patientId: idSchema })
+
+/**
+ * `POST /me/records/{patientId}/consents` (FR-1601, FR-1603, M2-L17): first consent of one record, in the app. Care is
+ * the condition of using the app; `aiReading` is optional. `childAgreed` only when the child is old enough to be asked.
+ */
+export const recordConsentBodySchema = z.strictObject({
+  noticeVersion: z.string().min(1).max(32),
+  aiReading: z.boolean(),
+  childAgreed: z.boolean().optional(),
+})
+export type RecordConsentBody = z.infer<typeof recordConsentBodySchema>

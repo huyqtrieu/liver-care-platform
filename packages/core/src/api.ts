@@ -180,7 +180,7 @@ function toMe(u: StaffUser | PatientUser): Me {
     }
   }
   const links = structuredClone(db.links.filter((l) => l.userId === u.id && l.status === 'active'))
-  return {
+  const me: Me = {
     id: u.id,
     kind: 'patient',
     name: u.name,
@@ -190,8 +190,17 @@ function toMe(u: StaffUser | PatientUser): Me {
     links,
     grants: [],
     patientId: links.length === 1 ? links[0].patientId : undefined,
-    needsConsent: !u.noticeAcceptedAt,
   }
+  // GAP-05 (M2-L17): consent per record, from the person who decides for it; before the notice, every such record.
+  me.consentPending = links
+    .filter((l) => can(me, 'consent:manage', findPatient(l.patientId)))
+    .filter(
+      (l) =>
+        !u.noticeAcceptedAt ||
+        !db.consents.some((c) => c.patientId === l.patientId && c.kind === 'care' && c.byUserId === u.id && c.granted),
+    )
+    .map((l) => l.patientId)
+  return me
 }
 
 const account = (uid: string): StaffUser | PatientUser | undefined =>
@@ -1356,24 +1365,22 @@ export const api = {
       })
   },
 
-  /** First login: privacy notice accepted, care consent plus the two optional choices per record the user decides for. */
-  async acceptNotice(c: { aiReading: boolean; research: boolean; childAgreed?: boolean }): Promise<Me> {
+  /**
+   * GAP-05 (M2-L17), as `POST /v1/me/records/:patientId/consents`: care consent plus the optional AI reading for ONE
+   * record. The notice counts as accepted once nothing is pending any more.
+   */
+  async consentRecord(pid: string, c: { aiReading: boolean; childAgreed?: boolean }): Promise<Me> {
     return write(() => {
       const me = auth.get()
       const u = me && db.patientUsers.find((x) => x.id === me.id)
       if (!me || !u || u.status !== 'active') throw new AuthError('Phiên đăng nhập đã hết hạn.')
-      u.noticeAcceptedAt = nowIso()
-      for (const l of me.links) {
-        if (!can(me, 'consent:manage', findPatient(l.patientId))) continue
-        writeConsents(
-          me,
-          l.patientId,
-          { care: true, aiReading: c.aiReading, research: c.research },
-          l.basis,
-          c.childAgreed,
-        )
-      }
-      const next = { ...me, needsConsent: false }
+      const l = me.links.find((x) => x.patientId === pid)
+      if (!l || !can(me, 'consent:manage', findPatient(pid)))
+        throw new ForbiddenError('Bạn không đồng ý thay cho hồ sơ này được.')
+      writeConsents(me, pid, { care: true, aiReading: c.aiReading, research: false }, l.basis, c.childAgreed)
+      const pending = (me.consentPending ?? []).filter((x) => x !== pid)
+      if (!pending.length) u.noticeAcceptedAt = nowIso()
+      const next = { ...me, consentPending: pending }
       auth.set(next)
       return next
     })

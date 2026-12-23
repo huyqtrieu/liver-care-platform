@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.29 — đổi vai trò, khóa, ngừng tài khoản (M2-L15b), 2026-12-23 |
+| Phiên bản | 1.30 — đồng ý theo từng hồ sơ (M2-L17), 2026-12-23 |
 | Ngày | 2026-12-23 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -55,6 +55,7 @@
 | 1.27 | 2026-12-23 | M2-L14: module `identity` thêm bảng `staff_invites` (token hash, 72 giờ, dùng 1 lần, khóa TOTP sinh khi gửi) và `staff_approvals` (nơi lưu đề nghị chờ head duyệt — FR-901; CHECK người quyết định khác người đề nghị) — migration `0010_staff_invites`; `POST /v1/staff/invites`, `GET /v1/staff/approvals`, `POST /v1/staff/approvals/:id/{approve,reject}`, `GET|POST /v1/auth/activation/:token` (công khai); liên kết gửi qua `SmsSender` (`WEB_PUBLIC_URL`). Gán nhóm không thuộc lời mời: đề nghị gán nhóm có duyệt ở M2-L15a. |
 | 1.28 | 2026-12-23 | M2-L15a: sự kiện miền đầu tiên `identity.staffTeamsApproved.v1` (identity phát trong transaction duyệt; consumer `access.applyStaffTeams` trong worker ghi `team_members`, bảng `staff_team_versions` giữ phiên bản đã áp dụng để bỏ qua sự kiện cũ tới muộn) — đúng ADR-017 (lệnh liên module qua outbox). `staff_approvals` thêm loại `teams`, `mfaReset`; `staff_invites.purpose` (`activate`/`mfaReset`) — migration `0011`. `GET /v1/staff` (`user:read`) cho trang admin. |
 | 1.29 | 2026-12-23 | M2-L15b: module `identity` thêm `PATCH /v1/staff/:id/role` và `POST /v1/staff/:id/status` (`user:manage`, khóa dòng `staff_users` trong transaction, khóa/ngừng gọi `revokeSessions`); web `/admin/staff` có thao tác trực tiếp của admin và mở khóa đăng nhập (endpoint M2-L2). |
+| 1.30 | 2026-12-23 | M2-L17: module `access` thêm `POST /v1/me/records/:patientId/consents` (ghi `consents` của chính module, kênh `app`, `CONSENT_NOTICE_VERSION`) và `consentNeeded` trong `GET /v1/me/records`; `packages/core` thêm `consentGate` (khẩn cấp và gửi triệu chứng không bị chặn) dùng chung cho mobile. |
 
 ### 0.2 Quy ước ID
 

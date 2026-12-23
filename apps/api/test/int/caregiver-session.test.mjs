@@ -142,6 +142,7 @@ test('GET /me/records: active links with basis, level, dob; a revoked link shows
       relation: 'Mẹ',
       basis: 'guardian',
       level: 'full',
+      consentNeeded: true,
     },
   ])
   assert.ok(!JSON.stringify(res.body).includes('Bé Anh Tổng Hợp'))

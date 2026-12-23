@@ -1,17 +1,22 @@
-import { type MyRecords, myRecordsSchema } from '@liver-care/contracts'
-import { Controller, Get, Inject, Req } from '@nestjs/common'
-import { ZodSerializerDto } from 'nestjs-zod'
+import { type MyRecords, myRecordParamsSchema, myRecordsSchema, recordConsentBodySchema } from '@liver-care/contracts'
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Req } from '@nestjs/common'
+import { createZodDto, ZodSerializerDto } from 'nestjs-zod'
 import { RequirePerm } from '../../common/require-perm.decorator'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { DB, type Db } from '../../platform/db'
 import type { AuthedRequest } from '../identity'
 import { patientCards } from '../patients'
+import { ConsentsService } from './consents.service'
+
+class RecordParams extends createZodDto(myRecordParamsSchema) {}
+class RecordConsentBody extends createZodDto(recordConsentBodySchema) {}
 
 @Controller('me')
 export class MyRecordsController {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(AUDIT) private readonly audit: Audit,
+    private readonly consents: ConsentsService,
   ) {}
 
   /** GET /v1/me/records (M2-L8a): records of the caller's `active` links, as the guard loaded them on this request. */
@@ -23,9 +28,25 @@ export class MyRecordsController {
       this.db,
       user.links.map((l) => l.patientId),
     )
+    const needed = new Map(
+      await Promise.all(
+        user.links.map(async (l) => [l.patientId, await this.consents.needed(user, l.patientId)] as const),
+      ),
+    )
     const data = user.links.flatMap((l) => {
       const card = cards.get(l.patientId)
-      return card ? [{ patientId: l.patientId, ...card, relation: l.relation, basis: l.basis, level: l.level }] : []
+      return card
+        ? [
+            {
+              patientId: l.patientId,
+              ...card,
+              relation: l.relation,
+              basis: l.basis,
+              level: l.level,
+              consentNeeded: needed.get(l.patientId) ?? false,
+            },
+          ]
+        : []
     })
     await this.audit.record(this.db, {
       actor: actorOf(user),
@@ -35,5 +56,13 @@ export class MyRecordsController {
       detail: { count: data.length },
     })
     return { data }
+  }
+
+  /** POST /v1/me/records/:patientId/consents (FR-1601, M2-L17): the first consent of one record, from the app. */
+  @RequirePerm('consent:manage')
+  @Post('records/:patientId/consents')
+  @HttpCode(201)
+  give(@Param() { patientId }: RecordParams, @Body() body: RecordConsentBody, @Req() { user }: AuthedRequest) {
+    return this.consents.give(user, patientId, body)
   }
 }

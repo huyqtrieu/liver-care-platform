@@ -42,7 +42,7 @@ test('seed adds caregivers idempotently: phones encrypted, blind index matches, 
     (
       await q(`SELECT (SELECT count(*) FROM patient_users WHERE ${SEED})::int AS users,
                       (SELECT count(*) FROM patient_links WHERE ${SEED})::int AS links,
-                      (SELECT count(*) FROM consents)::int AS consents`)
+                      (SELECT count(*) FROM consents WHERE ${SEED})::int AS consents`)
     )[0]
   const first = await counts()
   await seed(db, crypto)
