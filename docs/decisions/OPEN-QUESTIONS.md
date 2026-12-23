@@ -2,8 +2,8 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.5 (review BRD M1-L1a 2026-12-22: thêm OQ-084) |
-| Ngày | 2026-12-22 |
+| Phiên bản | 1.6 (M1-L15 2026-12-23: OQ-010 có đề xuất kết luận spike S2) |
+| Ngày | 2026-12-23 |
 | Chủ sở hữu sổ | PM (cập nhật); BA rà soát vết truy |
 | Phạm vi | Mọi câu hỏi mở / mục chờ chốt của BRD, SRS, ARCHITECTURE, DEPLOYMENT, TECH-STACK, HAZARD-LOG, TEST-STRATEGY |
 
@@ -11,6 +11,7 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 1.6 | 2026-12-23 | M1-L15 (spike S2): OQ-010 ghi đề xuất kết luận — giữ BullMQ 6.9, Valkey chính, backend PostgreSQL của BullMQ là đích chuyển thủ công — kèm link ARCHITECTURE mục 10.2; trạng thái vẫn Mở, chờ Nhóm dự án. |
 | 1.5 | 2026-12-22 | Review BRD lát M1-L1a (workflow brd-to-pr — id dạng UUID trong contracts): thêm OQ-084 (UUID nil/max trong `idSchema`, id chữ thường cho so sánh `===`, `z.uuid()` hay `z.guid()`); thêm OQ-084 vào dòng ưu tiên tuần. |
 | 1.4 | 2026-12-22 | Áp dụng review kiến trúc CP1 đa vai trò (2026-12-22): thêm OQ-077 (giới hạn thử TOTP), OQ-078 (lockout theo username bị lạm dụng — HZ-53), OQ-079 (ngân sách độ trễ báo cáo Nguy hiểm → thông báo đầu tiên — NFR-036), OQ-080 (thời hạn lưu outbox/`processed_events`/DLQ — NFR-077), OQ-081 (dead-man switch worker — HZ-52), OQ-082 (đối soát lâm sàng sau khôi phục PITR), OQ-083 (403 hay 404 cho tài nguyên ngoài phạm vi); OQ-060 cập nhật theo quyết định người dùng (có remote GitHub `origin`); bổ sung OQ-001 (bus factor — RA-08), OQ-048 (tải vận hành — SL-09/RA-13), OQ-022 (contract cho phép null), OQ-057 (đề xuất dời "cần trước" lên M2); ghi chú "chưa khởi động" cho OQ-003, OQ-006, OQ-009, OQ-023, OQ-061 (RA-10). |
 | 1.3 | 2026-12-22 | Ghi quyết định người dùng 2026-12-22: OQ-060 quyết định tạm (repo local, kiểm tra local trước commit; còn mở phần chọn remote); OQ-062 đóng (Vitest cho `apps/api`); OQ-064 đóng (`apps/ai-extractor` độc lập + adapter pattern); OQ-061 ghi chú chưa có thông tin; OQ-076 đang xử lý; cập nhật dòng ưu tiên tuần. |
@@ -46,7 +47,7 @@
 | OQ-007 | **Hội đồng xác nhận stack**: ma trận stack, 3 shared packages, contract-first; ORM Drizzle 0.45 (dự phòng Prisma 7); mobile giữ Expo (không Kotlin/KMP) — đã chốt kỹ thuật, chờ HĐ xác nhận | ADR-003, ADR-009 | Hội đồng | M1 | Mở | BRD §14 #6; ARCH #9, #10; TECH-STACK #1, #2, #5 |
 | OQ-008 | **Tên endpoint AI đích** (dưới `/v1`) và giao thức gọi `ai-extractor` (HTTP/gRPC nội bộ) — chốt trong PR triển khai (contract-first) | FR-402 | Nhóm dự án | M1 | Mở | BRD §14 #7 |
 | OQ-009 | **Server OCR nội bộ BV — hợp đồng tích hợp**: hợp đồng API (endpoint, định dạng, **đơn vị** trả về, confidence), độ chính xác trên phiếu xét nghiệm của BV (bộ đánh giá, chỉ tiêu, hiệu chỉnh ngưỡng độ tin cậy 0,8). Gửi yêu cầu chính thức ở Sprint 0; cần cho spike M1. **Chưa khởi động tại 2026-12-22** (review CP1 — RA-10): đề xuất gửi văn bản chính thức ngay, PM theo dõi ngày gửi/hạn trả lời. | FR-402, NFR-071, BR-78 | CNTT BV (khoa duyệt chỉ tiêu độ chính xác) | M1 | Mở | BRD §14 #4; ARCH #12; SRS O-14; DEPLOYMENT #14; TECH-STACK #7 |
-| OQ-010 | **BullMQ backend PostgreSQL**: spike xác minh ở M1; trước đó dự phòng queue là chuyển thủ công theo runbook (ADR-008) | FR-1205 | Nhóm dự án | M1 | Mở | SRS O-19 |
+| OQ-010 | **BullMQ backend PostgreSQL**: spike xác minh ở M1; trước đó dự phòng queue là chuyển thủ công theo runbook (ADR-008). **Spike S2 xong 2026-12-23 — đề xuất, chờ Nhóm dự án:** giữ BullMQ 6.9, Valkey chính, backend PostgreSQL của BullMQ là đích chuyển thủ công; số đo + runbook: [ARCHITECTURE mục 10.2](../02-architecture/ARCHITECTURE.md) | FR-1205 | Nhóm dự án | M1 | Mở | SRS O-19 |
 | OQ-011 | **Mức kiểm chứng bảo mật**: OWASP ASVS Level 2 cho web/API (đề xuất); MASVS L2 cho dữ liệu sức khỏe trên mobile, chặn chụp màn hình (đề xuất) | NFR-019 | Hội đồng + CNTT BV | M1 | Mở | ARCH #11; SRS O-16; BRD §14 #31 (phần MASVS) |
 | OQ-063 | **VNG vStorage có hỗ trợ presigned POST policy với điều kiện `content-length-range`** không; nếu không, phương án thay (kiểm tra kích thước sau upload + xóa) | FR-401 | CNTT BV | M1 | Mở | Mới (audit R2) |
 | OQ-064 | **Vị trí mã nguồn `ai-extractor` trong monorepo** (`apps/ai-extractor` hay `services/…`), ngôn ngữ và cách build container riêng. **Chốt 2026-12-22:** `apps/ai-extractor` — ứng dụng **độc lập** (package, Dockerfile, container riêng), không import/không bị import bởi module khác ngoài `@liver-care/contracts`; **adapter pattern**: port `OcrProvider` (`extract(file, kind)` → kết quả theo schema contracts) với `BvOcrAdapter` (server OCR nội bộ BV) và `MockOcrAdapter` (dev/CI); đổi server OCR chỉ thay adapter; TypeScript (Node, cùng toolchain). Hợp đồng API OCR vẫn ở OQ-009/OQ-023 (ADR-015) | FR-402 | Tech lead | M1 | Đóng (2026-12-22) | Mới (audit R2) |
