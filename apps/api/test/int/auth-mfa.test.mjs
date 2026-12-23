@@ -203,3 +203,32 @@ test('an unknown refresh token or a malformed TOTP body is refused without echoi
   assert.equal(bad.status, 400)
   assert.ok(!JSON.stringify(bad.body).includes('abc123'))
 })
+
+test('CP3 end to end: login → TOTP → refresh → in-scope patient list → audit has ok and denied rows', async () => {
+  const staff = await makeStaff()
+  const team = (await q("INSERT INTO care_teams (name) VALUES ('Nhóm CP3') RETURNING id"))[0].id
+  await q('INSERT INTO team_members (team_id, staff_id) VALUES ($1, $2)', [team, staff.id])
+  const mine = randomUUID()
+  await q(
+    "INSERT INTO patients (id, code, name, dob, sex, diagnosis, team_id) VALUES ($1, $2, 'Bé Tổng Hợp', '2024-01-01', 'nam', 'Teo đường mật', $3)",
+    [mine, `CP3-${mine.slice(0, 8)}`, team],
+  )
+  assert.equal((await post('/auth/staff/login', { username: staff.username, password: 'sai-mat-khau' })).status, 401)
+
+  const first = await signIn(staff, 0)
+  at(60_000)
+  const { body: tokens } = await post('/auth/refresh', { refreshToken: first.refreshToken })
+  const res = await fetch(`${url}/v1/patients?pageSize=100`, {
+    headers: { authorization: `Bearer ${tokens.accessToken}` },
+  })
+  assert.equal(res.status, 200)
+  const list = await res.json()
+  assert.deepEqual(
+    list.data.map((p) => p.id),
+    [mine],
+  )
+  const audit = await q('SELECT action, outcome FROM audit_events WHERE actor_id = $1 ORDER BY at, action', [staff.id])
+  const seen = audit.map((a) => `${a.action}:${a.outcome}`)
+  for (const row of ['auth.login:denied', 'auth.login:ok', 'auth.mfa:ok', 'record.list:ok'])
+    assert.ok(seen.includes(row), row)
+})
