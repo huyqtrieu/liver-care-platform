@@ -1,5 +1,5 @@
-import type { Consent, LinkBasis, PatientLink } from '@liver-care/core'
-import { and, asc, eq } from 'drizzle-orm'
+import type { Consent, ConsentKind, LinkBasis, PatientLink } from '@liver-care/core'
+import { and, asc, desc, eq } from 'drizzle-orm'
 import type { Db } from '../../platform/db'
 import { consents, patientLinks } from './schema'
 
@@ -43,4 +43,21 @@ export async function consentsOf(db: Pick<Db, 'select'>, userId: string, patient
     channel: c.channel as Consent['channel'],
     at: c.at.toISOString(),
   }))
+}
+
+/**
+ * FR-407, FR-1604, HZ-51: whether the record holds a live consent of that kind, whoever gave it (staff uploads too).
+ * Each deciding party's latest row counts (paper rows, `byUserId` null, form one party); `noticeVersion` is not checked
+ * until OQ-027 decides re-consent.
+ */
+export async function hasValidConsent(db: Pick<Db, 'select'>, patientId: string, kind: ConsentKind): Promise<boolean> {
+  const rows = await db
+    .select({ by: consents.byUserId, granted: consents.granted, withdrawnAt: consents.withdrawnAt })
+    .from(consents)
+    .where(and(eq(consents.patientId, patientId), eq(consents.kind, kind)))
+    .orderBy(desc(consents.at))
+  const latest = new Map<string | null, (typeof rows)[number]>()
+  for (const r of rows) if (!latest.has(r.by)) latest.set(r.by, r)
+  // Several guardians: any one refusing or withdrawing blocks (conservative; đề xuất, chờ pháp chế — OQ-026d).
+  return latest.size > 0 && [...latest.values()].every((r) => r.granted && r.withdrawnAt === null)
 }
