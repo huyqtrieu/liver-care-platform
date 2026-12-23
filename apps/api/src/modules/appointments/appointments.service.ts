@@ -23,9 +23,9 @@ import {
   videoTokenExpiry,
   videoWindow,
 } from '@liver-care/core'
-import { HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { HttpException, HttpStatus, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { and, asc, count, eq, gte, lt, type SQL, sql } from 'drizzle-orm'
-import { AccessToken } from 'livekit-server-sdk'
+import { AccessToken, WebhookReceiver } from 'livekit-server-sdk'
 import type { z } from 'zod'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
@@ -33,8 +33,9 @@ import { DB, type Db } from '../../platform/db'
 import { ENV, type Env, livekitConfig } from '../../platform/env'
 import { publish } from '../../platform/outbox'
 import { scopeFilter } from '../access'
+import { authRequired } from '../identity'
 import { patientCards } from '../patients'
-import { appointments } from './schema'
+import { appointments, videoWebhookEvents } from './schema'
 
 type Row = typeof appointments.$inferSelect
 type Query = z.output<typeof appointmentListQuerySchema>
@@ -99,6 +100,16 @@ const accessBasis = (me: Me, teamId: string) => {
   return me.role === 'head' ? 'head' : 'breakGlass'
 }
 
+// M4-L7b (D-36): the only LiveKit webhook events audited; anything else is acknowledged and dropped.
+const WEBHOOK_ACTIONS: Record<string, string> = {
+  participant_joined: 'video.participantJoined',
+  participant_left: 'video.participantLeft',
+}
+const UUID = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}'
+// Names this API issues in L7a: room `appt-{appointmentId}`, identity `{accountId}:{deviceId}`.
+const ROOM = new RegExp(`^appt-(${UUID})$`)
+const IDENTITY = new RegExp(`^(${UUID}):(${UUID})$`)
+
 // D-04: no patient data in the display name; a caregiver's own name may be the child's ("Bản thân"), so use the relation.
 const displayName = (me: Me, patientId: string) =>
   me.kind === 'staff' ? me.name : (me.links.find((l) => l.patientId === patientId)?.relation ?? 'Người nhà')
@@ -111,6 +122,8 @@ export class AppointmentsService {
     @Inject(AUDIT) private readonly audit: Audit,
     @Inject(ENV) private readonly env: Env,
   ) {}
+
+  private readonly log = new Logger(AppointmentsService.name)
 
   /** FR-601: book `choXacNhan` for a patient the caller sees; a `view` link or no booking perm → 403 (SRS 4.1a). */
   async create(me: Me, now: Date, body: CreateBody): Promise<AppointmentResult> {
@@ -306,6 +319,55 @@ export class AppointmentsService {
       roomName: `appt-${id}`,
       expiresAt: new Date(now + ttl * 1000).toISOString(),
     }
+  }
+
+  /**
+   * FR-1302 (M4-L7b, D-36): who really joined/left room `appt-{id}`, from LiveKit's webhook. Signature checked by
+   * `WebhookReceiver` with LIVEKIT_API_KEY/SECRET (D-32): missing/bad → 401 `webhookSignature`, nothing written.
+   * LiveKit resends events: the event id goes into `video_webhook_events` in the audit's transaction, so a resend
+   * (even a concurrent one) writes no second row. Account and access basis come from what L7a put in the token.
+   */
+  async livekitWebhook(body: unknown, authorization?: string): Promise<void> {
+    const livekit = livekitConfig(this.env)
+    const receiver = new WebhookReceiver(livekit.apiKey, livekit.apiSecret)
+    const event = Buffer.isBuffer(body)
+      ? await receiver.receive(body.toString('utf8'), authorization).catch(() => undefined)
+      : undefined
+    if (!event) throw authRequired('webhookSignature')
+    const action = WEBHOOK_ACTIONS[event.event]
+    if (!action) return
+    const room = ROOM.exec(event.room?.name ?? '')
+    const identity = IDENTITY.exec(event.participant?.identity ?? '')
+    if (!room || !identity || !event.id) {
+      // Event name only: room names and identities are ids, but nothing from the payload goes to the log.
+      this.log.warn(`LiveKit ${event.event} ignored: room or identity not issued by this API`)
+      return
+    }
+    const [, appointmentId] = room
+    const [, accountId, deviceId] = identity
+    const { role, accessBasis } = event.participant?.attributes ?? {}
+    const [row] = await this.db
+      .select({ patientId: appointments.patientId })
+      .from(appointments)
+      .where(eq(appointments.id, appointmentId))
+    await this.db.transaction(async (tx) => {
+      const fresh = await tx
+        .insert(videoWebhookEvents)
+        .values({ eventId: event.id })
+        .onConflictDoNothing()
+        .returning({ eventId: videoWebhookEvents.eventId })
+      if (fresh.length === 0) return
+      await this.audit.record(tx, {
+        actor: { kind: role === 'caregiver' ? 'patientUser' : 'staff', id: accountId, ...(role && { role }) },
+        category: 'view',
+        action,
+        outcome: 'ok',
+        reason: `basis:${accessBasis ?? 'unknown'}`,
+        targetId: appointmentId,
+        device: deviceId,
+        ...(row && { patientId: row.patientId }),
+      })
+    })
   }
 
   private async page(where: SQL | undefined, { page, pageSize }: Query) {

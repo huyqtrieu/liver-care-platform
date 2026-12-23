@@ -16,8 +16,9 @@ import {
   videoTokenBodySchema,
   videoTokenSchema,
 } from '@liver-care/contracts'
-import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, Req } from '@nestjs/common'
+import { Body, Controller, Get, Header, Headers, HttpCode, Param, Post, Query, Req } from '@nestjs/common'
 import { createZodDto, ZodSerializerDto } from 'nestjs-zod'
+import { Public } from '../../common/public.decorator'
 import { RequirePerm } from '../../common/require-perm.decorator'
 import type { AuthedRequest } from '../identity'
 import { AppointmentsService } from './appointments.service'
@@ -95,5 +96,16 @@ export class AppointmentsController {
     @Req() req: AuthedRequest,
   ): Promise<VideoToken> {
     return this.appointments.videoToken(req.user, req.dbNow, id, deviceId)
+  }
+
+  /**
+   * POST /v1/video/livekit-webhook (FR-1302, D-36): called by LiveKit, no access token; LiveKit's signature is checked
+   * instead (`WebhookReceiver`) — SRS deviation FR-1006 (C-20). Body is the raw Buffer (app.setup.ts).
+   */
+  @Public()
+  @Post('video/livekit-webhook')
+  @HttpCode(200)
+  livekitWebhook(@Body() body: unknown, @Headers('authorization') authorization?: string): Promise<void> {
+    return this.appointments.livekitWebhook(body, authorization)
   }
 }

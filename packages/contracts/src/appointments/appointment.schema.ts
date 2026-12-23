@@ -105,3 +105,16 @@ export const videoTokenSchema = z.object({
   e2ee: z.object({ key: z.string().min(1) }).optional(),
 })
 export type VideoToken = z.infer<typeof videoTokenSchema>
+
+/**
+ * Documentation shape of LiveKit's `WebhookEvent` (M4-L7b, D-36), the fields the API reads. The API parses the raw body
+ * with `WebhookReceiver` of livekit-server-sdk after checking the signature, not with this schema.
+ */
+export const livekitWebhookEventSchema = z.looseObject({
+  id: z.string(),
+  event: z.string(),
+  room: z.looseObject({ name: z.string() }).optional(),
+  participant: z
+    .looseObject({ identity: z.string(), attributes: z.record(z.string(), z.string()).optional() })
+    .optional(),
+})

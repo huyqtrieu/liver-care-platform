@@ -7,6 +7,7 @@ import {
   appointmentListItemSchema,
   appointmentListQuerySchema,
   appointmentTransitionBodySchema,
+  authFailureReasonSchema,
   errorEnvelopeSchema,
   videoDeniedReasonSchema,
   videoTokenBodySchema,
@@ -108,4 +109,9 @@ test('statusChanged.v1: creation has from null; to must be a real status; no ext
   )
   const extra = { appointmentId: APPT, from: 'daXacNhan', to: 'huy', reason: 'x' }
   assert.equal(appointmentStatusChangedEvent.safeParse(event(extra)).success, false)
+})
+
+test('M4-L7b: webhookSignature is an AUTH_REQUIRED reason (C-20); unknown reasons are not', () => {
+  assert.equal(authFailureReasonSchema.parse('webhookSignature'), 'webhookSignature')
+  assert.equal(authFailureReasonSchema.safeParse('webhook').success, false)
 })

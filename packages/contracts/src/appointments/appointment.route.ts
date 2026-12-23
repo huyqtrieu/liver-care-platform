@@ -10,6 +10,7 @@ import {
   appointmentParamsSchema,
   appointmentSchema,
   appointmentTransitionBodySchema,
+  livekitWebhookEventSchema,
   patientAppointmentListSchema,
   videoTokenBodySchema,
   videoTokenSchema,
@@ -144,6 +145,28 @@ registry.registerPath({
         'trong phòng (SCOPE_DENIED, `otherDevice`).',
     ),
     404: notFound,
+    503: err('Chưa cấu hình LiveKit (SERVICE_UNAVAILABLE).'),
+  },
+})
+
+registry.registerPath({
+  method: 'post',
+  path: '/video/livekit-webhook',
+  summary: 'Webhook LiveKit: audit vào/rời phòng',
+  description:
+    'FR-1302 (M4-L7b, D-36): LiveKit server gọi, không dùng access token. Xác thực bằng chữ ký LiveKit: header ' +
+    '`Authorization` là JWT ký bằng LIVEKIT_API_KEY/SECRET, claim `sha256` = SHA-256 base64 của raw body ' +
+    '(`WebhookReceiver`). Route công khai là SRS deviation FR-1006 (C-20), chờ BA + PO. `participant_joined`/' +
+    '`participant_left` của phòng `appt-{id}` → audit `video.participantJoined`/`video.participantLeft`; sự kiện ' +
+    'khác hoặc phòng khác → 200, không ghi. Sự kiện gửi lại (cùng `id`) chỉ ghi một lần.',
+  tags: ['Appointments'],
+  security: [],
+  request: { body: { content: { 'application/webhook+json': { schema: livekitWebhookEventSchema } } } },
+  responses: {
+    200: { description: 'Đã nhận (đã ghi, bỏ qua hoặc trùng).' },
+    401: err(
+      'Thiếu hoặc sai chữ ký (AUTH_REQUIRED, details `[{path: "reason", code: "webhookSignature"}]`); không ghi gì.',
+    ),
     503: err('Chưa cấu hình LiveKit (SERVICE_UNAVAILABLE).'),
   },
 })

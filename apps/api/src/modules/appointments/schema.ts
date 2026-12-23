@@ -37,3 +37,10 @@ export const appointments = pgTable(
     check('appointments_version_check', sql`${t.version} >= 1`),
   ],
 )
+
+// M4-L7b (D-36): LiveKit webhook event ids already audited. LiveKit resends; the primary key makes the audit write once.
+// shortcut: rows are never purged (a few per call), add retention with the audit retention job (OQ-053).
+export const videoWebhookEvents = pgTable('video_webhook_events', {
+  eventId: text().primaryKey(),
+  receivedAt: at().notNull().defaultNow(),
+})
