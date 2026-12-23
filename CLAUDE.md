@@ -16,8 +16,8 @@ Liver-transplant outpatient follow-up platform (Bệnh viện Nhi Đồng 2). pn
 
 ## Rules
 
-- Repo has a GitHub remote `origin` set up by the owner; agents never push. CI is not running yet (OQ-060), so run checks
-  locally before every commit:
+- Repo has a GitHub remote `origin` set up by the owner; agents never push. GitHub Actions CI runs on PRs and on `main` (OQ-060 still open), but
+  still run checks locally before every commit:
   `pnpm typecheck && pnpm test && pnpm lint`.
 - Triage thresholds, PELD/MELD formulas and permission grants (`packages/core/src/access.ts`) are clinical/security
   logic: change only with a matching SRS requirement and a test; triage changes also need the hazard log
