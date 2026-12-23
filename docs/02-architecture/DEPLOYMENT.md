@@ -15,8 +15,8 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc triển khai — Liver Care Platform |
-| Phiên bản | 1.6 |
-| Ngày | 2026-12-22 |
+| Phiên bản | 1.7 |
+| Ngày | 2026-12-23 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
 | Chuẩn tham chiếu | C4 model (deployment diagram); NĐ 85/2016/NĐ-CP + TT 12/2022/TT-BTTTT (ATTT theo cấp độ); ISO/IEC 25010:2023 |
@@ -32,6 +32,7 @@
 | 1.4 | 2026-12-22 | Nhóm kiến trúc | Audit sẵn sàng phát triển (2026-12-22): bỏ tham chiếu TRD (chi tiết kỹ thuật/hạ tầng chốt trong PR triển khai, review bởi Tech lead; quyết định cần người → OQ: mTLS VPN → OQ-023, E2EE → OQ-029, sổ bí mật → OQ-016), research → `docs/archive` (lịch sử), bỏ bảng hằng số chép lại ở mục 8.1 và các giá trị presigned/upload/video token/MFA/lời mời/log runtime (nguồn duy nhất SRS 6.8); RPO/RTO/uptime chỉ nêu giá trị ở mục 3.1, nơi khác trỏ NFR-017/NFR-034; envelope lỗi `code` bắt buộc + 4 mã mới (ADR-010, ARCHITECTURE 1.9). |
 | 1.5 | 2026-12-22 | Nhóm kiến trúc | Quyết định người dùng 2026-12-22: Git/CI hosting theo OQ-060 quyết định tạm (repo local, kiểm tra chạy local trước commit, workflow giữ sẵn chưa chạy; chọn remote trước khi thêm thành viên thứ hai; backup `git bundle` — đề xuất); test runner `apps/api` = Vitest (OQ-062). |
 | 1.6 | 2026-12-22 | Nhóm kiến trúc | Áp dụng review kiến trúc CP1 đa vai trò (2026-12-22), khớp ARCHITECTURE 1.12 (ADR-017): Valkey bật AUTH (dev + prod), TLS ở prod, chỉ mạng private — queue/outbox/DLQ chứa dữ liệu cá nhân liên quan sức khỏe (mục 10.1, 10.4); Valkey sự cố dừng việc bất đồng bộ xuyên module (thông báo, AI, scan) nhưng **không** dừng tạo `DangerAlert` (tạo đồng bộ cùng transaction với báo cáo — người dùng quyết 2026-12-22); runbook mới: xử lý/phát lại DLQ, đối soát/phát lại outbox sau khi Valkey mất dữ liệu, worker/bộ quét ngừng chạy (dead-man switch — OQ-081), đối soát lâm sàng sau PITR (OQ-082); metric outbox lag + độ dài DLQ; thời hạn lưu outbox/`processed_events`/DLQ (OQ-080); role DB `liver_care_owner`/`liver_care_app`; Git: repo có remote GitHub `origin` do chủ repo cấu hình (người dùng quyết 2026-12-22 — OQ-060 còn mở phần remote đích dài hạn và bật CI); tham chiếu BRD/SRS 2.9, TECH-STACK 1.7. |
+| 1.7 | 2026-12-23 | Nhóm kiến trúc | M1-L2 (NFR-013, NFR-016): sổ đăng ký bí mật (mục 10.5) ghi tên biến `AES_KEY_CURRENT`, `PHONE_HMAC_KEY` và thêm `TOKEN_HASH_PEPPER`; runbook #16 thêm `TOKEN_HASH_PEPPER` và hệ quả xoay khóa trước khi có giải mã khóa cũ (HAZARD-LOG HZ-56) — đề xuất, chờ CNTT BV + Tech lead (OQ-016). |
 
 ### 0.2 Quy ước ID
 
@@ -433,7 +434,7 @@ Mỗi runbook có **chủ sở hữu, điều kiện kích hoạt (alert/sự ki
 | 13 | **ClamAV sự cố** — tài liệu giữ `pending`, hàng đợi scan dồn; báo khoa tài liệu chưa xem được; khôi phục clamd/chữ ký | CNTT BV | clamd down / tuổi chữ ký quá ngưỡng | 6 tháng |
 | 14 | Sự cố LiveKit/TURN (fallback khám trực tiếp/gọi điện) | CNTT BV + khoa | Alert LiveKit down / lỗi kết nối tăng | 6 tháng |
 | 15 | Gia hạn chứng chỉ TLS/TURN | CNTT BV | Chứng chỉ sắp hết hạn | Theo lịch gia hạn |
-| 16 | Xoay khóa AES-256-GCM (khóa ngoài DB), khóa backup, HMAC pepper (`phoneHmac` phải tính lại chỉ mục) | CNTT BV + tech lead | Định kỳ hoặc nghi lộ | Năm |
+| 16 | Xoay khóa AES-256-GCM `AES_KEY_CURRENT` (khóa ngoài DB), khóa backup, khóa HMAC `PHONE_HMAC_KEY` (`phoneHmac` phải tính lại chỉ mục), pepper hash refresh token `TOKEN_HASH_PEPPER` (mọi refresh token mất hiệu lực → mọi phiên nhân viên và người chăm sóc đăng nhập lại; người chăm sóc đăng nhập lại bằng OTP SMS — OQ-006). Xoay khóa AES/HMAC trước khi có giải mã bằng khóa cũ + lệnh mã hóa lại/tính lại chỉ mục làm dữ liệu không đọc được (HAZARD-LOG HZ-56): đề xuất chỉ xoay sau khi có biện pháp đó; chỉ xoay `TOKEN_HASH_PEPPER` khi không có cảnh báo Nguy hiểm đang mở — **đề xuất, chờ CNTT BV + Tech lead (OQ-016); quy tắc chạm chuỗi ack cần CSO + khoa** | CNTT BV + tech lead | Định kỳ hoặc nghi lộ | Năm |
 | 17 | **Lộ bí mật** — thu hồi/xoay (JWT, VAPID, LiveKit, S3, SMS, OCR mTLS, khóa ký OTA), rà audit, đánh giá thông báo vi phạm | CNTT BV + pháp chế | Secret scanning cảnh báo / nghi lộ | Năm (diễn tập bàn giấy) |
 | 18 | **Ứng phó sự cố an ninh / vi phạm dữ liệu (NFR-018)**: phân loại, ngăn chặn, thu thập chứng cứ từ audit, thông báo cơ quan/chủ thể dữ liệu (thời hạn — cần pháp chế xác minh), mẫu văn bản, sổ đăng ký sự cố | CNTT BV + pháp chế + nhà cung cấp | Phát hiện bất thường (mục 9.6) / báo cáo sự cố | Năm (diễn tập bàn giấy) |
 | 19 | **Hàng lỗi (DLQ) có job** — xác định nguyên nhân (poison message, lỗi schema, đích ngoài lỗi), sửa rồi phát lại job từ DLQ hoặc phát lại event từ outbox; consumer idempotent nên phát lại an toàn; không mở payload ngoài phạm vi cần (dữ liệu cá nhân liên quan sức khỏe); thời hạn lưu DLQ — OQ-080 | Tech lead | Alert độ dài DLQ > 0 (ngưỡng chốt khi vận hành) | Trên staging trước M8 |
@@ -520,7 +521,8 @@ Chỉ bảng `audit_events` append-only lưu **≥ 10 năm** (đề xuất cần
 | Bí mật | Chủ sở hữu (đề xuất) | Ghi chú |
 |---|---|---|
 | Thông tin đăng nhập DB, Valkey, S3/MinIO | CNTT BV | Mỗi môi trường riêng |
-| Khóa AES-256-GCM cột nhạy cảm; HMAC pepper `phoneHmac` | CNTT BV | Xoay pepper phải tính lại chỉ mục (runbook #16) |
+| Khóa AES-256-GCM cột nhạy cảm (`AES_KEY_CURRENT`); khóa HMAC `phoneHmac` (`PHONE_HMAC_KEY`) | CNTT BV | Xoay khóa HMAC phải tính lại chỉ mục; xoay khóa AES cần giải mã khóa cũ trước (runbook #16, HAZARD-LOG HZ-56) |
+| Pepper hash refresh token (`TOKEN_HASH_PEPPER`) | CNTT BV | Xoay làm mọi refresh token mất hiệu lực → mọi phiên nhân viên (gồm nhân viên trực) và người chăm sóc đăng nhập lại (runbook #16, HZ-56) |
 | Khóa ký JWT; khóa VAPID (Web Push) | CNTT BV | — |
 | LiveKit API key/secret | CNTT BV | — |
 | Chứng chỉ mTLS `ai-extractor` ↔ server OCR; cấu hình VPN | CNTT BV | — |
