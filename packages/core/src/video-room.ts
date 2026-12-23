@@ -17,6 +17,16 @@ export const accessBasisLabel: Record<string, string> = {
 /** D-29: what happens when the visit does not take place on video. */
 export const VIDEO_CALLBACK_NOTE = 'Khi buổi khám video lỗi hoặc không diễn ra, khoa sẽ gọi điện lại cho gia đình.'
 
+/**
+ * D-28, HZ-65 (M4-L13): only when the token response carries `e2ee`. Until OQ-029 closes it must not say or imply that
+ * the server cannot read the media: the hospital's API issues and keeps the key (ADR-018 proposal). Wording: proposal,
+ * pending PO + khoa + pháp chế.
+ */
+export const VIDEO_E2EE_LABEL = {
+  title: 'Mã hóa đầu cuối (thử nghiệm)',
+  body: 'Hình và tiếng được mã hóa bằng khóa do máy chủ của bệnh viện cấp và lưu giữ.',
+}
+
 export interface RoomParticipant {
   name: string
   role: string

@@ -44,3 +44,14 @@ export const videoWebhookEvents = pgTable('video_webhook_events', {
   eventId: text().primaryKey(),
   receivedAt: at().notNull().defaultNow(),
 })
+
+// M4-L13 (ADR-018 proposal, D-18; OQ-029 open): one shared E2EE room key per appointment, only while
+// VIDEO_E2EE_ENABLED. `keyEnc` = `platform/crypto` cipher text bound to `video_e2ee_keys.key_enc:<appointmentId>`.
+// Deleted when the appointment ends (`huy`/`hoanTat`) and by the worker once `expiresAt` (the latest token expiry) passed.
+export const videoE2eeKeys = pgTable('video_e2ee_keys', {
+  appointmentId: uuid()
+    .primaryKey()
+    .references(() => appointments.id),
+  keyEnc: text().notNull(),
+  expiresAt: at().notNull(),
+})

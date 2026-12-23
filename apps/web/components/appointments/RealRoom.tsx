@@ -19,6 +19,7 @@ import {
   grants,
   roomParticipant,
   VIDEO_CALLBACK_NOTE,
+  VIDEO_E2EE_LABEL,
   videoDeniedMessage,
   videoWindow,
 } from '@liver-care/core'
@@ -36,7 +37,7 @@ import {
   useMe,
   useQuery,
 } from '@liver-care/ui'
-import { ConnectionState, Track } from 'livekit-client'
+import { ConnectionState, ExternalE2EEKeyProvider, Room, Track } from 'livekit-client'
 import { ChevronLeft, Video } from 'lucide-react-native'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -50,8 +51,9 @@ import { restore } from '@/lib/demoSession'
 /**
  * Video room on LiveKit (M4-L10; FR-1301, FR-1302; D-04, D-21, D-28, D-29, D-31, D-35, D-38; HZ-02, HZ-63, HZ-64):
  * header from `GET /v1/appointments/:id` (never from the token), token from the API through the BFF and kept in memory
- * only, people in the room with role and access basis, and the in-person/phone fallback on every failure. No E2EE
- * label (D-28, HZ-65). Wording: proposal, pending PO + khoa. Safety sign-off: CSO + khoa pending (gate before UAT M7).
+ * only, people in the room with role and access basis, and the in-person/phone fallback on every failure. E2EE and its
+ * label only when the response carries `e2ee` (M4-L13, D-15, D-18, D-28, HZ-65). Wording: proposal, pending PO + khoa.
+ * Safety sign-off: CSO + khoa pending (gate before UAT M7).
  */
 const DEVICE_KEY = 'lc_video_device'
 const BACK = '/doctor/appointments'
@@ -69,6 +71,22 @@ const dmy = (isoDate: string) => isoDate.split('-').reverse().join('/')
 const reasonDetails = (code?: string) => ({ details: code ? [{ path: 'reason', code }] : [] })
 
 type Problem = { title: string; body: string }
+
+/**
+ * D-18 (ADR-018 proposal, OQ-029 open; LiveKit E2EE is experimental): shared room key, in memory only. The base64url
+ * string goes in as a passphrase (PBKDF2), the form livekit-client recommends across SDKs, so the mobile room can match.
+ */
+const encryptedRoom = (key: string) => {
+  const keyProvider = new ExternalE2EEKeyProvider()
+  const worker = new Worker(new URL('livekit-client/e2ee-worker', import.meta.url))
+  const room = new Room({ encryption: { keyProvider, worker } })
+  const ready = keyProvider.setKey(key).then(() => room.setE2EEEnabled(true))
+  const close = () => {
+    void room.disconnect()
+    worker.terminate()
+  }
+  return { room, ready, close }
+}
 
 export function RealRoom({ aid }: { aid: string }) {
   const router = useRouter()
@@ -96,6 +114,27 @@ export function RealRoom({ aid }: { aid: string }) {
   const [saveError, setSaveError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const leaving = useRef(false)
+  // E2EE room from the response's `e2ee` (no client flag, D-15); LiveKitRoom connects only once the key is set.
+  const [e2ee, setE2ee] = useState<{ room: Room; ready: boolean; token: VideoToken }>()
+  useEffect(() => {
+    setE2ee(undefined)
+    if (!token?.e2ee) return
+    const r = encryptedRoom(token.e2ee.key)
+    let stale = false
+    setE2ee({ room: r.room, ready: false, token })
+    r.ready.then(
+      () => !stale && setE2ee({ room: r.room, ready: true, token }),
+      () => {
+        if (stale) return
+        setToken(undefined)
+        setProblem({ title: 'Không bật được mã hóa cho phòng khám video', body: 'Bấm "Vào phòng" để thử lại.' })
+      },
+    )
+    return () => {
+      stale = true
+      r.close()
+    }
+  }, [token])
   // Re-reads the window on the server clock while the page stays open (D-31).
   const [, tick] = useState(0)
   useEffect(() => {
@@ -178,6 +217,8 @@ export function RealRoom({ aid }: { aid: string }) {
     at: appt.at,
     now: now ?? Date.now(),
   }).includes('hoanTat')
+  // An encrypted room mounts only once its key is set, so LiveKitRoom never starts on a room of its own first.
+  const live = token && (!token.e2ee || (e2ee?.ready && e2ee.token === token)) ? token : undefined
   const finishBtn = canFinish && (
     <Btn tone="secondary" disabled={busy} onPress={finish}>
       Hoàn tất buổi khám
@@ -189,14 +230,16 @@ export function RealRoom({ aid }: { aid: string }) {
       <IdleGuard />
       <Header appt={appt} />
       {saveError && <Notice text={saveError} onClose={() => setSaveError(undefined)} />}
-      {token ? (
+      {live ? (
         <LiveKitRoom
-          serverUrl={token.url}
-          token={token.token}
+          serverUrl={live.url}
+          token={live.token}
+          room={e2ee?.room}
           connect
           audio
           video
           onError={dropped('Không kết nối được phòng khám video')}
+          onEncryptionError={dropped('Lỗi mã hóa phòng khám video')}
           onDisconnected={dropped('Mất kết nối phòng khám video')}
           onMediaDeviceFailure={() =>
             setMediaError(
@@ -206,6 +249,14 @@ export function RealRoom({ aid }: { aid: string }) {
           style={{ display: 'flex', flexDirection: 'column', gap: 16, flex: 1 }}
         >
           {mediaError && <Notice tone="caution" text={mediaError} />}
+          {live.e2ee && (
+            <XStack gap={10} alignItems="center" flexWrap="wrap">
+              <Pill tint="stable">{VIDEO_E2EE_LABEL.title}</Pill>
+              <Text fontFamily="$body" fontSize="$2" color="#AEB6C2">
+                {VIDEO_E2EE_LABEL.body}
+              </Text>
+            </XStack>
+          )}
           <Stage actions={finishBtn} onLeave={leave} />
           <RoomAudioRenderer />
         </LiveKitRoom>
@@ -221,11 +272,13 @@ export function RealRoom({ aid }: { aid: string }) {
               <Heading>{closed.title}</Heading>
               <Body>{closed.body}</Body>
             </YStack>
+          ) : token ? (
+            <Body>Đang bật mã hóa cho phòng khám video…</Body>
           ) : (
             <Body>Phòng khám video đang mở. Bấm "Vào phòng" để bật camera, micro và kết nối.</Body>
           )}
           <XStack gap={12} flexWrap="wrap">
-            <Btn icon={Video} disabled={busy || !!closed} onPress={join}>
+            <Btn icon={Video} disabled={busy || !!closed || !!token} onPress={join}>
               {problem ? 'Vào lại phòng' : 'Vào phòng'}
             </Btn>
             {finishBtn}

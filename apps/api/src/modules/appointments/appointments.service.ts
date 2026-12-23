@@ -29,13 +29,15 @@ import { AccessToken, WebhookReceiver } from 'livekit-server-sdk'
 import type { z } from 'zod'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
+import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env, livekitConfig } from '../../platform/env'
 import { publish } from '../../platform/outbox'
 import { scopeFilter } from '../access'
 import { authRequired } from '../identity'
 import { patientCards } from '../patients'
-import { appointments, videoWebhookEvents } from './schema'
+import { appointments, videoE2eeKeys, videoWebhookEvents } from './schema'
+import { videoRoomKey } from './video-keys'
 import { VideoRooms } from './video-rooms'
 
 type Row = typeof appointments.$inferSelect
@@ -122,6 +124,7 @@ export class AppointmentsService {
     @Inject(DB) private readonly db: Db,
     @Inject(AUDIT) private readonly audit: Audit,
     @Inject(ENV) private readonly env: Env,
+    @Inject(FIELD_CRYPTO) private readonly crypto: FieldCrypto,
     private readonly rooms: VideoRooms,
   ) {}
 
@@ -206,6 +209,9 @@ export class AppointmentsService {
         .where(eq(appointments.id, id))
         .returning()
       await this.changed(tx, me, now, updated, from)
+      // D-18 destroy step: an ended appointment keeps no E2EE room key.
+      if (body.to === 'huy' || body.to === 'hoanTat')
+        await tx.delete(videoE2eeKeys).where(eq(videoE2eeKeys.appointmentId, id))
       return toAppointment(updated)
     })
     if (result.mode === 'video' && (result.status === 'huy' || result.status === 'hoanTat'))
@@ -328,13 +334,16 @@ export class AppointmentsService {
     })
     token.addGrant({ roomJoin: true, room: `appt-${id}`, canUpdateOwnMetadata: false })
     const jwt = await token.toJwt()
+    const expiresAt = new Date(now + ttl * 1000)
+    // D-18 (ADR-018 proposal, OQ-029 open): the room key goes only into this response, never the JWT, log or audit.
+    const key = livekit.e2ee && (await videoRoomKey(this.db, this.crypto, id, new Date(now), expiresAt))
     await audit('ok', `basis:${basis}`)
-    // `e2ee` stays absent: the key path (D-18) is L13, behind VIDEO_E2EE_ENABLED.
     return {
       token: jwt,
       url: livekit.publicUrl,
       roomName: `appt-${id}`,
-      expiresAt: new Date(now + ttl * 1000).toISOString(),
+      expiresAt: expiresAt.toISOString(),
+      ...(key && { e2ee: { key } }),
     }
   }
 

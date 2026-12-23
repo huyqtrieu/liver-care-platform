@@ -120,6 +120,13 @@
       "when": 1798058214811,
       "tag": "0016_video_webhook_events",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798058274849,
+      "tag": "0017_video_e2ee_keys",
+      "breakpoints": true
     }
   ]
 }
