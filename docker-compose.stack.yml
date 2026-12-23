@@ -1,0 +1,82 @@
+# Always-on local test stack: PostgreSQL + Valkey + one-shot migrate/seed + api + worker + web with real staff sign-in
+# through the BFF (M2-L4). Own project name, volumes and ports, so it runs beside `pnpm infra:up` and the dev servers and
+# survives restarts of Docker (restart: unless-stopped). Synthetic data and dev-only secrets; never reuse them elsewhere.
+#   pnpm stack:up      build + start, or rebuild after a code change (data kept)
+#   pnpm stack:down    stop (data kept)        pnpm stack:reset   stop and wipe the data
+# Web http://localhost:13100 (Chrome/Firefox: the session cookies are Secure, which browsers accept on localhost),
+# API http://localhost:13200. Staff `bs.an`, `dd.binh`, `tk.hoa`, `qt.khoa`…: password `Demo@2026`, TOTP code from
+# `pnpm stack:totp` (secret below).
+name: liver-care-stack
+
+x-api-env: &api-env
+  NODE_ENV: development # dev Valkey has no TLS; production requires rediss://
+  DATABASE_URL: postgres://liver_care_app:liver_care_app@postgres:5432/liver_care
+  REDIS_URL: redis://:${VALKEY_PASSWORD:-liver_care_dev}@valkey:6379
+  JWT_ACCESS_SECRET: dev-only-jwt-secret-not-for-production
+  AES_KEY_CURRENT: ZGV2LW9ubHktYWVzLWtleS1ub3QtZm9yLXByb2QhISE= # "dev-only-aes-key-not-for-prod!!!"
+  PHONE_HMAC_KEY: ZGV2LW9ubHktcGhvbmUtaG1hYy1rZXktbm90LXByb2Q= # "dev-only-phone-hmac-key-not-prod"
+  TOKEN_HASH_PEPPER: ZGV2LW9ubHktdG9rZW4tcGVwcGVyLW5vdC1wcm9kISE= # "dev-only-token-pepper-not-prod!!"
+
+services:
+  # Same images, init scripts and health checks as docker-compose.yml; no host ports (only the app talks to them).
+  postgres:
+    extends: { file: docker-compose.yml, service: postgres }
+    ports: !reset []
+    restart: unless-stopped
+
+  valkey:
+    extends: { file: docker-compose.yml, service: valkey }
+    ports: !reset []
+    restart: unless-stopped
+
+  # Every `stack:up`: apply new migrations, insert missing seed rows, set the demo sign-in on seeded staff. Idempotent.
+  setup:
+    build: { context: ., dockerfile: apps/api/Dockerfile, target: build }
+    image: liver-care-stack/api-setup
+    working_dir: /repo/apps/api
+    environment:
+      <<: *api-env
+      MIGRATION_DATABASE_URL: postgres://liver_care_owner:liver_care_owner@postgres:5432/liver_care
+      SEED_DEMO_PASSWORD: Demo@2026
+      SEED_DEMO_TOTP_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+    command: ["sh", "-c", "pnpm exec drizzle-kit migrate && node dist/db/seed.js"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    image: liver-care-stack/api
+    environment: *api-env
+    ports: ["127.0.0.1:${STACK_API_PORT:-13200}:3200"]
+    restart: unless-stopped
+    depends_on:
+      setup: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+
+  # Outbox relay + consumers: same image, no HTTP, so the image's HTTP health check does not apply.
+  worker:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    image: liver-care-stack/api
+    command: ["node", "dist/worker.js"]
+    environment: *api-env
+    healthcheck: { disable: true }
+    restart: unless-stopped
+    depends_on:
+      setup: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args: { API_BASE_URL: http://api:3200 } # selects real sign-in at build time (lib/mode.ts)
+    image: liver-care-stack/web
+    environment: { API_BASE_URL: "http://api:3200" }
+    ports: ["127.0.0.1:${STACK_WEB_PORT:-13100}:3100"]
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  valkeydata:

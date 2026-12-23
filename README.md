@@ -73,6 +73,24 @@ pnpm format     # Biome: apply format + safe fixes, whole repo
 pnpm infra:down # stop local infrastructure
 ```
 
+## Test stack (always on)
+
+`docker-compose.stack.yml` runs PostgreSQL, Valkey, api, worker and web with real staff sign-in (BFF) as a separate
+Compose project (`liver-care-stack`) with its own data and ports, so it stays up beside `pnpm infra:up` and the dev
+servers, and restarts with Docker. Synthetic seed data and dev-only secrets only.
+
+```bash
+pnpm stack:up      # build + start; rerun after a code change (migrations + seed run again, data kept)
+pnpm stack:totp    # current 6-digit code for every seeded staff account
+pnpm stack:logs    # follow api/worker/web logs
+pnpm stack:down    # stop, data kept;  pnpm stack:reset  stop and wipe the data
+```
+
+Web http://localhost:13100, API http://localhost:13200 (override with `STACK_WEB_PORT`, `STACK_API_PORT`). Sign in as
+`bs.an`, `dd.binh` (team A), `bs.cuong` (team B), `tk.hoa` (head) or `qt.khoa` (admin) with password `Demo@2026` and
+the code from `pnpm stack:totp`; `bs.lam` is locked. The session cookies are `Secure`: use Chrome or Firefox, which
+accept them on `localhost`. The demo password is set only when `SEED_DEMO_PASSWORD` is given to the seed (this stack).
+
 ## Docker images
 
 `apps/api/Dockerfile` and `apps/web/Dockerfile` (Next standalone) build from the repo root, run as the non-root

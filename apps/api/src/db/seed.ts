@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
+import { hash } from '@node-rs/argon2'
+import { eq } from 'drizzle-orm'
 import { careTeams, consents, patientLinks, teamMembers } from '../modules/access/schema'
 import { patientUsers, staffUsers } from '../modules/identity/schema'
 import { patients } from '../modules/patients/schema'
@@ -258,12 +260,31 @@ export async function seed(db: Db, crypto: FieldCrypto): Promise<void> {
   })
 }
 
+/**
+ * Local test stack only (docker-compose.stack.yml): one known password + TOTP secret for every seeded staff account
+ * that has MFA, so people can sign in. Never in production (the entry point refuses), never real accounts.
+ */
+export async function setDemoCredentials(db: Db, crypto: FieldCrypto, password: string, totpSecret: string) {
+  const passwordHash = await hash(password)
+  for (const [n, , , , status] of STAFF) {
+    if (status === 'invited') continue
+    const staffId = id(n)
+    await db
+      .update(staffUsers)
+      .set({ passwordHash, totpSecretEnc: crypto.encrypt(totpSecret, `staff_users.totp_secret_enc:${staffId}`) })
+      .where(eq(staffUsers.id, staffId))
+  }
+}
+
 if (require.main === module) {
   if (existsSync('.env')) process.loadEnvFile('.env')
   const env = parseEnv(process.env)
   if (env.NODE_ENV === 'production') throw new Error('Refusing to seed synthetic data into production')
   const db = createDb(env.DATABASE_URL)
-  seed(db, fieldCrypto(env))
+  const crypto = fieldCrypto(env)
+  const { SEED_DEMO_PASSWORD: password, SEED_DEMO_TOTP_SECRET: totp } = process.env
+  seed(db, crypto)
+    .then(() => (password && totp ? setDemoCredentials(db, crypto, password, totp) : undefined))
     .finally(() => db.$client.end())
     .catch((err: unknown) => {
       // Name only: a DB error message can carry parameter values.
