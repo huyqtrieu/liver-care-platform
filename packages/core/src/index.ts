@@ -11,6 +11,7 @@ export {
   type TriageItem,
 } from './api'
 export * from './app-lock'
+export * from './caregiverDocuments'
 export * from './consent-gate'
 export * from './csv'
 export * from './demo-guard'

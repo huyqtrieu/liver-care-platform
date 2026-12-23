@@ -1,3 +1,4 @@
+import * as DocumentPicker from 'expo-document-picker'
 import * as ImagePicker from 'expo-image-picker'
 
 /**
@@ -47,4 +48,32 @@ export async function pickPages(limit: number): Promise<PageShot[]> {
       quality: 0.7,
     }),
   )
+}
+
+/** A file for the real upload (M3.15). Size falls back to reading the file when the picker leaves it out. */
+export type UploadPick = { uri: string; name: string; mime?: string; size?: number; blob?: Blob }
+
+const withSize = async (p: UploadPick): Promise<UploadPick> =>
+  p.size ? p : { ...p, size: (await (await fetch(p.uri)).blob().catch(() => undefined))?.size }
+
+/** One photo of a result sheet from the library (undefined if cancelled). */
+export async function pickUploadImage(): Promise<UploadPick | undefined> {
+  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 })
+  const a = res.canceled ? undefined : res.assets[0]
+  if (!a) return undefined
+  return withSize({
+    uri: a.uri,
+    name: a.fileName ?? 'anh-ket-qua.jpg',
+    mime: a.file?.type || a.mimeType,
+    size: a.file?.size ?? a.fileSize,
+    blob: a.file,
+  })
+}
+
+/** One PDF (D13: expo-document-picker); undefined if cancelled. */
+export async function pickUploadPdf(): Promise<UploadPick | undefined> {
+  const res = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true })
+  const a = res.canceled ? undefined : res.assets[0]
+  if (!a) return undefined
+  return withSize({ uri: a.uri, name: a.name, mime: a.mimeType, size: a.size, blob: a.file })
 }

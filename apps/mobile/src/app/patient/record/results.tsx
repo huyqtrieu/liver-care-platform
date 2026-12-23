@@ -26,7 +26,9 @@ import {
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
+import { REAL_API } from '@/lib/api/mode'
 import { Page } from '@/lib/Page'
+import { RealDocuments } from '@/lib/RealDocuments'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { useCan, usePid } from '@/lib/session'
 
@@ -64,14 +66,14 @@ function DocRow({
   const s =
     d.ai === 'extracted' && d.blocked ? blockedStatus : d.ai === 'rejected' && superseded ? resent : status[d.ai]
   const approved = d.ai === 'approved'
+  const day = sheetDay(d)
   return (
     <YStack paddingHorizontal={16} paddingVertical={14} gap={6} borderTopWidth={first ? 0 : 1} borderTopColor="$line">
       <YStack gap={2}>
         <Body strong>{d.title}</Body>
         <Caption>
           {/* The sheet date counts only once staff confirmed it; before that, say when it was sent. */}
-          {docKindLabel[d.kind]},{' '}
-          {sheetDay(d) ? `làm ngày ${fmt.date(sheetDay(d)!)}` : `gửi ngày ${fmt.date(d.uploadedAt)}`}
+          {docKindLabel[d.kind]}, {day ? `làm ngày ${fmt.date(day)}` : `gửi ngày ${fmt.date(d.uploadedAt)}`}
         </Caption>
       </YStack>
       <XStack>
@@ -163,6 +165,7 @@ export default function Results() {
         />
       )}
       {q.error && <Notice text={q.error} onRetry={q.reload} />}
+      {REAL_API && <RealDocuments />}
 
       <YStack
         borderWidth={1}

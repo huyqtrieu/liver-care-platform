@@ -22,9 +22,13 @@ export class ApiError extends Error {
   }
 }
 
-type Init = { method?: string; body?: unknown; kind?: RequestKind }
+type Init = { method?: string; body?: unknown; kind?: RequestKind; headers?: Record<string, string> }
 
-async function raw(path: string, { method, body, kind = 'interactive' }: Init, token?: string): Promise<ApiReply> {
+async function raw(
+  path: string,
+  { method, body, kind = 'interactive', headers }: Init,
+  token?: string,
+): Promise<ApiReply> {
   if (!API_BASE) throw new Error('EXPO_PUBLIC_API_BASE_URL is not set')
   const res = await fetch(`${API_BASE.replace(/\/$/, '')}${path}`, {
     method: method ?? (body === undefined ? 'GET' : 'POST'),
@@ -33,6 +37,7 @@ async function raw(path: string, { method, body, kind = 'interactive' }: Init, t
       ...activityHeader(kind),
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...headers,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
