@@ -5,6 +5,7 @@ import {
   authTokensSchema,
   meSchema,
   mfaChallengeSchema,
+  reauthBodySchema,
   refreshBodySchema,
   staffLoginBodySchema,
   staffMfaBodySchema,
@@ -96,5 +97,28 @@ registry.registerPath({
   responses: {
     204: { description: 'Đã đăng xuất.' },
     401: err('Chưa đăng nhập / phiên hết hạn hoặc đã thu hồi (AUTH_REQUIRED, details.reason accessExpired | idle).'),
+  },
+})
+
+registry.registerPath({
+  method: 'post',
+  path: '/auth/reauth',
+  summary: 'Mở khóa phiên sau idle',
+  description:
+    'FR-1009 (M2-L3): gửi access token của chính phiên đang bị chặn idle — kể cả đã hết hạn 15 phút, riêng route này ' +
+    '(chữ ký, phiên chưa thu hồi, tài khoản active vẫn được kiểm) — kèm mật khẩu + TOTP. Trả cặp token mới (refresh ' +
+    'xoay vòng, refresh cũ thành đã dùng) và đặt lại idle; không vượt trần staffMaxHours (401 sessionMax). Sai mật khẩu ' +
+    'tính vào bộ đếm khóa (FR-1003); sai liên tiếp đủ REAUTH_MAX_ATTEMPTS thì phiên bị thu hồi. Tài khoản đang khóa tự ' +
+    'động ở keep-session mode vẫn reauth được phiên đang mở (HZ-53).',
+  tags: ['Auth'],
+  security: bearerAuth,
+  request: {
+    headers: activityHeaderSchema,
+    body: { content: { 'application/json': { schema: reauthBodySchema } } },
+  },
+  responses: {
+    200: { description: 'Cặp token mới.', ...json(authTokensSchema) },
+    400: err('Dữ liệu không hợp lệ.'),
+    401: err('Sai mật khẩu/TOTP, phiên đã thu hồi hoặc quá trần phiên (AUTH_REQUIRED, details.reason sessionMax).'),
   },
 })

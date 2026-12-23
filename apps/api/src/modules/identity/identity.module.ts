@@ -8,6 +8,7 @@ import { JwtStrategy } from './jwt.strategy'
 import { LockoutService } from './lockout'
 import { MeController } from './me.controller'
 import { MfaService } from './mfa'
+import { ReauthService } from './reauth'
 import { StaffAdminController } from './staff-admin.controller'
 import { TokenService } from './tokens'
 
@@ -21,7 +22,7 @@ import { TokenService } from './tokens'
     }),
   ],
   controllers: [AuthController, MeController, StaffAdminController],
-  providers: [AuthService, MfaService, TokenService, JwtStrategy, LockoutService],
+  providers: [AuthService, MfaService, TokenService, JwtStrategy, LockoutService, ReauthService],
   exports: [AuthService, TokenService],
 })
 export class IdentityModule {}

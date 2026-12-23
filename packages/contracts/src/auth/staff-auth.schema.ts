@@ -32,6 +32,12 @@ export const authTokensSchema = z.object({
 })
 export type AuthTokens = z.infer<typeof authTokensSchema>
 
+/** FR-1009 reauth after idle (M2-L3): the session's own access token (may be expired) + password + TOTP. */
+export const reauthBodySchema = z
+  .object({ password: z.string().min(1).max(256), code: z.string().regex(/^\d{6}$/) })
+  .strict()
+export type ReauthBody = z.infer<typeof reauthBodySchema>
+
 /** Reusing a rotated refresh token revokes the whole family → 401. */
 export const refreshBodySchema = z.object({ refreshToken: z.string().min(1) }).strict()
 export type RefreshBody = z.infer<typeof refreshBodySchema>

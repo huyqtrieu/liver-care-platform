@@ -20,6 +20,23 @@ const TOTP_TOLERANCE_SEC = 30
 // A used (staff, time step) pair is remembered past the tolerance window, so the same code never works twice.
 const USED_CODE_TTL_SEC = 120
 
+/** TOTP check shared by sign-in step 2 and reauth (M2-L3): valid within ±1 step and never used before. */
+export async function totpOk(
+  redis: Redis,
+  crypto: FieldCrypto,
+  staffId: string,
+  secretEnc: string,
+  code: string,
+  now: Date,
+): Promise<boolean> {
+  const secret = crypto.decrypt(secretEnc, `staff_users.totp_secret_enc:${staffId}`)
+  const epoch = Math.floor(now.getTime() / 1000)
+  const result = await verify({ secret, token: code, epoch, epochTolerance: TOTP_TOLERANCE_SEC })
+  if (!result.valid) return false
+  const step = Math.floor(epoch / TOTP_PERIOD_SEC) + result.delta
+  return (await redis.set(`auth:totp-used:${staffId}:${step}`, '1', 'EX', USED_CODE_TTL_SEC, 'NX')) === 'OK'
+}
+
 @Injectable()
 export class MfaService {
   constructor(
@@ -65,19 +82,7 @@ export class MfaService {
       return this.deny(state.staffId)
     }
 
-    const secret = this.crypto.decrypt(staff.totpSecretEnc, `staff_users.totp_secret_enc:${state.staffId}`)
-    const epoch = Math.floor(now.getTime() / 1000)
-    const result = await verify({ secret, token: code, epoch, epochTolerance: TOTP_TOLERANCE_SEC })
-    const fresh =
-      result.valid &&
-      (await this.redis.set(
-        `auth:totp-used:${state.staffId}:${Math.floor(epoch / TOTP_PERIOD_SEC) + result.delta}`,
-        '1',
-        'EX',
-        USED_CODE_TTL_SEC,
-        'NX',
-      ))
-    if (!fresh) {
+    if (!(await totpOk(this.redis, this.crypto, state.staffId, staff.totpSecretEnc, code, now))) {
       await this.redis
         .multi()
         .incr(attemptsKey(tokenHash))

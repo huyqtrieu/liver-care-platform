@@ -44,6 +44,9 @@ const envSchema = z
     LOCKOUT_SESSIONS: z.enum(['revoke', 'keep']).default('revoke'),
     // OQ-077 interim: wrong TOTP codes do not count toward the lockout (the per-challenge limit still applies).
     LOCKOUT_COUNT_TOTP: z.stringbool().default(false),
+    // FR-1009 reauth (M2-L3): consecutive wrong attempts on one session before it is revoked. Interim value =
+    // authPolicy.failLock, not approved (OQ-078).
+    REAUTH_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(5),
     // NFR-060: pino level; `silent` for tests.
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })

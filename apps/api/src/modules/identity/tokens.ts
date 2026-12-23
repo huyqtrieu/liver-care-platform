@@ -76,7 +76,7 @@ export class TokenService {
 
       if (row.revokedAt) return deny('refreshReused', 'auth.refreshReuse')
       if (session.revokedAt) return deny(undefined)
-      if (now.getTime() >= session.startedAt.getTime() + SESSION_MAX_MS) return deny('sessionMax')
+      if (TokenService.pastCap(session.startedAt, now)) return deny('sessionMax')
       // Idle needs reauth (M2), not a new login, so the family stays; refresh never extends the window (FR-1009).
       if (isIdle(session.lastActivityAt, now))
         return { ok: false, staffId: row.staffId, reason: 'idle', action: 'auth.refresh' }
@@ -119,6 +119,28 @@ export class TokenService {
         outcome: 'ok',
       })
     })
+  }
+
+  /**
+   * Reauth (M2-L3, FR-1009): the same session goes on with a fresh idle window and a new token pair; refresh tokens
+   * issued before it become used ones, as after a rotation (FR-1002).
+   */
+  async continueSession(tx: Tx, sessionId: string, now: Date): Promise<AuthTokens> {
+    await tx
+      .update(refreshTokens)
+      .set({ revokedAt: now })
+      .where(and(eq(refreshTokens.familyId, sessionId), isNull(refreshTokens.revokedAt)))
+    const [session] = await tx
+      .update(staffSessions)
+      .set({ lastActivityAt: now })
+      .where(eq(staffSessions.id, sessionId))
+      .returning()
+    return this.issue(tx, session, now)
+  }
+
+  /** True once `staffMaxHours` have passed since the session started (SRS 6.8). */
+  static pastCap(startedAt: Date, now: Date): boolean {
+    return now.getTime() >= startedAt.getTime() + SESSION_MAX_MS
   }
 
   /** Ends every open session of a staff member and their refresh families (FR-1008; M2-L2 lockout, M2-L15b). */

@@ -3,6 +3,7 @@ import { Reflector } from '@nestjs/core'
 import { AuthGuard as PassportAuthGuard } from '@nestjs/passport'
 import { authRequired } from '../modules/identity'
 import { IS_PUBLIC_KEY } from './public.decorator'
+import { IS_REAUTH_KEY } from './reauth.decorator'
 
 /** Deny by default: every route needs a valid staff access JWT unless marked @Public() (FR-1006). */
 @Injectable()
@@ -16,7 +17,11 @@ export class AuthGuard extends PassportAuthGuard('jwt') {
       context.getHandler(),
       context.getClass(),
     ])
-    return isPublic || super.canActivate(context)
+    if (isPublic) return true
+    // JwtStrategy reads this to relax expiry and idle on the reauth route only (M2-L3).
+    context.switchToHttp().getRequest().reauth =
+      this.reflector.get<boolean>(IS_REAUTH_KEY, context.getHandler()) === true
+    return super.canActivate(context)
   }
 
   // Missing or badly signed token: passport gives no user; errors from JwtStrategy.validate keep their reason.
