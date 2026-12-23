@@ -19,7 +19,7 @@ Nguồn: [M2-BRD](../docs/01-requirements/milestones/M2-BRD.md) mục 6 "L15b"; 
 ## Rủi ro (SRS deviation cho BA)
 
 Đổi vai trò không cần duyệt có thể dùng để lách phê duyệt hai người hoặc hạ quyền nhân viên đang trực — đề xuất, chờ
-PO + CSO + khoa (HZ-58).
+PO + khoa (HZ-58).
 
 ## Success Criteria
 

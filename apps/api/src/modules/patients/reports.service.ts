@@ -9,7 +9,7 @@ import { activeClinicalStaff } from '../identity'
 import { patients } from './schema'
 
 /**
- * M2-L11: measure proposed for HZ-58, beyond SRS FR-902/FR-905 (owner decision 2026-12-22 — pending PO + CSO): a team
+ * M2-L11: measure proposed for HZ-58, beyond SRS FR-902/FR-905 (owner decision 2026-12-22 — pending PO): a team
  * whose nurses and doctors are all no longer `active` leaves its patients with nobody who can open them.
  */
 @Injectable()

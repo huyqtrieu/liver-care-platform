@@ -1,5 +1,5 @@
 // M2-L11: FR-902 team change takes effect on the next request; HZ-58 report of teams without active clinical staff
-// (measure beyond SRS, owner decision 2026-12-22 — pending PO + CSO). Synthetic only.
+// (measure beyond SRS, owner decision 2026-12-22 — pending PO). Synthetic only.
 import '../env.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'

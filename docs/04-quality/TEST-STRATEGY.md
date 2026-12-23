@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.5 |
+| Phiên bản | 1.6 |
 | Trạng thái | Bản nháp — chờ PM, QA Lead đề xuất; Trưởng khoa + CNTT BV phê duyệt |
 | Tham chiếu | BRD 2.7, SRS 2.7 (mục 3.2, 3.3, 3.5, 5.1, 5.2, Phụ lục 6.1–6.8), ARCHITECTURE 1.8, DEPLOYMENT 1.3, TECH-STACK 1.3, `docs/04-quality/HAZARD-LOG.md` 1.1, `docs/04-quality/PROTOTYPE-GAPS.md`; CI `.github/workflows/ci.yml`; hạ tầng local `docker-compose.yml` |
 | Khung tham khảo | ISO/IEC/IEEE 29119-3 (cấu trúc tài liệu kiểm thử), OWASP ASVS / MASVS (bảo mật), WCAG 2.2 AA (truy cập) |
@@ -17,6 +17,7 @@
 | 1.5 | 2026-12-22 | Công cụ: `pnpm typecheck` chạy TypeScript 7 (TS 6 giữ cho công cụ cần compiler API — TECH-STACK 1.8); `pnpm lint` = Biome cho cả repo (thay `expo lint`); hook pre-commit lefthook. |
 | 1.3 | 2026-12-22 | Quyết định người dùng 2026-12-22: runner `apps/api` = **Vitest** (OQ-062 đóng); giai đoạn đầu repo local — các cổng mục 11 chạy local trước mỗi commit, workflow CI giữ sẵn chưa chạy (OQ-060 quyết định tạm); `apps/ai-extractor` test bằng `MockOcrAdapter` (OQ-064). |
 | 1.2 | 2026-12-22 | Trỏ backlog M1 `tasks/plan.md` (mục 1 #6) là nơi theo dõi việc theo sprint. |
+| 1.6 | 2026-12-24 | Bỏ vai trò cán bộ an toàn lâm sàng riêng (quyết định chủ dự án 2026-12-24; OQ-003 đóng): ký duyệt an toàn lâm sàng do khoa — Trưởng khoa hoặc người được ủy quyền. Không đổi yêu cầu khác. |
 
 ## 1. Mục tiêu và nguyên tắc
 
@@ -49,7 +50,7 @@ Ca bắt buộc có ở mức contract/tích hợp (từ audit R1):
 - Giá trị xét nghiệm ≤ 0, NaN, sai đơn vị → bị chặn hoặc quy đổi có audit (FR-409).
 - PELD/MELD: thiếu chỉ số trong cửa sổ ghép mẫu → "thiếu dữ liệu"; tuổi tính tại ngày lấy mẫu (E6).
 - Danger chưa ack quá T phút → leo thang đúng chuỗi, có audit (FR-1207; T chờ khoa). Đồng thời gửi kênh SMS/ZNS khi push không khả dụng **hoặc** chưa ack sau T phút — không dựa vào biên nhận push (FR-1206, F3).
-- Leo thang bền vững (F4, HZ-43, HZ-52): hai ca tách riêng — (a) tắt Valkey khi cảnh báo đang mở → bộ quét theo `DangerAlert.escalateAt` vẫn leo thang đúng hạn, kênh giao chạy lại khi Valkey về, không gửi trùng; (b) tắt worker (bộ quét chạy trong worker) → dead-man switch ngoài tiến trình báo vận hành trong ngưỡng OQ-081, worker lên lại thì leo thang bù. Thêm: tắt Valkey trước khi nộp báo cáo `danger` → `DangerAlert` vẫn được tạo cùng transaction (HZ-01, FR-1207). Hành vi khi hết chuỗi: chờ CSO.
+- Leo thang bền vững (F4, HZ-43, HZ-52): hai ca tách riêng — (a) tắt Valkey khi cảnh báo đang mở → bộ quét theo `DangerAlert.escalateAt` vẫn leo thang đúng hạn, kênh giao chạy lại khi Valkey về, không gửi trùng; (b) tắt worker (bộ quét chạy trong worker) → dead-man switch ngoài tiến trình báo vận hành trong ngưỡng OQ-081, worker lên lại thì leo thang bù. Thêm: tắt Valkey trước khi nộp báo cáo `danger` → `DangerAlert` vẫn được tạo cùng transaction (HZ-01, FR-1207). Hành vi khi hết chuỗi: chờ khoa.
 - Quyền tạm thời `onCall` (F4, HZ-44 — đề xuất, chờ khoa): bác sĩ trực khác nhóm mở được đúng BN bị cảnh báo; BN khác → 403; hết hiệu lực khi cảnh báo đóng; có audit.
 - Phạm vi `can()` (F2, SRS 6.7): grant break-glass không có `consent:manage`/`link:manage`; grant đã thu hồi hoặc hết hạn → từ chối; quyền gắn BN không có patient → `false`; vai trò × quyền sinh tự động từ `grants` (33 quyền).
 - Quyền mới: `alert:ack`, `patient:create`, `ruleset:approve`, `staff:approve`, `access:review` — chỉ vai trò được cấp mới qua (ca âm cho `admin`).
@@ -64,7 +65,7 @@ Ca bắt buộc có ở mức contract/tích hợp (từ audit R1):
 |---|---|---|
 | Sprint (dev) | Story có tiêu chí chấp nhận kiểm chứng được; ID FR/NFR gắn trên story | Unit + contract + tích hợp liên quan pass; không còn lỗi S1/S2 mở của story; OpenAPI diff được review |
 | Kiểm thử hệ thống (staging) | Bản build qua mọi cổng CI; dữ liệu tổng hợp đã seed; môi trường staging khớp cấu hình production về phiên bản thành phần | 100% ca Must đã chạy; 0 lỗi S1, 0 lỗi S2 mở; S3 có kế hoạch xử lý được PO chấp nhận |
-| UAT (vào M7) | Kiểm thử hệ thống đạt; bộ ca lâm sàng **đã ký**; **không FR Must nào còn giá trị chưa ký** (QA-30); hazard log đã rà soát **và ký phiên bản** bởi CSO | Từng vai trò ký biên bản UAT; CSO ký xác nhận an toàn lâm sàng; mọi mối nguy mức cao có biện pháp kiểm soát đã kiểm chứng |
+| UAT (vào M7) | Kiểm thử hệ thống đạt; bộ ca lâm sàng **đã ký**; **không FR Must nào còn giá trị chưa ký** (QA-30); hazard log đã rà soát **và ký phiên bản** bởi khoa | Từng vai trò ký biên bản UAT; khoa ký xác nhận an toàn lâm sàng; mọi mối nguy mức cao có biện pháp kiểm soát đã kiểm chứng |
 | Thí điểm M8 (**dữ liệu thật** — F1) | UAT đạt; mọi điều kiện dữ liệu thật đã xong: DPIA (NFR-076), kết luận SaMD, hazard log đã ký, pentest đóng lỗi Critical/High, hồ sơ ATTT, bộ luật triage đã ký, số trực thật (checklist DEPLOYMENT) | Tiêu chí thoát thí điểm do khoa + PO chốt |
 | Go-live (M9) | Thí điểm đạt; checklist go-live DEPLOYMENT đủ | Quyết định go-live của BGĐ + Trưởng khoa |
 
@@ -104,9 +105,9 @@ Chính sách dữ liệu:
 
 - **Nội dung:** triage (bảng quyết định tổ hợp ≈ 40 dòng, gồm biên 38,4/38,5 °C, sốt không đo, nhóm 115 + callNow, khóa sai nhóm tuổi qua API), PELD/MELD (≥ 20 ca độc lập: mọi biên kẹp, tuổi 11/12 tháng và 12 tuổi, lọc máu), chuẩn hóa đơn vị, ghép mẫu theo ngày, giá trị nguy hiểm, thông điệp hiển thị cho gia đình.
 - **Nguồn kết quả mong đợi:** công cụ tính tham chiếu bên ngoài hoặc tính tay của dược sĩ/bác sĩ lâm sàng — **không** sinh từ `peld.ts`/`meld.ts`/`triage.ts`.
-- **Ký duyệt:** Trưởng khoa (hoặc người được ủy quyền) + Clinical Safety Officer; mỗi bản có phiên bản, ngày, người ký, và gắn với `rulesetVersion` (FR-209).
+- **Ký duyệt:** Trưởng khoa (hoặc người được ủy quyền); mỗi bản có phiên bản, ngày, người ký, và gắn với `rulesetVersion` (FR-209).
 - **Quản lý:** lưu dạng dữ liệu (JSON/CSV) trong repo, test tự động đọc trực tiếp; thay ngưỡng → khoa ký bản mới → CI chạy lại.
-- **Trạng thái trước khi ký:** bộ ca dùng giá trị tạm, gắn nhãn "chưa ký" (nguyên tắc 4); CI chạy và **báo cáo** kết quả nhưng không chặn PR (mục 11, cổng 5). Từ khi khoa/CSO ký phiên bản đầu, cổng chuyển sang chặn.
+- **Trạng thái trước khi ký:** bộ ca dùng giá trị tạm, gắn nhãn "chưa ký" (nguyên tắc 4); CI chạy và **báo cáo** kết quả nhưng không chặn PR (mục 11, cổng 5). Từ khi khoa ký phiên bản đầu, cổng chuyển sang chặn.
 
 ## 7. Truy vết
 
@@ -142,21 +143,21 @@ Chính sách dữ liệu:
 | S3 — Trung bình | Sai chức năng có cách tạm thời, hoặc sai Should | Lọc danh sách sai; thông báo đến chậm trong ngưỡng | Lên kế hoạch, PO chấp nhận |
 | S4 — Nhẹ | Hiển thị, chính tả | Lệch căn lề | Backlog |
 
-Mọi lỗi liên quan logic lâm sàng được CSO xem xét để quyết định có tạo/cập nhật mối nguy hay không. Sổ câu hỏi mở [OPEN-QUESTIONS.md](../decisions/OPEN-QUESTIONS.md) (ID, chủ sở hữu, hạn, FR/ca bị ảnh hưởng) theo dõi các giá trị chờ chốt.
+Mọi lỗi liên quan logic lâm sàng được khoa xem xét để quyết định có tạo/cập nhật mối nguy hay không. Sổ câu hỏi mở [OPEN-QUESTIONS.md](../decisions/OPEN-QUESTIONS.md) (ID, chủ sở hữu, hạn, FR/ca bị ảnh hưởng) theo dõi các giá trị chờ chốt.
 
 ## 10. UAT và ký duyệt lâm sàng
 
 | Vai trò | Trách nhiệm |
 |---|---|
 | Trưởng khoa | Chủ sở hữu lâm sàng; ký bộ ca lâm sàng, biên bản UAT cuối |
-| Clinical Safety Officer (do khoa cử) | Rà soát hazard log, xác nhận biện pháp kiểm soát đã kiểm chứng, ký báo cáo an toàn lâm sàng |
+| Trưởng khoa (hoặc người được ủy quyền) | Rà soát hazard log, xác nhận biện pháp kiểm soát đã kiểm chứng, ký báo cáo an toàn lâm sàng |
 | Bác sĩ, điều dưỡng (đại diện) | Chạy kịch bản UAT theo vai trò `doctor`, `nurse`, `head` |
 | Đại diện gia đình người bệnh (5–10 gia đình — đề xuất) | Kiểm thử khả dụng màn người chăm sóc với dữ liệu tổng hợp |
 | PO | Chuẩn bị kịch bản, điều phối, chấp nhận lỗi S3/S4 |
 | QA Lead | Báo cáo kết quả, RTM, tiêu chí ra |
 | CNTT BV | Ký phần vận hành, bảo mật, khôi phục; `admin` |
 
-Quy trình: (1) khoa ký bộ ca lâm sàng và số trực thật; (2) kiểm thử hệ thống đạt; (3) UAT theo vai trò trên staging; (4) CSO ký xác nhận an toàn lâm sàng; (5) thí điểm (M8) với nhóm gia đình giới hạn, **dùng dữ liệu thật** — mọi điều kiện dữ liệu thật phải xong trước M8 (mục 3); (6) go-live (M9). Mốc M7–M9 theo BRD 2.7 — ngày chờ kế hoạch dự án.
+Quy trình: (1) khoa ký bộ ca lâm sàng và số trực thật; (2) kiểm thử hệ thống đạt; (3) UAT theo vai trò trên staging; (4) khoa ký xác nhận an toàn lâm sàng; (5) thí điểm (M8) với nhóm gia đình giới hạn, **dùng dữ liệu thật** — mọi điều kiện dữ liệu thật phải xong trước M8 (mục 3); (6) go-live (M9). Mốc M7–M9 theo BRD 2.7 — ngày chờ kế hoạch dự án.
 
 ## 11. Cổng hồi quy trong CI
 
@@ -169,7 +170,7 @@ Mỗi PR vào `main` phải qua:
 2. `pnpm test` (`pnpm -r --if-present test`): unit `packages/core` (`node --test`), test `apps/api` (Vitest) — **hiện có**. Package mới phải khai báo script `test`; không dùng script giả luôn pass.
 3. Test tích hợp API với service container Postgres/Valkey — bổ sung M1.
 4. `pnpm contracts:build` + `pnpm contracts:openapi` — **hiện có**; so diff `openapi/openapi.json` với bản đã commit, thay đổi phá vỡ contract cần duyệt rõ (FR-1402) — bổ sung M1.
-5. Bộ ca lâm sàng: chạy toàn bộ, không được skip. **Không chặn (chỉ báo cáo) cho tới khi bộ ca được khoa/CSO ký**; sau đó chặn (F14).
+5. Bộ ca lâm sàng: chạy toàn bộ, không được skip. **Không chặn (chỉ báo cáo) cho tới khi bộ ca được khoa ký**; sau đó chặn (F14).
 6. Kiểm phụ thuộc có lỗ hổng mức High trở lên → fail — bổ sung M1.
 7. Cổng phát hành: fail khi còn chú thích `shortcut:` cho ngưỡng lâm sàng chưa ký hoặc bài viết `draft` (CLN-13, CLN-14) — bổ sung trước M7; chặn khi phát hành, không chặn PR thường.
 8. Kiểm khớp quyền: cột vai trò FR ↔ `grants` — bổ sung M2.
@@ -186,9 +187,9 @@ Mỗi bản phát hành lên staging: E2E web đầy đủ, E2E mobile, quét DA
 | `runtimeVersion` | Bundle OTA chỉ đến bản native tương thích; thử đẩy bundle sai `runtimeVersion` → thiết bị không nhận | Mỗi bản OTA |
 | Kênh theo môi trường | Kênh/dự án EAS tách cho dev, staging, production; bản staging không đến thiết bị production | Mỗi bản phát hành |
 | Phát hành theo giai đoạn + rollback | Đẩy tới nhóm nhỏ trước; diễn tập rollback về bản trước, đo thời gian và xác nhận thiết bị nhận lại bản cũ | Trước M7 và định kỳ theo runbook OTA rollback |
-| Nội dung an toàn | So diff chuỗi hiển thị (thông điệp cảnh báo, hướng dẫn khẩn cấp, số liên hệ, câu chữ triage); có thay đổi → cần CSO ký trước khi phát hành (HZ-46) | Mỗi bản OTA và store |
+| Nội dung an toàn | So diff chuỗi hiển thị (thông điệp cảnh báo, hướng dẫn khẩn cấp, số liên hệ, câu chữ triage); có thay đổi → cần khoa ký trước khi phát hành (HZ-46) | Mỗi bản OTA và store |
 | Logic triage không nằm trong OTA | Kiểm bundle không thay đổi bộ luật triage; app dùng kết quả server và bộ luật đã ký tải từ server (FR-209, F12); thiếu bộ luật cache → hướng dẫn an toàn tĩnh | Mỗi bản OTA |
 | Hồi quy trên thiết bị | Smoke E2E mobile (Maestro — đề xuất) trên ma trận thiết bị tối thiểu, gồm luồng báo cáo triệu chứng Nguy hiểm và màn Khi khẩn cấp | Mỗi bản OTA và store |
 | Khóa và chứng chỉ | Khóa ký store, chứng chỉ APNs/FCM thuộc tài khoản đứng tên BV, có trong sổ bí mật; kiểm push đến được trên build production | Trước M7 |
 
-Bằng chứng (ID bản phát hành, `runtimeVersion`, chữ ký CSO nếu có nội dung an toàn, kết quả smoke) lưu cùng biên bản phát hành.
+Bằng chứng (ID bản phát hành, `runtimeVersion`, chữ ký Trưởng khoa nếu có nội dung an toàn, kết quả smoke) lưu cùng biên bản phát hành.

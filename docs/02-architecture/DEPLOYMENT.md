@@ -15,8 +15,8 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc triển khai — Liver Care Platform |
-| Phiên bản | 1.9 |
-| Ngày | 2026-12-23 |
+| Phiên bản | 1.10 |
+| Ngày | 2026-12-24 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
 | Chuẩn tham chiếu | C4 model (deployment diagram); NĐ 85/2016/NĐ-CP + TT 12/2022/TT-BTTTT (ATTT theo cấp độ); ISO/IEC 25010:2023 |
@@ -35,6 +35,7 @@
 | 1.7 | 2026-12-23 | Nhóm kiến trúc | M1-L2 (NFR-013, NFR-016): sổ đăng ký bí mật (mục 10.5) ghi tên biến `AES_KEY_CURRENT`, `PHONE_HMAC_KEY` và thêm `TOKEN_HASH_PEPPER`; runbook #16 thêm `TOKEN_HASH_PEPPER` và hệ quả xoay khóa trước khi có giải mã khóa cũ (HAZARD-LOG HZ-56) — đề xuất, chờ CNTT BV + Tech lead (OQ-016). |
 | 1.8 | 2026-12-23 | Nhóm kiến trúc | M1-L13: runbook #5 và #19 ghi lệnh thật — `ops:queue-stats` (outbox lag, số dòng cách ly, độ dài DLQ theo consumer; chỉ số đếm, không payload) và `ops:replay --from --to` (phát lại outbox theo khoảng thời gian); dọn DLQ theo `DLQ_RETENTION_DAYS` trong worker (OQ-080 tạm). Cảnh báo vận hành tự động (NFR-061) đề xuất dời M5, chờ Tech lead + CNTT BV (paging OQ-049, trước M6). |
 | 1.9 | 2026-12-23 | Nhóm kiến trúc | Runbook #4 ghi lệnh thật cho việc chuyển queue Valkey → PostgreSQL: `ops:queue-migrate` (chuẩn bị trước), biến `QUEUE_BACKEND=postgres`, `ops:replay` từ mốc `t0`, `ops:queue-stats`; cả hai backend có test tích hợp. Ghi rõ challenge MFA/mã TOTP đã dùng vẫn ở Valkey nên đăng nhập nhân viên vẫn cần Valkey. |
+| 1.10 | 2026-12-24 | Nhóm kiến trúc | Bỏ vai trò cán bộ an toàn lâm sàng riêng (quyết định chủ dự án 2026-12-24; OQ-003 đóng): ký duyệt an toàn lâm sàng do khoa — Trưởng khoa hoặc người được ủy quyền. Không đổi yêu cầu khác. |
 
 ### 0.2 Quy ước ID
 
@@ -111,7 +112,7 @@
 | DP-09 | Video LiveKit self-host trong nước ngay từ V1 (VM cloud VN — A; on-prem — B) + TURN tự host; năng lực VM theo số cuộc gọi đồng thời (đề xuất cần duyệt, đo bằng kiểm thử tải) | ADR-005; mục 4.3, 5.1, 10.1 |
 | DP-10 | Môi trường dev / CI / staging-UAT / prod tách biệt; dưới prod chỉ dùng **dữ liệu tổng hợp** (không PHI thật) | NFR-062, NFR-063; mục 9.5 |
 | DP-11 | Ứng phó sự cố & thông báo vi phạm dữ liệu có runbook, đầu mối, sổ đăng ký sự cố (thời hạn thông báo — cần pháp chế xác minh) | NFR-018; mục 9.2 |
-| DP-12 | Quản trị phát hành mobile & OTA: EAS Update có ký mã, chính sách `runtimeVersion`, phát hành theo giai đoạn + rollback; nội dung an toàn cần CSO ký; logic triage không nằm trong OTA; khóa ký store + APNs/FCM thuộc tài khoản đứng tên BV | NFR-066; FR-209; mục 9.7 |
+| DP-12 | Quản trị phát hành mobile & OTA: EAS Update có ký mã, chính sách `runtimeVersion`, phát hành theo giai đoạn + rollback; nội dung an toàn cần khoa ký; logic triage không nằm trong OTA; khóa ký store + APNs/FCM thuộc tài khoản đứng tên BV | NFR-066; FR-209; mục 9.7 |
 | DP-13 | Quản lý bí mật & khóa: sổ đăng ký bí mật; KMS của nhà cung cấp nếu có, nếu không HashiCorp Vault/SOPS; khóa backup tách khỏi nhà cung cấp DR (đề xuất — CNTT BV chốt) | NFR-016; OQ-016; mục 10.5 |
 | DP-14 | Runtime V1 = Docker Compose trên VM (restart policy, deploy cuốn chiếu 2 node sau LB có health gate); không Kubernetes, không auto-scale ở V1 | mục 4.3, 9.5 |
 
@@ -346,10 +347,10 @@ Phạm vi và tiêu chí exit từng milestone lấy theo **BRD 13.2 (bản 2.7)
 | DevOps | 1 (có thể bán thời gian) | CI/CD, Docker Compose/VM, staging, giám sát, bí mật |
 | QA | 1 | Kiểm thử theo TEST-STRATEGY |
 | PO/PM | Bán thời gian | Backlog, DoR/DoD, sổ câu hỏi mở |
-| Clinical Safety Officer | Khoa cử (OQ-003) | Hazard log, ký nội dung an toàn/OTA |
+| Trưởng khoa (an toàn lâm sàng) | Khoa | Hazard log, ký nội dung an toàn/OTA |
 | Đầu mối CNTT BV | Bán thời gian | Hạ tầng, VPN/OCR, ATTT |
 
-**Sprint 0 (trước M1):** commit baseline + tag bản tài liệu đem ký; chốt đội; dựng backlog + Definition of Ready/Done (OQ-002); gửi yêu cầu chính thức spec API server OCR nội bộ (OQ-009); đề cử CSO (OQ-003); chọn vendor SMS và **nộp hồ sơ SMS brandname** (OQ-006); khởi động thủ tục tài khoản Apple (D-U-N-S)/Google Play đứng tên BV và chốt bundle ID.
+**Sprint 0 (trước M1):** commit baseline + tag bản tài liệu đem ký; chốt đội; dựng backlog + Definition of Ready/Done (OQ-002); gửi yêu cầu chính thức spec API server OCR nội bộ (OQ-009); chọn vendor SMS và **nộp hồ sơ SMS brandname** (OQ-006); khởi động thủ tục tài khoản Apple (D-U-N-S)/Google Play đứng tên BV và chốt bundle ID.
 
 | Milestone (BRD 13.2) | Nguồn lực bổ sung ngoài đội cốt lõi (đề xuất) | Phụ thuộc hạ tầng / vận hành | Liên kết ADR/RK |
 |---|---|---|---|
@@ -374,7 +375,7 @@ Phạm vi và tiêu chí exit từng milestone lấy theo **BRD 13.2 (bản 2.7)
 | 5 | Đăng ký SMS brandname (+ Zalo OA nếu chọn) — phụ thuộc OTP FR-1005 | CNTT BV + pháp chế | **M2** |
 | 6 | Số điện thoại trực thật thay placeholder "Gọi khoa ngay"; thông điệp "Khoa sẽ xem trong ngày" khớp SLA FR-1207/giờ trực | Khoa | M8 |
 | 7 | DPIA hoàn tất (NFR-076) + đánh giá xuyên biên giới cho Expo Push/FCM/APNs, push service trình duyệt, EAS, GitHub (OQ-031) | Pháp chế | M8 (đánh giá vendor push: trước M5) |
-| 8 | Hazard log ký bởi Clinical Safety Officer (`docs/04-quality/HAZARD-LOG.md`); bộ luật triage được ký duyệt | Khoa + CSO | M8 |
+| 8 | Hazard log ký bởi Trưởng khoa (`docs/04-quality/HAZARD-LOG.md`); bộ luật triage được ký duyệt | Khoa | M8 |
 | 9 | Đào tạo nhân viên khoa + tài liệu hướng dẫn gia đình | Khoa + nhóm dự án | M8 |
 | 10 | Helpdesk cho gia đình (khóa OTP, xác minh liên kết, hỗ trợ app) có kênh và giờ hỗ trợ | CNTT BV + khoa | M8 |
 | 11 | Bên nhận bàn giao vận hành xác định, ký biên bản (mục 9.4) | BGĐ + CNTT BV | M9 |
@@ -388,7 +389,7 @@ Phạm vi và tiêu chí exit từng milestone lấy theo **BRD 13.2 (bản 2.7)
 | 19 | Kiểm thử tải đạt (NFR-003, NFR-006) trên staging | QA + DevOps | M8 |
 | 20 | Giám sát + paging kiểm thử đầu-cuối; lịch trực IT hoạt động; nếu BGĐ chọn phương án (b) thì hợp đồng giám sát/trực 24/7 có hiệu lực (OQ-048, OQ-049) | CNTT BV | M8 |
 | 21 | Chính sách truy cập prod (ai được vào DB prod, break-glass cho vận hành, ghi nhật ký) | CNTT BV | M8 |
-| 22 | Quản trị OTA (mục 9.7): code signing bật, kênh/`runtimeVersion` cấu hình, quy trình CSO ký nội dung an toàn, rollback đã diễn tập | Nhóm dự án + CSO | M8 |
+| 22 | Quản trị OTA (mục 9.7): code signing bật, kênh/`runtimeVersion` cấu hình, quy trình khoa ký nội dung an toàn, rollback đã diễn tập | Nhóm dự án | M8 |
 | 23 | Kế hoạch hypercare + rollback go-live; kế hoạch tiếp nhận người bệnh ban đầu và truyền thông cho khoa | PM + khoa | M9 |
 
 ---
@@ -421,7 +422,7 @@ Mỗi runbook có **chủ sở hữu, điều kiện kích hoạt (alert/sự ki
 
 | # | Runbook | Chủ sở hữu (đề xuất) | Điều kiện kích hoạt | Diễn tập (đề xuất) |
 |---|---|---|---|---|
-| 1 | Khôi phục backup DB + object storage (**PITR**, mục tiêu RPO/RTO theo NFR-017) **kèm áp lại yêu cầu xóa (tombstone, NFR-074)**; đối soát lâm sàng báo cáo/cảnh báo Nguy hiểm trong cửa sổ RPO bị mất — quy trình chờ CSO + CNTT BV (OQ-082) | CNTT BV (+ CSO cho đối soát lâm sàng) | Mất/hỏng dữ liệu; sự cố DR | Hằng quý (đo theo RTO) |
+| 1 | Khôi phục backup DB + object storage (**PITR**, mục tiêu RPO/RTO theo NFR-017) **kèm áp lại yêu cầu xóa (tombstone, NFR-074)**; đối soát lâm sàng báo cáo/cảnh báo Nguy hiểm trong cửa sổ RPO bị mất — quy trình chờ CNTT BV (OQ-082) | CNTT BV (+ khoa cho đối soát lâm sàng) | Mất/hỏng dữ liệu; sự cố DR | Hằng quý (đo theo RTO) |
 | 2 | Failover PostgreSQL (Patroni — B; vDB managed — A, kể cả chuyển leader thủ công) | CNTT BV | Alert DB không healthy | 6 tháng |
 | 3 | Valkey failover (sentinel/vCache); Valkey đầy bộ nhớ (`noeviction` từ chối ghi). Khi Valkey sự cố: thông báo (push/SMS/ZNS), AI trích xuất, scan virus — mọi việc bất đồng bộ xuyên module — tạm dừng; **tạo `DangerAlert` không bị ảnh hưởng** (đồng bộ cùng transaction với báo cáo — ARCHITECTURE.md ADR-017 mục 5) và bộ quét `escalateAt` (DB) vẫn là nguồn chuẩn; sau khi khôi phục chạy runbook #5 nếu có nghi mất dữ liệu | CNTT BV | Alert Valkey down / bộ nhớ > ngưỡng | 6 tháng |
 | 4 | **Chuyển queue BullMQ sang backend PostgreSQL thủ công** (FR-1205, ADR-008 — không phải failover tự động). Valkey bật AOF giảm mất job; bản ghi `DangerAlert` tạo đồng bộ cùng transaction với báo cáo, leo thang không phụ thuộc job vì `DangerAlert.escalateAt` lưu DB + bộ quét định kỳ là nguồn chuẩn (ADR-012, ADR-017); sự kiện thông báo được outbox (NFR-035) phát lại; consumer idempotent qua `processed_events` nên phát lại an toàn. **Lệnh (chạy trong container `apps/api`):** (1) chuẩn bị trước, ngoài sự cố: `pnpm --filter @liver-care/api ops:queue-migrate` với `MIGRATION_DATABASE_URL` (role owner; tạo schema `bullmq` và cấp quyền cho `liver_care_app`; chạy lại an toàn); (2) ghi mốc `t0` từ `ops:queue-stats`; (3) đặt `QUEUE_BACKEND=postgres` cho cả container HTTP và worker, khởi động lại (log worker in `on postgres`); (4) `ops:replay --from <t0> --to <bây giờ>`; (5) `ops:queue-stats` về bình thường; chuyển ngược: `QUEUE_BACKEND=valkey`, lặp (2)–(5). **Giới hạn:** challenge MFA và mã TOTP đã dùng vẫn lưu ở Valkey (M1-L5/L6), nên khi Valkey sập nhân viên chưa đăng nhập mới được — fallback PostgreSQL cho bộ đếm auth là việc M2 (NFR-002) | Tech lead + CNTT BV | Valkey không khôi phục được trong thời gian mục tiêu | Trên staging trước M8, sau đó 6 tháng |
@@ -429,18 +430,18 @@ Mỗi runbook có **chủ sở hữu, điều kiện kích hoạt (alert/sự ki
 | 6 | DB đầy đĩa / cạn kết nối | CNTT BV | Alert đĩa > 70% hoặc kết nối gần trần | 6 tháng |
 | 7 | MinIO repair (rebuild đĩa/node — B) | CNTT BV | Alert MinIO degraded | 6 tháng |
 | 8 | Rollback bản phát hành web/API (image cũ; migration chỉ tiến) | DevOps | Lỗi sau deploy, health gate thất bại | Mỗi lần phát hành lớn (trên staging) |
-| 9 | **Rollback OTA** (tái phát hành bản update trước trên kênh; mục 9.7) | Mobile lead + CSO (nếu nội dung an toàn) | Lỗi sau OTA, crash tăng (GlitchTip) | Trước M8, sau đó 6 tháng |
+| 9 | **Rollback OTA** (tái phát hành bản update trước trên kênh; mục 9.7) | Mobile lead (nếu nội dung an toàn) | Lỗi sau OTA, crash tăng (GlitchTip) | Trước M8, sau đó 6 tháng |
 | 10 | **Expo Push/FCM/APNs sự cố** — chuyển danh sách gọi điện thủ công, kích hoạt SMS/ZNS dự phòng (FR-1206) khi có vendor | Điều dưỡng trực (lâm sàng) + CNTT BV (kỹ thuật) | Tỷ lệ lỗi ticket/receipt tăng, `DeviceNotRegistered` bất thường | 6 tháng |
 | 11 | **VPN cloud ↔ BV sự cố** (A) — tắt cờ vận hành AI, chuyển nhập tay FR-408, thông báo khoa | CNTT BV | Alert tunnel down / OCR không phản hồi | 6 tháng |
 | 12 | Sự cố server OCR nội bộ (tắt cờ vận hành AI → nhập tay FR-408) | CNTT BV (đầu mối OCR) | Lỗi/timeout OCR vượt ngưỡng | 6 tháng |
 | 13 | **ClamAV sự cố** — tài liệu giữ `pending`, hàng đợi scan dồn; báo khoa tài liệu chưa xem được; khôi phục clamd/chữ ký | CNTT BV | clamd down / tuổi chữ ký quá ngưỡng | 6 tháng |
 | 14 | Sự cố LiveKit/TURN (fallback khám trực tiếp/gọi điện) | CNTT BV + khoa | Alert LiveKit down / lỗi kết nối tăng | 6 tháng |
 | 15 | Gia hạn chứng chỉ TLS/TURN | CNTT BV | Chứng chỉ sắp hết hạn | Theo lịch gia hạn |
-| 16 | Xoay khóa AES-256-GCM `AES_KEY_CURRENT` (khóa ngoài DB), khóa backup, khóa HMAC `PHONE_HMAC_KEY` (`phoneHmac` phải tính lại chỉ mục), pepper hash refresh token `TOKEN_HASH_PEPPER` (mọi refresh token mất hiệu lực → mọi phiên nhân viên và người chăm sóc đăng nhập lại; người chăm sóc đăng nhập lại bằng OTP SMS — OQ-006). Xoay khóa AES/HMAC trước khi có giải mã bằng khóa cũ + lệnh mã hóa lại/tính lại chỉ mục làm dữ liệu không đọc được (HAZARD-LOG HZ-56): đề xuất chỉ xoay sau khi có biện pháp đó; chỉ xoay `TOKEN_HASH_PEPPER` khi không có cảnh báo Nguy hiểm đang mở — **đề xuất, chờ CNTT BV + Tech lead (OQ-016); quy tắc chạm chuỗi ack cần CSO + khoa** | CNTT BV + tech lead | Định kỳ hoặc nghi lộ | Năm |
+| 16 | Xoay khóa AES-256-GCM `AES_KEY_CURRENT` (khóa ngoài DB), khóa backup, khóa HMAC `PHONE_HMAC_KEY` (`phoneHmac` phải tính lại chỉ mục), pepper hash refresh token `TOKEN_HASH_PEPPER` (mọi refresh token mất hiệu lực → mọi phiên nhân viên và người chăm sóc đăng nhập lại; người chăm sóc đăng nhập lại bằng OTP SMS — OQ-006). Xoay khóa AES/HMAC trước khi có giải mã bằng khóa cũ + lệnh mã hóa lại/tính lại chỉ mục làm dữ liệu không đọc được (HAZARD-LOG HZ-56): đề xuất chỉ xoay sau khi có biện pháp đó; chỉ xoay `TOKEN_HASH_PEPPER` khi không có cảnh báo Nguy hiểm đang mở — **đề xuất, chờ CNTT BV + Tech lead (OQ-016); quy tắc chạm chuỗi ack cần khoa** | CNTT BV + tech lead | Định kỳ hoặc nghi lộ | Năm |
 | 17 | **Lộ bí mật** — thu hồi/xoay (JWT, VAPID, LiveKit, S3, SMS, OCR mTLS, khóa ký OTA), rà audit, đánh giá thông báo vi phạm | CNTT BV + pháp chế | Secret scanning cảnh báo / nghi lộ | Năm (diễn tập bàn giấy) |
 | 18 | **Ứng phó sự cố an ninh / vi phạm dữ liệu (NFR-018)**: phân loại, ngăn chặn, thu thập chứng cứ từ audit, thông báo cơ quan/chủ thể dữ liệu (thời hạn — cần pháp chế xác minh), mẫu văn bản, sổ đăng ký sự cố | CNTT BV + pháp chế + nhà cung cấp | Phát hiện bất thường (mục 9.6) / báo cáo sự cố | Năm (diễn tập bàn giấy) |
 | 19 | **Hàng lỗi (DLQ) có job** — xác định nguyên nhân (poison message, lỗi schema, đích ngoài lỗi), sửa rồi phát lại job từ DLQ hoặc phát lại event từ outbox; consumer idempotent nên phát lại an toàn; không mở payload ngoài phạm vi cần (dữ liệu cá nhân liên quan sức khỏe); thời hạn lưu DLQ — OQ-080 (tạm 14 ngày, `DLQ_RETENTION_DAYS`, worker dọn mỗi giờ). **Lệnh (M1-L13):** `ops:queue-stats` cho độ dài DLQ theo consumer (`dlq`) và số **dòng outbox bị cách ly** (`quarantined` — envelope hỏng hoặc lệch, relay bỏ qua để các dòng sau vẫn phát, HZ-50); job lỗi schema vào DLQ ngay, không retry. Xử lý dòng cách ly: sửa nguyên nhân, xóa `quarantined_at` của dòng đó (role owner, có ghi biên bản) để relay phát lại. Cảnh báo tự động khi DLQ > 0 — đề xuất M5, chờ Tech lead + CNTT BV (OQ-049) | Tech lead | Alert độ dài DLQ > 0 (ngưỡng chốt khi vận hành) | Trên staging trước M8 |
-| 20 | **Worker / bộ quét leo thang ngừng chạy** (crash-loop, hết bộ nhớ) — khởi động lại, kiểm tra cảnh báo `open` đã quá `escalateAt`; báo khoa kiểm tra hàng chờ Nguy hiểm thủ công trong thời gian gián đoạn. Cơ chế dead-man switch/heartbeat và giám sát ngoài tiến trình — **OQ-081** (CNTT BV + CSO, trước M5); quy trình thủ công ngoài giờ — đề xuất, chờ khoa + BGĐ (OQ-032, OQ-048) | CNTT BV + Tech lead (+ điều dưỡng trực cho phần lâm sàng) | Mất heartbeat worker/bộ quét (khi có — OQ-081); outbox lag tăng | Trên staging trước M8, sau đó 6 tháng |
+| 20 | **Worker / bộ quét leo thang ngừng chạy** (crash-loop, hết bộ nhớ) — khởi động lại, kiểm tra cảnh báo `open` đã quá `escalateAt`; báo khoa kiểm tra hàng chờ Nguy hiểm thủ công trong thời gian gián đoạn. Cơ chế dead-man switch/heartbeat và giám sát ngoài tiến trình — **OQ-081** (CNTT BV, trước M5); quy trình thủ công ngoài giờ — đề xuất, chờ khoa + BGĐ (OQ-032, OQ-048) | CNTT BV + Tech lead (+ điều dưỡng trực cho phần lâm sàng) | Mất heartbeat worker/bộ quét (khi có — OQ-081); outbox lag tăng | Trên staging trước M8, sau đó 6 tháng |
 
 ### 9.3 Giai đoạn chạy song song (dual-run) tối thiểu trước khi cắt chuyển C3
 
@@ -472,12 +473,12 @@ Ma trận kỹ năng (9.1) được BV tự đánh giá và đạt mức yêu c�
 - **Cảnh báo lâm sàng "Nguy hiểm" chưa xử lý:** **không** đi kênh IT — đi chuỗi leo thang lâm sàng theo FR-1207 (người phụ trách → bác sĩ trực → trưởng khoa; T phút và lịch trực chờ khoa + BGĐ chốt).
 - **Phát hiện bất thường (NFR-018, đề xuất):** quy tắc trên `audit_events` — đọc hồ sơ hàng loạt/giờ/người, break-glass dồn dập, export bất thường, đăng nhập lạ → mở quy trình ứng phó sự cố (mục 9.2).
 
-### 9.7 Quản trị phát hành mobile & OTA (NFR-066 — đề xuất, chờ khoa + CSO + CNTT BV)
+### 9.7 Quản trị phát hành mobile & OTA (NFR-066 — đề xuất, chờ khoa + CNTT BV)
 
 - **EAS Update có ký mã (code signing)**: khóa ký do BV giữ (không để Expo giữ), ghi sổ đăng ký bí mật (mục 10.5); app từ chối bản update không có chữ ký hợp lệ.
 - **Chính sách `runtimeVersion`** + kênh tách biệt (`staging`/`production`, dự án EAS staging riêng); OTA chỉ cho thay đổi JS/tài nguyên tương thích runtime — thay đổi native phải build binary mới qua store.
 - **Phát hành theo giai đoạn + rollback**: OTA đi qua cùng cổng CI như bản phát hành; phát hành theo tỷ lệ thiết bị tăng dần; rollback = tái phát hành bản update trước (runbook #9 mục 9.2).
-- **Nội dung an toàn** (thông điệp cảnh báo, hướng dẫn khẩn cấp, câu chữ triage hiển thị) thay đổi qua OTA **cần CSO ký** trước khi phát hành.
+- **Nội dung an toàn** (thông điệp cảnh báo, hướng dẫn khẩn cấp, câu chữ triage hiển thị) thay đổi qua OTA **cần khoa ký** trước khi phát hành.
 - **Logic triage không nằm trong OTA**: server là chuẩn (FR-209); app chỉ lưu bộ luật đã duyệt có chữ ký/phiên bản tải từ server để dùng tạm khi offline.
 - **Khóa ký store** (iOS distribution certificate, Android upload key — dùng Play App Signing), **chứng chỉ APNs, service account FCM** tạo dưới **tài khoản đứng tên BV**, ghi vào sổ đăng ký bí mật; nhóm dự án chỉ được cấp quyền thành viên.
 

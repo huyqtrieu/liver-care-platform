@@ -27,7 +27,7 @@ import { TeamAssign } from './TeamAssign'
 /**
  * /admin/teams on the real API (M2-L11). Every team with its active nurses/doctors and patient count (head, admin);
  * the head also gets the patients of teams nobody active covers, with a move to a covered team (FR-902). The report is
- * a measure proposed for HZ-58 beyond SRS (owner decision 2026-12-22 — pending PO + CSO). The admin asks for team
+ * a measure proposed for HZ-58 beyond SRS (owner decision 2026-12-22 — pending PO). The admin asks for team
  * changes here; a head approves them (M2-L15a).
  */
 export function RealTeamCoverage() {

@@ -4,7 +4,7 @@ Status: implemented (agent làm tiếp theo yêu cầu "làm tiếp" của chủ
 chủ dự án duyệt khi review)
 
 Nguồn: [M2-BRD](../docs/01-requirements/milestones/M2-BRD.md) mục 6 "L11"; SRS FR-902, FR-1006; HZ-58. Báo cáo nhóm
-trống là biện pháp **ngoài SRS** (quyết định chủ dự án 2026-12-22 — đề xuất, chờ PO + CSO; SRS deviation ở M2-BRD mục 8).
+trống là biện pháp **ngoài SRS** (quyết định chủ dự án 2026-12-22 — đề xuất, chờ PO; SRS deviation ở M2-BRD mục 8).
 
 ## Thiết kế
 

@@ -31,7 +31,7 @@ Feature map: `FEATURES.md`. Tài liệu yêu cầu chuẩn hóa (BRD chuẩn BAB
 - `docs/02-architecture/ARCHITECTURE.md` — kiến trúc mức cao **HLD phần mềm** (C4 L1/L2, luồng dữ liệu, ADR, rủi ro)
 - `docs/02-architecture/DEPLOYMENT.md` — **kiến trúc triển khai** (Phương án A/B/C, capacity/TCO, bàn giao vận hành, bảo mật hạ tầng)
 - `docs/04-quality/TEST-STRATEGY.md` — chiến lược kiểm thử (cấp kiểm thử, cổng CI, dữ liệu tổng hợp, UAT + ký duyệt lâm sàng)
-- `docs/04-quality/HAZARD-LOG.md` — nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129), Clinical Safety Officer do khoa cử
+- `docs/04-quality/HAZARD-LOG.md` — nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129), Trưởng khoa ký duyệt
 - `docs/decisions/OPEN-QUESTIONS.md` — sổ câu hỏi mở duy nhất (OQ-001…), mọi tài liệu khác chỉ trỏ tới mã OQ
 - `docs/04-quality/PROTOTYPE-GAPS.md` — sai lệch prototype ↔ đặc tả V1 (GAP-xx)
 

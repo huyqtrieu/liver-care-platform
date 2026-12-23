@@ -2,8 +2,8 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.0 |
-| Ngày | 2026-12-22 |
+| Phiên bản | 1.1 |
+| Ngày | 2026-12-24 |
 | Nguồn | [BRD](../BRD.md) 2.9 mục 13.2, [MOSCOW-PROPOSAL](../MOSCOW-PROPOSAL.md) (2026-12-22, đề xuất — chờ OQ-076), [SRS](../SRS.md) 2.10 (dòng tiêu đề; bảng thuộc tính SRS còn ghi 2.9); đối chiếu `tasks/plan.md`, `tasks/todo.md`, [ARCHITECTURE](../../02-architecture/ARCHITECTURE.md) 1.13 (ADR-008, ADR-012, ADR-015, ADR-017), [PROTOTYPE-GAPS](../../04-quality/PROTOTYPE-GAPS.md) 1.3, [OPEN-QUESTIONS](../../decisions/OPEN-QUESTIONS.md) 1.4, [HAZARD-LOG](../../04-quality/HAZARD-LOG.md) 1.3, [DEPLOYMENT](../../02-architecture/DEPLOYMENT.md), [TECH-STACK](../../02-architecture/TECH-STACK.md) 1.9 |
 | Trạng thái | Chờ phê duyệt |
 
@@ -12,6 +12,7 @@
 | Phiên bản | Ngày | Người soạn | Mô tả thay đổi |
 |---|---|---|---|
 | 1.0 | 2026-12-22 | Nhóm phân tích nghiệp vụ (workflow Muster milestone-brd) | Tạo mới từ bản BRD milestone đã qua 3 vòng review (truy vết, an toàn lâm sàng, task) và gate của workflow (huyqtrieu, 2026-12-22). Phạm vi: phần chưa xong của M1 theo `tasks/todo.md` (T4a…T9, S1, S2), tách thành task chạy riêng bằng workflow brd-to-pr. Phụ lục A, B ghi cách xử lý ghi chú review vòng 1, 2. |
+| 1.1 | 2026-12-24 | Nhóm phân tích nghiệp vụ | Bỏ vai trò cán bộ an toàn lâm sàng riêng (quyết định chủ dự án 2026-12-24; OQ-003 đóng): ký duyệt an toàn lâm sàng do khoa — Trưởng khoa hoặc người được ủy quyền. Không đổi yêu cầu khác. |
 
 ## 1. Mục tiêu và tiêu chí thoát
 
@@ -21,7 +22,7 @@
 
 - **Tên:** M1 — Nền móng: repo + contracts + nền api + khung module/event + DB + auth nhân viên khung + spike
 - **Kết quả đầu ra:** Repo + kiểm tra local (`pnpm typecheck && pnpm test && pnpm lint`) trước mỗi commit, CI bật khi chốt OQ-060; Docker Compose chạy local; `@liver-care/contracts` hoàn chỉnh cho M1; **F1 nền api** (env validate bằng zod, kết nối DB + Valkey, `ZodValidationPipe`, prefix `/v1`, khóa JWT từ env); **E1 khung module + event envelope** (modular monolith hướng sự kiện — ADR-017); schema PostgreSQL/Drizzle 0.45 + migration đầu tiên; khung xác thực nhân viên; **event bus tối thiểu** (outbox + relay + `processed_events`; không dựng bus tổng quát; `DangerAlert` không đi qua bus — SRS FR-1207); spike tích hợp server OCR nội bộ (BR-78); spike xác minh backend hàng đợi PostgreSQL (S2 — ADR-008). Staging dựng khi chốt phương án hạ tầng (OQ-012) — không là điều kiện thoát M1
-- **Phụ thuộc:** Sprint 0; event bus làm **sau kết luận spike S2**; HZ-48…HZ-53 đã ghi hazard log và chờ CSO đánh giá trước event bus (OQ-003)
+- **Phụ thuộc:** Sprint 0; event bus làm **sau kết luận spike S2**; HZ-48…HZ-53 đã ghi hazard log và chờ khoa đánh giá trước event bus (OQ-003)
 - **Điều kiện hoàn thành:** Kiểm tra local xanh (thay "CI xanh" cho tới khi bật CI — OQ-060); build contracts sạch; `openapi/openapi.json` được commit; migration chạy được trên Docker Compose local; mỗi checkpoint M1 có **cổng quyết định kiến trúc** (vd. CP1: chốt các điểm thiết kế chặn của review kiến trúc trước khi làm schema; trước event bus: kết luận S2 + hazard log cập nhật) — chưa qua gate thì không làm task phụ thuộc; có kết luận spike OCR (hợp đồng API, đơn vị trả về) — nếu CNTT BV chưa cấp spec: adapter chạy với mock theo spec giả định, spike thật dời sang M3 (đề xuất)
 
 **Đã xong (không thuộc phạm vi tài liệu này):** T1 guard + envelope, T2 build core, T3 contracts M1 + OpenAPI, E1 khung module + event envelope, CP1 (review kiến trúc 2026-12-22, ADR-017 bản 1.12), F1 nền api. Phần còn lại: T4a, T4b, T5, T6a, T6b, T7, T8, T9, S1, S2 và các checkpoint CP2, CP3, CP4.
@@ -90,16 +91,16 @@ GAP mới (nếu có, vd. mock lệch hợp đồng ở L17) thêm ở cuối d�
 
 | OQ | Câu hỏi | Chủ sở hữu | Chặn task |
 |---|---|---|---|
-| OQ-003 | Cử CSO; HZ-48…HZ-53 cần CSO đánh giá trước event bus; HZ-54 (đề xuất mới) cần CSO đánh giá trước CP4 | Khoa | L11, L12, L13 (HZ-54 không chặn merge L9/L10 vì M1 chỉ dùng dữ liệu tổng hợp) |
+| OQ-003 | (Đã đóng 2026-12-24) HZ-48…HZ-53 cần khoa đánh giá trước event bus; HZ-54 (đề xuất mới) cần khoa đánh giá trước CP4 | Khoa | L11, L12, L13 (HZ-54 không chặn merge L9/L10 vì M1 chỉ dùng dữ liệu tổng hợp) |
 | OQ-010 | BullMQ backend PostgreSQL | Nhóm dự án | L15 tạo bằng chứng; gate G-S2 (Nhóm dự án chấp nhận kết luận) chặn L11 |
-| OQ-077 | Số lần thử TOTP trên mỗi challenge; lần sai TOTP có tính vào bộ đếm khóa không | CSO + CNTT BV | L6 |
+| OQ-077 | Số lần thử TOTP trên mỗi challenge; lần sai TOTP có tính vào bộ đếm khóa không | CNTT BV | L6 |
 | OQ-083 | BN ngoài phạm vi trả 403 `SCOPE_DENIED` hay 404 `NOT_FOUND` | PO + CNTT BV | L10 |
 | OQ-008 | Tên endpoint AI + giao thức gọi `ai-extractor` — sổ ghi cần trước M1, "chốt trong PR triển khai" | Nhóm dự án | L14 nêu đề xuất trong PR (đề xuất, chờ Nhóm dự án); chặn CP4 tới khi chủ OQ chốt hoặc tự dời mốc trong sổ |
 | OQ-007 | Hội đồng xác nhận stack (Drizzle 0.45, contract-first) | Hội đồng | Không chặn (đã chốt kỹ thuật, chờ xác nhận); rủi ro làm lại L1b, L3, L4, L11 nếu Hội đồng đổi ORM |
 | OQ-011 | Mức kiểm chứng bảo mật (ASVS L2 web/API — đề xuất) | Hội đồng + CNTT BV | Không chặn; L5–L10 kiểm theo FR/NFR SRS; ánh xạ ASVS làm sau khi chốt |
 | OQ-080 | Thời hạn lưu outbox đã phát / `processed_events` / DLQ | Pháp chế + CNTT BV | Không chặn: L11–L13 dùng giá trị tạm cấu hình được (theo OQ-080) |
 | OQ-033 | Quyền `onCall` theo cảnh báo | Khoa | Không chặn: M1 chỉ có grant `breakGlass`; `onCall` để M5 |
-| OQ-078 | Phạm vi đếm khóa, khóa **tự động** có cắt phiên không (HZ-53) | PO + CSO + CNTT BV | Không chặn M1: M1 không có khóa tự động; L7 làm theo SRS hiện hành FR-1008/NFR-014 (mọi tài khoản không `active` → chấm dứt phiên). Ngoại lệ cho khóa tự động là đề xuất HZ-53, chờ OQ-078, làm cùng bộ đếm ở M2 |
+| OQ-078 | Phạm vi đếm khóa, khóa **tự động** có cắt phiên không (HZ-53) | PO + CNTT BV | Không chặn M1: M1 không có khóa tự động; L7 làm theo SRS hiện hành FR-1008/NFR-014 (mọi tài khoản không `active` → chấm dứt phiên). Ngoại lệ cho khóa tự động là đề xuất HZ-53, chờ OQ-078, làm cùng bộ đếm ở M2 |
 | OQ-070 | `ACCOUNT_LOCKED` lộ trạng thái khóa | PO + CNTT BV | Không chặn: L5 trả cùng một lỗi, không dùng `ACCOUNT_LOCKED` |
 | OQ-009, OQ-023 | Spec API + SLA server OCR nội bộ BV | CNTT BV | Không chặn: L14 chạy `MockOcrAdapter` theo spec giả định; spike thật dời M3 (đề xuất, chờ CNTT BV) |
 | OQ-065 | VNG vCache bật AOF + `noeviction` | CNTT BV | Không chặn local; ảnh hưởng HZ-48 khi triển khai |
@@ -121,7 +122,7 @@ OQ khác sổ ghi "cần trước Sprint 0/M1" nhưng không chạm task nào c�
   - View `access_patient_scope_v` chỉ trả cặp (staff, patient) theo team + grant còn hiệu lực. `scopeFilter(me)` xét `me.role` (`head` → mọi BN, `admin` → không BN nào) và `me.status` trong TypeScript, từ cùng `Me` mà `can()` nhận.
   - L9 có test đối chiếu `scopeFilter(me)` ↔ `can(me, 'record:read', p)` cho mọi vai trò và trạng thái `active`/`locked`/`invited`/`deactivated`, gồm grant hết hạn đúng tại `now`, ngay trước, ngay sau, và grant có `revokedAt`; cùng một mốc `now` lấy từ DB cho list và chi tiết (so sánh `expiresAt > now` như `access.ts`), không dùng `clock.ts` hay `new Date()` cho phạm vi.
   - L9 ghi đề xuất HZ-54 vào HAZARD-LOG (mẫu bên dưới).
-  - PR của L4, L9, L10 ghi "logic phạm vi truy cập SRS 6.7 — cần Trưởng nhóm kỹ thuật + CSO duyệt — chưa có".
+  - PR của L4, L9, L10 ghi "logic phạm vi truy cập SRS 6.7 — cần Trưởng nhóm kỹ thuật duyệt — chưa có".
 - **Hazard bị ảnh hưởng:**
   - HZ-36, HZ-48, HZ-49, HZ-50: biện pháp ở L11–L13, cả bốn chỉ **một phần** ở M1: giám sát (HZ-36), Valkey AOF + `noeviction` khi triển khai (HZ-48, OQ-065), ca ack/leo thang (HZ-49, M5), cảnh báo vận hành DLQ/dòng cách ly (HZ-50, NFR-061 — đề xuất M5; paging OQ-049) còn lại.
   - HZ-51 (**một phần**): L7, L9 đọc `Me` và phạm vi từ DB mỗi request; không projection theo event; test HTTP thu hồi grant → request kế tiếp không còn BN đó (L10). Kiểm lại đồng ý lúc chạy để consumer đầu tiên (M3/M5) vì M1 chưa có bảng `consents`.
@@ -130,14 +131,14 @@ OQ khác sổ ghi "cần trước Sprint 0/M1" nhưng không chạm task nào c�
   - HZ-01 (bất biến): không task nào cho `DangerAlert` đi qua outbox/bus (FR-1207, NFR-035); L11 có tiêu chí neo.
   - HZ-37: L4 thêm cột `version` cho `patients`; 409 `VERSION_CONFLICT` làm cùng endpoint sửa hồ sơ ở M2.
   - HZ-04, HZ-05, HZ-06, HZ-18: L14 chỉ đặt hợp đồng dữ liệu trích xuất, chưa có luồng duyệt; không cài ngưỡng độ tin cậy hay miền hợp lý.
-- **Đề xuất HZ-54** (L9 ghi vào `docs/04-quality/HAZARD-LOG.md` mục 5, chờ CSO đánh giá):
+- **Đề xuất HZ-54** (L9 ghi vào `docs/04-quality/HAZARD-LOG.md` mục 5, chờ khoa đánh giá):
 
 | ID | Mối nguy | Nguyên nhân | Hậu quả | Biện pháp kiểm soát hiện có / đề xuất | Yêu cầu liên quan | Mức rủi ro ban đầu | Chủ sở hữu | Trạng thái | Nguồn |
 |---|---|---|---|---|---|---|---|---|---|
-| HZ-54 | Phạm vi danh sách người bệnh (lọc SQL) lệch với `can()` | Luật phạm vi SRS 6.7 có hai bản: `can()` trong `@liver-care/core` và `access_patient_scope_v`/`scopeFilter` trong SQL; khác vai trò (`head`), khác cách xét trạng thái tài khoản, khác đồng hồ khi xét hết hạn grant, khác cách xử lý loại grant | Trưởng khoa/bác sĩ không thấy người bệnh trong phạm vi ở danh sách (chậm xử trí khi nhận leo thang), hoặc nhân viên thấy người bệnh ngoài phạm vi (lộ dữ liệu sức khỏe) | Đề xuất: test đối chiếu `scopeFilter` ↔ `can()` cho mọi vai trò, trạng thái tài khoản và biên hết hạn grant; một nguồn thời gian; view là nguồn duy nhất cho list; review bắt buộc khi đổi một trong hai bản; đề xuất, chờ CSO + khoa. Kiểm chứng: test đối chiếu ở L9 (vai trò, `active`/`locked`/`invited`/`deactivated`, grant hết hạn tại/trước/sau `now`, grant thu hồi) | FR-1006, FR-903, FR-1007, NFR-011, SRS 6.7 | Chờ đánh giá | Trưởng nhóm kỹ thuật; CSO | Mở (đề xuất — chờ CSO) | Review clinical BRD M1 (2026-12-22) |
+| HZ-54 | Phạm vi danh sách người bệnh (lọc SQL) lệch với `can()` | Luật phạm vi SRS 6.7 có hai bản: `can()` trong `@liver-care/core` và `access_patient_scope_v`/`scopeFilter` trong SQL; khác vai trò (`head`), khác cách xét trạng thái tài khoản, khác đồng hồ khi xét hết hạn grant, khác cách xử lý loại grant | Trưởng khoa/bác sĩ không thấy người bệnh trong phạm vi ở danh sách (chậm xử trí khi nhận leo thang), hoặc nhân viên thấy người bệnh ngoài phạm vi (lộ dữ liệu sức khỏe) | Đề xuất: test đối chiếu `scopeFilter` ↔ `can()` cho mọi vai trò, trạng thái tài khoản và biên hết hạn grant; một nguồn thời gian; view là nguồn duy nhất cho list; review bắt buộc khi đổi một trong hai bản; đề xuất, chờ khoa. Kiểm chứng: test đối chiếu ở L9 (vai trò, `active`/`locked`/`invited`/`deactivated`, grant hết hạn tại/trước/sau `now`, grant thu hồi) | FR-1006, FR-903, FR-1007, NFR-011, SRS 6.7 | Chờ đánh giá | Trưởng nhóm kỹ thuật | Mở (đề xuất — chờ khoa) | Review clinical BRD M1 (2026-12-22) |
 
-- **Cập nhật hazard log:** L9 thêm HZ-54 và sửa câu đầu mục 5 của sổ thành "HZ-48…HZ-54". L13 cập nhật cột biện pháp của HZ-36, HZ-48, HZ-49, HZ-50, HZ-51 (đều "một phần", nêu phần còn lại kèm OQ; tên test HZ-51 là test HTTP của L10) và ghi chú HZ-52; chỉ ghi biện pháp đã có test, ghi rõ "đã hiện thực, có test tự động; chưa QA/CSO kiểm chứng". Mọi dòng giữ nguyên trạng thái và mức rủi ro hiện có. Mỗi lần sửa: tăng phiên bản HAZARD-LOG, thêm dòng lịch sử, cập nhật dòng "Tham chiếu" của sổ.
-- **Ký duyệt:** CSO chưa được cử (OQ-003). CSO phải đánh giá HZ-48…HZ-53 trước khi bắt đầu L11 (gate trước event bus, BRD 13.2). Agent không ghi nhận ký duyệt. PR của L11–L13 ghi "cần CSO + khoa ký — chưa có"; PR của L4, L9, L10 ghi "cần Trưởng nhóm kỹ thuật + CSO duyệt — chưa có".
+- **Cập nhật hazard log:** L9 thêm HZ-54 và sửa câu đầu mục 5 của sổ thành "HZ-48…HZ-54". L13 cập nhật cột biện pháp của HZ-36, HZ-48, HZ-49, HZ-50, HZ-51 (đều "một phần", nêu phần còn lại kèm OQ; tên test HZ-51 là test HTTP của L10) và ghi chú HZ-52; chỉ ghi biện pháp đã có test, ghi rõ "đã hiện thực, có test tự động; chưa QA kiểm chứng". Mọi dòng giữ nguyên trạng thái và mức rủi ro hiện có. Mỗi lần sửa: tăng phiên bản HAZARD-LOG, thêm dòng lịch sử, cập nhật dòng "Tham chiếu" của sổ.
+- **Ký duyệt:** khoa phải đánh giá HZ-48…HZ-53 trước khi bắt đầu L11 (gate trước event bus, BRD 13.2). Agent không ghi nhận ký duyệt. PR của L11–L13 ghi "cần khoa ký — chưa có"; PR của L4, L9, L10 ghi "cần Trưởng nhóm kỹ thuật duyệt — chưa có".
 
 ## 6. Task (mỗi task chạy brd-to-pr thành 1 PR)
 
@@ -192,7 +193,7 @@ Kiểm tra mặc định của mọi task: `pnpm typecheck && pnpm test && pnpm 
   - Seed 2 nhóm + nhân viên mọi vai trò và trạng thái có TOTP secret mã hóa, idempotent, chỉ dữ liệu tổng hợp, không seed `onCall`; có script `db:seed`.
 - Phụ thuộc: L2, L3 (chung `apps/api/drizzle/meta`)
 - Vùng: api
-- Task đưa vào brd-to-pr: "M1-L4 (T4b): `modules/patients/schema.ts` (`patients`, cột theo SRS mục 4, `version`, cột nhạy cảm mã hóa bằng `platform/crypto`). View chỉ đọc `access_patient_scope_v` (cặp team + grant) khai trong `modules/access/schema.ts` hoặc migration SQL tùy biến với `.existing()`, sau bảng `patients` (ADR-017 mục 3 cho phép view đọc bảng module khác; import chéo chỉ từ `schema.ts` theo test kiến trúc). Seed tổng hợp idempotent + script `db:seed`. PR ghi: logic phạm vi SRS 6.7 cần Trưởng nhóm kỹ thuật + CSO duyệt — chưa có. File: `apps/api/src/modules/patients/schema.ts`, `apps/api/src/modules/access/schema.ts`, `apps/api/src/db/seed.ts`, `apps/api/package.json`, migration, test tích hợp."
+- Task đưa vào brd-to-pr: "M1-L4 (T4b): `modules/patients/schema.ts` (`patients`, cột theo SRS mục 4, `version`, cột nhạy cảm mã hóa bằng `platform/crypto`). View chỉ đọc `access_patient_scope_v` (cặp team + grant) khai trong `modules/access/schema.ts` hoặc migration SQL tùy biến với `.existing()`, sau bảng `patients` (ADR-017 mục 3 cho phép view đọc bảng module khác; import chéo chỉ từ `schema.ts` theo test kiến trúc). Seed tổng hợp idempotent + script `db:seed`. PR ghi: logic phạm vi SRS 6.7 cần Trưởng nhóm kỹ thuật duyệt — chưa có. File: `apps/api/src/modules/patients/schema.ts`, `apps/api/src/modules/access/schema.ts`, `apps/api/src/db/seed.ts`, `apps/api/package.json`, migration, test tích hợp."
 
 ### L9: Facade `access`: phạm vi BN + nạp `Me` + HZ-54 (T8 phần 1)
 - FR: FR-1006, FR-903, FR-1007; NFR-011; SRS 6.7
@@ -202,7 +203,7 @@ Kiểm tra mặc định của mọi task: `pnpm typecheck && pnpm test && pnpm 
   - HAZARD-LOG có dòng đề xuất HZ-54 (mục 5 tài liệu này), câu đầu mục 5 sửa thành "HZ-48…HZ-54", tăng phiên bản + dòng lịch sử + dòng "Tham chiếu".
 - Phụ thuộc: L4
 - Vùng: api / docs
-- Task đưa vào brd-to-pr: "M1-L9 (T8-1): Module `access` công bố trong facade `index.ts` (ADR-017 mục 3): `scopeFilter(me)` (xét `me.role`, `me.status` trong TypeScript, còn lại qua view), `loadMe(staffId)` (team + grant còn hiệu lực, đọc mỗi lần), resolver tài nguyên → `patientId`. Test đối chiếu `scopeFilter` ↔ `can()` cho mọi vai trò, trạng thái và biên hết hạn grant. Ghi đề xuất HZ-54 vào HAZARD-LOG bằng mẫu hazard-entry, mức 'Chờ đánh giá'. PR ghi: cần Trưởng nhóm kỹ thuật + CSO duyệt — chưa có. File: `apps/api/src/modules/access/{scope,me,index,access.module}.ts`, `apps/api/src/app.module.ts`, test tích hợp, `docs/04-quality/HAZARD-LOG.md`."
+- Task đưa vào brd-to-pr: "M1-L9 (T8-1): Module `access` công bố trong facade `index.ts` (ADR-017 mục 3): `scopeFilter(me)` (xét `me.role`, `me.status` trong TypeScript, còn lại qua view), `loadMe(staffId)` (team + grant còn hiệu lực, đọc mỗi lần), resolver tài nguyên → `patientId`. Test đối chiếu `scopeFilter` ↔ `can()` cho mọi vai trò, trạng thái và biên hết hạn grant. Ghi đề xuất HZ-54 vào HAZARD-LOG bằng mẫu hazard-entry, mức 'Chờ đánh giá'. PR ghi: cần Trưởng nhóm kỹ thuật duyệt — chưa có. File: `apps/api/src/modules/access/{scope,me,index,access.module}.ts`, `apps/api/src/app.module.ts`, test tích hợp, `docs/04-quality/HAZARD-LOG.md`."
 
 ### L5: Đăng nhập nhân viên bước 1 (T6a)
 - FR: FR-1001 (bước mật khẩu), FR-1008; NFR-013, NFR-015; FR-1404, FR-1406 (liên quan)
@@ -222,7 +223,7 @@ Kiểm tra mặc định của mọi task: `pnpm typecheck && pnpm test && pnpm 
   - Given refresh đã xoay, When dùng lại, Then 401 `AUTH_REQUIRED` `details.reason=refreshReused`, cả family và phiên bị thu hồi; quá trần `staffMaxHours` → `reason=sessionMax`; nhân viên `status ≠ active` gọi refresh → 401 và family bị thu hồi (FR-1008; `/v1/auth/refresh` là `@Public()` nên không qua guard L7). Audit MFA ok/denied và refresh reuse.
 - Phụ thuộc: L5, L2; **OQ-077**; **Tech lead duyệt `@nestjs/jwt`**
 - Vùng: api
-- Task đưa vào brd-to-pr: "M1-L6 (T6b-1): `POST /v1/auth/staff/mfa` (otplib, có trong TECH-STACK) cấp access JWT (ký bằng `@nestjs/jwt` sau khi Tech lead duyệt) + refresh opaque; `POST /v1/auth/refresh` xoay vòng, dùng lại thì thu hồi family + phiên (FR-1002). Bộ đếm thử TOTP và mã đã dùng lưu Valkey. Hằng số từ SRS 6.8. Giới hạn thử TOTP theo OQ-077: chưa chốt thì dừng và hỏi CSO + CNTT BV; không tự đặt số. File: `apps/api/src/modules/identity/{mfa,tokens,auth.controller,identity.module}.ts`, `apps/api/package.json`, `pnpm-lock.yaml`, test tích hợp."
+- Task đưa vào brd-to-pr: "M1-L6 (T6b-1): `POST /v1/auth/staff/mfa` (otplib, có trong TECH-STACK) cấp access JWT (ký bằng `@nestjs/jwt` sau khi Tech lead duyệt) + refresh opaque; `POST /v1/auth/refresh` xoay vòng, dùng lại thì thu hồi family + phiên (FR-1002). Bộ đếm thử TOTP và mã đã dùng lưu Valkey. Hằng số từ SRS 6.8. Giới hạn thử TOTP theo OQ-077: chưa chốt thì dừng và hỏi CNTT BV; không tự đặt số. File: `apps/api/src/modules/identity/{mfa,tokens,auth.controller,identity.module}.ts`, `apps/api/package.json`, `pnpm-lock.yaml`, test tích hợp."
 
 ### L7: Guard JWT + `@RequirePerm` fail-closed (T6b phần 2)
 - FR: FR-1006, FR-1002, FR-1008; NFR-014; SEC-02
@@ -253,7 +254,7 @@ Kiểm tra mặc định của mọi task: `pnpm typecheck && pnpm test && pnpm 
   - Serialize response dùng `ZodSerializerInterceptor` + `@ZodSerializerDto` của nestjs-zod (đã cài) cho mọi endpoint M1 (auth + patients), chế độ strip: test khẳng định field thừa không có trong response; contract test parse response thật bằng schema.
 - Phụ thuộc: L3, L8, L9; **OQ-083**
 - Vùng: api
-- Task đưa vào brd-to-pr: "M1-L10 (T8-2): Thay seed in-memory của `/v1/patients` bằng truy vấn DB theo contract T3. List dùng `access.scopeFilter(me)`; chi tiết dùng resolver + `can()` cùng mốc `now`; audit đọc ok/denied. Đăng ký `ZodSerializerInterceptor` (`APP_INTERCEPTOR`) và gắn schema response cho route auth + patients (FR-1403, strip). Mã lỗi ngoài phạm vi theo OQ-083: chưa chốt thì dừng và hỏi PO + CNTT BV. Chuyển test patients sang `test/int`. PR ghi: logic phạm vi SRS 6.7 cần Trưởng nhóm kỹ thuật + CSO duyệt — chưa có. File: `apps/api/src/modules/patients/{patients.controller,patients.service,patients.module}.ts`, `apps/api/src/modules/identity/auth.controller.ts`, `apps/api/src/app.module.ts`, `apps/api/test/int/patients.test.mjs` (chuyển từ `test/patients.test.mjs`), `apps/api/README.md`, `README.md`."
+- Task đưa vào brd-to-pr: "M1-L10 (T8-2): Thay seed in-memory của `/v1/patients` bằng truy vấn DB theo contract T3. List dùng `access.scopeFilter(me)`; chi tiết dùng resolver + `can()` cùng mốc `now`; audit đọc ok/denied. Đăng ký `ZodSerializerInterceptor` (`APP_INTERCEPTOR`) và gắn schema response cho route auth + patients (FR-1403, strip). Mã lỗi ngoài phạm vi theo OQ-083: chưa chốt thì dừng và hỏi PO + CNTT BV. Chuyển test patients sang `test/int`. PR ghi: logic phạm vi SRS 6.7 cần Trưởng nhóm kỹ thuật duyệt — chưa có. File: `apps/api/src/modules/patients/{patients.controller,patients.service,patients.module}.ts`, `apps/api/src/modules/identity/auth.controller.ts`, `apps/api/src/app.module.ts`, `apps/api/test/int/patients.test.mjs` (chuyển từ `test/patients.test.mjs`), `apps/api/README.md`, `README.md`."
 
 ### L11: Outbox publish + `processed_events` (T9 phần 1)
 - FR: NFR-035, NFR-077, FR-1205 (tối thiểu)
@@ -261,9 +262,9 @@ Kiểm tra mặc định của mọi task: `pnpm typecheck && pnpm test && pnpm 
   - Given `outbox.publish(tx, event)` trong transaction nghiệp vụ, When rollback, Then không có dòng outbox; When commit, Then đúng một dòng. Payload validate bằng schema khi publish; sai → ném lỗi, không ghi.
   - `processed_events(consumer, eventId)` unique; thời hạn lưu là giá trị cấu hình (OQ-080); bảng cùng role/quyền DB như bảng lâm sàng; không log payload (NFR-077).
   - Không có loại event nào tạo bản ghi cảnh báo; `DangerAlert` không đi qua outbox (HZ-01, FR-1207).
-- Phụ thuộc: L4 (chung `apps/api/drizzle/meta`); **L15 + gate G-S2**; **OQ-003 (CSO đánh giá HZ-48…HZ-53)**
+- Phụ thuộc: L4 (chung `apps/api/drizzle/meta`); **L15 + gate G-S2**; **OQ-003 (khoa đánh giá HZ-48…HZ-53)**
 - Vùng: api
-- Task đưa vào brd-to-pr: "M1-L11 (T9-1): `apps/api/src/platform/outbox.ts` — `publish(tx, event)` ghi `outbox` cùng transaction, validate bằng `defineEvent` (E1). Schema platform `outbox` + `processed_events` (ADR-017 mục 7) và migration. Event mẫu chỉ khai trong test. PR ghi: HZ-36/48/49/50 cần CSO + khoa ký — chưa có. File: `apps/api/src/platform/{outbox,schema}.ts`, migration, test tích hợp."
+- Task đưa vào brd-to-pr: "M1-L11 (T9-1): `apps/api/src/platform/outbox.ts` — `publish(tx, event)` ghi `outbox` cùng transaction, validate bằng `defineEvent` (E1). Schema platform `outbox` + `processed_events` (ADR-017 mục 7) và migration. Event mẫu chỉ khai trong test. PR ghi: HZ-36/48/49/50 cần khoa ký — chưa có. File: `apps/api/src/platform/{outbox,schema}.ts`, migration, test tích hợp."
 
 ### L12: Relay + subscribe + worker (T9 phần 2)
 - FR: NFR-035, NFR-077, FR-1205
@@ -281,10 +282,10 @@ Kiểm tra mặc định của mọi task: `pnpm typecheck && pnpm test && pnpm 
 - Tiêu chí chấp nhận:
   - Given Valkey bị xóa sạch sau khi relay đã phát, When chạy lệnh replay outbox theo khoảng thời gian, Then event phát lại, consumer không chạy trùng (RA-03).
   - Lệnh CLI in outbox lag, độ dài DLQ và số dòng outbox bị cách ly (không mở endpoint HTTP, không thêm thư viện metric); cập nhật runbook DEPLOYMENT #5 (outbox tồn đọng/phát lại) và #19 (DLQ, phủ cả dòng cách ly) bằng lệnh thật; cảnh báo vận hành (NFR-061) đề xuất dời M5, chờ Tech lead + CNTT BV (paging OQ-049, trước M6).
-  - HAZARD-LOG: HZ-36, HZ-48, HZ-49, HZ-50, HZ-51 ghi biện pháp đã làm + tên test, đều "một phần" kèm phần còn lại và OQ (mục 5); HZ-52 ghi chú "M1 tạo worker; dead-man switch chờ OQ-081". Ghi "đã hiện thực, có test tự động; chưa QA/CSO kiểm chứng". Giữ nguyên trạng thái và mức rủi ro; tăng phiên bản + dòng lịch sử + dòng "Tham chiếu".
+  - HAZARD-LOG: HZ-36, HZ-48, HZ-49, HZ-50, HZ-51 ghi biện pháp đã làm + tên test, đều "một phần" kèm phần còn lại và OQ (mục 5); HZ-52 ghi chú "M1 tạo worker; dead-man switch chờ OQ-081". Ghi "đã hiện thực, có test tự động; chưa QA kiểm chứng". Giữ nguyên trạng thái và mức rủi ro; tăng phiên bản + dòng lịch sử + dòng "Tham chiếu".
 - Phụ thuộc: L12, L9 (chung HAZARD-LOG)
 - Vùng: api / docs
-- Task đưa vào brd-to-pr: "M1-L13 (T9-3): Lệnh replay outbox theo khoảng thời gian và lệnh in số liệu hàng đợi (script `package.json`). Runbook trong `docs/02-architecture/DEPLOYMENT.md`. Cập nhật HAZARD-LOG bằng mẫu hazard-entry, chỉ ghi biện pháp có test, ghi cần CSO + khoa ký. File: `apps/api/src/platform/{replay,queue-stats}.ts`, `apps/api/package.json`, test tích hợp, `docs/02-architecture/DEPLOYMENT.md`, `docs/04-quality/HAZARD-LOG.md`."
+- Task đưa vào brd-to-pr: "M1-L13 (T9-3): Lệnh replay outbox theo khoảng thời gian và lệnh in số liệu hàng đợi (script `package.json`). Runbook trong `docs/02-architecture/DEPLOYMENT.md`. Cập nhật HAZARD-LOG bằng mẫu hazard-entry, chỉ ghi biện pháp có test, ghi cần khoa ký. File: `apps/api/src/platform/{replay,queue-stats}.ts`, `apps/api/package.json`, test tích hợp, `docs/02-architecture/DEPLOYMENT.md`, `docs/04-quality/HAZARD-LOG.md`."
 
 ### L14: Scaffold `apps/ai-extractor` + `MockOcrAdapter` (S1)
 - FR: FR-1401 (liên quan), FR-402, FR-403, FR-405 (chỉ hình dạng hợp đồng, M3); FR-409 (chỉ ràng buộc "không làm"); BR-78; ADR-015
@@ -307,7 +308,7 @@ Kiểm tra mặc định của mọi task: `pnpm typecheck && pnpm test && pnpm 
 - Task đưa vào brd-to-pr: "M1-L15 (S2): Chạy spike BullMQ trên Valkey và PostgreSQL ngoài repo; đo hành vi khi restart; viết runbook chuyển thủ công. Ghi đề xuất kết luận + số liệu vào ADR-008 (`docs/02-architecture/ARCHITECTURE.md`, tăng phiên bản + lịch sử) và trạng thái OQ-010 dạng đề xuất. File: `docs/02-architecture/ARCHITECTURE.md`, `docs/decisions/OPEN-QUESTIONS.md`."
 
 ### Gate G-S2 (người duyệt, không phải task)
-- Nhóm dự án (chủ OQ-010) đọc ADR-008 sau L15 và chấp nhận hoặc từ chối kết luận S2; cập nhật trạng thái OQ-010. Cùng với CSO đánh giá HZ-48…HZ-53 (OQ-003), đây là gate "trước event bus" của BRD 13.2. Chưa qua thì không bắt đầu L11.
+- Nhóm dự án (chủ OQ-010) đọc ADR-008 sau L15 và chấp nhận hoặc từ chối kết luận S2; cập nhật trạng thái OQ-010. Cùng với khoa đánh giá HZ-48…HZ-53 (OQ-003), đây là gate "trước event bus" của BRD 13.2. Chưa qua thì không bắt đầu L11.
 
 ### L16a: Đồng bộ tài liệu sau `/v1/patients` thật
 - FR: FR-1401 (liên quan)
@@ -334,7 +335,7 @@ Kiểm tra mặc định của mọi task: `pnpm typecheck && pnpm test && pnpm 
 - Tiêu chí chấp nhận:
   - ADR-015 ghi kết luận S1 (hoặc "chờ spec"); OQ-009/OQ-023 ghi trạng thái, không tự đóng; OQ-008 ghi đề xuất từ PR L14.
   - PROTOTYPE-GAPS: GAP-04 bổ sung rủi ro helper fetch nền chưa gửi `X-Activity` (SEC-10); tăng phiên bản.
-  - `tasks/todo.md` + `tasks/plan.md` đánh dấu task M1 đã xong (mục CP3 về GAP-19 ghi "đã xử lý"); checklist CP4 điền để người duyệt xem, gồm HZ-54 chờ CSO và OQ-061 chờ PM xác nhận.
+  - `tasks/todo.md` + `tasks/plan.md` đánh dấu task M1 đã xong (mục CP3 về GAP-19 ghi "đã xử lý"); checklist CP4 điền để người duyệt xem, gồm HZ-54 chờ khoa và OQ-061 chờ PM xác nhận.
   - `docs/README.md`: cột phiên bản khớp mọi tài liệu đã đổi ở M1 (SRS, ARCHITECTURE, TECH-STACK, DEPLOYMENT, HAZARD-LOG, PROTOTYPE-GAPS, OPEN-QUESTIONS).
 - Phụ thuộc: L8, L10, L13, L14, L15, L16a, L17
 - Vùng: docs
@@ -348,14 +349,14 @@ L2 ─→ L1b ─→ L3 ─→ L4 ─→ L9 ─→ L5 ─→ L6 (OQ-077, Tech le
 L8 + L9 ─→ L10 (OQ-083) ─→ L16a
 L1a + L10 ─→ L17
 L15 ─→ G-S2 ┐
-OQ-003 (CSO) ┼─→ L11 (sau L4) ─→ L12 (sau L7) ─→ L13
+Khoa đánh giá HZ ┼─→ L11 (sau L4) ─→ L12 (sau L7) ─→ L13
 L8 + L10 + L13 + L14 + L15 + L16a + L17 ─→ L16b
 ```
 
 - **Song song được (không chung file, không phụ thuộc):** L1a, L2, L14, L15 lúc bắt đầu; L1a với L1b (không chung file); L11 với L5–L10 (L11 không sửa `package.json`, `app.module.ts`, `platform.module.ts`; L5–L10 không có migration vì L1b đã đủ cột và trạng thái challenge/TOTP ở Valkey; `platform/clock.ts`, `platform/outbox.ts` là hàm thường, không đăng ký DI); L17 với L11–L13; L16a với L11–L13.
 - **Ngoại lệ chung file duy nhất:** `pnpm-lock.yaml` đổi ở L1b, L5, L6, L7, L12, L14, L17. Task merge sau rebase và chạy lại `pnpm install`, không sửa tay lockfile.
 - **Nối tiếp bắt buộc (chung file):** L2 → L1b (`test/env.mjs`); L1b → L3 → L4 → L11 (`apps/api/drizzle/meta`); L3 → L9 → L5 → L7 (`app.module.ts`); L5 → L6 → L7 (`auth.controller.ts`, `package.json`); L7 → L8 (`auth.guard.ts`, `identity/index.ts`); L8 → L10 (`identity/*`, `auth.controller.ts`); L7 → L12 (`apps/api/package.json`); L9 → L13 (`HAZARD-LOG.md`); L15 → L16b (`ARCHITECTURE.md`, `OPEN-QUESTIONS.md`); L17 → L16b (`PROTOTYPE-GAPS.md`).
-- **Checkpoint (theo `tasks/plan.md`):** CP2 sau L1a–L4, L9; CP3 sau L5–L8, L10 (checklist gồm HZ-54 đã ghi, chờ CSO); gate event bus G-S2 + OQ-003 trước L11; CP4 thoát M1 sau L16b (checklist gồm CSO đánh giá HZ-54).
+- **Checkpoint (theo `tasks/plan.md`):** CP2 sau L1a–L4, L9; CP3 sau L5–L8, L10 (checklist gồm HZ-54 đã ghi, chờ khoa); gate event bus G-S2 + OQ-003 trước L11; CP4 thoát M1 sau L16b (checklist gồm khoa đánh giá HZ-54).
 - **Khác `tasks/todo.md`:** T4a tách thành L1a, L1b và L2; T6b tách L6, L7; T8 tách L9, L10; T9 tách L11–L13; thêm L17 (FR-1406 mock); `test:int` làm ở L1b vì T4a đã cần; T5 (L3) trước T4b (L4); `access_grants.kind` chỉ `breakGlass` ở M1 (OQ-033); trạng thái MFA ở Valkey; bộ đếm khóa FR-1003 đề xuất dời M2 (chờ PO, mục 4); sửa SRS/TECH-STACK tách sang L16a; số liệu hàng đợi (T9 "endpoint/metric") làm bằng lệnh CLI ở L13, không mở endpoint.
 
 ## 8. Ngoài phạm vi, giả định và rủi ro
@@ -368,7 +369,7 @@ L8 + L10 + L13 + L14 + L15 + L16a + L17 ─→ L16b
 - Chỉ dùng dữ liệu tổng hợp; không đọc `client-docs/`.
 
 **Rủi ro:**
-- CSO chưa được cử (OQ-003): L11–L13 bị chặn, nên M1 chưa thoát được. Giảm thiểu: PM gửi văn bản cử CSO ngay; các task khác vẫn chạy.
+- Khoa chưa đánh giá HZ-48…HZ-53: L11–L13 bị chặn, nên M1 chưa thoát được. Giảm thiểu: gửi hazard log cho khoa sớm; các task khác vẫn chạy.
 - OQ-077, OQ-083 hoặc duyệt dependency chậm: L6, L7, L10 dừng; vì L10 là closing task của FR-1403/FR-1405 và L17 close FR-1406, chuỗi xác thực L5–L10 nằm trên critical path thoát M1.
 - L17 đổi khoảng vài trăm literal id trong `mock.ts`/`core.test.ts` (thay cơ học bằng hằng); màn hình giữ hàm cũ nên không phải sửa 19 file web/mobile. Rủi ro còn lại: màn hình chưa dùng hình dạng hợp đồng (GAP-28) cho tới khi chuyển theo milestone.
 - OQ-007 đổi ORM: làm lại L1b, L3, L4, L11.
@@ -412,7 +413,7 @@ Ký hiệu: T = review-trace, C = review-clinical, S = review-slices; số theo 
 | C-I2 (HZ-51, HZ-52) | L13 cập nhật. |
 | C-I3, S-I5 (deactivate/thu hồi phiên) | L7: phiên thu hồi hoặc deactivate → 401; `locked` chờ OQ-078. |
 | C-I5 (L14 hazard + FR-403) | Thêm tiêu chí FR-403; `sheetDate`/`identity` dời M3; HZ-04/05/06/18 ở mục 5. |
-| C-Su2 (CSO + khoa) | Sửa mục 5, L11, L13. |
+| C-Su2 (khoa) | Sửa mục 5, L11, L13. |
 | C-Su3 (NFR-015) | Thêm vào danh sách NFR. |
 | C-Su4 (neo HZ-01) | Tiêu chí L11. |
 | C-Su5 (Valkey AOF local) | Giả định mục 8. |
@@ -447,10 +448,10 @@ Ký hiệu như Phụ lục A, hậu tố "2" cho vòng 2 (vd. C2-Cr1).
 | C2-I2 (validate khi consume; dòng cách ly im lặng) | L12 parse khi consume → DLQ ngay; L13 CLI in số dòng cách ly, runbook #19 phủ dòng cách ly. |
 | C2-I3 (HZ-36/48/51 ghi rộng) | Mục 5, L13 ghi cả năm HZ là "một phần" kèm phần còn lại; L10 có test HTTP thu hồi grant cho HZ-51. |
 | C2-Su1 (HZ-54 ở gate) | Dòng OQ-003 mục 4; checklist CP3/CP4. |
-| C2-Su2 (trạng thái HZ-54, câu mục 5 sổ) | "Mở (đề xuất — chờ CSO)"; L9 sửa câu "HZ-48…HZ-54". |
+| C2-Su2 (trạng thái HZ-54, câu mục 5 sổ) | "Mở (đề xuất — chờ khoa)"; L9 sửa câu "HZ-48…HZ-54". |
 | C2-Su3 (một mốc `now`) | Mục 5, L9, L10: `now` từ DB, không dùng `clock.ts` cho phạm vi. |
 | C2-Su4 (refresh của tài khoản không `active`) | Tiêu chí L6. |
-| C2-Su5 (chưa kiểm chứng) | L13 ghi "đã hiện thực, có test tự động; chưa QA/CSO kiểm chứng". |
+| C2-Su5 (chưa kiểm chứng) | L13 ghi "đã hiện thực, có test tự động; chưa QA kiểm chứng". |
 | S2-Cr1, T2-I4 (`events.test.mjs`) | L1a thêm `events.test.mjs` + mọi fixture dùng `idSchema`; ghi `aggregateId` là UUID. |
 | S2-Cr2 (L17 quá lớn) | Quyết định gate vòng 2: hàm mock dạng hợp đồng mới, hằng UUID, `id()` UUID, giữ hàm màn hình, GAP-28; thêm `session.ts`, `types.ts`, PROTOTYPE-GAPS. |
 | S2-I1 (role SQL) | L1b tách SQL cluster/theo DB, thêm `infra/postgres/init/*`, URL bootstrap trong env test, ghi chú `down -v`. |

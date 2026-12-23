@@ -21,7 +21,7 @@ type Role = StaffInviteBody['role']
 
 const INVITE_MS = authPolicy.inviteTtlHours * 3_600_000
 // FR-1004 / FR-901: an invite for a clinical role waits for the head. `head` counts too: it sees every record, so
-// skipping the approval for it would be the easiest way around the rule (proposal, pending PO + CSO).
+// skipping the approval for it would be the easiest way around the rule (proposal, pending PO).
 const NEEDS_APPROVAL: readonly Role[] = ['nurse', 'doctor', 'head']
 const ACTIVATE_MAX_TRIES = 5
 

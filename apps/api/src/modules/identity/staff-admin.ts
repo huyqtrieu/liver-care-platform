@@ -16,7 +16,7 @@ const invalid = (path: string, code: string, message: string) =>
 /**
  * FR-901, FR-1008 (M2-L15b): what the admin changes directly — role and account status. Invites (L14), teams and MFA
  * reset (L15a) go through the head instead. A role change without approval can be used to get around the two-person
- * rule (raise someone to head, who then approves): SRS deviation, proposal pending PO + CSO + department (HZ-58).
+ * rule (raise someone to head, who then approves): SRS deviation, proposal pending PO + department (HZ-58).
  */
 @Injectable()
 export class StaffAdminService {
