@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.10 (M1-L16b 2026-12-23: OQ-008 đề xuất, OQ-009/OQ-023 trạng thái spike S1) |
+| Phiên bản | 1.11 (2026-12-23: event bus M1 merge vào main trước khi CSO đánh giá — quyết định người dùng) |
 | Ngày | 2026-12-23 |
 | Chủ sở hữu sổ | PM (cập nhật); BA rà soát vết truy |
 | Phạm vi | Mọi câu hỏi mở / mục chờ chốt của BRD, SRS, ARCHITECTURE, DEPLOYMENT, TECH-STACK, HAZARD-LOG, TEST-STRATEGY |
@@ -11,6 +11,7 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 1.11 | 2026-12-23 | OQ-003: người dùng quyết định merge M1 vào `main`, gồm event bus M1-L11…L13, **trước khi CSO đánh giá HZ-48…HZ-53** (thay cho cổng "không merge trước CSO" ghi ở 1.9). Lý do: M1 không có consumer nào, nên chưa đường cảnh báo hay thông báo nào chạy qua event bus. Đánh giá của CSO vẫn bắt buộc trước khi thêm consumer đầu tiên (M3/M5). |
 | 1.10 | 2026-12-23 | M1-L16b: OQ-008 ghi đề xuất từ M1-L14 (worker gọi `ai-extractor` qua HTTP nội bộ, không route công khai); OQ-009/OQ-023 ghi trạng thái spike S1 — chờ spec, M1 chạy `MockOcrAdapter`, spike thật đề xuất dời M3. Không OQ nào được đóng. |
 | 1.9 | 2026-12-23 | M1-L11: OQ-010 — người dùng chấp nhận tạm đề xuất kết luận spike S2 thay mặt Nhóm dự án (gate G-S2), Nhóm dự án xác nhận; L11–L13 làm trên nhánh riêng, **không merge trước khi CSO đánh giá HZ-48…HZ-53 (OQ-003)**. OQ-080 — giá trị tạm 30 / 30 / 14 ngày cấu hình qua env (`OUTBOX_RETENTION_DAYS`, `PROCESSED_EVENTS_RETENTION_DAYS`, `DLQ_RETENTION_DAYS`). Cả hai vẫn Mở. |
 | 1.8 | 2026-12-23 | M1-L10: OQ-083 ghi lựa chọn tạm của người dùng — người bệnh ngoài phạm vi trả 404 `NOT_FOUND` giống hồ sơ không tồn tại, audit `denied`; trạng thái vẫn Mở, chờ PO + CNTT BV. |
@@ -40,7 +41,7 @@
 |---|---|---|---|---|---|---|
 | OQ-001 | **Nhân sự dự án từ M1** (đề xuất): tech lead, backend, web FE, mobile, DevOps, QA, PO/PM (bán thời gian), CSO (khoa cử); xác nhận capacity sprint 1. **Bổ sung 2026-12-22 (review CP1 — RA-08):** hiện chỉ **1 nhà phát triển** (bus factor 1) trong khi kế hoạch giả định đội 7+ vai trò và lát cắt song song M2–M5 — đề xuất ghi thành rủi ro dự án có trigger (chưa chốt nhân sự khi qua checkpoint kế tiếp → báo BGĐ); chờ nhà thầu + BGĐ | Toàn bộ kế hoạch M1–M9 | Nhà thầu + BGĐ | Sprint 0 | Mở | Mới (audit R2 — F15) |
 | OQ-002 | **Baseline và quy trình làm việc**: commit baseline + tag bản tài liệu đem ký; backlog, Definition of Ready/Done, nhịp sprint | Toàn bộ kế hoạch M1–M9 | PO + PM | Sprint 0 | Mở | Mới (audit R2 — F15) |
-| OQ-003 | **Cử Clinical Safety Officer** và phê duyệt quy trình quản lý rủi ro lâm sàng (HAZARD-LOG mục 4); cần trước khi làm event bus T9 vì HZ-48…HZ-53 chờ CSO đánh giá. **Chưa khởi động tại 2026-12-22** (review CP1 — RA-10): đề xuất gửi văn bản chính thức ngay, PM theo dõi ngày gửi/hạn trả lời. | BR-77 | Khoa | Sprint 0 | Mở | HAZARD §6 #1 |
+| OQ-003 | **Cử Clinical Safety Officer** và phê duyệt quy trình quản lý rủi ro lâm sàng (HAZARD-LOG mục 4); cần trước khi làm event bus T9 vì HZ-48…HZ-53 chờ CSO đánh giá. **Chưa khởi động tại 2026-12-22** (review CP1 — RA-10): đề xuất gửi văn bản chính thức ngay, PM theo dõi ngày gửi/hạn trả lời. **2026-12-23 (người dùng):** event bus M1 (outbox, relay, worker — chưa có consumer) đã merge vào `main` trước khi CSO đánh giá; CSO phải đánh giá HZ-48…HZ-53 trước khi thêm consumer đầu tiên (M3/M5). | BR-77 | Khoa | Sprint 0 | Mở | HAZARD §6 #1 |
 | OQ-004 | **Phân tầng MoSCoW V1** (BRD mục 6.0) | BRD 6.0 (mọi FR) | PO đề xuất, khoa duyệt | Sprint 0 | Mở | BRD §14 #34 |
 | OQ-005 | **Kế hoạch dự án và ngân sách**: ngày M7–M9, thứ tự release, ước lượng chi phí (phát triển, hạ tầng, vendor, nhân sự vận hành); ngân sách capex/opex, báo giá VNG/FPT, VM + băng thông LiveKit self-host, VPN cloud ↔ BV, SMS — cần báo giá chính thức | BRD 13.2 (M1–M9) | BGĐ + CNTT BV + PO | Sprint 0 | Mở | BRD §14 #30 (phần kế hoạch/chi phí); DEPLOYMENT #3 |
 | OQ-006 | **Nhà cung cấp SMS/Zalo ZNS** cho (a) OTP đăng nhập người bệnh (FR-1005, Must — phụ thuộc cứng V1) và (b) kênh dự phòng cảnh báo "Nguy hiểm" (FR-1206; Should — nâng thành Must khi chốt; trước đó điều dưỡng trực gọi điện thủ công). Chọn vendor ở Sprint 0; đăng ký SMS brandname/Zalo OA **cần xong trước M2**; phương án tạm kích hoạt tài khoản qua nhân viên tại khoa — đề xuất. **Chưa khởi động tại 2026-12-22** (review CP1 — RA-10): đề xuất gửi văn bản chính thức ngay, PM theo dõi ngày gửi/hạn trả lời. | FR-1005, FR-1206 | CNTT BV + pháp chế (khoa duyệt phương án tạm) | Sprint 0 | Mở | BRD §14 #5; DEPLOYMENT #4; TECH-STACK #6 |
