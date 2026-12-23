@@ -13,6 +13,7 @@ import './patients/team-coverage.route'
 import './access/access-grant.route'
 import './access/care-team.route'
 import './access/my-records.route'
+import './labs/labs.route'
 
 export function buildOpenApiDocument() {
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({

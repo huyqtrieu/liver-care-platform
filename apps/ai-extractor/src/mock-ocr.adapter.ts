@@ -1,9 +1,9 @@
-import { type ExtractedLab, extractionResultSchema } from '@liver-care/contracts'
+import { type ExtractedLabInput, extractionResultSchema } from '@liver-care/contracts'
 import type { OcrProvider } from './ocr-provider.ts'
 
 // Synthetic sheet for dev/CI (ADR-015): invented values, never from client-docs/. Includes the cases the review
 // flow must handle — a unit as printed, no unit, an unreadable number (null, not guessed), a qualitative result.
-const LAB_SHEET: ExtractedLab[] = [
+const LAB_SHEET: ExtractedLabInput[] = [
   {
     key: 'bilirubin',
     value: 85.2,

@@ -26,7 +26,7 @@ test('lab sheet: every value parses, keeps its printed unit and verbatim source 
 
 test('non-lab kinds return no labs; every DocKind is accepted', async () => {
   for (const kind of docKindSchema.options.filter((k) => k !== 'xetNghiem'))
-    assert.deepEqual(await mockOcrAdapter.extract(PDF, kind), { labs: [] })
+    assert.deepEqual((await mockOcrAdapter.extract(PDF, kind)).labs, [])
 })
 
 test('the schema has no room for a diagnosis or any other extra field (FR-403)', () => {
