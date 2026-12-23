@@ -90,6 +90,8 @@ services:
       REDIS_URL: redis://:${VALKEY_PASSWORD:-liver_care_dev}@valkey:6379
       JWT_ACCESS_SECRET: dev-only-jwt-secret-not-for-production
       AES_KEY_CURRENT: ZGV2LW9ubHktYWVzLWtleS1ub3QtZm9yLXByb2QhISE= # "dev-only-aes-key-not-for-prod!!!"
+      PHONE_HMAC_KEY: ZGV2LW9ubHktcGhvbmUtaG1hYy1rZXktbm90LXByb2Q= # "dev-only-phone-hmac-key-not-prod"
+      TOKEN_HASH_PEPPER: ZGV2LW9ubHktdG9rZW4tcGVwcGVyLW5vdC1wcm9kISE= # "dev-only-token-pepper-not-prod!!"
     ports: ["127.0.0.1:${API_PORT:-3200}:3200"]
     depends_on:
       postgres: { condition: service_healthy }
