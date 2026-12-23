@@ -10,6 +10,8 @@ const key32 = z
 
 // docker-compose MinIO dev values; production must replace the secret (refine below).
 const DEV_S3_SECRET = 'liver-care-dev-secret'
+// docker-compose `ai-extractor` dev token; production must replace it (refine below).
+const DEV_AI_EXTRACTOR_TOKEN = 'dev-only-ai-extractor-token-not-for-production'
 
 // Each key has one purpose; equal keys would let one leak or rotation affect the others (M1-L2 BR-4).
 const KEY_NAMES = ['AES_KEY_CURRENT', 'PHONE_HMAC_KEY', 'TOKEN_HASH_PEPPER'] as const
@@ -89,6 +91,15 @@ const envSchema = z
     CLAMAV_SCAN_TIMEOUT_MS: z.coerce.number().int().min(1000).default(60_000),
     // Retries after a timed-out or failed scan before `failed` (D8): 2 is provisional (giá trị tạm, chưa duyệt — HZ-62).
     CLAMAV_SCAN_RETRIES: z.coerce.number().int().min(0).max(10).default(2),
+    // Internal `ai-extractor` (D3, private network). Unset or empty = AI reading off: @AiGate() routes answer 503.
+    AI_EXTRACTOR_URL: z
+      .url({ protocol: /^https?$/ })
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    // Service token sent as `Authorization: Bearer` to `POST /extract`; same value as the extractor's own env.
+    AI_EXTRACTOR_TOKEN: secret.default(DEV_AI_EXTRACTOR_TOKEN),
+    // Per-request OCR deadline (D8, NFR-005): 30 s is a proposal pending approval (đề xuất cần duyệt, OQ-023 SLA).
+    AI_EXTRACT_TIMEOUT_MS: z.coerce.number().int().min(1000).default(30_000),
     // NFR-060: pino level; `silent` for tests.
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })
@@ -104,6 +115,10 @@ const envSchema = z
     path: ['S3_SECRET_KEY'],
     message: 'must be set in production (dev default rejected)',
   })
+  .refine(
+    (e) => e.NODE_ENV !== 'production' || !e.AI_EXTRACTOR_URL || e.AI_EXTRACTOR_TOKEN !== DEV_AI_EXTRACTOR_TOKEN,
+    { path: ['AI_EXTRACTOR_TOKEN'], message: 'must be set in production (dev default rejected)' },
+  )
   // Presigned URLs travel over the Internet to clients (NFR-016 TLS).
   .refine((e) => e.NODE_ENV !== 'production' || e.S3_PUBLIC_ENDPOINT.startsWith('https://'), {
     path: ['S3_PUBLIC_ENDPOINT'],

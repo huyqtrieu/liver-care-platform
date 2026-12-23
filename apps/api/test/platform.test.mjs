@@ -118,6 +118,27 @@ test('M3.3a S3 env: dev defaults match MinIO; production rejects the dev secret 
   assert.throws(() => parseEnv({ ...TEST_ENV, S3_ENDPOINT: 'ftp://minio:9000' }), /S3_ENDPOINT/)
 })
 
+test('M3.8a AI env: URL optional (empty = unset); production rejects the dev token only when the URL is set', () => {
+  const dev = parseEnv(TEST_ENV)
+  assert.equal(dev.AI_EXTRACTOR_URL, undefined)
+  assert.equal(dev.AI_EXTRACT_TIMEOUT_MS, 30_000)
+  assert.equal(parseEnv({ ...TEST_ENV, AI_EXTRACTOR_URL: '' }).AI_EXTRACTOR_URL, undefined)
+  assert.throws(() => parseEnv({ ...TEST_ENV, AI_EXTRACTOR_URL: 'ftp://ai:3300' }), /AI_EXTRACTOR_URL/)
+  assert.throws(() => parseEnv({ ...TEST_ENV, AI_EXTRACTOR_TOKEN: 'short' }), /AI_EXTRACTOR_TOKEN/)
+  const prod = { ...TEST_ENV, ...PROD_S3, NODE_ENV: 'production', REDIS_URL: 'rediss://:pw@valkey:6380' }
+  assert.doesNotThrow(() => parseEnv(prod))
+  const withUrl = { ...prod, AI_EXTRACTOR_URL: 'http://ai-extractor:3300' }
+  assert.throws(
+    () => parseEnv(withUrl),
+    (err) => {
+      assert.match(err.message, /AI_EXTRACTOR_TOKEN/)
+      assert.doesNotMatch(err.message, /dev-only-ai-extractor-token/)
+      return true
+    },
+  )
+  assert.doesNotThrow(() => parseEnv({ ...withUrl, AI_EXTRACTOR_TOKEN: 'p'.repeat(40) }))
+})
+
 // Test-only controller, decorated by hand (.mjs has no decorator syntax): POST /v1/echo validates a zod DTO.
 class EchoDto extends createZodDto(z.object({ name: z.string().min(2), age: z.number().int() }).strict()) {}
 class EchoController {
