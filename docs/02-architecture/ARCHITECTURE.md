@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.28 — phê duyệt hai người: gán nhóm, reset MFA (M2-L15a), 2026-12-23 |
+| Phiên bản | 1.29 — đổi vai trò, khóa, ngừng tài khoản (M2-L15b), 2026-12-23 |
 | Ngày | 2026-12-23 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -54,6 +54,7 @@
 | 1.26 | 2026-12-23 | M2-L8b: module `identity` thêm `POST /v1/auth/patient/otp{,/verify}` (công khai); trạng thái mã (hash có pepper, thời điểm cấp, số lần thử) và cửa sổ gửi lưu trong Valkey theo blind index số điện thoại, quyết định theo `platform/clock`; `platform` thêm interface `SmsSender` (`SMS_PROVIDER`, chỉ có provider giả cho tới khi chốt vendor — OQ-006, nên chưa có egress SMS); xác minh đúng → phiên M2-L8a. |
 | 1.27 | 2026-12-23 | M2-L14: module `identity` thêm bảng `staff_invites` (token hash, 72 giờ, dùng 1 lần, khóa TOTP sinh khi gửi) và `staff_approvals` (nơi lưu đề nghị chờ head duyệt — FR-901; CHECK người quyết định khác người đề nghị) — migration `0010_staff_invites`; `POST /v1/staff/invites`, `GET /v1/staff/approvals`, `POST /v1/staff/approvals/:id/{approve,reject}`, `GET|POST /v1/auth/activation/:token` (công khai); liên kết gửi qua `SmsSender` (`WEB_PUBLIC_URL`). Gán nhóm không thuộc lời mời: đề nghị gán nhóm có duyệt ở M2-L15a. |
 | 1.28 | 2026-12-23 | M2-L15a: sự kiện miền đầu tiên `identity.staffTeamsApproved.v1` (identity phát trong transaction duyệt; consumer `access.applyStaffTeams` trong worker ghi `team_members`, bảng `staff_team_versions` giữ phiên bản đã áp dụng để bỏ qua sự kiện cũ tới muộn) — đúng ADR-017 (lệnh liên module qua outbox). `staff_approvals` thêm loại `teams`, `mfaReset`; `staff_invites.purpose` (`activate`/`mfaReset`) — migration `0011`. `GET /v1/staff` (`user:read`) cho trang admin. |
+| 1.29 | 2026-12-23 | M2-L15b: module `identity` thêm `PATCH /v1/staff/:id/role` và `POST /v1/staff/:id/status` (`user:manage`, khóa dòng `staff_users` trong transaction, khóa/ngừng gọi `revokeSessions`); web `/admin/staff` có thao tác trực tiếp của admin và mở khóa đăng nhập (endpoint M2-L2). |
 
 ### 0.2 Quy ước ID
 

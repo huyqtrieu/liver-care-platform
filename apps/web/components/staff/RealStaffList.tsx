@@ -18,20 +18,21 @@ import {
 } from '@liver-care/ui'
 import { UserPlus } from 'lucide-react-native'
 import { useRouter } from 'next/navigation'
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 import { YStack } from 'tamagui'
 import { PageHead, Shell } from '@/components/Shell'
 import { BffError } from '@/lib/client/fetch'
 import { requestMfaReset, staffList } from '@/lib/client/staff'
 import { RealStaffApprovals } from './RealStaffApprovals'
+import { StaffActions } from './StaffActions'
 
 export type Staff = StaffList['data'][number]
 
 /**
- * /admin/staff on the real API (M2-L15a): every account with role, status, 2FA and teams; the head's approval box on
- * top. Row actions are requests the head approves (FR-901); `extraActions` lets M2-L15b add the direct ones.
+ * /admin/staff on the real API (M2-L15a/b): every account with role, status, 2FA and teams; the head's approval box on
+ * top. Row actions: requests the head approves (MFA reset, FR-901) and the admin's direct changes (M2-L15b).
  */
-export function RealStaffList({ extraActions }: { extraActions?: (s: Staff, done: () => void) => ReactNode }) {
+export function RealStaffList() {
   const me = useMe()
   const router = useRouter()
   const list = useQuery(() => staffList().catch(() => Promise.reject(new Error('Không tải được nhân sự. Thử lại.'))))
@@ -117,8 +118,8 @@ export function RealStaffList({ extraActions }: { extraActions?: (s: Staff, done
               expand={(s) =>
                 manage && s.id !== me?.id ? (
                   <YStack gap={10}>
+                    <StaffActions staff={s} onDone={list.reload} />
                     <MfaReset staff={s} />
-                    {extraActions?.(s, list.reload)}
                   </YStack>
                 ) : (
                   <Caption>{s.id === me?.id ? 'Không tự thay đổi tài khoản của mình.' : 'Chỉ xem.'}</Caption>

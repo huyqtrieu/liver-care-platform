@@ -10,22 +10,27 @@ import {
   staffListSchema,
   staffParamsSchema,
   staffRequestResultSchema,
+  staffRoleBodySchema,
+  staffStatusBodySchema,
   staffTeamsBodySchema,
   staffUnlockBodySchema,
 } from '@liver-care/contracts'
-import { Body, Controller, Get, HttpCode, Param, Post, Req } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Req } from '@nestjs/common'
 import { createZodDto, ZodSerializerDto } from 'nestjs-zod'
 import { RequirePerm } from '../../common/require-perm.decorator'
 import { ApprovalService } from './approvals'
 import { InviteService } from './invites'
 import type { AuthedRequest } from './jwt.strategy'
 import { LockoutService } from './lockout'
+import { StaffAdminService } from './staff-admin'
 
 class StaffParams extends createZodDto(staffParamsSchema) {}
 class StaffUnlockBody extends createZodDto(staffUnlockBodySchema) {}
 class StaffInviteBody extends createZodDto(staffInviteBodySchema) {}
 class ApprovalParams extends createZodDto(staffApprovalParamsSchema) {}
 class StaffTeamsBody extends createZodDto(staffTeamsBodySchema) {}
+class StaffRoleBody extends createZodDto(staffRoleBodySchema) {}
+class StaffStatusBody extends createZodDto(staffStatusBodySchema) {}
 
 @Controller('staff')
 export class StaffAdminController {
@@ -33,7 +38,24 @@ export class StaffAdminController {
     private readonly lockout: LockoutService,
     private readonly invites: InviteService,
     private readonly approval: ApprovalService,
+    private readonly admin: StaffAdminService,
   ) {}
+
+  /** PATCH /v1/staff/:id/role (FR-901, M2-L15b): direct, audited; never one's own; the last admin stays. */
+  @RequirePerm('user:manage')
+  @Patch(':id/role')
+  @HttpCode(204)
+  changeRole(@Param() { id }: StaffParams, @Body() body: StaffRoleBody, @Req() { user }: AuthedRequest) {
+    return this.admin.changeRole(user, id, body)
+  }
+
+  /** POST /v1/staff/:id/status (FR-901, FR-1008): lock or deactivate ends sessions at once; back to active. */
+  @RequirePerm('user:manage')
+  @Post(':id/status')
+  @HttpCode(204)
+  setStatus(@Param() { id }: StaffParams, @Body() body: StaffStatusBody, @Req() { user }: AuthedRequest) {
+    return this.admin.setStatus(user, id, body)
+  }
 
   /** GET /v1/staff (M2-L15a): accounts, roles, status, teams for the admin pages. */
   @RequirePerm('user:read')

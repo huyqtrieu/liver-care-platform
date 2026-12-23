@@ -28,3 +28,11 @@ export const requestTeams = (staffId: string, teamIds: string[]) =>
   bff<StaffRequestResult>(`/api/v1/staff/${encodeURIComponent(staffId)}/teams`, { body: { teamIds } })
 export const requestMfaReset = (staffId: string) =>
   bff<StaffRequestResult>(`/api/v1/staff/${encodeURIComponent(staffId)}/mfa-reset`, { method: 'POST', body: {} })
+
+/** M2-L15b (FR-901, FR-1008) and the M2-L2 unlock: direct admin changes, each with its audit row. */
+export const changeRole = (staffId: string, role: StaffList['data'][number]['role']) =>
+  bff<void>(`/api/v1/staff/${encodeURIComponent(staffId)}/role`, { method: 'PATCH', body: { role } })
+export const setStaffStatus = (staffId: string, status: 'active' | 'locked' | 'deactivated', reason: string) =>
+  bff<void>(`/api/v1/staff/${encodeURIComponent(staffId)}/status`, { body: { status, reason } })
+export const unlockStaff = (staffId: string, reason: string) =>
+  bff<void>(`/api/v1/staff/${encodeURIComponent(staffId)}/unlock`, { body: { reason } })

@@ -14,6 +14,7 @@ import { MfaService } from './mfa'
 import { OtpService } from './otp'
 import { PatientAuthController } from './patient-auth.controller'
 import { ReauthService } from './reauth'
+import { StaffAdminService } from './staff-admin'
 import { StaffAdminController } from './staff-admin.controller'
 import { TokenService } from './tokens'
 
@@ -37,6 +38,7 @@ import { TokenService } from './tokens'
     OtpService,
     InviteService,
     ApprovalService,
+    StaffAdminService,
   ],
   exports: [AuthService, TokenService],
 })

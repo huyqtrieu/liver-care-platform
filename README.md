@@ -138,6 +138,8 @@ NestJS 11, default port 3200 (override with `PORT`). Current endpoints:
 | GET    | `/v1/staff`                       | Staff accounts with role, status, 2FA, teams (`user:read`)                                  |
 | POST   | `/v1/staff/:id/teams`             | Request a nurse's/doctor's new team set; applied after the head approves (`team:manage`)    |
 | POST   | `/v1/staff/:id/mfa-reset`         | Request an MFA reset; after approval sessions end and a new link goes out (`user:manage`)   |
+| PATCH  | `/v1/staff/:id/role`              | Admin changes a role directly; never their own; the last admin stays (`user:manage`)        |
+| POST   | `/v1/staff/:id/status`            | Lock, deactivate (sessions end at once) or reactivate, with a reason (`user:manage`)        |
 
 Build with `pnpm api:build` (→ `dist/`). Contracts: `packages/contracts/openapi/openapi.json`. Web and mobile still
 use the mock in `packages/core/src/api.ts` until they switch to the API. See `apps/api/README.md`.
