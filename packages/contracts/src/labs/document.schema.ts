@@ -92,6 +92,38 @@ export const extractedValueSchema = extractedLabSchema.extend({
 })
 export type ExtractedValue = z.infer<typeof extractedValueSchema>
 
+const idMatchSchema = z.enum(['match', 'unsure', 'mismatch'])
+
+/**
+ * Server-side identity check of the read against the record (HZ-18, D21, D26), as approval will apply it; the review
+ * screen shows it (M3.13). `blocked`/`needsTick` are the server's final verdict, D26 included.
+ */
+export const identityReviewSchema = z.object({
+  name: idMatchSchema,
+  dob: idMatchSchema,
+  code: idMatchSchema,
+  /** A code was printed but not in the hospital's format (another lab's PID). */
+  codeOutside: z.boolean(),
+  /** The child's own name, or only the mother's/caregiver's ("CON BÀ …"); null when the name did not match. */
+  nameVia: z.enum(['child', 'parent']).nullable(),
+  /** Approval refused with 409 IDENTITY_MISMATCH, no override (D21; D26 ≥ 2 records or undetermined). */
+  blocked: z.boolean(),
+  /** Approval needs `identityConfirmed`. */
+  needsTick: z.boolean(),
+  /**
+   * D26, mother-name-only match without DOB/code: the other records of that mother/caregiver hospital-wide. Siblings in
+   * the reviewer's scope by name; the rest only counted. `undetermined`: the count could not be made (treated as ≥ 2).
+   */
+  parentOnly: z
+    .object({
+      siblings: z.array(z.object({ id: patientIdSchema, code: z.string(), name: z.string(), dob: isoDateSchema })),
+      othersOutOfScope: z.number().int().min(0),
+      undetermined: z.boolean(),
+    })
+    .nullable(),
+})
+export type IdentityReview = z.infer<typeof identityReviewSchema>
+
 export const documentExtractionSchema = z.object({
   documentId: idSchema,
   ai: aiStatusSchema,
@@ -102,5 +134,7 @@ export const documentExtractionSchema = z.object({
   sheetDate: isoDateSchema.nullable(),
   quality: pageQualitySchema.nullable(),
   adapterVersion: z.string().nullable(),
+  /** Null without a current read (M3.11, additive). */
+  identityCheck: identityReviewSchema.nullable(),
 })
 export type DocumentExtraction = z.infer<typeof documentExtractionSchema>

@@ -14,6 +14,7 @@ import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm'
 import type Redis from 'ioredis'
 import type { z } from 'zod'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
+import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
 import { publish } from '../../platform/outbox'
@@ -22,6 +23,7 @@ import { STORAGE, type Storage } from '../../platform/storage'
 import { hasValidConsent, scopeFilter } from '../access'
 import { patientTeamId } from '../patients'
 import { EXTRACT_REQUEST_ACTION, takeExtractSlot } from './extract-limit'
+import { reviewIdentity } from './identity-review'
 import { documentExtractions, extractedValues, medicalDocuments } from './schema'
 import { toDocument } from './uploads.service'
 
@@ -52,6 +54,7 @@ export class DocumentsService {
     @Inject(STORAGE) private readonly storage: Storage,
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(ENV) private readonly env: Env,
+    @Inject(FIELD_CRYPTO) private readonly crypto: FieldCrypto,
   ) {}
 
   /** Newest first; scope sits in the WHERE clause too (HZ-54), so totalItems counts only readable rows. */
@@ -251,6 +254,10 @@ export class DocumentsService {
           .where(eq(extractedValues.documentId, documentId))
           .orderBy(asc(extractedValues.page), asc(extractedValues.key))
       : []
+    // The verdict approval will apply (HZ-18, D26), so the review screen shows it before anyone decides (M3.13).
+    const identityCheck = read
+      ? await reviewIdentity(this.db, this.crypto, me, now, doc.patientId, read.identity ?? null)
+      : null
     await this.audit.record(this.db, {
       actor: actorOf(me),
       category: 'view',
@@ -283,6 +290,7 @@ export class DocumentsService {
       sheetDate: read?.sheetDate ?? null,
       quality: (read?.quality ?? null) as Extraction['quality'],
       adapterVersion: read?.adapterVersion ?? null,
+      identityCheck,
     }
   }
 

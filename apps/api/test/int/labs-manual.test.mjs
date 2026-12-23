@@ -77,6 +77,8 @@ const EDITORS = {
   head: () => staffUser('head'),
 }
 const ENTRY = { code: 'bilirubin', value: 2, unit: 'mg/dL', sampledAt: '2026-12-01' }
+const approvedEvents = (labId) =>
+  q("SELECT envelope FROM outbox WHERE type = 'lab.approved.v1' AND envelope->>'aggregateId' = $1", [labId])
 const auditOf = (id) =>
   q(
     "SELECT category, outcome, patient_id, actor_id FROM audit_events WHERE action = 'lab.manualEntry' AND target_id = $1",
@@ -272,6 +274,9 @@ describe('two-person approval (FR-408, D23, HZ-07; SRS 6.7 document:approve)', (
       assert.deepEqual(await approveAudit(lab.id), [
         { outcome: 'ok', actor_id: me.id, actor_role: role, patient_id: patientA },
       ])
+      // M3.11: approval publishes lab.approved.v1; a pending entry never did.
+      const [{ envelope }] = await approvedEvents(lab.id)
+      assert.deepEqual(envelope.payload, { labResultIds: [lab.id], documentId: null })
       const listed = labResultListSchema.parse((await list(me.token, patientA, '?pageSize=100')).body)
       assert.ok(listed.data.some((r) => r.id === lab.id))
     })
@@ -299,6 +304,7 @@ describe('two-person approval (FR-408, D23, HZ-07; SRS 6.7 document:approve)', (
     assert.equal(codeOf(res), 'SCOPE_DENIED')
     const [row] = await q('SELECT status, approved_by FROM lab_results WHERE id = $1', [lab.id])
     assert.deepEqual(row, { status: 'pending', approved_by: null })
+    assert.deepEqual(await approvedEvents(lab.id), [])
     assert.deepEqual(await approveAudit(lab.id), [
       { outcome: 'denied', actor_id: me.id, actor_role: 'doctor', patient_id: patientA },
     ])
@@ -391,6 +397,7 @@ describe('dual control off (LAB_DUAL_CONTROL=false)', () => {
       ['approved', me.id, 35, 'g/L'],
     )
     assert.ok(res.body.approvedAt)
+    assert.equal((await approvedEvents(res.body.id)).length, 1) // M3.11: stored approved → lab.approved.v1
     const listed = labResultListSchema.parse((await list(me.token, patient)).body)
     assert.deepEqual(
       listed.data.map((r) => r.id),

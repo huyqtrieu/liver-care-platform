@@ -11,6 +11,7 @@ import {
   type MedicalDocument,
   medicalDocumentSchema,
   patientDocumentsParamsSchema,
+  reviewDecisionBodySchema,
   type UploadUrlResponse,
   uploadUrlBodySchema,
   uploadUrlResponseSchema,
@@ -21,6 +22,7 @@ import { AiGate } from '../../common/ai-gate.decorator'
 import { RequirePerm } from '../../common/require-perm.decorator'
 import type { AuthedRequest } from '../identity'
 import { DocumentsService } from './documents.service'
+import { LabResultsService } from './lab-results.service'
 import { UploadsService } from './uploads.service'
 
 class UploadUrlBody extends createZodDto(uploadUrlBodySchema) {}
@@ -28,12 +30,14 @@ class CompleteUploadBody extends createZodDto(completeUploadBodySchema) {}
 class DocumentParams extends createZodDto(documentParamsSchema) {}
 class PatientDocumentsParams extends createZodDto(patientDocumentsParamsSchema) {}
 class DocumentListQuery extends createZodDto(documentListQuerySchema) {}
+class ReviewDecisionBody extends createZodDto(reviewDecisionBodySchema) {}
 
 @Controller('documents')
 export class DocumentsController {
   constructor(
     private readonly uploads: UploadsService,
     private readonly documents: DocumentsService,
+    private readonly labResults: LabResultsService,
   ) {}
 
   /** POST /v1/documents/upload-url (FR-1101, FR-1102 step 1): presigned POST; nothing is stored in the DB yet. */
@@ -92,6 +96,19 @@ export class DocumentsController {
   @ZodSerializerDto(documentExtractionSchema)
   extraction(@Param() { id }: DocumentParams, @Req() req: AuthedRequest): Promise<DocumentExtraction> {
     return this.documents.extraction(req.user, req.dbNow, id)
+  }
+
+  /** POST /v1/documents/:id/decisions (FR-404, M3.11): per-value approve/reject with `version`, identity checked. */
+  @RequirePerm('document:approve')
+  @Post(':id/decisions')
+  @HttpCode(200)
+  @ZodSerializerDto(medicalDocumentSchema)
+  decide(
+    @Param() { id }: DocumentParams,
+    @Body() body: ReviewDecisionBody,
+    @Req() req: AuthedRequest,
+  ): Promise<MedicalDocument> {
+    return this.labResults.decide(req.user, req.dbNow, id, body)
   }
 }
 

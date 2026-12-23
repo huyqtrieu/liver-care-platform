@@ -17838,6 +17838,116 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "identityCheck": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "enum": [
+                            "match",
+                            "unsure",
+                            "mismatch"
+                          ]
+                        },
+                        "dob": {
+                          "type": "string",
+                          "enum": [
+                            "match",
+                            "unsure",
+                            "mismatch"
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "match",
+                            "unsure",
+                            "mismatch"
+                          ]
+                        },
+                        "codeOutside": {
+                          "type": "boolean"
+                        },
+                        "nameVia": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "child",
+                            "parent",
+                            null
+                          ]
+                        },
+                        "blocked": {
+                          "type": "boolean"
+                        },
+                        "needsTick": {
+                          "type": "boolean"
+                        },
+                        "parentOnly": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "siblings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "code": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "dob": {
+                                    "type": "string",
+                                    "format": "date"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "code",
+                                  "name",
+                                  "dob"
+                                ]
+                              }
+                            },
+                            "othersOutOfScope": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "undetermined": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "siblings",
+                            "othersOutOfScope",
+                            "undetermined"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "dob",
+                        "code",
+                        "codeOutside",
+                        "nameVia",
+                        "blocked",
+                        "needsTick",
+                        "parentOnly"
+                      ]
                     }
                   },
                   "required": [
@@ -17849,7 +17959,8 @@
                     "identity",
                     "sheetDate",
                     "quality",
-                    "adapterVersion"
+                    "adapterVersion",
+                    "identityCheck"
                   ]
                 }
               }

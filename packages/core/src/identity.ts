@@ -15,6 +15,8 @@ export interface IdentityCheck {
   codeOutside: boolean
   blocked: boolean
   needsTick: boolean
+  /** How the name matched: the child's own name, or only the mother's/caregiver's ("CON BÀ …", D26); null otherwise. */
+  nameVia: 'child' | 'parent' | null
 }
 
 /** Lowercase, NFC, collapse spaces. Strips diacritics (đ → d too) only when the sheet has none (ALL-CAPS ASCII sheets). */
@@ -24,21 +26,28 @@ export function normName(s: string, sheetHasDiacritics: boolean): string {
 }
 
 const OUR_CODE = /^G[NH]-\d{4}$/
+const hasNonAscii = (s: string) => [...s].some((c) => c.charCodeAt(0) > 0x7f)
+// Infant sheets often print the mother's name instead: "CON BÀ NGUYỄN THỊ HẠNH".
+const PARENT = /^con (?:bà|chị|của|ba|chi|cua) (.+)$/
+
+/** Whether a "CON BÀ …" sheet name names this mother/caregiver (D26 counts records with it hospital-wide). */
+export function parentMatches(sheetName: string, caregiverName: string): boolean {
+  const dia = hasNonAscii(sheetName)
+  const parent = normName(sheetName, dia).match(PARENT)?.[1]
+  return parent !== undefined && parent === normName(caregiverName, dia)
+}
 
 export function identityCheck(
   p: Pick<Patient, 'name' | 'dob' | 'code' | 'caregiver'>,
   r?: ReadIdentity,
 ): IdentityCheck {
   let name: IdMatch = 'unsure'
+  let nameVia: IdentityCheck['nameVia'] = null
   if (r?.name?.trim()) {
-    const dia = /[^\x00-\x7F]/.test(r.name)
-    const sheet = normName(r.name, dia)
-    // Infant sheets often print the mother's name instead: "CON BÀ NGUYỄN THỊ HẠNH".
-    const parent = sheet.match(/^con (?:bà|chị|của|ba|chi|cua) (.+)$/)?.[1]
-    name =
-      sheet === normName(p.name, dia) || (parent !== undefined && parent === normName(p.caregiver.name, dia))
-        ? 'match'
-        : 'mismatch'
+    const dia = hasNonAscii(r.name)
+    if (normName(r.name, dia) === normName(p.name, dia)) nameVia = 'child'
+    else if (parentMatches(r.name, p.caregiver.name)) nameVia = 'parent'
+    name = nameVia ? 'match' : 'mismatch'
   }
 
   let dob: IdMatch = 'unsure'
@@ -53,5 +62,5 @@ export function identityCheck(
 
   const blocked = name === 'mismatch' || dob === 'mismatch' || code === 'mismatch'
   const needsTick = !blocked && !(name === 'match' && (dob === 'match' || code === 'match'))
-  return { name, dob, code, codeOutside, blocked, needsTick }
+  return { name, dob, code, codeOutside, blocked, needsTick, nameVia }
 }

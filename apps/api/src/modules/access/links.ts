@@ -24,6 +24,20 @@ export async function linksOf(db: Pick<Db, 'select'>, userId: string): Promise<P
   }))
 }
 
+/**
+ * Every caregiver-account ↔ record link hospital-wide, any status (D26 counts siblings conservatively: a revoked or
+ * pending link still says the account is that child's caregiver). Ids only.
+ */
+export async function caregiverLinks(
+  db: Pick<Db, 'select'>,
+): Promise<{ userId: string; patientId: string; status: PatientLink['status'] }[]> {
+  // shortcut: whole table per call, fine at one hospital's patient count; filter in SQL if it grows past ~10k links.
+  const rows = await db
+    .select({ userId: patientLinks.userId, patientId: patientLinks.patientId, status: patientLinks.status })
+    .from(patientLinks)
+  return rows.map((r) => ({ ...r, status: r.status as PatientLink['status'] }))
+}
+
 /** Consents this account gave on one record, oldest first; a withdrawn one reads as not granted. */
 export async function consentsOf(db: Pick<Db, 'select'>, userId: string, patientId: string): Promise<Consent[]> {
   const rows = await db
