@@ -168,3 +168,30 @@ test('BR-4: after logout the current and an older refresh token → 401 AUTH_REQ
     assert.equal(errorEnvelopeSchema.parse(res.body).code, 'AUTH_REQUIRED')
   }
 })
+
+// OQ-086: the idle guard stays on logout; the client deletes its tokens locally and the family is left to expire.
+test('OQ-086: logout on an idle session → 401 idle, family not revoked, no auth.logout audit', async () => {
+  const MIN = 60_000
+  const t0 = Date.now()
+  const at = (ms) => {
+    clock.now = () => new Date(t0 + ms)
+  }
+  try {
+    at(0)
+    const s = await staffWithSession('nurse', { teamId })
+    at(10 * MIN)
+    const r = await refresh(s.refreshToken)
+    assert.equal(r.status, 200)
+    at(15 * MIN)
+    const out = await logout(r.body.accessToken)
+    assert.equal(out.status, 401)
+    assert.equal(out.body.details?.find((d) => d.path === 'reason')?.code, 'idle')
+    const live = await q('SELECT count(*)::int AS n FROM refresh_tokens WHERE family_id = $1 AND revoked_at IS NULL', [
+      s.sessionId,
+    ])
+    assert.equal(live[0].n, 1, 'idle logout revokes nothing')
+    assert.deepEqual(await auditOf('auth.logout', s.staffId), [])
+  } finally {
+    clock.now = () => new Date()
+  }
+})

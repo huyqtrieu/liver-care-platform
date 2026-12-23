@@ -25,8 +25,8 @@ export class PermissionGuard implements CanActivate {
     const perm = this.reflector.getAllAndOverride<Perm>(REQUIRE_PERM_KEY, targets)
     const me = context.switchToHttp().getRequest<{ user?: Me }>().user
     if (perm && hasPerm(me, perm)) return true
-    // Only routes marked @Authenticated() pass on a principal alone; anything else unmarked stays 403.
-    if (me && this.reflector.getAllAndOverride<boolean>(IS_AUTHENTICATED_KEY, targets)) return true
+    // Only routes marked @Authenticated() and without @RequirePerm pass on a principal alone; anything else stays 403.
+    if (!perm && me && this.reflector.getAllAndOverride<boolean>(IS_AUTHENTICATED_KEY, targets)) return true
     await this.audit.record(this.db, {
       actor: { kind: 'staff', id: me?.id, name: me?.name, role: me?.role },
       category: 'access',
