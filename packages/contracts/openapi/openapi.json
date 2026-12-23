@@ -455,6 +455,11 @@
         "tags": [
           "Symptoms"
         ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "schema": {
@@ -478,6 +483,26 @@
             "required": false,
             "name": "source",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "passive"
+              ]
+            },
+            "required": false,
+            "name": "x-activity",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$"
+            },
+            "required": false,
+            "name": "x-request-id",
+            "in": "header"
           }
         ],
         "requestBody": {

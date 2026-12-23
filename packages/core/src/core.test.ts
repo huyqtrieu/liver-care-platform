@@ -168,11 +168,12 @@ test('labStatus: adult fallback ranges for creatinine and hb', () => {
   assert.equal(labStatus('albumin', { at: '', value: 28 }, true), 'low') // no adult override: pediatric range applies
 })
 
-test('isDuplicate: same local day and value', () => {
-  const s = [{ at: new Date(2026, 11, 10, 8).toISOString(), value: 184 }]
-  assert.equal(isDuplicate(s, new Date(2026, 11, 10, 12).toISOString(), 184), true)
-  assert.equal(isDuplicate(s, new Date(2026, 11, 10, 12).toISOString(), 185), false)
-  assert.equal(isDuplicate(s, new Date(2026, 11, 11, 12).toISOString(), 184), false)
+test('isDuplicate: same Vietnamese day and value', () => {
+  // 08:00 and 12:00 on 10/12 in Vietnam, then 12:00 on 11/12 (UTC+7), independent of the process time zone.
+  const s = [{ at: '2026-12-10T01:00:00.000Z', value: 184 }]
+  assert.equal(isDuplicate(s, '2026-12-10T05:00:00.000Z', 184), true)
+  assert.equal(isDuplicate(s, '2026-12-10T05:00:00.000Z', 185), false)
+  assert.equal(isDuplicate(s, '2026-12-11T05:00:00.000Z', 184), false)
   assert.equal(isDuplicate(undefined, s[0].at, 184), false)
 })
 

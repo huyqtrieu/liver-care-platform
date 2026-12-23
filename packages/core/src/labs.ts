@@ -222,9 +222,9 @@ export const labDefaultRef = (k: LabKey, adult = false): string | undefined => {
   return undefined
 }
 
-/** Same local calendar day and same value: the sheet was already entered (re-upload, second photo). */
+/** Same Vietnamese calendar day and same value: the sheet was already entered (re-upload, second photo). */
 export function isDuplicate(series: LabPoint[] | undefined, at: string, value: number): boolean {
-  // Local calendar day, inlined because node --test needs .ts import paths that other packages' tsc rejects.
-  const key = (iso: string) => new Date(iso).toDateString()
+  // Calendar day in Vietnam (SRS 2.4), inlined because node --test needs .ts import paths that other packages' tsc rejects.
+  const key = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' })
   return !!series?.some((p) => p.value === value && key(p.at) === key(at))
 }

@@ -37,3 +37,13 @@ test('GET /me and POST /auth/logout are behind bearerAuth with a 401 envelope', 
   assert.ok(logout.responses['204'])
   assert.equal(logout.requestBody, undefined)
 })
+
+// Audit 2026-12-23: only the FR-1006 public auth routes may go without bearerAuth.
+test('every operation outside the public auth routes requires bearerAuth', () => {
+  const PUBLIC = new Set(['/auth/staff/login', '/auth/staff/mfa', '/auth/refresh'])
+  for (const [path, item] of Object.entries(built.paths))
+    for (const [method, op] of Object.entries(item)) {
+      if (PUBLIC.has(path)) continue
+      assert.deepEqual(op.security, [{ bearerAuth: [] }], `${method.toUpperCase()} ${path}`)
+    }
+})

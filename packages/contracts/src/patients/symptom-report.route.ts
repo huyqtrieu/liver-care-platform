@@ -1,4 +1,5 @@
 import { errorEnvelopeSchema } from '../common/error'
+import { activityHeaderSchema, bearerAuth } from '../common/security'
 import { registry } from '../registry'
 import {
   createSymptomReportBodySchema,
@@ -16,7 +17,9 @@ registry.registerPath({
   summary: 'Gửi báo cáo triệu chứng hằng ngày',
   description: 'Gia đình gửi triệu chứng trong ngày; báo cáo có noSymptoms=false vào hàng chờ phân loại.',
   tags: ['Symptoms'],
+  security: bearerAuth,
   request: {
+    headers: activityHeaderSchema,
     params: symptomReportParamsSchema,
     query: symptomReportQuerySchema,
     body: { content: { 'application/json': { schema: createSymptomReportBodySchema } } },
