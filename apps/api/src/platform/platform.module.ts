@@ -2,6 +2,7 @@ import { Global, Inject, Module, type OnApplicationShutdown } from '@nestjs/comm
 import type Redis from 'ioredis'
 import { LoggerModule } from 'nestjs-pino'
 import { AUDIT, createAudit } from './audit'
+import { createClamd, VIRUS_SCANNER } from './clamd'
 import { FIELD_CRYPTO, fieldCrypto } from './crypto'
 import { createDb, DB, type Db } from './db'
 import { ENV, type Env, parseEnv } from './env'
@@ -10,7 +11,7 @@ import { closeRedis, createRedis, REDIS } from './redis'
 import { createSms, SMS_SENDER } from './sms'
 import { createStorage, STORAGE, type Storage } from './storage'
 
-/** Shared infra for every module: validated env, Drizzle handle, Valkey client, field crypto, audit writer, object storage, JSON logger. Bad env throws at boot (ARC-09). */
+/** Shared infra for every module: validated env, Drizzle handle, Valkey client, field crypto, audit writer, object storage, virus scanner, JSON logger. Bad env throws at boot (ARC-09). */
 @Global()
 @Module({
   imports: [LoggerModule.forRootAsync({ inject: [ENV], useFactory: loggerParams })],
@@ -22,8 +23,9 @@ import { createStorage, STORAGE, type Storage } from './storage'
     { provide: AUDIT, inject: [DB], useFactory: (db: Db) => createAudit(db) },
     { provide: SMS_SENDER, inject: [ENV], useFactory: (env: Env) => createSms(env) },
     { provide: STORAGE, inject: [ENV], useFactory: (env: Env) => createStorage(env) },
+    { provide: VIRUS_SCANNER, inject: [ENV], useFactory: (env: Env) => createClamd(env) },
   ],
-  exports: [ENV, DB, REDIS, FIELD_CRYPTO, AUDIT, SMS_SENDER, STORAGE],
+  exports: [ENV, DB, REDIS, FIELD_CRYPTO, AUDIT, SMS_SENDER, STORAGE, VIRUS_SCANNER],
 })
 export class PlatformModule implements OnApplicationShutdown {
   constructor(

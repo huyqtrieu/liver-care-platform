@@ -93,6 +93,12 @@ test('Valkey URL must carry a password (AUTH), and rediss:// in production', () 
   )
 })
 
+test('M3.5a clamd env: dev defaults match docker-compose clamav; provisional 60 s scan timeout', () => {
+  const env = parseEnv(TEST_ENV)
+  assert.deepEqual([env.CLAMAV_HOST, env.CLAMAV_PORT, env.CLAMAV_SCAN_TIMEOUT_MS], ['localhost', 3310, 60_000])
+  assert.throws(() => parseEnv({ ...TEST_ENV, CLAMAV_PORT: '70000' }), /CLAMAV_PORT/)
+})
+
 test('M3.3a S3 env: dev defaults match MinIO; production rejects the dev secret and a non-https public endpoint', () => {
   const { S3_ENDPOINT, S3_PUBLIC_ENDPOINT, ...noS3 } = TEST_ENV
   const dev = parseEnv(noS3)
