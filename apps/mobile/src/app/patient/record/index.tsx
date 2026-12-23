@@ -29,6 +29,7 @@ import {
 import { XStack, YStack } from 'tamagui'
 import { ListRow } from '@/lib/ListRow'
 import { Page } from '@/lib/Page'
+import { signOut } from '@/lib/realSession'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { usePid } from '@/lib/session'
 import { isChild, isSelf } from '@/lib/who'
@@ -270,7 +271,7 @@ export default function RecordHub() {
 
           {/* Inline confirm. Signing out clears the session; the tabs layout then redirects to '/', unmounting every cached screen. */}
           <Disclosure label="Đăng xuất">
-            <Btn tone="secondary" alignSelf="flex-start" onPress={() => api.logout()}>
+            <Btn tone="secondary" alignSelf="flex-start" onPress={() => signOut()}>
               Đăng xuất khỏi máy này
             </Btn>
           </Disclosure>

@@ -4,6 +4,8 @@ import { Redirect, router } from 'expo-router'
 import { useState } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { YStack } from 'tamagui'
+import { requestOtp } from '@/lib/api/auth'
+import { REAL_API } from '@/lib/api/mode'
 import { OtpSupport } from '@/lib/OtpSupport'
 import { Page } from '@/lib/Page'
 import { demoAccounts, demoStaff, nextRoute, webOnly } from '@/lib/session'
@@ -37,7 +39,7 @@ export default function SignIn() {
     setBusy(true)
     setError(undefined)
     try {
-      await api.requestOtp(`0${digits}`)
+      await (REAL_API ? requestOtp(`0${digits}`) : api.requestOtp(`0${digits}`))
       router.push({
         pathname: '/login/otp',
         params: { phone: `0${digits}` },

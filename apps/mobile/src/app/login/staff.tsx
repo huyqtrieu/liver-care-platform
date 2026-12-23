@@ -1,15 +1,30 @@
-import { AuthError, api, demo, fmt } from '@liver-care/core'
+import { AuthError, api, demo } from '@liver-care/core'
 import { Btn, Caption, DemoPicker, Notice, TextField } from '@liver-care/ui'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { YStack } from 'tamagui'
+import { me as fetchMe, logout as realLogout, staffLogin, staffMfa } from '@/lib/api/auth'
+import { ApiError } from '@/lib/api/client'
+import { REAL_API } from '@/lib/api/mode'
 import { OtpInput } from '@/lib/OtpInput'
 import { Page } from '@/lib/Page'
+import { adopt } from '@/lib/realSession'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { webOnly } from '@/lib/session'
 
 const showDemo = __DEV__ || process.env.EXPO_PUBLIC_DEMO === '1'
+// GAP-25: wrong password, unknown account and a locked account read the same (no lock state leaks).
+const GENERIC = 'Tên đăng nhập hoặc mật khẩu không đúng.'
+const OFFLINE = 'Không kết nối được máy chủ. Thử lại sau ít phút.'
+const message = (e: unknown) =>
+  e instanceof ApiError
+    ? e.status === 0
+      ? OFFLINE
+      : e.status === 429
+        ? 'Thử sai quá nhiều lần. Đăng nhập lại từ đầu sau ít phút.'
+        : GENERIC
+    : (e as Error).message
 
 /** Staff sign-in, same two steps as the web: password, then the 6-digit authenticator code. */
 export default function StaffSignIn() {
@@ -28,11 +43,14 @@ export default function StaffSignIn() {
     setError(undefined)
     setNotice(undefined)
     try {
-      const r = await api.login(username, password)
-      if ('lockedUntil' in r) setNotice(`Tài khoản tạm khóa đến ${fmt.time(r.lockedUntil)} do nhập sai nhiều lần.`)
-      else setChallenge(r.challengeId)
+      if (REAL_API) setChallenge((await staffLogin(username, password)).challengeToken)
+      else {
+        const r = await api.login(username, password)
+        if ('lockedUntil' in r) throw new Error(GENERIC)
+        setChallenge(r.challengeId)
+      }
     } catch (e) {
-      setError((e as Error).message)
+      setError(REAL_API ? message(e) : GENERIC)
     } finally {
       setBusy(false)
     }
@@ -42,7 +60,22 @@ export default function StaffSignIn() {
     setBusy(true)
     setError(undefined)
     try {
-      const me = await api.verifyMfa(challenge!, code)
+      if (REAL_API) {
+        if (!challenge) return
+        await staffMfa(challenge, code)
+        const real = await fetchMe()
+        // [backend] admin works on the web only (behind its idle lock); the app signs it straight out.
+        if (real.role === 'admin' || !(await adopt(real))) {
+          await realLogout()
+          setChallenge(undefined)
+          setPassword('')
+          setNotice('Tài khoản quản trị chỉ dùng trên web.')
+          return
+        }
+        return router.replace('/staff')
+      }
+      if (!challenge) return
+      const me = await api.verifyMfa(challenge, code)
       // [backend] must refuse admin tokens for the mobile client id; this only keeps the UI honest.
       if (webOnly(me)) {
         await api.logout()
@@ -51,11 +84,18 @@ export default function StaffSignIn() {
         setNotice('Tài khoản quản trị chỉ dùng trên web.')
       } else router.replace('/staff')
     } catch (e) {
-      if (e instanceof AuthError) {
-        setChallenge(undefined) // challenge expired or account locked: start over
+      // Expired challenge, too many codes, or a locked account: start over from step 1.
+      if (e instanceof AuthError || (e instanceof ApiError && e.status === 429)) {
+        setChallenge(undefined)
         setPassword('')
       }
-      setError((e as Error).message)
+      setError(
+        REAL_API
+          ? e instanceof ApiError && e.status === 401
+            ? 'Mã xác thực không đúng hoặc đã hết hạn.'
+            : message(e)
+          : (e as Error).message,
+      )
       setAttempt((a) => a + 1)
     } finally {
       setBusy(false)
@@ -135,7 +175,11 @@ export default function StaffSignIn() {
                 sub: who,
                 meta: u,
                 // Demo only: fill both fields so the tester just presses Đăng nhập.
-                onPick: () => (setChallenge(undefined), setUsername(u), setPassword(demo.password)),
+                onPick: () => {
+                  setChallenge(undefined)
+                  setUsername(u)
+                  setPassword(demo.password)
+                },
               })),
             },
           ]}

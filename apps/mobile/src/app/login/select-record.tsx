@@ -18,6 +18,7 @@ import { ChevronRight } from 'lucide-react-native'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { Page } from '@/lib/Page'
+import { signOut } from '@/lib/realSession'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 
 const relationText = (l: PatientLink, dob: string) =>
@@ -111,7 +112,7 @@ export default function PickRecord() {
           alignSelf="flex-start"
           paddingHorizontal={8}
           marginLeft={-8}
-          onPress={() => api.logout().then(() => router.replace('/'))}
+          onPress={() => signOut().then(() => router.replace('/'))}
         >
           Đăng xuất
         </Btn>

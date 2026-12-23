@@ -3,6 +3,7 @@ import { useMe, useQuery } from '@liver-care/ui'
 import { Redirect, router, Tabs, usePathname } from 'expo-router'
 import { CalendarClock, HeartPulse, MessagesSquare, Search, Siren } from 'lucide-react-native'
 import { useEffect } from 'react'
+import { DemoDataBanner } from '@/lib/DemoDataBanner'
 import { FloatingTabBar, type TabSpec } from '@/lib/FloatingTabBar'
 import { StaffLock } from '@/lib/StaffLock'
 import { webOnly } from '@/lib/session'
@@ -37,6 +38,7 @@ export default function StaffTabs() {
 
   return (
     <StaffLock>
+      <DemoDataBanner />
       <Tabs
         screenOptions={{ headerShown: false }}
         tabBar={(props) => (

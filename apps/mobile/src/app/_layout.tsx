@@ -12,6 +12,8 @@ import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
 import { TamaguiProvider } from 'tamagui'
+import { REAL_API } from '@/lib/api/mode'
+import { restoreReal } from '@/lib/realSession'
 
 SplashScreen.preventAutoHideAsync()
 
@@ -30,9 +32,14 @@ export default function RootLayout() {
   })
 
   // Restore before the first route renders, so a reload does not bounce through the login screen.
-  const [restored, setRestored] = useState(!store?.getItem(KEY))
+  const [restored, setRestored] = useState(!REAL_API && !store?.getItem(KEY))
 
   useEffect(() => {
+    // Real API (M2-L5): the session lives in the device's secure store; the mock user id is not kept.
+    if (REAL_API) {
+      restoreReal().finally(() => setRestored(true))
+      return
+    }
     const uid = store?.getItem(KEY)
     if (uid)
       api

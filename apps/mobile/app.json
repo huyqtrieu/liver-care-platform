@@ -36,7 +36,8 @@
           "photosPermission": "Cho phép Ghép Gan chọn ảnh kết quả xét nghiệm và ảnh triệu chứng để gửi cho khoa.",
           "cameraPermission": "Cho phép Ghép Gan chụp ảnh kết quả và triệu chứng để gửi cho khoa."
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

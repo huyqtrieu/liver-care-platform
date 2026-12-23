@@ -4,8 +4,21 @@ import { router } from 'expo-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { AppState, View } from 'react-native'
 import { YStack } from 'tamagui'
+import { reauth, me as touchServer } from './api/auth'
+import { ApiError } from './api/client'
+import { REAL_API } from './api/mode'
+import { onServerIdle, signOut } from './realSession'
 
 const showDemo = __DEV__ || process.env.EXPO_PUBLIC_DEMO === '1'
+// Real API: the screens still run on the mock (GAP-28), so touches send no request; one interactive /v1/me a minute
+// stands in for them, so the server's idle clock follows the person. A screen left alone sends nothing.
+const PING_MS = 60_000
+let lastPing = 0
+const keepAlive = () => {
+  if (!REAL_API || Date.now() - lastPing < PING_MS) return
+  lastPing = Date.now()
+  void touchServer().catch(() => undefined)
+}
 const mmss = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -30,6 +43,7 @@ export function StaffLock({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const tick = setInterval(() => setNow(Date.now()), 1000)
+    const offIdle = onServerIdle(() => setLocked(true))
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
         backgroundAt.current ??= Date.now()
@@ -41,6 +55,7 @@ export function StaffLock({ children }: { children: ReactNode }) {
     return () => {
       clearInterval(tick)
       sub.remove()
+      offIdle()
     }
   }, [])
 
@@ -54,14 +69,22 @@ export function StaffLock({ children }: { children: ReactNode }) {
     setBusy(true)
     setError(undefined)
     try {
-      await api.reauth(pw, code)
+      if (REAL_API) await reauth(pw, code)
+      else await api.reauth(pw, code)
       last.current = Date.now()
       setLocked(false)
       setPw('')
       setCode('')
     } catch (e) {
-      setError((e as Error).message)
       setCode('')
+      if (!(e instanceof ApiError)) return setError((e as Error).message)
+      // Past the 12 h cap the session is gone: sign in again.
+      if (e.reason === 'sessionMax') return void signOut().then(() => router.replace('/'))
+      setError(
+        e.status === 0
+          ? 'Không kết nối được máy chủ. Thử lại sau ít phút.'
+          : 'Mật khẩu hoặc mã xác thực không đúng. Sai nhiều lần thì phiên kết thúc và cần đăng nhập lại.',
+      )
     } finally {
       setBusy(false)
     }
@@ -72,7 +95,9 @@ export function StaffLock({ children }: { children: ReactNode }) {
     <View
       style={{ flex: 1 }}
       onTouchStart={() => {
-        if (!locked) last.current = Date.now()
+        if (locked) return
+        last.current = Date.now()
+        keepAlive()
       }}
     >
       {children}
@@ -143,7 +168,7 @@ export function StaffLock({ children }: { children: ReactNode }) {
               size="sm"
               alignSelf="center"
               onPress={async () => {
-                await api.logout()
+                await signOut()
                 router.replace('/')
               }}
             >

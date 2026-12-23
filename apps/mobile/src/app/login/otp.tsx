@@ -13,9 +13,14 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router'
 import { Link2Off } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
+import { me as fetchMe, requestOtp, verifyOtp } from '@/lib/api/auth'
+import { ApiError } from '@/lib/api/client'
+import { REAL_API } from '@/lib/api/mode'
+import { myRecords } from '@/lib/api/records'
 import { OtpInput } from '@/lib/OtpInput'
 import { OtpSupport } from '@/lib/OtpSupport'
 import { Page } from '@/lib/Page'
+import { adopt } from '@/lib/realSession'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { nextRoute } from '@/lib/session'
 
@@ -44,6 +49,15 @@ export default function OtpScreen() {
     setBusy(true)
     setError(undefined)
     try {
+      if (REAL_API) {
+        const linkStatuses = await verifyOtp(phone, code)
+        const notice = signInNotice({ kind: 'signedIn', linkStatuses })
+        if (notice) return setStop(notice)
+        // GAP-05 (M2-L17): consent per real record first, then the app (screens on the mock, GAP-28).
+        if ((await myRecords()).data.some((r) => r.consentNeeded)) return router.replace('/login/activate')
+        const me = await adopt(await fetchMe())
+        return me ? router.replace(nextRoute(me)) : setError('Không mở được ứng dụng. Thử lại.')
+      }
       const { me, linkStatuses } = await api.verifyOtp(phone, code)
       const notice = signInNotice({ kind: 'signedIn', linkStatuses })
       if (me && !notice) router.replace(nextRoute(me))
@@ -51,7 +65,18 @@ export default function OtpScreen() {
     } catch (e) {
       if (e instanceof AccountStatusError)
         return setStop(signInNotice({ kind: 'account', status: e.status }) ?? undefined)
-      const msg = (e as Error).message
+      if (e instanceof ApiError && e.code === 'ACCOUNT_LOCKED') {
+        const status = e.details.find((d) => d.startsWith('status:'))?.slice(7) ?? 'locked'
+        return setStop(signInNotice({ kind: 'account', status }) ?? undefined)
+      }
+      const msg =
+        e instanceof ApiError
+          ? e.code === 'OTP_EXPIRED'
+            ? 'Mã đã hết hiệu lực. Hãy nhận mã mới.'
+            : e.details.includes('code:mismatch')
+              ? 'Mã không đúng.'
+              : 'Không xác minh được. Thử lại.'
+          : (e as Error).message
       setError(msg)
       setAttempt((a) => a + 1) // clears the cells
       // No live code (reload, deep link, used up): offer a new one now instead of a dead-end countdown.
@@ -64,7 +89,7 @@ export default function OtpScreen() {
   const resend = async () => {
     setError(undefined)
     try {
-      const r = await api.requestOtp(phone)
+      const r = await (REAL_API ? requestOtp(phone) : api.requestOtp(phone))
       setLeft(r.resendAfterSec)
       setAttempt((a) => a + 1)
     } catch (e) {

@@ -3,6 +3,7 @@ import { Redirect, router, Tabs, usePathname } from 'expo-router'
 import { FolderHeart, Home, MessageCircle, Pill } from 'lucide-react-native'
 import { Platform } from 'react-native'
 import { Theme, YStack } from 'tamagui'
+import { DemoDataBanner } from '@/lib/DemoDataBanner'
 import { FloatingTabBar, type TabSpec } from '@/lib/FloatingTabBar'
 import { nextRoute, useCan } from '@/lib/session'
 
@@ -36,6 +37,7 @@ export default function PatientTabs() {
   return (
     <Theme name="care" forceClassName>
       <YStack flex={1} style={careVars}>
+        <DemoDataBanner />
         <Tabs
           // Remount on record switch so no screen keeps showing the previous patient's data.
           key={me.patientId}
