@@ -34,3 +34,10 @@ export type AuthTokens = z.infer<typeof authTokensSchema>
 /** Reusing a rotated refresh token revokes the whole family → 401. */
 export const refreshBodySchema = z.object({ refreshToken: z.string().min(1) }).strict()
 export type RefreshBody = z.infer<typeof refreshBodySchema>
+
+/**
+ * Why a 401 AUTH_REQUIRED happened, for clients that must react differently (FR-1002, FR-1009). Sent inside the
+ * standard envelope (ADR-010) as `details: [{ path: 'reason', code: <reason>, message }]`.
+ */
+export const authFailureReasonSchema = z.enum(['accessExpired', 'idle', 'sessionMax', 'refreshReused'])
+export type AuthFailureReason = z.infer<typeof authFailureReasonSchema>

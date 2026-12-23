@@ -49,7 +49,7 @@ registry.registerPath({
   summary: 'Làm mới token (rotation)',
   description:
     'Dùng lại refresh token đã xoay vòng → thu hồi cả family, trả 401. Không gia hạn cửa sổ idle (FR-1009). ' +
-    '401 luôn là AUTH_REQUIRED, phân biệt bằng details.reason: accessExpired | idle | sessionMax | refreshReused.',
+    '401 luôn là AUTH_REQUIRED, lý do nằm ở details: phần tử {path: "reason", code: accessExpired | idle | sessionMax | refreshReused}.',
   tags: ['Auth'],
   security: [],
   request: { body: json(refreshBodySchema) },

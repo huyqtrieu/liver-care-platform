@@ -15,8 +15,8 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.13 — code review M1: thêm mã lỗi `BAD_REQUEST` (2026-12-22) |
-| Ngày | 2026-12-22 |
+| Phiên bản | 1.16 — mục 10.2: nguyên nhân hồi phục job stalled 32 s trên Valkey (2026-12-23) |
+| Ngày | 2026-12-23 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
 | Chuẩn tham chiếu | C4 model (Context/Container); NIST CSF 2.0; OWASP ASVS 4.0.3; ISO/IEC 25010:2023 |
@@ -39,6 +39,9 @@
 | 1.11 | 2026-12-22 | Nhóm kiến trúc | Quyết định người dùng 2026-12-22: thiết kế lại theo hướng **event-driven trong modular monolith** — **ADR-017** (module sở hữu dữ liệu riêng, chỉ lộ facade + domain event; domain event có phiên bản trong `packages/contracts/src/events/`, phát qua transactional outbox ADR-012 → BullMQ, consumer idempotent; lộ trình tách service khi có số đo, không làm ở V1); thêm nguyên tắc **ARC-11**; đoạn phong cách kiến trúc mục 4.1 cập nhật. Không đổi hạ tầng (DEPLOYMENT giữ nguyên). |
 | 1.12 | 2026-12-22 | Nhóm kiến trúc | Áp dụng review kiến trúc CP1 đa vai trò (2026-12-22): **ADR-017 viết lại** — ngoại lệ "lệnh an toàn đồng bộ" (người dùng quyết 2026-12-22: `DangerAlert` tạo cùng transaction với `SymptomReport` qua `alerts.raise(tx)`, chỉ thông báo đi `alert.raised.v1`; đề xuất, chờ CSO + khoa), hạ tầng `apps/api/src/platform/` (`db`, `outbox.publish(tx)`, `audit.record(tx)`; audit `denied` ghi transaction riêng), view SQL chỉ đọc do module sở hữu công bố + `access.scopeFilter(me)` + `Me` đọc từ DB, bảng sở hữu module ↔ bảng (§5.1 khớp), bảng chế độ nhất quán theo FR, ngữ nghĩa giao event (`aggregateVersion`, `processed_events`, `jobId` `<consumer>__<eventId>`, `publishedAt` sau enqueue, `FOR UPDATE SKIP LOCKED`, kiểm lại đồng ý/grant lúc chạy, audit actor `system`, validate schema hai đầu, entrypoint worker), phân loại dữ liệu queue = dữ liệu cá nhân liên quan sức khỏe, event export qua `@liver-care/contracts/events`, trạng thái "Chốt hướng"; ARC-03/05/08/11, luồng (a)(b)(f)(h)(i)(j), mục 7 (Valkey AUTH/TLS, guard fail-closed `@RequirePerm`, filter không log params, refresh opaque lưu hash, rủi ro chấp nhận idle, TOTP/lockout → OQ-077/OQ-078), ADR-003 sửa lập luận drizzle-zod, ADR-008/012 khớp; RK-13…RK-17 (HZ-48…HZ-53, OQ-077…OQ-082); tham chiếu BRD/SRS 2.9, DEPLOYMENT 1.6, TECH-STACK 1.7. |
 | 1.13 | 2026-12-22 | Nhóm kiến trúc | Áp dụng code review M1 (2026-12-22): ADR-010 thêm mã `BAD_REQUEST` (4xx khác — 413/415…), 17 mã; khớp SRS 2.10. |
+| 1.14 | 2026-12-23 | Nhóm kiến trúc | M1-L15 (spike S2): ADR-008 ghi kết quả spike BullMQ 6.9.0 trên Valkey 8 và PostgreSQL 18 (mục 10.2 mới: phiên bản, kịch bản restart broker/worker, số đo, runbook chuyển thủ công) và **đề xuất kết luận** giữ BullMQ — Valkey là backend chính, backend PostgreSQL của BullMQ là đích chuyển thủ công; chờ Nhóm dự án chấp nhận (OQ-010, gate G-S2). |
+| 1.15 | 2026-12-23 | Nhóm kiến trúc | M1-L16b: ADR-015 ghi kết luận spike S1 — **chờ spec** API OCR của BV (OQ-009/OQ-023); M1 có `apps/ai-extractor` với port `OcrProvider` + `MockOcrAdapter` và schema kết quả trích xuất trong contracts (M1-L14); đề xuất giao thức gọi (OQ-008) ghi ở sổ OQ. |
+| 1.16 | 2026-12-23 | Nhóm kiến trúc | Mục 10.2: tìm ra nguyên nhân số đo 32 s trên Valkey — `lockDuration` có áp dụng; lượt kiểm job stalled trên Valkey bị điều tiết chung cho cả queue theo `stalledInterval` của worker chạy kiểm lần cuối (worker bị kill dùng mặc định 30 s). Đặt `stalledInterval` giống nhau cho mọi worker thì Valkey hồi phục 4,1 s như PostgreSQL; `apps/api` đặt `WORKER_OPTIONS` chung cho mọi worker. Backend queue chọn qua `QUEUE_BACKEND` (runbook #4). |
 
 ### 0.2 Quy ước ID
 
@@ -552,7 +555,7 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
 | ADR-005 | **LiveKit self-host trong nước ngay từ V1** (VM cloud VN ở phương án A, on-prem ở phương án B) kèm **TURN tự host**; **không dùng LiveKit Cloud Singapore**; loại Twilio Video (rủi ro chiến lược — EOL công bố 12/2023, đã rút lại 10/2024), Jitsi RN; **Agora giữ làm phương án dự phòng (không chọn mặc định)** — khớp TECH-STACK 6.3 | Mã nguồn mở, E2EE built-in, self-host không đổi API; media ở trong nước → video không thuộc danh sách chuyển dữ liệu xuyên biên giới; phân phối khóa E2EE chờ OQ-029 (chưa chứng minh "server chỉ thấy ciphertext"); dự phòng sự cố: khám trực tiếp / gọi điện; ghi hình P2 lưu MinIO/vStorage nội địa, cần đồng ý | Chốt có điều kiện — chờ spike video + TURN trên mạng di động, hạ tầng VM/cổng/domain (OQ-028) và thiết kế phân phối khóa E2EE (OQ-029); thay quyết định cũ LiveKit Cloud SG (2026-12-22) | Mục 2 (Q&A), 6.3 |
 | ADR-006 | **Presigned S3 POST policy ngắn hạn** (SRS Phụ lục 6.8; `content-length-range`) cho mọi upload (VNG vStorage prod / MinIO dev) | Server không chịu tải tệp; guard + MIME allowlist + magic bytes sau upload + UUID; tài liệu chưa scan sạch không xem/tải được; S3-compatible đổi provider không đổi code | Chốt có điều kiện — chờ xác minh VNG vStorage hỗ trợ POST policy `content-length-range` (nếu không: PUT 60 giây + kiểm kích thước/magic bytes trong job scan — DEPLOYMENT.md mục 10) | Mục 2 (Q&A), 6.2 |
 | ADR-007 | **Domestic-first**: PostgreSQL 18 nội địa, storage VN, ưu tiên self-host dịch vụ nhạy cảm | Luật BVDPCN 91/2025/QH15 + NĐ 356/2025/NĐ-CP; dữ liệu sức khỏe nhạy cảm | Chốt | Mục 8 |
-| ADR-008 | **BullMQ 6.9 + Redis/Valkey 8** cho push/AI/scan; fallback queue PostgreSQL | Job nền bắt buộc; fallback cho hạ tầng BV không có Redis. Ngữ nghĩa fallback đã chốt: **chuyển thủ công theo runbook** (config lại backend + chạy lại queue từ outbox — DEPLOYMENT.md mục 9.2), không phải failover tự động (khớp FR-1205); BullMQ PG backend **chưa kiểm chứng → spike M1**; diễn tập chuyển đổi trên staging; transactional outbox (NFR-035) + consumer idempotent qua `processed_events` (`jobId` chỉ giảm trùng — ADR-017 mục 8) | Chốt có điều kiện — chờ spike M1 xác minh backend PostgreSQL cho queue (OQ-010); không đạt → chọn thư viện queue trên PostgreSQL khác, giữ interface; outbox theo dõi trạng thái đã gửi/hoàn tất để phát lại | Mục 3; backend-architecture §7.2 |
+| ADR-008 | **BullMQ 6.9 + Redis/Valkey 8** cho push/AI/scan; fallback queue PostgreSQL | Job nền bắt buộc; fallback cho hạ tầng BV không có Redis. Ngữ nghĩa fallback đã chốt: **chuyển thủ công theo runbook** (config lại backend + chạy lại queue từ outbox — DEPLOYMENT.md mục 9.2), không phải failover tự động (khớp FR-1205); BullMQ PG backend **đã chạy spike M1 (2026-12-23) — bằng chứng mục 10.2**; diễn tập chuyển đổi trên staging; transactional outbox (NFR-035) + consumer idempotent qua `processed_events` (`jobId` chỉ giảm trùng — ADR-017 mục 8) | Chốt có điều kiện — spike M1 xong, **đề xuất kết luận** (mục 10.2): giữ BullMQ, Valkey là backend chính, backend PostgreSQL của BullMQ là đích chuyển thủ công; chờ Nhóm dự án chấp nhận (OQ-010, gate G-S2); không đạt → chọn thư viện queue trên PostgreSQL khác, giữ interface; outbox theo dõi trạng thái đã gửi/hoàn tất để phát lại | Mục 3; backend-architecture §7.2 |
 | ADR-009 | **Giữ Expo/React Native cho mobile** (không Kotlin/KMP) | 1 codebase Android+iOS, dùng chung Tamagui + contracts; module native sâu → Expo Modules API | Đã chốt kỹ thuật (TECH-STACK) — chờ hội đồng xác nhận | Mục 2 (Q&A) |
 | ADR-010 | **Chuẩn hóa `/v1`**: prefix `/v1` (trừ `/health`), **một** envelope lỗi duy nhất `{statusCode, code, message, error, details?}` — `code` máy đọc được, **bắt buộc** — **17 mã**: `AUTH_REQUIRED`, `MFA_REQUIRED`, `SCOPE_DENIED`, `CONSENT_REQUIRED`, `RATE_LIMITED`, `VALIDATION_FAILED`, `SERVICE_UNAVAILABLE`, `ACCOUNT_LOCKED`, `VIDEO_WINDOW_CLOSED`, `DOCUMENT_NOT_CLEAN`, `OTP_EXPIRED`, `LINK_RECONFIRM_REQUIRED`, `NOT_FOUND`, `VERSION_CONFLICT`, `INVALID_TRANSITION`, `INTERNAL_ERROR`, `BAD_REQUEST` (enum tại `packages/contracts/src/common/error.ts`; danh mục chuẩn: SRS), pagination page-based (`pageSize` mặc định 20, tối đa 100) → `{data, pagination}`; cursor (`limit` 50) → `{data, nextCursor}` cho feed; ISO 8601, camelCase | Bảo toàn tương thích client mobile (chu kỳ phát hành ngoài tầm kiểm soát); thống nhất 3 team | Chốt | Mục 4.3 (lịch sử: [`docs/archive/api-contracts.md`](../archive/api-contracts.md) §7) |
 | ADR-011 | **BFF cho web**: Next.js route handlers giữ token trong cookie `httpOnly; Secure; SameSite=Strict`, proxy tới `apps/api` | Token không vào JS trình duyệt; giảm bề mặt XSS | Đề xuất | Mục 2 (Q&A) |
@@ -607,6 +610,7 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
 - **Phương án khác:** module trong tiến trình worker (đơn giản hơn nhưng trộn quy tắc mạng tới BV vào worker); gọi trực tiếp từ web (vi phạm ARC-02).
 - **Hệ quả:** thêm một container + quy tắc mạng riêng; hợp đồng API/SLA phụ thuộc CNTT BV (OQ-009, OQ-023); VPN sự cố → AI tạm ngừng, nhập tay; dev/CI chạy được bằng `MockOcrAdapter` khi chưa có hợp đồng API OCR.
 - **Trạng thái:** Chốt 2026-12-22 (vị trí/pattern); hợp đồng API OCR còn mở (OQ-009/OQ-023).
+- **Kết luận spike S1 (M1-L14/L16b, 2026-12-23): chờ spec.** CNTT BV chưa cấp spec API OCR nên không có `BvOcrAdapter`; M1 có `apps/ai-extractor` (port `OcrProvider`, `MockOcrAdapter` với phiếu tổng hợp, không gọi mạng, không ngưỡng độ tin cậy) và `extractionResultSchema` trong `@liver-care/contracts` (giá trị + đơn vị như trên phiếu + `sourceText` + độ tin cậy; thiếu → `null`; không trường chẩn đoán). Phần đầu ra FR-402 còn lại (`findings`, `identity`, `sheetDate`, `quality`, dải tham chiếu/cờ) và spike với server OCR thật đề xuất dời M3 — chờ CNTT BV. Giao thức gọi: đề xuất HTTP nội bộ (OQ-008).
 
 #### ADR-016 — Quản trị OTA (EAS Update)
 
@@ -678,6 +682,38 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
   - Mối nguy mới (event mất/trùng/đảo thứ tự, DLQ, thu hồi chậm, worker chết) ghi HAZARD-LOG HZ-48…HZ-52 — đề xuất, chờ CSO.
   - M1 mở rộng task outbox (T9) và thêm task ranh giới module; T9 làm sau kết luận spike S2 (ADR-008).
 - **Trạng thái:** Chốt hướng (người dùng 2026-12-22); chi tiết phụ thuộc ADR-012 (Đề xuất) và kết luận spike S2 (ADR-008) — chờ hội đồng xác nhận.
+
+### 10.2 Bằng chứng spike S2 cho ADR-008 — BullMQ trên PostgreSQL (M1-L15, 2026-12-23)
+
+**Trạng thái: đề xuất kết luận, chờ Nhóm dự án chấp nhận (OQ-010, gate G-S2 của M1-BRD).** Code spike không nằm trong repo; chỉ giữ kết luận và số đo ở đây để người duyệt kiểm lại.
+
+- **Phiên bản và môi trường:** BullMQ **6.9.0** (Node), backend PostgreSQL qua `createPostgresBackend` + `runMigrations` (schema riêng `bullmq`, migration chạy một lần ở bước triển khai, có advisory lock); `pg` 8, `ioredis` 5; PostgreSQL 18 và Valkey 8 (AOF bật) từ `docker-compose.yml`; Node 26.14; một máy dev (Docker trên macOS arm64). Payload tổng hợp, không phải bài đo tải.
+- **Cách đo:** mỗi kịch bản chạy trên cả hai backend với cùng mã `Queue`/`Worker` (chỉ khác tham số backend). Restart broker bằng `docker restart`; crash worker bằng `SIGKILL` tiến trình con đang giữ job.
+
+| Kịch bản | Valkey 8 | PostgreSQL 18 |
+|---|---|---|
+| `jobId` trùng (`<consumer>__<eventId>`, ADR-017 mục 8) | 1 job, giữ dữ liệu lần đầu | 1 job, giữ dữ liệu lần đầu |
+| Retry `attempts: 3` + backoff → hết lượt | `failed` sau 3 lần, `attemptsMade=3` (DLQ = tập failed) | Như Valkey |
+| Job hẹn giờ `delay: 1500 ms` | chạy sau ~1,6 s | chạy sau ~1,5 s |
+| Thông lượng 2.000 job, `concurrency: 10` | ~13.800 job/s | ~3.650 job/s |
+| Worker bị `SIGKILL` khi đang giữ job (`lockDuration` 4 s, `stalledInterval` 2 s) | job được nhận lại, hoàn tất sau **~32 s** khi worker bị kill dùng `stalledInterval` mặc định 30 s; **~4,1 s** khi mọi worker dùng `stalledInterval` 2 s (xem đo kiểm lại bên dưới) | job được nhận lại, hoàn tất sau **~4 s** (2 lần đo) |
+| Restart broker khi 200 job đang xử lý (`concurrency: 2`) | xong toàn bộ **~3,7 s** sau restart, **0** job chạy trùng, 0 lỗi worker (3 lần đo) | xong toàn bộ **~18 s** sau restart, **2** job chạy lại (đúng các job đang chạy lúc restart), 7 sự kiện lỗi `57P01 terminating connection` trên worker (5 lần đo ổn định); bản đầu của script (tạo `Queue` kiểm tra sau restart) có 1 lần không xong trong 120 s, không tái hiện ở 5 lần sau |
+
+- **Diễn giải:**
+  - Backend PostgreSQL **dùng được** cho push/AI/scan và relay outbox: đủ ngữ nghĩa `jobId`, retry/failed, delay, nhận lại job stalled; không mất job khi restart broker.
+  - Restart PostgreSQL gây **chạy lại job đang xử lý** và khoảng trống ~18 s: đúng giả định at-least-once của ADR-017 — consumer phải idempotent qua `processed_events` (M1-L11/L12), worker phải bắt sự kiện `error` (lỗi `57P01`) mà không thoát.
+  - Không có đường an toàn lâm sàng nào phụ thuộc độ trễ này: `DangerAlert` tạo đồng bộ, bộ quét `escalateAt` đọc DB (ADR-012, ADR-017 mục 5).
+  - Không cần chuyển sang pg-boss: BullMQ 6.9 có backend PostgreSQL chính thức, giữ nguyên API `Queue`/`Worker`.
+- **Đề xuất kết luận (chờ Nhóm dự án — OQ-010):** giữ BullMQ 6.9; Valkey là backend chính; backend PostgreSQL của BullMQ là đích **chuyển thủ công theo runbook** khi hạ tầng không có Redis/Valkey (FR-1205). Không failover tự động.
+- **Runbook chuyển thủ công Valkey → PostgreSQL (đề xuất; lệnh cụ thể có ở M1-L12/L13):**
+  1. Chuẩn bị trước, ngoài sự cố: chạy `runMigrations` của BullMQ trên cụm PostgreSQL (role owner, schema `bullmq`); dữ liệu hàng đợi là dữ liệu cá nhân liên quan sức khỏe như trên Valkey (thời hạn lưu — OQ-080), nằm trong cùng chính sách sao lưu/PITR.
+  2. Ghi mốc `t0` = thời điểm cuối cùng queue còn khỏe (theo số liệu hàng đợi, M1-L13).
+  3. Dừng worker; đổi cấu hình backend queue của `apps/api` (HTTP + worker) sang PostgreSQL; khởi động lại.
+  4. Chạy lệnh replay outbox cho khoảng thời gian từ `t0` (M1-L13); consumer bỏ qua event đã xử lý nhờ `processed_events`.
+  5. Kiểm tra số liệu hàng đợi (outbox lag, độ dài DLQ, dòng cách ly) về mức bình thường; ghi sự cố.
+  6. Chuyển ngược khi Valkey sẵn sàng: lặp bước 2–5 theo chiều ngược lại.
+- **Đo kiểm lại job stalled trên Valkey (2026-12-23):** `lockDuration` có áp dụng (lock 60 s → hồi phục 60 s). Số 32 s đến từ khóa điều tiết lượt kiểm stalled dùng chung cho cả queue trên Valkey, có TTL bằng `stalledInterval` của worker đặt khóa — worker bị kill dùng mặc định 30 s. Số đo (lock / stalled của worker mới / stalled của worker bị kill → thời gian): 4 s / 2 s / 30 s → 32 s; 4 s / 10 s / 30 s → 40 s; 1 s / 0,5 s / 30 s → 30,7 s; 4 s / 2 s / 2 s → **4,1 s**; 4 s / 2 s / 5 s → 8,1 s. Backend PostgreSQL không có hiện tượng này (4,1 s). Hệ quả: mọi worker cùng queue phải có cùng `stalledInterval`; `apps/api` đặt `WORKER_OPTIONS` (mặc định BullMQ 30 s / 30 s) cho mọi worker; thời gian hồi phục ≈ `lockDuration` + tối đa 2 × `stalledInterval`. Giảm các giá trị này cho consumer đường cảnh báo (M5) là quyết định có ảnh hưởng an toàn — đề xuất, chờ Tech lead + CSO.
+- **Việc còn lại cho M1-L11…L13 (cập nhật 2026-12-23):** ✅ backend queue chọn qua `QUEUE_BACKEND` + `ops:queue-migrate` (runbook #4); ✅ worker bắt lỗi kết nối (`57P01`); ✅ test idempotency + phát lại trên cả hai backend; ✅ kiểm lại `lockDuration` (trên). Còn: diễn tập runbook trên staging (ADR-008).
 
 ---
 

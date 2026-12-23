@@ -1,100 +1,101 @@
-import type { PatientDetail, PatientList, PatientSummary } from '@liver-care/contracts'
-import { Injectable, NotFoundException } from '@nestjs/common'
+import type { PatientDetail, PatientList, PatientSummary, pageQuerySchema } from '@liver-care/contracts'
+import { can, type Me } from '@liver-care/core'
+import { Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { asc, count, eq } from 'drizzle-orm'
+import type { z } from 'zod'
+import { AUDIT, type Audit } from '../../platform/audit'
+import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
+import { DB, type Db } from '../../platform/db'
+import { scopeFilter } from '../access'
+import { patients } from './schema'
 
-// shortcut: in-memory seed shaped by the contract; replaced by the Drizzle repository in T4b.
-// Synthetic v4 UUIDs, one range per entity type: patients 1…, teams 2…, doctors 3….
-const base = {
-  teamId: '20000000-0000-4000-8000-000000000001',
-  doctorId: '30000000-0000-4000-8000-000000000001',
-  transplantedAt: null,
-}
-const detail = {
-  address: null,
-  insuranceNo: null,
-  kasaiDate: null,
-  weightKg: null,
-  heightCm: null,
-  growthZ: null,
-  caregiver: null,
-  emergencyContact: null,
-  version: 1,
-}
-const patients: PatientDetail[] = [
-  {
-    ...base,
-    ...detail,
-    id: '10000000-0000-4000-8000-000000000001',
-    code: 'GN-2411',
-    name: 'Trần Minh Khang',
-    dob: '2026-04-02',
-    sex: 'nam',
-    bloodGroup: 'O+',
-    diagnosis: 'Teo mật bẩm sinh',
-  },
-  {
-    ...base,
-    ...detail,
-    id: '10000000-0000-4000-8000-000000000002',
-    code: 'GN-2388',
-    name: 'Lê Ngọc Bảo An',
-    dob: '2024-09-11',
-    sex: 'nu',
-    bloodGroup: 'A+',
-    diagnosis: 'Xơ gan ứ mật',
-  },
-  {
-    ...base,
-    ...detail,
-    id: '10000000-0000-4000-8000-000000000003',
-    code: 'GN-2352',
-    name: 'Phạm Gia Huy',
-    dob: '2025-11-23',
-    sex: 'nam',
-    bloodGroup: 'B+',
-    diagnosis: 'Hội chứng Alagille',
-  },
-  {
-    ...base,
-    ...detail,
-    id: '10000000-0000-4000-8000-000000000004',
-    code: 'GN-2290',
-    name: 'Đỗ Thảo Vy',
-    dob: '2021-06-30',
-    sex: 'nu',
-    bloodGroup: 'A-',
-    diagnosis: 'Suy gan cấp',
-  },
-]
+type Row = typeof patients.$inferSelect
+type Page = z.output<typeof pageQuerySchema>
 
-const summary = ({
-  id,
-  code,
-  name,
-  dob,
-  sex,
-  bloodGroup,
-  diagnosis,
-  teamId,
-  doctorId,
-  transplantedAt,
-}: PatientDetail) =>
-  ({ id, code, name, dob, sex, bloodGroup, diagnosis, teamId, doctorId, transplantedAt }) satisfies PatientSummary
+const toSummary = (r: Row): PatientSummary => ({
+  id: r.id,
+  code: r.code,
+  name: r.name,
+  dob: r.dob,
+  sex: r.sex as PatientSummary['sex'],
+  bloodGroup: r.bloodGroup,
+  diagnosis: r.diagnosis,
+  teamId: r.teamId,
+  doctorId: r.doctorId,
+  transplantedAt: r.transplantedAt?.toISOString() ?? null,
+})
+
+// OQ-083 interim (user 2026-12-23): out of scope looks exactly like missing, so a record's existence never leaks.
+const notFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'Not found' })
 
 @Injectable()
 export class PatientsService {
-  // Query arrives parsed by patientListQuerySchema (defaults applied).
-  findAll({ page, pageSize }: { page: number; pageSize: number }): PatientList {
-    const start = (page - 1) * pageSize
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(AUDIT) private readonly audit: Audit,
+    @Inject(FIELD_CRYPTO) private readonly crypto: FieldCrypto,
+  ) {}
+
+  /** In-scope page only: the scope is in the WHERE clause, so totalItems counts in-scope rows (FR-1006, HZ-54). */
+  async findAll(me: Me, now: Date, { page, pageSize }: Page): Promise<PatientList> {
+    const inScope = scopeFilter(me, now, patients.id)
+    const [{ total }] = await this.db.select({ total: count() }).from(patients).where(inScope)
+    const rows = await this.db
+      .select()
+      .from(patients)
+      .where(inScope)
+      .orderBy(asc(patients.code), asc(patients.id))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize)
+    await this.record(me, 'record.list', 'ok', { detail: { count: rows.length } })
     return {
-      data: patients.slice(start, start + pageSize).map(summary),
-      pagination: { page, pageSize, totalItems: patients.length, totalPages: Math.ceil(patients.length / pageSize) },
+      data: rows.map(toSummary),
+      pagination: { page, pageSize, totalItems: total, totalPages: Math.ceil(total / pageSize) },
     }
   }
 
-  findOne(id: string): PatientDetail {
-    const patient = patients.find((p) => p.id === id)
-    // No id in the message: ids are request input (SEC-11).
-    if (!patient) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Không tìm thấy hồ sơ người bệnh.' })
-    return patient
+  /** One record, checked with can() at the same DB instant the list uses; missing and out of scope are both 404. */
+  async findOne(me: Me, now: Date, id: string): Promise<PatientDetail> {
+    const [row] = await this.db.select().from(patients).where(eq(patients.id, id))
+    if (!row || !can(me, 'record:read', { id: row.id, teamId: row.teamId }, now)) {
+      await this.record(me, 'record.read', 'denied', row ? { patientId: row.id } : { targetId: id })
+      throw notFound()
+    }
+    await this.record(me, 'record.read', 'ok', { patientId: row.id })
+    return this.toDetail(row)
+  }
+
+  private toDetail(r: Row): PatientDetail {
+    const open = (cipher: string | null, column: string) =>
+      cipher ? this.crypto.decrypt(cipher, `patients.${column}:${r.id}`) : null
+    const contact = open(r.emergencyContactEnc, 'emergency_contact_enc')
+    return {
+      ...toSummary(r),
+      address: open(r.addressEnc, 'address_enc'),
+      insuranceNo: open(r.insuranceNoEnc, 'insurance_no_enc'),
+      kasaiDate: r.kasaiDate,
+      weightKg: r.weightKg,
+      heightCm: r.heightCm,
+      growthZ: r.growthZ,
+      // Known only through a verified PatientLink (FR-1501), which arrives with the patient-link slice.
+      caregiver: null,
+      emergencyContact: contact ? JSON.parse(contact) : null,
+      version: r.version,
+    }
+  }
+
+  private record(
+    me: Me,
+    action: string,
+    outcome: 'ok' | 'denied',
+    extra: { patientId?: string; targetId?: string; detail?: { count: number } },
+  ) {
+    return this.audit.record(this.db, {
+      actor: { kind: 'staff', id: me.id, name: me.name, role: me.role },
+      category: 'view',
+      action,
+      outcome,
+      ...extra,
+    })
   }
 }

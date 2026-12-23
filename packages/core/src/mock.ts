@@ -1,3 +1,4 @@
+import { DEMO_IDS } from './demoIds'
 import type {
   AccessGrant,
   Appointment,
@@ -22,6 +23,7 @@ import type {
 } from './types'
 
 // Demo data only. Every name, phone number and record here is invented.
+export { DEMO_IDS }
 
 const now = Date.now()
 const hoursAgo = (h: number) => new Date(now - h * 3600_000).toISOString()
@@ -152,7 +154,7 @@ const donor = (d: Partial<Donor> & Pick<Donor, 'name' | 'relation'>): Donor => (
 
 export const patients: Patient[] = [
   {
-    id: 'p1',
+    id: DEMO_IDS.p1,
     code: 'GN-2411',
     name: 'Trần Minh Khang',
     dob: '2026-04-02',
@@ -166,8 +168,8 @@ export const patients: Patient[] = [
     weightKg: 6.4,
     heightCm: 63,
     growthZ: -2.4,
-    doctorId: 'd1',
-    teamId: 't1',
+    doctorId: DEMO_IDS.d1,
+    teamId: DEMO_IDS.t1,
     labs: { ...labs([95, 171], [34, 28], [1.15, 1.6], [420, 610], [210, 118]), ...serology(daysAgo(70)) },
     stoolHistory: stool([5, 5, 4, 4, 3, 3, 2]),
     transplant: transplantFlow(3, { 'bilan-hien': { missing: ['CT gan thể tích', 'Xét nghiệm HLA', 'Khám tâm lý'] } }),
@@ -208,7 +210,7 @@ export const patients: Patient[] = [
     nextVisit: at(3, 8, 30),
   },
   {
-    id: 'p2',
+    id: DEMO_IDS.p2,
     code: 'GN-2388',
     name: 'Lê Ngọc Bảo An',
     dob: '2024-09-11',
@@ -221,8 +223,8 @@ export const patients: Patient[] = [
     weightKg: 9.8,
     heightCm: 80,
     growthZ: -2.1,
-    doctorId: 'd1',
-    teamId: 't1',
+    doctorId: DEMO_IDS.d1,
+    teamId: DEMO_IDS.t1,
     labs: labs([80, 120], [36, 33], [1.1, 1.3], [800, 940], [260, 230]),
     stoolHistory: stool([5, 5, 5, 4, 5, 5, 4]),
     transplant: transplantFlow(1),
@@ -238,7 +240,7 @@ export const patients: Patient[] = [
     nextVisit: at(6, 9),
   },
   {
-    id: 'p3',
+    id: DEMO_IDS.p3,
     code: 'GN-2352',
     name: 'Phạm Gia Huy',
     dob: '2025-11-23',
@@ -252,8 +254,8 @@ export const patients: Patient[] = [
     weightKg: 8.1,
     heightCm: 72,
     growthZ: -1.6,
-    doctorId: 'd2',
-    teamId: 't1',
+    doctorId: DEMO_IDS.d2,
+    teamId: DEMO_IDS.t1,
     labs: labs([150, 240], [32, 26], [1.3, 1.9], [500, 520], [160, 82]),
     stoolHistory: stool([2, 2, 1, 2, 2, 1, 1]),
     transplant: transplantFlow(5, { quocgia: { missing: ['Biên bản hội đồng có chữ ký'] } }),
@@ -299,7 +301,7 @@ export const patients: Patient[] = [
     nextVisit: at(1, 7, 30),
   },
   {
-    id: 'p4',
+    id: DEMO_IDS.p4,
     code: 'GN-2290',
     name: 'Đỗ Thảo Vy',
     dob: '2021-06-30',
@@ -312,8 +314,8 @@ export const patients: Patient[] = [
     weightKg: 15.2,
     heightCm: 101,
     growthZ: -0.9,
-    doctorId: 'd2',
-    teamId: 't1',
+    doctorId: DEMO_IDS.d2,
+    teamId: DEMO_IDS.t1,
     labs: labs([60, 72], [38, 37], [1.0, 1.05], [30, 34], [240, 236]),
     stoolHistory: stool([6, 6, 6, 5, 6, 6, 6]),
     transplant: [],
@@ -324,7 +326,7 @@ export const patients: Patient[] = [
     nextVisit: at(20, 8),
   },
   {
-    id: 'p5',
+    id: DEMO_IDS.p5,
     code: 'GN-2417',
     name: 'Huỳnh Tuấn Kiệt',
     dob: '2025-02-14',
@@ -337,8 +339,8 @@ export const patients: Patient[] = [
     weightKg: 9.0,
     heightCm: 76,
     growthZ: -1.2,
-    doctorId: 'd1',
-    teamId: 't1',
+    doctorId: DEMO_IDS.d1,
+    teamId: DEMO_IDS.t1,
     labs: labs([40, 58], [37, 34], [1.05, 1.2], [180, 210], [190, 140]),
     stoolHistory: stool([5, 5, 6, 5, 5, 5, 5]),
     transplant: transplantFlow(0),
@@ -349,7 +351,7 @@ export const patients: Patient[] = [
     nextVisit: at(10, 9),
   },
   {
-    id: 'p6',
+    id: DEMO_IDS.p6,
     code: 'GN-2101',
     name: 'Nguyễn Khánh Linh',
     dob: '2012-03-08',
@@ -362,8 +364,8 @@ export const patients: Patient[] = [
     weightKg: 41,
     heightCm: 152,
     growthZ: -0.3,
-    doctorId: 'd2',
-    teamId: 't1',
+    doctorId: DEMO_IDS.d2,
+    teamId: DEMO_IDS.t1,
     labs: labs([30, 22], [38, 40], [1.1, 1.0], [70, 45], [210, 225], [52, 55], [139, 139]),
     stoolHistory: stool([6, 6, 6, 6, 6, 6, 6]),
     transplant: [],
@@ -374,7 +376,7 @@ export const patients: Patient[] = [
     nextVisit: at(35, 8),
   },
   {
-    id: 'p7',
+    id: DEMO_IDS.p7,
     code: 'GH-0512',
     name: 'Lý Văn Thành',
     dob: '1978-08-19',
@@ -388,8 +390,8 @@ export const patients: Patient[] = [
     weightKg: 61,
     heightCm: 168,
     growthZ: 0,
-    doctorId: 'd3',
-    teamId: 't2',
+    doctorId: DEMO_IDS.d3,
+    teamId: DEMO_IDS.t2,
     labs: labs([34, 58], [33, 29], [1.2, 1.5], [90, 120], [110, 78], [80, 118], [137, 131]),
     stoolHistory: [],
     transplant: transplantFlow(2, { 'bilan-nhan': { missing: ['MRI gan có thuốc tương phản', 'Đánh giá tim mạch'] } }),
@@ -427,7 +429,7 @@ export const patients: Patient[] = [
     nextVisit: at(2, 13, 30),
   },
   {
-    id: 'p8',
+    id: DEMO_IDS.p8,
     code: 'GH-0547',
     name: 'Trương Thị Mỹ Dung',
     dob: '1969-01-27',
@@ -440,8 +442,8 @@ export const patients: Patient[] = [
     weightKg: 52,
     heightCm: 155,
     growthZ: 0,
-    doctorId: 'd3',
-    teamId: 't2',
+    doctorId: DEMO_IDS.d3,
+    teamId: DEMO_IDS.t2,
     labs: labs([60, 98], [30, 25], [1.4, 1.9], [150, 180], [95, 64], [90, 150], [134, 128]),
     stoolHistory: [],
     transplant: transplantFlow(1),
@@ -460,7 +462,7 @@ export const patients: Patient[] = [
     nextVisit: at(4, 8),
   },
   {
-    id: 'p9',
+    id: DEMO_IDS.p9,
     code: 'GH-0498',
     name: 'Phan Văn Lộc',
     dob: '1972-05-14',
@@ -475,8 +477,8 @@ export const patients: Patient[] = [
     weightKg: 70,
     heightCm: 170,
     growthZ: 0,
-    doctorId: 'd3',
-    teamId: 't2',
+    doctorId: DEMO_IDS.d3,
+    teamId: DEMO_IDS.t2,
     labs: labs([18, 15], [38, 41], [1.1, 1.02], [60, 38], [150, 190], [95, 98], [139, 140]),
     stoolHistory: [],
     transplant: transplantFlow(7, {}, 240),
@@ -504,7 +506,7 @@ export const patients: Patient[] = [
 export const reports: SymptomReport[] = [
   {
     id: 'r1',
-    patientId: 'p3',
+    patientId: DEMO_IDS.p3,
     at: hoursAgo(0.4),
     symptoms: ['sot', 'vangDa'],
     temperature: 38.9,
@@ -516,7 +518,7 @@ export const reports: SymptomReport[] = [
   },
   {
     id: 'r7',
-    patientId: 'p8',
+    patientId: DEMO_IDS.p8,
     at: hoursAgo(1),
     symptoms: ['lomo', 'chuongBung'],
     urine: 'it',
@@ -526,7 +528,7 @@ export const reports: SymptomReport[] = [
   },
   {
     id: 'r2',
-    patientId: 'p1',
+    patientId: DEMO_IDS.p1,
     at: hoursAgo(1.5),
     symptoms: ['vangDa'],
     stoolColor: 2,
@@ -536,7 +538,7 @@ export const reports: SymptomReport[] = [
   },
   {
     id: 'r3',
-    patientId: 'p2',
+    patientId: DEMO_IDS.p2,
     at: hoursAgo(3),
     symptoms: ['ngua'],
     stoolColor: 5,
@@ -546,7 +548,7 @@ export const reports: SymptomReport[] = [
   },
   {
     id: 'r4',
-    patientId: 'p5',
+    patientId: DEMO_IDS.p5,
     at: hoursAgo(6),
     symptoms: ['chuongBung', 'nuocTieuIt'],
     stoolColor: 5,
@@ -555,7 +557,7 @@ export const reports: SymptomReport[] = [
   },
   {
     id: 'r8',
-    patientId: 'p7',
+    patientId: DEMO_IDS.p7,
     at: hoursAgo(9),
     symptoms: ['phu'],
     urine: 'binhThuong',
@@ -565,7 +567,7 @@ export const reports: SymptomReport[] = [
   },
   {
     id: 'r5',
-    patientId: 'p4',
+    patientId: DEMO_IDS.p4,
     at: hoursAgo(20),
     symptoms: [],
     stoolColor: 6,
@@ -573,10 +575,18 @@ export const reports: SymptomReport[] = [
     photoCount: 0,
     status: 'reviewed',
   },
-  { id: 'r6', patientId: 'p6', at: hoursAgo(30), symptoms: [], stoolColor: 6, photoCount: 0, status: 'reviewed' },
+  {
+    id: 'r6',
+    patientId: DEMO_IDS.p6,
+    at: hoursAgo(30),
+    symptoms: [],
+    stoolColor: 6,
+    photoCount: 0,
+    status: 'reviewed',
+  },
   {
     id: 'r9',
-    patientId: 'p9',
+    patientId: DEMO_IDS.p9,
     at: hoursAgo(26),
     symptoms: [],
     note: 'Uống thuốc đủ, ăn ngủ tốt.',
@@ -588,18 +598,18 @@ export const reports: SymptomReport[] = [
 export const medications: Medication[] = [
   {
     id: 'm1',
-    patientId: 'p1',
+    patientId: DEMO_IDS.p1,
     name: 'Ursodeoxycholic acid 50 mg',
     dose: '1 gói',
     times: ['07:00', '19:00'],
     note: 'Uống sau bú',
     startedAt: daysAgo(200),
   },
-  { id: 'm2', patientId: 'p1', name: 'Vitamin K1', dose: '2 mg', times: ['08:00'], startedAt: daysAgo(200) },
-  { id: 'm3', patientId: 'p1', name: 'Vitamin ADE', dose: '1 ml', times: ['08:00'], startedAt: daysAgo(200) },
+  { id: 'm2', patientId: DEMO_IDS.p1, name: 'Vitamin K1', dose: '2 mg', times: ['08:00'], startedAt: daysAgo(200) },
+  { id: 'm3', patientId: DEMO_IDS.p1, name: 'Vitamin ADE', dose: '1 ml', times: ['08:00'], startedAt: daysAgo(200) },
   {
     id: 'm4',
-    patientId: 'p1',
+    patientId: DEMO_IDS.p1,
     name: 'Bactrim',
     dose: '2,5 ml',
     times: ['20:00'],
@@ -608,18 +618,32 @@ export const medications: Medication[] = [
   },
   {
     id: 'm5',
-    patientId: 'p7',
+    patientId: DEMO_IDS.p7,
     name: 'Entecavir 0,5 mg',
     dose: '1 viên',
     times: ['06:00'],
     note: 'Uống lúc đói',
     startedAt: daysAgo(900),
   },
-  { id: 'm6', patientId: 'p7', name: 'Spironolactone 25 mg', dose: '2 viên', times: ['07:00'], startedAt: daysAgo(30) },
-  { id: 'm7', patientId: 'p7', name: 'Furosemide 40 mg', dose: '1 viên', times: ['07:00'], startedAt: daysAgo(30) },
+  {
+    id: 'm6',
+    patientId: DEMO_IDS.p7,
+    name: 'Spironolactone 25 mg',
+    dose: '2 viên',
+    times: ['07:00'],
+    startedAt: daysAgo(30),
+  },
+  {
+    id: 'm7',
+    patientId: DEMO_IDS.p7,
+    name: 'Furosemide 40 mg',
+    dose: '1 viên',
+    times: ['07:00'],
+    startedAt: daysAgo(30),
+  },
   {
     id: 'm8',
-    patientId: 'p7',
+    patientId: DEMO_IDS.p7,
     name: 'Propranolol 10 mg',
     dose: '1 viên',
     times: ['07:00', '19:00'],
@@ -627,7 +651,7 @@ export const medications: Medication[] = [
   },
   {
     id: 'm9',
-    patientId: 'p3',
+    patientId: DEMO_IDS.p3,
     name: 'Spironolactone 25 mg',
     dose: '1/2 viên',
     times: ['08:00'],
@@ -635,7 +659,7 @@ export const medications: Medication[] = [
   },
   {
     id: 'm10',
-    patientId: 'p9',
+    patientId: DEMO_IDS.p9,
     name: 'Tacrolimus 1 mg',
     dose: '2 viên',
     times: ['08:00', '20:00'],
@@ -644,7 +668,7 @@ export const medications: Medication[] = [
   },
   {
     id: 'm11',
-    patientId: 'p9',
+    patientId: DEMO_IDS.p9,
     name: 'Mycophenolate 500 mg',
     dose: '1 viên',
     times: ['08:00', '20:00'],
@@ -655,7 +679,7 @@ export const medications: Medication[] = [
 export const messages: Message[] = [
   {
     id: 'g1',
-    patientId: 'p1',
+    patientId: DEMO_IDS.p1,
     from: 'caregiver',
     author: 'Mẹ Nguyễn Thị Hạnh',
     senderId: 'u1',
@@ -664,16 +688,16 @@ export const messages: Message[] = [
   },
   {
     id: 'g2',
-    patientId: 'p1',
+    patientId: DEMO_IDS.p1,
     from: 'staff',
     author: 'ĐD. Phan Thanh Trúc',
-    senderId: 'n1',
+    senderId: DEMO_IDS.n1,
     at: hoursAgo(25),
     text: 'Chị cho bé uống sau bú 30 phút nhé. Nếu bé nôn trong vòng 15 phút thì báo lại khoa.',
   },
   {
     id: 'g3',
-    patientId: 'p7',
+    patientId: DEMO_IDS.p7,
     from: 'caregiver',
     author: 'Lý Văn Thành',
     senderId: 'u8',
@@ -693,7 +717,7 @@ const sf = (u: StaffSeed): StaffUser => {
 /** Usernames are the demo logins. patientCount stays 0 here: api derives it from teams. */
 export const staff: StaffUser[] = [
   sf({
-    id: 'd1',
+    id: DEMO_IDS.d1,
     name: 'BS. Lâm Quốc Bảo',
     username: 'lqbao',
     phone: '0903 100 201',
@@ -703,50 +727,50 @@ export const staff: StaffUser[] = [
     lastLoginAt: hoursAgo(3),
   }),
   sf({
-    id: 'd2',
+    id: DEMO_IDS.d2,
     name: 'BS. Trịnh Thu Hà',
     username: 'ttha',
     phone: '0903 100 202',
     role: 'doctor',
     title: 'Bác sĩ điều trị',
-    teamIds: ['t1'],
+    teamIds: [DEMO_IDS.t1],
     lastLoginAt: hoursAgo(2.35),
   }),
   sf({
-    id: 'd3',
+    id: DEMO_IDS.d3,
     name: 'BS. Hoàng Minh Đức',
     username: 'hmduc',
     phone: '0903 100 203',
     role: 'doctor',
     title: 'Bác sĩ ghép gan người lớn',
-    teamIds: ['t2'],
+    teamIds: [DEMO_IDS.t2],
     lastLoginAt: hoursAgo(6),
   }),
   sf({
-    id: 'n1',
+    id: DEMO_IDS.n1,
     name: 'ĐD. Phan Thanh Trúc',
     username: 'pttruc',
     phone: '0903 100 204',
     role: 'nurse',
     title: 'Điều dưỡng trưởng',
-    teamIds: ['t1', 't2'],
+    teamIds: [DEMO_IDS.t1, DEMO_IDS.t2],
     lastLoginAt: hoursAgo(4),
   }),
   sf({
-    id: 'n2',
+    id: DEMO_IDS.n2,
     name: 'ĐD. Lý Hoàng Nam',
     username: 'lhnam',
     phone: '0903 100 205',
     role: 'nurse',
     title: 'Điều dưỡng điều phối ghép',
-    teamIds: ['t2'],
+    teamIds: [DEMO_IDS.t2],
     status: 'invited',
     mfa: false,
     pledgeVersion: undefined,
     invitedAt: hoursAgo(20),
   }),
   sf({
-    id: 'a1',
+    id: DEMO_IDS.a1,
     name: 'Mai Xuân Phúc',
     username: 'mxphuc',
     phone: '0903 100 206',
@@ -758,8 +782,8 @@ export const staff: StaffUser[] = [
 ]
 
 export const teams: CareTeam[] = [
-  { id: 't1', name: 'Gan mật và ghép gan trẻ em', memberIds: ['d2', 'n1'] },
-  { id: 't2', name: 'Ghép gan người lớn', memberIds: ['d3', 'n1'] },
+  { id: DEMO_IDS.t1, name: 'Gan mật và ghép gan trẻ em', memberIds: [DEMO_IDS.d2, DEMO_IDS.n1] },
+  { id: DEMO_IDS.t2, name: 'Ghép gan người lớn', memberIds: [DEMO_IDS.d3, DEMO_IDS.n1] },
 ]
 
 const pu = (id: string, name: string, phone: string, u: Partial<PatientUser> = {}): PatientUser => ({
@@ -803,24 +827,24 @@ const lk = (
   level,
   status: 'active',
   evidence: basis === 'guardian' ? 'Giấy khai sinh' : undefined,
-  verifiedBy: 'n1',
+  verifiedBy: DEMO_IDS.n1,
   createdAt: daysAgo(days),
   ...l,
 })
 
 export const links: PatientLink[] = [
-  lk('l1', 'u1', 'p1', 'Mẹ', 'guardian', 'full', 200),
-  lk('l2', 'u2', 'p1', 'Bố', 'guardian', 'view', 180),
-  lk('l3', 'u3', 'p2', 'Bố', 'guardian', 'full', 150),
-  lk('l4', 'u4', 'p3', 'Mẹ', 'guardian', 'full', 190),
-  lk('l5', 'u5', 'p4', 'Bố', 'guardian', 'full', 160),
-  lk('l6', 'u6', 'p5', 'Bà ngoại', 'guardian', 'full', 120),
-  lk('l7', 'u7', 'p6', 'Mẹ', 'guardian', 'full', 170),
-  lk('l8', 'u8', 'p7', 'Bản thân', 'self', 'full', 140),
-  lk('l9', 'u9', 'p8', 'Chồng', 'authorised', 'full', 95),
+  lk('l1', 'u1', DEMO_IDS.p1, 'Mẹ', 'guardian', 'full', 200),
+  lk('l2', 'u2', DEMO_IDS.p1, 'Bố', 'guardian', 'view', 180),
+  lk('l3', 'u3', DEMO_IDS.p2, 'Bố', 'guardian', 'full', 150),
+  lk('l4', 'u4', DEMO_IDS.p3, 'Mẹ', 'guardian', 'full', 190),
+  lk('l5', 'u5', DEMO_IDS.p4, 'Bố', 'guardian', 'full', 160),
+  lk('l6', 'u6', DEMO_IDS.p5, 'Bà ngoại', 'guardian', 'full', 120),
+  lk('l7', 'u7', DEMO_IDS.p6, 'Mẹ', 'guardian', 'full', 170),
+  lk('l8', 'u8', DEMO_IDS.p7, 'Bản thân', 'self', 'full', 140),
+  lk('l9', 'u9', DEMO_IDS.p8, 'Chồng', 'authorised', 'full', 95),
   // Same phone is a patient and a relative: select-record demo.
-  lk('l10', 'u9', 'p9', 'Bản thân', 'self', 'full', 90),
-  lk('l11', 'u11', 'p7', 'Em gái', 'authorised', 'view', 2, { status: 'pending', verifiedBy: undefined }),
+  lk('l10', 'u9', DEMO_IDS.p9, 'Bản thân', 'self', 'full', 90),
+  lk('l11', 'u11', DEMO_IDS.p7, 'Em gái', 'authorised', 'view', 2, { status: 'pending', verifiedBy: undefined }),
 ]
 
 const cs = (
@@ -845,34 +869,34 @@ const cs = (
 })
 
 export const consents: Consent[] = [
-  cs('cs1', 'p1', 'care', 'u1', 'guardian', daysAgo(200)),
-  cs('cs2', 'p2', 'care', 'u3', 'guardian', daysAgo(150)),
-  cs('cs3', 'p3', 'care', 'u4', 'guardian', daysAgo(190)),
-  cs('cs4', 'p4', 'care', 'u5', 'guardian', daysAgo(160)),
-  cs('cs5', 'p5', 'care', 'u6', 'guardian', daysAgo(120)),
-  cs('cs6', 'p6', 'care', 'u7', 'guardian', daysAgo(170)),
-  cs('cs7', 'p7', 'care', 'u8', 'self', daysAgo(140)),
+  cs('cs1', DEMO_IDS.p1, 'care', 'u1', 'guardian', daysAgo(200)),
+  cs('cs2', DEMO_IDS.p2, 'care', 'u3', 'guardian', daysAgo(150)),
+  cs('cs3', DEMO_IDS.p3, 'care', 'u4', 'guardian', daysAgo(190)),
+  cs('cs4', DEMO_IDS.p4, 'care', 'u5', 'guardian', daysAgo(160)),
+  cs('cs5', DEMO_IDS.p5, 'care', 'u6', 'guardian', daysAgo(120)),
+  cs('cs6', DEMO_IDS.p6, 'care', 'u7', 'guardian', daysAgo(170)),
+  cs('cs7', DEMO_IDS.p7, 'care', 'u8', 'self', daysAgo(140)),
   // Wife cannot decide yet (hepatic encephalopathy); husband holds an authorised link, so staff took it on paper.
-  cs('cs8', 'p8', 'care', 'n1', 'staff', daysAgo(95), { channel: 'paper' }),
-  cs('cs9', 'p9', 'care', 'u9', 'self', daysAgo(90)),
-  cs('cs10', 'p1', 'aiReading', 'u1', 'guardian', daysAgo(60)),
-  cs('cs11', 'p3', 'aiReading', 'u4', 'guardian', daysAgo(50)),
-  cs('cs12', 'p9', 'aiReading', 'u9', 'self', daysAgo(40)),
+  cs('cs8', DEMO_IDS.p8, 'care', DEMO_IDS.n1, 'staff', daysAgo(95), { channel: 'paper' }),
+  cs('cs9', DEMO_IDS.p9, 'care', 'u9', 'self', daysAgo(90)),
+  cs('cs10', DEMO_IDS.p1, 'aiReading', 'u1', 'guardian', daysAgo(60)),
+  cs('cs11', DEMO_IDS.p3, 'aiReading', 'u4', 'guardian', daysAgo(50)),
+  cs('cs12', DEMO_IDS.p9, 'aiReading', 'u9', 'self', daysAgo(40)),
   // Granted, then withdrawn after doc2 and doc5 were read: those stay AI-read, new p7 uploads go the manual path.
-  cs('cs14', 'p7', 'aiReading', 'u8', 'self', daysAgo(140)),
-  cs('cs13', 'p7', 'aiReading', 'u8', 'self', hoursAgo(1), { granted: false }),
+  cs('cs14', DEMO_IDS.p7, 'aiReading', 'u8', 'self', daysAgo(140)),
+  cs('cs13', DEMO_IDS.p7, 'aiReading', 'u8', 'self', hoursAgo(1), { granted: false }),
 ]
 
 export const invites: { token: string; userId: string; invitedBy: string; expiresAt: string; used?: boolean }[] = [
-  { token: 'demo-n2', userId: 'n2', invitedBy: 'a1', expiresAt: hoursAgo(-52) },
-  { token: 'het-han', userId: 'n2', invitedBy: 'a1', expiresAt: daysAgo(1) },
+  { token: 'demo-n2', userId: DEMO_IDS.n2, invitedBy: DEMO_IDS.a1, expiresAt: hoursAgo(-52) },
+  { token: 'het-han', userId: DEMO_IDS.n2, invitedBy: DEMO_IDS.a1, expiresAt: daysAgo(1) },
 ]
 
 export const accessGrants: AccessGrant[] = [
   {
     id: 'g1',
-    userId: 'd2',
-    patientId: 'p7',
+    userId: DEMO_IDS.d2,
+    patientId: DEMO_IDS.p7,
     reason: 'Trực thay · Trực thay BS. Đức, người bệnh vào cấp cứu đêm',
     at: hoursAgo(20),
     expiresAt: hoursAgo(16),
@@ -898,75 +922,80 @@ const ev = (at: string, e: Ev): AuditEvent => {
 
 /** Newest last. detail holds field names and counts only, never clinical values. */
 export const audit: AuditEvent[] = [
-  ev(daysAgo(95), { actorId: 'n1', action: 'link.add', patientId: 'p8', targetId: 'l9' }),
-  ev(daysAgo(60), { actorId: 'u1', action: 'consent.grant', patientId: 'p1', detail: { kind: 'aiReading' } }),
+  ev(daysAgo(95), { actorId: DEMO_IDS.n1, action: 'link.add', patientId: DEMO_IDS.p8, targetId: 'l9' }),
+  ev(daysAgo(60), { actorId: 'u1', action: 'consent.grant', patientId: DEMO_IDS.p1, detail: { kind: 'aiReading' } }),
   ev(daysAgo(58), {
-    actorId: 'd2',
+    actorId: DEMO_IDS.d2,
     action: 'document.approve',
-    patientId: 'p3',
+    patientId: DEMO_IDS.p3,
     targetId: 'doc3',
     detail: { count: 0 },
   }),
-  ev(hoursAgo(26), { actorId: 'd1', action: 'auth.logout' }),
-  ev(hoursAgo(25), { actorId: 'n1', action: 'message.send', patientId: 'p1', targetId: 'g2' }),
-  ev(hoursAgo(20), { actorId: 'a1', action: 'user.invite', targetId: 'n2' }),
+  ev(hoursAgo(26), { actorId: DEMO_IDS.d1, action: 'auth.logout' }),
+  ev(hoursAgo(25), { actorId: DEMO_IDS.n1, action: 'message.send', patientId: DEMO_IDS.p1, targetId: 'g2' }),
+  ev(hoursAgo(20), { actorId: DEMO_IDS.a1, action: 'user.invite', targetId: DEMO_IDS.n2 }),
   ev(hoursAgo(20), {
-    actorId: 'd2',
+    actorId: DEMO_IDS.d2,
     action: 'access.breakGlass',
-    patientId: 'p7',
+    patientId: DEMO_IDS.p7,
     targetId: 'g1',
     reason: 'Trực thay · Trực thay BS. Đức, người bệnh vào cấp cứu đêm',
   }),
-  ev(hoursAgo(6), { actorId: 'd3', action: 'auth.login' }),
-  ev(hoursAgo(5.8), { actorId: 'd3', action: 'record.view', patientId: 'p7' }),
-  ev(hoursAgo(5.5), { actorId: 'd3', action: 'record.edit', patientId: 'p7', detail: { fields: 'history' } }),
+  ev(hoursAgo(6), { actorId: DEMO_IDS.d3, action: 'auth.login' }),
+  ev(hoursAgo(5.8), { actorId: DEMO_IDS.d3, action: 'record.view', patientId: DEMO_IDS.p7 }),
+  ev(hoursAgo(5.5), {
+    actorId: DEMO_IDS.d3,
+    action: 'record.edit',
+    patientId: DEMO_IDS.p7,
+    detail: { fields: 'history' },
+  }),
   ev(hoursAgo(5.2), { actorId: 'u1', action: 'auth.otpSent' }),
-  ev(hoursAgo(5), { actorId: 'a1', action: 'auth.login' }),
+  ev(hoursAgo(5), { actorId: DEMO_IDS.a1, action: 'auth.login' }),
   ev(hoursAgo(5), {
     actorId: 'u1',
     action: 'document.upload',
-    patientId: 'p1',
+    patientId: DEMO_IDS.p1,
     targetId: 'doc1',
     detail: { pages: 2 },
   }),
-  ev(hoursAgo(4), { actorId: 'n1', action: 'auth.login' }),
-  ev(hoursAgo(3.5), { actorId: 'n1', action: 'record.view', patientId: 'p3' }),
-  ev(hoursAgo(3.4), { actorId: 'n1', action: 'symptom.review', patientId: 'p4', targetId: 'r5' }),
-  ev(hoursAgo(3), { actorId: 'd1', action: 'auth.login' }),
+  ev(hoursAgo(4), { actorId: DEMO_IDS.n1, action: 'auth.login' }),
+  ev(hoursAgo(3.5), { actorId: DEMO_IDS.n1, action: 'record.view', patientId: DEMO_IDS.p3 }),
+  ev(hoursAgo(3.4), { actorId: DEMO_IDS.n1, action: 'symptom.review', patientId: DEMO_IDS.p4, targetId: 'r5' }),
+  ev(hoursAgo(3), { actorId: DEMO_IDS.d1, action: 'auth.login' }),
   ev(hoursAgo(3), {
     actorId: 'u8',
     action: 'document.upload',
-    patientId: 'p7',
+    patientId: DEMO_IDS.p7,
     targetId: 'doc5',
     detail: { pages: 1 },
   }),
   ev(hoursAgo(2.8), {
-    actorId: 'd1',
+    actorId: DEMO_IDS.d1,
     action: 'report.export',
     detail: { columns: 'Mã hồ sơ,Họ tên,Ngày sinh,Chẩn đoán,Loại điểm,Điểm', rows: 8 },
     reason: 'Giao ban khoa tháng 12',
   }),
-  ev(hoursAgo(2.4), { actorId: 'd2', action: 'auth.loginFailed', outcome: 'denied' }),
-  ev(hoursAgo(2.35), { actorId: 'd2', action: 'auth.login' }),
+  ev(hoursAgo(2.4), { actorId: DEMO_IDS.d2, action: 'auth.loginFailed', outcome: 'denied' }),
+  ev(hoursAgo(2.35), { actorId: DEMO_IDS.d2, action: 'auth.login' }),
   // Four opens of one record in 12 minutes: the unusual-access demo.
-  ev(hoursAgo(2.0), { actorId: 'd2', action: 'record.view', patientId: 'p1' }),
-  ev(hoursAgo(1.95), { actorId: 'd2', action: 'record.view', patientId: 'p1' }),
-  ev(hoursAgo(1.9), { actorId: 'd2', action: 'record.view', patientId: 'p1' }),
-  ev(hoursAgo(1.8), { actorId: 'd2', action: 'record.view', patientId: 'p1' }),
+  ev(hoursAgo(2.0), { actorId: DEMO_IDS.d2, action: 'record.view', patientId: DEMO_IDS.p1 }),
+  ev(hoursAgo(1.95), { actorId: DEMO_IDS.d2, action: 'record.view', patientId: DEMO_IDS.p1 }),
+  ev(hoursAgo(1.9), { actorId: DEMO_IDS.d2, action: 'record.view', patientId: DEMO_IDS.p1 }),
+  ev(hoursAgo(1.8), { actorId: DEMO_IDS.d2, action: 'record.view', patientId: DEMO_IDS.p1 }),
   ev(hoursAgo(1.5), {
-    actorId: 'd2',
+    actorId: DEMO_IDS.d2,
     action: 'access.denied',
-    patientId: 'p8',
+    patientId: DEMO_IDS.p8,
     outcome: 'denied',
     detail: { perm: 'record:read' },
   }),
-  ev(hoursAgo(1), { actorId: 'u8', action: 'consent.withdraw', patientId: 'p7', detail: { kind: 'aiReading' } }),
+  ev(hoursAgo(1), { actorId: 'u8', action: 'consent.withdraw', patientId: DEMO_IDS.p7, detail: { kind: 'aiReading' } }),
 ]
 
 export const notes: ClinicalNote[] = [
   {
     id: 'n-1',
-    patientId: 'p1',
+    patientId: DEMO_IDS.p1,
     at: daysAgo(12),
     author: 'BS. Lâm Quốc Bảo',
     kind: 'khamLamSang',
@@ -974,7 +1003,7 @@ export const notes: ClinicalNote[] = [
   },
   {
     id: 'n-2',
-    patientId: 'p1',
+    patientId: DEMO_IDS.p1,
     at: daysAgo(12),
     author: 'BS. Lâm Quốc Bảo',
     kind: 'chanDoan',
@@ -982,7 +1011,7 @@ export const notes: ClinicalNote[] = [
   },
   {
     id: 'n-3',
-    patientId: 'p1',
+    patientId: DEMO_IDS.p1,
     at: daysAgo(12),
     author: 'BS. Lâm Quốc Bảo',
     kind: 'keHoach',
@@ -990,7 +1019,7 @@ export const notes: ClinicalNote[] = [
   },
   {
     id: 'n-4',
-    patientId: 'p7',
+    patientId: DEMO_IDS.p7,
     at: daysAgo(8),
     author: 'BS. Hoàng Minh Đức',
     kind: 'chanDoan',
@@ -998,7 +1027,7 @@ export const notes: ClinicalNote[] = [
   },
   {
     id: 'n-5',
-    patientId: 'p7',
+    patientId: DEMO_IDS.p7,
     at: daysAgo(8),
     author: 'BS. Hoàng Minh Đức',
     kind: 'keHoach',
@@ -1009,7 +1038,7 @@ export const notes: ClinicalNote[] = [
 export const documents: MedicalDocument[] = [
   {
     id: 'doc1',
-    patientId: 'p1',
+    patientId: DEMO_IDS.p1,
     kind: 'xetNghiem',
     title: 'Sinh hóa máu, đông máu',
     at: daysAgo(1),
@@ -1066,7 +1095,7 @@ export const documents: MedicalDocument[] = [
   },
   {
     id: 'doc2',
-    patientId: 'p7',
+    patientId: DEMO_IDS.p7,
     kind: 'sieuAm',
     title: 'Siêu âm bụng tổng quát',
     at: daysAgo(3),
@@ -1088,7 +1117,7 @@ export const documents: MedicalDocument[] = [
   },
   {
     id: 'doc3',
-    patientId: 'p3',
+    patientId: DEMO_IDS.p3,
     kind: 'noiSoi',
     title: 'Nội soi thực quản dạ dày',
     at: daysAgo(60),
@@ -1097,14 +1126,14 @@ export const documents: MedicalDocument[] = [
     pages: 1,
     ai: 'approved',
     reviewedBy: 'BS. Trịnh Thu Hà',
-    reviewedById: 'd2',
+    reviewedById: DEMO_IDS.d2,
     reviewedByRole: 'doctor',
     extracted: { labs: [], findings: 'Giãn tĩnh mạch thực quản độ II, không dấu đỏ. Đã thắt 3 vòng.' },
     conclusion: 'Nội soi kiểm tra lại sau 4 tuần. Tiếp tục propranolol.',
   },
   {
     id: 'doc4',
-    patientId: 'p1',
+    patientId: DEMO_IDS.p1,
     kind: 'sieuAm',
     title: 'Siêu âm gan mật',
     at: daysAgo(30),
@@ -1113,14 +1142,14 @@ export const documents: MedicalDocument[] = [
     pages: 1,
     ai: 'approved',
     reviewedBy: 'BS. Lâm Quốc Bảo',
-    reviewedById: 'd1',
+    reviewedById: DEMO_IDS.d1,
     reviewedByRole: 'head',
     extracted: { labs: [], findings: 'Gan to, nhu mô thô. Không thấy túi mật. Lách 7 cm.' },
     conclusion: 'Phù hợp xơ gan sau Kasai. Theo dõi, chuẩn bị ghép.',
   },
   {
     id: 'doc5',
-    patientId: 'p7',
+    patientId: DEMO_IDS.p7,
     kind: 'xetNghiem',
     title: 'Sinh hóa máu',
     at: daysAgo(1),
@@ -1147,8 +1176,8 @@ export const documents: MedicalDocument[] = [
 
 export const appointments: Appointment[] = [
   {
-    id: 'a1',
-    patientId: 'p3',
+    id: DEMO_IDS.a1,
+    patientId: DEMO_IDS.p3,
     at: at(1, 7, 30),
     kind: 'xetNghiem',
     mode: 'trucTiep',
@@ -1157,7 +1186,7 @@ export const appointments: Appointment[] = [
   },
   {
     id: 'a2',
-    patientId: 'p7',
+    patientId: DEMO_IDS.p7,
     at: at(0, 15, 0),
     kind: 'taiKham',
     mode: 'video',
@@ -1167,7 +1196,7 @@ export const appointments: Appointment[] = [
   },
   {
     id: 'a3',
-    patientId: 'p2',
+    patientId: DEMO_IDS.p2,
     at: at(2, 10, 0),
     kind: 'tuVanGhep',
     mode: 'video',
@@ -1177,7 +1206,7 @@ export const appointments: Appointment[] = [
   },
   {
     id: 'a4',
-    patientId: 'p1',
+    patientId: DEMO_IDS.p1,
     at: at(3, 8, 30),
     kind: 'taiKham',
     mode: 'trucTiep',
@@ -1186,7 +1215,7 @@ export const appointments: Appointment[] = [
   },
   {
     id: 'a5',
-    patientId: 'p1',
+    patientId: DEMO_IDS.p1,
     at: at(0, 16, 30),
     kind: 'tuVanGhep',
     mode: 'video',
@@ -1196,7 +1225,7 @@ export const appointments: Appointment[] = [
   },
   {
     id: 'a6',
-    patientId: 'p7',
+    patientId: DEMO_IDS.p7,
     at: at(-14, 9, 0),
     kind: 'bilan',
     mode: 'trucTiep',
@@ -1205,7 +1234,7 @@ export const appointments: Appointment[] = [
   },
   {
     id: 'a7',
-    patientId: 'p9',
+    patientId: DEMO_IDS.p9,
     at: at(7, 9, 0),
     kind: 'taiKham',
     mode: 'trucTiep',

@@ -1,11 +1,12 @@
 import { Global, Inject, Module, type OnApplicationShutdown } from '@nestjs/common'
 import type Redis from 'ioredis'
+import { AUDIT, createAudit } from './audit'
 import { FIELD_CRYPTO, fieldCrypto } from './crypto'
 import { createDb, DB, type Db } from './db'
 import { ENV, type Env, parseEnv } from './env'
 import { closeRedis, createRedis, REDIS } from './redis'
 
-/** Shared infra for every module: validated env, Drizzle handle, Valkey client, field crypto. Bad env throws at boot (ARC-09). */
+/** Shared infra for every module: validated env, Drizzle handle, Valkey client, field crypto, audit writer. Bad env throws at boot (ARC-09). */
 @Global()
 @Module({
   providers: [
@@ -13,8 +14,9 @@ import { closeRedis, createRedis, REDIS } from './redis'
     { provide: DB, inject: [ENV], useFactory: (env: Env) => createDb(env.DATABASE_URL) },
     { provide: REDIS, inject: [ENV], useFactory: (env: Env) => createRedis(env.REDIS_URL) },
     { provide: FIELD_CRYPTO, inject: [ENV], useFactory: (env: Env) => fieldCrypto(env) },
+    { provide: AUDIT, inject: [DB], useFactory: (db: Db) => createAudit(db) },
   ],
-  exports: [ENV, DB, REDIS, FIELD_CRYPTO],
+  exports: [ENV, DB, REDIS, FIELD_CRYPTO, AUDIT],
 })
 export class PlatformModule implements OnApplicationShutdown {
   constructor(

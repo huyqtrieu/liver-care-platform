@@ -92,14 +92,17 @@ Busy host port? Override, e.g. `POSTGRES_PORT=55432 VALKEY_PORT=56379 API_PORT=1
 
 NestJS 11, default port 3200 (override with `PORT`). Current endpoints:
 
-| Method | Path            | Description                                 |
-| ------ | --------------- | ------------------------------------------- |
-| GET    | `/health`       | Liveness probe → `{ status: 'ok', uptime }` |
-| GET    | `/patients`     | In-memory seed list of patients             |
-| GET    | `/patients/:id` | One patient, 404 when missing               |
+| Method | Path                   | Description                                                             |
+| ------ | ---------------------- | ----------------------------------------------------------------------- |
+| GET    | `/health`              | Liveness probe → `{ status: 'ok', uptime }` (public)                    |
+| POST   | `/v1/auth/staff/login` | Staff sign-in step 1: password → MFA challenge (public)                 |
+| POST   | `/v1/auth/staff/mfa`   | Step 2: TOTP → access JWT + refresh token (public)                      |
+| POST   | `/v1/auth/refresh`     | Refresh rotation with reuse detection (public)                          |
+| GET    | `/v1/patients`         | In-scope patients from PostgreSQL, `{data, pagination}` (`record:read`) |
+| GET    | `/v1/patients/:id`     | One patient; out of scope and missing both answer 404 (`record:read`)   |
 
-Build with `pnpm api:build` (→ `dist/`). The API serves seed data for now and will later replace the mock in
-`packages/core/src/api.ts`; web and mobile will call it. See `apps/api/README.md`.
+Build with `pnpm api:build` (→ `dist/`). Contracts: `packages/contracts/openapi/openapi.json`. Web and mobile still
+use the mock in `packages/core/src/api.ts` until they switch to the API. See `apps/api/README.md`.
 
 ## Web routes
 

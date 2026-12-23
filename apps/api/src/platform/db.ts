@@ -6,4 +6,6 @@ export type Db = NodePgDatabase & { $client: Pool }
 export const DB = Symbol('DB')
 
 // shortcut: the pool connects on first query, so boot does not check DB reachability; add a readiness probe with terminus.
-export const createDb = (url: string): Db => drizzle({ client: new Pool({ connectionString: url, max: 10 }) })
+// casing must match drizzle.config.ts: schemas are camelCase, columns snake_case.
+export const createDb = (url: string): Db =>
+  drizzle({ client: new Pool({ connectionString: url, max: 10 }), casing: 'snake_case' })

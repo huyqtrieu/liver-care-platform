@@ -29,6 +29,16 @@ const envSchema = z
     PHONE_HMAC_KEY: key32,
     // Pepper for refresh-token hashes (NFR-013); rotating it signs every session out (DEPLOYMENT runbook #16).
     TOKEN_HASH_PEPPER: key32,
+    // MFA challenge between password and TOTP (FR-1001): SRS 6.8 "5 phút — đề xuất cần duyệt", hence configurable.
+    MFA_CHALLENGE_TTL_SEC: z.coerce.number().int().min(60).max(900).default(300),
+    // Wrong TOTP codes allowed per challenge; one more voids it → 429 (FR-1001). Interim 5 (user 2026-12-23), OQ-077 open.
+    MFA_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
+    // Queue backend (ADR-008, FR-1205): Valkey normally; 'postgres' only by the manual switch of runbook #4.
+    QUEUE_BACKEND: z.enum(['valkey', 'postgres']).default('valkey'),
+    // Queue data retention in days (OQ-080, pending legal + CNTT BV): interim 30 / 30 / 14 as proposed.
+    OUTBOX_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
+    PROCESSED_EVENTS_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
+    DLQ_RETENTION_DAYS: z.coerce.number().int().min(1).default(14),
   })
   .refine((e) => e.NODE_ENV !== 'production' || e.REDIS_URL.startsWith('rediss://'), {
     path: ['REDIS_URL'],

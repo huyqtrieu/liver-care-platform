@@ -10,6 +10,7 @@ WORKDIR /repo
 # Every workspace manifest is copied so `--frozen-lockfile` sees the same importers as the lockfile.
 # No .npmrc: its node-linker=hoisted (for Expo) installs the whole workspace; the default isolated linker honours --filter.
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY apps/ai-extractor/package.json apps/ai-extractor/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY apps/mobile/package.json apps/mobile/

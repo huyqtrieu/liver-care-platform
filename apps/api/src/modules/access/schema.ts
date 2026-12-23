@@ -1,0 +1,75 @@
+import { sql } from 'drizzle-orm'
+import { check, index, pgTable, pgView, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { staffUsers } from '../identity/schema'
+import { patients } from '../patients/schema'
+
+// Columns: SRS 4 `CareTeam`, `AccessGrant`; FR-902, FR-903, FR-1007 (M1-L1b). Cross-module FKs only (ADR-017 §7).
+const at = () => timestamp({ withTimezone: true })
+
+export const careTeams = pgTable('care_teams', {
+  id: uuid().primaryKey().defaultRandom(),
+  name: text().notNull(),
+  createdAt: at().notNull().defaultNow(),
+})
+
+/** `StaffUser.teamIds[]` / `CareTeam.memberIds[]` (SRS 4). */
+export const teamMembers = pgTable(
+  'team_members',
+  {
+    teamId: uuid()
+      .notNull()
+      .references(() => careTeams.id),
+    staffId: uuid()
+      .notNull()
+      .references(() => staffUsers.id),
+  },
+  (t) => [primaryKey({ columns: [t.teamId, t.staffId] }), index('team_members_staff_id_idx').on(t.staffId)],
+)
+
+/** Access outside the care team, checked on every request (FR-1007). */
+export const accessGrants = pgTable(
+  'access_grants',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    staffId: uuid()
+      .notNull()
+      .references(() => staffUsers.id),
+    patientId: uuid()
+      .notNull()
+      .references(() => patients.id),
+    kind: text().notNull(),
+    reason: text().notNull(),
+    grantedAt: at().notNull().defaultNow(),
+    expiresAt: at().notNull(),
+    revokedAt: at(),
+    // `head` review within 72 h (FR-1007, `access:review`).
+    reviewedBy: uuid().references(() => staffUsers.id),
+    reviewedAt: at(),
+    reviewNote: text(),
+  },
+  (t) => [
+    // `onCall` (OQ-033) arrives in M5 with its `alertId`; until then only break-glass exists.
+    check('access_grants_kind_check', sql`${t.kind} in ('breakGlass')`),
+    check('access_grants_reason_check', sql`char_length(btrim(${t.reason})) >= 15`),
+    index('access_grants_staff_patient_idx').on(t.staffId, t.patientId),
+  ],
+)
+
+/**
+ * Published read-only view (ADR-017 §3, G3): which staff may see which patient, by care team or by an unrevoked
+ * break-glass grant. `validUntil` is null for team rows; callers keep rows where `validUntil` is null or later than
+ * their `now`, so list and detail decide with the same instant. Role and account status are not considered here
+ * (`access.scopeFilter(me)` checks them, M1-L9). Scope logic SRS 6.7: proposal, pending Tech lead + CSO review.
+ */
+export const accessPatientScopeV = pgView('access_patient_scope_v', {
+  staffId: uuid().notNull(),
+  patientId: uuid().notNull(),
+  validUntil: timestamp({ withTimezone: true }),
+}).as(sql`
+  select tm.staff_id, p.id as patient_id, null::timestamptz as valid_until
+  from team_members tm join patients p on p.team_id = tm.team_id
+  union all
+  select g.staff_id, g.patient_id, g.expires_at
+  from access_grants g
+  where g.kind = 'breakGlass' and g.revoked_at is null
+`)

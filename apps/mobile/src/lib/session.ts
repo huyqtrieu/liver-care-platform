@@ -1,4 +1,4 @@
-import { can, hasPerm, type Me, type Perm } from '@liver-care/core'
+import { can, DEMO_IDS, hasPerm, type Me, type Perm } from '@liver-care/core'
 import { useMe } from '@liver-care/ui'
 import type { Href } from 'expo-router'
 
@@ -33,10 +33,10 @@ export const demoAccounts: { userId: string; title: string; body: string; avatar
 ]
 
 export const demoStaff: { userId: string; title: string; body: string }[] = [
-  { userId: 'd1', title: 'BS. Lâm Quốc Bảo', body: 'Trưởng khoa' },
-  { userId: 'd2', title: 'BS. Trịnh Thu Hà', body: 'Bác sĩ điều trị' },
-  { userId: 'n1', title: 'ĐD. Phan Thanh Trúc', body: 'Điều dưỡng' },
-  { userId: 'a1', title: 'Mai Xuân Phúc', body: 'Quản trị (chỉ dùng trên web)' },
+  { userId: DEMO_IDS.d1, title: 'BS. Lâm Quốc Bảo', body: 'Trưởng khoa' },
+  { userId: DEMO_IDS.d2, title: 'BS. Trịnh Thu Hà', body: 'Bác sĩ điều trị' },
+  { userId: DEMO_IDS.n1, title: 'ĐD. Phan Thanh Trúc', body: 'Điều dưỡng' },
+  { userId: DEMO_IDS.a1, title: 'Mai Xuân Phúc', body: 'Quản trị (chỉ dùng trên web)' },
 ]
 
 /** Selected record on the patient side. The patient layout guarantees it is set on those screens. */

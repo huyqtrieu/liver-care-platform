@@ -1,0 +1,76 @@
+import { sql } from 'drizzle-orm'
+import { boolean, check, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+
+// Columns: SRS 4 `StaffUser` + FR-1001/1002/1009, NFR-013/016 (M1-L1b). DB names are snake_case via `casing`.
+const at = () => timestamp({ withTimezone: true })
+
+export const staffUsers = pgTable(
+  'staff_users',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    username: text().notNull().unique('staff_users_username_unique'),
+    // argon2id PHC string; null until the invited account is activated (FR-1004).
+    passwordHash: text(),
+    role: text().notNull(),
+    name: text().notNull(),
+    title: text(),
+    status: text().notNull().default('invited'),
+    mfa: boolean().notNull().default(false),
+    // Ciphertexts in the platform/crypto format (AES-256-GCM, keyId); never plaintext (NFR-016).
+    totpSecretEnc: text(),
+    phoneEnc: text(),
+    phoneHmac: text(),
+    lockedUntil: at(),
+    pledgeVersion: integer(),
+    lastLoginAt: at(),
+    invitedAt: at(),
+    createdAt: at().notNull().defaultNow(),
+    updatedAt: at().notNull().defaultNow(),
+  },
+  (t) => [
+    // text + CHECK instead of pgEnum: widening a set later is a constraint swap, not ALTER TYPE.
+    check('staff_users_role_check', sql`${t.role} in ('nurse', 'doctor', 'head', 'admin')`),
+    check('staff_users_status_check', sql`${t.status} in ('invited', 'active', 'locked', 'deactivated')`),
+    // The blind index must always describe the stored phone.
+    check('staff_users_phone_pair_check', sql`(${t.phoneEnc} is null) = (${t.phoneHmac} is null)`),
+    check('staff_users_mfa_secret_check', sql`not ${t.mfa} or ${t.totpSecretEnc} is not null`),
+    index('staff_users_phone_hmac_idx').on(t.phoneHmac),
+  ],
+)
+
+/** One row per staff login; its id is the refresh-token family and the access JWT `jti` (FR-1002). */
+export const staffSessions = pgTable(
+  'staff_sessions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    staffId: uuid()
+      .notNull()
+      .references(() => staffUsers.id),
+    // Session cap `staffMaxHours` counts from here (SRS 6.8).
+    startedAt: at().notNull().defaultNow(),
+    // Only interactive requests move it (FR-1009, `X-Activity: passive`).
+    lastActivityAt: at().notNull().defaultNow(),
+    revokedAt: at(),
+  },
+  (t) => [index('staff_sessions_staff_id_idx').on(t.staffId)],
+)
+
+/** Opaque refresh tokens, stored only as HMAC-SHA256(pepper) hashes (NFR-013). A rotated token gets `revokedAt`;
+ * presenting a token that has `revokedAt` is reuse and revokes the whole family (FR-1002). */
+export const refreshTokens = pgTable(
+  'refresh_tokens',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    staffId: uuid()
+      .notNull()
+      .references(() => staffUsers.id),
+    familyId: uuid()
+      .notNull()
+      .references(() => staffSessions.id),
+    tokenHash: text().notNull().unique('refresh_tokens_token_hash_unique'),
+    expiresAt: at().notNull(),
+    revokedAt: at(),
+    createdAt: at().notNull().defaultNow(),
+  },
+  (t) => [index('refresh_tokens_family_id_idx').on(t.familyId)],
+)

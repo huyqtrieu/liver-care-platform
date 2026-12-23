@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { DEMO_IDS } from './demoIds.ts'
 import { labStatus, labValueText } from './labs.ts'
 import { peld } from './peld.ts'
 import { triage } from './triage.ts'
@@ -103,7 +104,8 @@ let loaded:
 const load = () =>
   (loaded ??= (async () => {
     const { registerHooks } = await import('node:module')
-    registerHooks({ resolve: (s, c, next) => next(s.startsWith('./') && !s.endsWith('.ts') ? `${s}.ts` : s, c) })
+    // Only extensionless relative imports (core src); built packages such as contracts import './chunk.js'.
+    registerHooks({ resolve: (s, c, next) => next(s.startsWith('./') && !/\.[cm]?[jt]s$/.test(s) ? `${s}.ts` : s, c) })
     const m = await import('./api.ts')
     m.setMockLatency(0)
     return { ...m, seed: await import('./mock.ts'), session: await import('./session.ts') }
@@ -113,7 +115,7 @@ const as = async (uid: string) => (await load()).api.demoLogin(uid)
 
 test('adminStats: PELD and MELD medians are kept apart', async () => {
   const { api, score, seed } = await load()
-  await as('d1')
+  await as(DEMO_IDS.d1)
   const s = await api.adminStats()
   const med = (k: string) => {
     const v = seed.patients
@@ -193,7 +195,7 @@ import type { Me, PatientLink } from './types.ts'
 const link = (l: Partial<PatientLink>): PatientLink => ({
   id: 'l',
   userId: 'u',
-  patientId: 'p1',
+  patientId: DEMO_IDS.p1,
   relation: 'Mẹ',
   basis: 'guardian',
   level: 'full',
@@ -212,13 +214,13 @@ const mk = (m: Partial<Me>): Me => ({
   grants: [],
   ...m,
 })
-const p1 = { id: 'p1', teamId: 't1' }
+const p1 = { id: DEMO_IDS.p1, teamId: DEMO_IDS.t1 }
 
 test('can: patient side is cut by link level and basis', () => {
   const view = mk({ kind: 'patient', role: 'caregiver', links: [link({ level: 'view' })] })
   assert.equal(can(view, 'symptom:report', p1), false)
   assert.equal(can(view, 'record:read', p1), true)
-  assert.equal(can(view, 'record:read', { id: 'p2', teamId: 't1' }), false)
+  assert.equal(can(view, 'record:read', { id: DEMO_IDS.p2, teamId: DEMO_IDS.t1 }), false)
   const authorised = mk({ kind: 'patient', role: 'caregiver', links: [link({ basis: 'authorised' })] })
   assert.equal(can(authorised, 'link:manage', p1), false)
   assert.equal(can(authorised, 'consent:manage', p1), false)
@@ -234,19 +236,19 @@ test('can: patient side is cut by link level and basis', () => {
 test('can: staff scope by team, break-glass grant and role', () => {
   const now = new Date(2026, 11, 15, 10)
   const expiresAt = new Date(2026, 11, 15, 12).toISOString()
-  const doc = mk({ teamIds: ['t2'] })
+  const doc = mk({ teamIds: [DEMO_IDS.t2] })
   assert.equal(can(doc, 'record:read', p1, now), false)
   const withGrant = mk({
-    teamIds: ['t2'],
-    grants: [{ id: 'g', userId: 'x', patientId: 'p1', reason: 'Cấp cứu', at: '', expiresAt }],
+    teamIds: [DEMO_IDS.t2],
+    grants: [{ id: 'g', userId: 'x', patientId: DEMO_IDS.p1, reason: 'Cấp cứu', at: '', expiresAt }],
   })
   assert.equal(can(withGrant, 'record:read', p1, now), true)
   assert.equal(can(withGrant, 'record:read', p1, new Date(new Date(expiresAt).getTime() + 3600_000)), false)
   assert.equal(can(mk({ role: 'admin' }), 'record:read', p1), false)
   assert.equal(can(mk({ role: 'head' }), 'record:read', p1), true)
-  const nurse = mk({ role: 'nurse', teamIds: ['t1'] })
+  const nurse = mk({ role: 'nurse', teamIds: [DEMO_IDS.t1] })
   assert.equal(can(nurse, 'document:approve', p1), true) // user decision: nurses approve too
-  assert.equal(can(nurse, 'document:approve', { id: 'p7', teamId: 't2' }), false)
+  assert.equal(can(nurse, 'document:approve', { id: DEMO_IDS.p7, teamId: DEMO_IDS.t2 }), false)
   assert.equal(can(nurse, 'med:prescribe', p1), false)
   const locked = mk({ role: 'head', status: 'locked' })
   assert.equal(
@@ -261,26 +263,31 @@ test('can: break-glass never changes consent or links; revoked grants give nothi
   const g = {
     id: 'g',
     userId: 'x',
-    patientId: 'p1',
+    patientId: DEMO_IDS.p1,
     reason: 'Cấp cứu',
     at: '',
     expiresAt: new Date(2026, 11, 15, 12).toISOString(),
   }
   for (const role of ['doctor', 'nurse'] as const) {
-    const bg = mk({ role, teamIds: ['t2'], grants: [g] })
+    const bg = mk({ role, teamIds: [DEMO_IDS.t2], grants: [g] })
     assert.equal(can(bg, 'record:read', p1, now), true)
     assert.equal(can(bg, 'consent:manage', p1, now), false)
     assert.equal(can(bg, 'link:manage', p1, now), false)
-    assert.equal(can(mk({ role, teamIds: ['t1'] }), 'consent:manage', p1, now), true) // own team still records consent
+    assert.equal(can(mk({ role, teamIds: [DEMO_IDS.t1] }), 'consent:manage', p1, now), true) // own team still records consent
     assert.equal(
-      can(mk({ role, teamIds: ['t2'], grants: [{ ...g, revokedAt: now.toISOString() }] }), 'record:read', p1, now),
+      can(
+        mk({ role, teamIds: [DEMO_IDS.t2], grants: [{ ...g, revokedAt: now.toISOString() }] }),
+        'record:read',
+        p1,
+        now,
+      ),
       false,
     )
   }
 })
 
 test('can: patient-scoped perms need a patient; hasPerm answers for nav', () => {
-  const doc = mk({ teamIds: ['t1'] })
+  const doc = mk({ teamIds: [DEMO_IDS.t1] })
   for (const perm of PATIENT_SCOPED) assert.equal(can(doc, perm), false, perm)
   assert.equal(hasPerm(doc, 'record:read'), true)
   assert.equal(hasPerm(mk({ status: 'locked' }), 'record:read'), false)
@@ -296,15 +303,15 @@ test('new perms go to the right roles', () => {
   assert.deepEqual(who('ruleset:approve'), ['head'])
   assert.deepEqual(who('staff:approve'), ['head'])
   assert.deepEqual(who('access:review'), ['head'])
-  assert.equal(can(mk({ role: 'nurse', teamIds: ['t1'] }), 'alert:ack', p1), true)
+  assert.equal(can(mk({ role: 'nurse', teamIds: [DEMO_IDS.t1] }), 'alert:ack', p1), true)
   assert.equal(can(mk({ role: 'admin' }), 'staff:approve'), false)
 })
 
 test('canManageUser: admin only, never on oneself', () => {
-  const admin = mk({ id: 'a1', role: 'admin' })
-  assert.equal(canManageUser(admin, 'a1'), false)
-  assert.equal(canManageUser(admin, 'd2'), true)
-  assert.equal(canManageUser(mk({ id: 'd1', role: 'head' }), 'd2'), false)
+  const admin = mk({ id: DEMO_IDS.a1, role: 'admin' })
+  assert.equal(canManageUser(admin, DEMO_IDS.a1), false)
+  assert.equal(canManageUser(admin, DEMO_IDS.d2), true)
+  assert.equal(canManageUser(mk({ id: DEMO_IDS.d1, role: 'head' }), DEMO_IDS.d2), false)
 })
 
 test('grants and labels stay in step', () => {
@@ -356,33 +363,33 @@ test('seed: links, teams and demo documents hold together', async () => {
     const s = seed.staff.find((x) => x.id === sid)!
     return mk({ id: s.id, role: s.role, teamIds: s.teamIds, grants: seed.accessGrants.filter((g) => g.userId === sid) })
   }
-  assert.equal(can(me('n1'), 'document:approve', pat('p7')), true)
-  assert.equal(can(me('d2'), 'document:approve', pat('p7')), false) // g1 expired
-  assert.equal(can(me('d1'), 'record:read', pat('p9')), true)
+  assert.equal(can(me(DEMO_IDS.n1), 'document:approve', pat(DEMO_IDS.p7)), true)
+  assert.equal(can(me(DEMO_IDS.d2), 'document:approve', pat(DEMO_IDS.p7)), false) // g1 expired
+  assert.equal(can(me(DEMO_IDS.d1), 'record:read', pat(DEMO_IDS.p9)), true)
 })
 
 test('api scope: d2 lists only team t1; reading p7 is denied and logged', async () => {
   const { api, seed, session } = await load()
-  await as('d2')
+  await as(DEMO_IDS.d2)
   const t1 = seed.patients
-    .filter((p) => p.teamId === 't1')
+    .filter((p) => p.teamId === DEMO_IDS.t1)
     .map((p) => p.id)
     .sort()
   assert.deepEqual((await api.patients()).map((p) => p.id).sort(), t1)
-  await assert.rejects(api.patient('p7'), session.ForbiddenError)
-  await as('d1')
-  const rows = (await api.audit({ days: 1, actorId: 'd2' })).rows
+  await assert.rejects(api.patient(DEMO_IDS.p7), session.ForbiddenError)
+  await as(DEMO_IDS.d1)
+  const rows = (await api.audit({ days: 1, actorId: DEMO_IDS.d2 })).rows
   assert.equal(rows.find((e) => e.action === 'access.denied')?.patientCode, 'GH-0512')
 })
 
 test('api documents: nurse approves, idempotent, identity re-checked on write', async () => {
   const { api } = await load()
-  const me = await as('n1')
+  const me = await as(DEMO_IDS.n1)
   const doc1 = (await api.document('doc1'))!
   await api.approveDocument('doc1', doc1.extracted!.labs, '')
   const after = (await api.document('doc1'))!
   assert.deepEqual([after.reviewedByRole, after.reviewedById], ['nurse', me.id])
-  const bili = () => api.patient('p1').then((p) => p!.labs.bilirubin!.filter((x) => x.docId === 'doc1'))
+  const bili = () => api.patient(DEMO_IDS.p1).then((p) => p!.labs.bilirubin!.filter((x) => x.docId === 'doc1'))
   assert.equal((await bili()).length, 1)
   await api.approveDocument('doc1', doc1.extracted!.labs, '')
   assert.equal((await bili()).length, 1) // double submit adds nothing
@@ -394,7 +401,13 @@ test('api documents: nurse approves, idempotent, identity re-checked on write', 
 test('api upload: no AI consent means manual entry, never a model', async () => {
   const { api } = await load()
   await as('u8')
-  const doc = { patientId: 'p7', kind: 'xetNghiem' as const, title: 'XN', at: new Date().toISOString(), pages: 1 }
+  const doc = {
+    patientId: DEMO_IDS.p7,
+    kind: 'xetNghiem' as const,
+    title: 'XN',
+    at: new Date().toISOString(),
+    pages: 1,
+  }
   await assert.rejects(api.uploadDocument(doc, { labs: [] }), /chưa đồng ý/)
   const saved = await api.uploadDocument(doc)
   assert.deepEqual(
@@ -405,17 +418,17 @@ test('api upload: no AI consent means manual entry, never a model', async () => 
 
 test('api break-glass: d3 opens p1 only after a reasoned grant', async () => {
   const { api, session } = await load()
-  await as('d3')
-  await assert.rejects(api.patient('p1'), session.ForbiddenError)
-  await assert.rejects(api.breakGlass('p1', 'Cấp cứu', 'ngắn'), /15 ký tự/)
-  await api.breakGlass('p1', 'Cấp cứu', 'Bé vào cấp cứu đêm, BS trực nhóm 1 bận mổ')
-  assert.equal((await api.patient('p1'))?.id, 'p1')
+  await as(DEMO_IDS.d3)
+  await assert.rejects(api.patient(DEMO_IDS.p1), session.ForbiddenError)
+  await assert.rejects(api.breakGlass(DEMO_IDS.p1, 'Cấp cứu', 'ngắn'), /15 ký tự/)
+  await api.breakGlass(DEMO_IDS.p1, 'Cấp cứu', 'Bé vào cấp cứu đêm, BS trực nhóm 1 bận mổ')
+  assert.equal((await api.patient(DEMO_IDS.p1))?.id, DEMO_IDS.p1)
 })
 
 test('api admin: no self-change, last active admin cannot be demoted', async () => {
   const { api, session } = await load()
-  await as('a1')
-  await assert.rejects(api.setStaffStatus('a1', 'deactivated', 'thử'), session.ForbiddenError)
+  await as(DEMO_IDS.a1)
+  await assert.rejects(api.setStaffStatus(DEMO_IDS.a1, 'deactivated', 'thử'), session.ForbiddenError)
   await api.revokeLink('l2', 'Bố đề nghị gỡ liên kết') // account:manage, no record access needed
   const { user, demoToken } = await api.inviteStaff({
     name: 'Admin Hai',
@@ -427,7 +440,7 @@ test('api admin: no self-change, last active admin cannot be demoted', async () 
   })
   await assert.rejects(api.activate(demoToken, 'ngắn', '123456'), /12 ký tự/)
   await api.activate(demoToken, 'Mat-khau-dai-2026', '123456') // signs in as the new admin
-  await api.updateStaff('a1', { role: 'head' }, 'Chuyển sang trưởng khoa') // a second admin exists
+  await api.updateStaff(DEMO_IDS.a1, { role: 'head' }, 'Chuyển sang trưởng khoa') // a second admin exists
   // A principal outside the staff list (stale token) still cannot remove the last admin.
   session.auth.set({
     id: 'ghost',
@@ -474,16 +487,16 @@ test('api auth: unknown usernames lock like real ones (no enumeration)', async (
 
 test('api audit: only flagged events can be reviewed; addLink basis follows age', async () => {
   const { api, seed } = await load()
-  await as('d1')
+  await as(DEMO_IDS.d1)
   const plain = seed.audit.find((e) => e.action === 'document.approve')!
   await assert.rejects(api.reviewEvent(plain.id, ''), /không cần xem xét/)
-  const p1 = seed.patients.find((p) => p.id === 'p1')!
+  const p1 = seed.patients.find((p) => p.id === DEMO_IDS.p1)!
   await assert.rejects(
     api.addLink(p1.id, { name: 'A', phone: '0900000001', relation: 'Con', basis: 'self', level: 'view' }),
     /dưới 18/,
   )
   await assert.rejects(
-    api.addLink('p7', {
+    api.addLink(DEMO_IDS.p7, {
       name: 'B',
       phone: '0900000002',
       relation: 'Mẹ',
@@ -499,7 +512,7 @@ test('api report: a no-symptoms check-in stays out of the triage queue but stays
   const { api } = await load()
   const me = await api.demoLogin('u8')
   const pid = me.patientId!
-  await as('d1')
+  await as(DEMO_IDS.d1)
   const before = await api.triageQueue()
   const statsBefore = await api.adminStats()
   await as('u8')
@@ -510,7 +523,7 @@ test('api report: a no-symptoms check-in stays out of the triage queue but stays
     noSymptoms: true,
     photoCount: 0,
   })
-  await as('d1')
+  await as(DEMO_IDS.d1)
   const after = await api.triageQueue()
   const statsAfter = await api.adminStats()
   assert.equal(after.length, before.length)
@@ -577,7 +590,13 @@ test('score: age and PELD/MELD kind use the sample date (12th birthday)', async 
 // Review fixes (HZ-28, FR-201, FR-204): one queue predicate for the queue, the dashboard and patient severity.
 test('inQueue: noSymptoms stays out unless triage flags it (legacy/malformed data)', async () => {
   const { inQueue } = await load()
-  const base = { id: 'r', patientId: 'p7', at: '2026-12-22T08:00:00.000Z', photoCount: 0, status: 'new' as const }
+  const base = {
+    id: 'r',
+    patientId: DEMO_IDS.p7,
+    at: '2026-12-22T08:00:00.000Z',
+    photoCount: 0,
+    status: 'new' as const,
+  }
   assert.equal(inQueue({ ...base, symptoms: [], noSymptoms: true }), false)
   assert.equal(inQueue({ ...base, symptoms: [], noSymptoms: true, stoolColor: 2 }), true)
   assert.equal(inQueue({ ...base, symptoms: ['ngua'] }), true)
@@ -588,24 +607,42 @@ test('severity: a later "no symptoms" check-in does not hide an earlier danger r
   await as('u8') // self-linked adult, p7
   // Relative to now: the seed's own p7 report is hoursAgo(9), so fixed dates stop being the latest after a day.
   const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString()
-  await api.submitReport({ patientId: 'p7', at: minutesAgo(2), symptoms: ['khoTho'], photoCount: 0 })
+  await api.submitReport({ patientId: DEMO_IDS.p7, at: minutesAgo(2), symptoms: ['khoTho'], photoCount: 0 })
   await api.submitReport({
-    patientId: 'p7',
+    patientId: DEMO_IDS.p7,
     at: minutesAgo(1),
     symptoms: [],
     noSymptoms: true,
     photoCount: 0,
   })
-  await as('d1')
-  const p7 = (await api.patients()).find((p) => p.id === 'p7')
+  await as(DEMO_IDS.d1)
+  const p7 = (await api.patients()).find((p) => p.id === DEMO_IDS.p7)
   assert.equal(p7?.severity, 'danger')
 })
 
 test('submitReport: FR-201 rejects noSymptoms with signs, and an empty report', async () => {
   const { api } = await load()
   await as('u8')
-  const r = { patientId: 'p7', at: '2026-12-22T10:00:00.000Z', photoCount: 0 }
+  const r = { patientId: DEMO_IDS.p7, at: '2026-12-22T10:00:00.000Z', photoCount: 0 }
   await assert.rejects(api.submitReport({ ...r, symptoms: [], noSymptoms: true, stoolColor: 2 }))
   await assert.rejects(api.submitReport({ ...r, symptoms: [], note: 'chỉ ghi chú' }))
   await assert.doesNotReject(api.submitReport({ ...r, symptoms: [], urine: 'ratIt' }))
+})
+
+test('contract mock: patientPage and patientDetail parse with @liver-care/contracts (FR-1406, M1-L17)', async () => {
+  const { api, seed } = await load()
+  await as(DEMO_IDS.d1) // head: every patient
+  const page = await api.patientPage({ page: 1, pageSize: 4 })
+  assert.equal(page.data.length, 4)
+  assert.deepEqual(page.pagination, {
+    page: 1,
+    pageSize: 4,
+    totalItems: seed.patients.length,
+    totalPages: Math.ceil(seed.patients.length / 4),
+  })
+  // Throws on the first mock field that drifts from the contract.
+  for (const p of seed.patients) assert.equal((await api.patientDetail(p.id))?.version, 1)
+  await as(DEMO_IDS.d2) // team t1 only
+  const own = await api.patientPage({ pageSize: 100 })
+  assert.ok(own.data.length > 0 && own.data.every((p) => p.teamId === DEMO_IDS.t1))
 })

@@ -53,8 +53,10 @@ Rủi ro cao làm sớm: S1, S2 (spike) chạy song song từ đầu M1. Thiết
 ### M1 — Nền móng (task chi tiết: `tasks/todo.md`)
 
 ✅ T1 guard/envelope · ✅ T2 build core · ✅ T3 contracts M1 · ✅ E1 khung module + event envelope · ✅ F1 nền api ·
-T4a identity/access · T4b patients + view phạm vi · T5 audit · T6a login · T6b TOTP/token · T7 idle · T8 `/v1/patients` + IDOR ·
-T9 outbox + event bus tối thiểu · S1 ai-extractor · S2 spike BullMQ PG.
+✅ T4a identity/access · ✅ T4b patients + view phạm vi · ✅ T5 audit · ✅ T6a login · ✅ T6b TOTP/token · ✅ T7 idle ·
+✅ T8 `/v1/patients` + IDOR · ✅ T9 outbox + event bus tối thiểu (chưa merge — chờ CSO, OQ-003) · ✅ S1 ai-extractor (ADR-015: chờ spec) ·
+✅ S2 spike BullMQ PG (ARCHITECTURE 10.2). Theo lát M1-BRD §6: L1a…L17, L16a, L16b (2026-12-23). Chờ người duyệt CP4
+(`tasks/todo.md`): giá trị tạm OQ-077/OQ-080/OQ-083, HZ-54, logic phạm vi SRS 6.7, lockout dời M2.
 Thoát M1 (BRD 13.2): build contracts sạch, `openapi.json` commit, migration chạy trên Docker Compose local, kết luận
 spike OCR (hoặc mock theo spec giả định nếu BV chưa cấp spec — spike thật dời M3). "CI xanh" thay bằng kiểm tra local
 cho tới khi bật CI (OQ-060).
