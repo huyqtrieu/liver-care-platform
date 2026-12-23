@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.1 |
+| Phiên bản | 1.2 |
 | Ngày | 2026-12-23 |
 | Nguồn | [BRD](../BRD.md) 2.9 mục 13.2, [MOSCOW-PROPOSAL](../MOSCOW-PROPOSAL.md) (2026-12-22, đề xuất — chờ OQ-076), [SRS](../SRS.md) 2.10 (bảng thuộc tính còn ghi 2.9; mục 3.2.1 FR-109, 3.2.9, 3.2.10, 3.2.18, Phụ lục 6.7, 6.8), `tasks/plan.md` (mục M1, M2), [M1-BRD](./M1-BRD.md) 1.0 (chờ phê duyệt), PROTOTYPE-GAPS 1.3, OPEN-QUESTIONS 1.4, HAZARD-LOG 1.3, ARCHITECTURE (ADR-003, ADR-011, ADR-017) |
 | Trạng thái | Chờ phê duyệt |
@@ -11,6 +11,7 @@
 
 | Phiên bản | Ngày | Người soạn | Mô tả thay đổi |
 |---|---|---|---|
+| 1.2 | 2026-12-23 | Nhóm phân tích nghiệp vụ | M2-L4a: mục 6 ghi ngoại lệ của quy ước `@RequirePerm` — `GET /v1/me` và `POST /v1/auth/logout` dùng `@Authenticated()` (OQ-085, chủ dự án chốt ở gate `approve-trd` 2026-12-23). |
 | 1.1 | 2026-12-23 | Nhóm phân tích nghiệp vụ | Đổi số hazard "phiên nhân viên trực bị khóa/đăng xuất khi cần ack" từ HZ-56 sang HZ-60, vì HZ-56 được dùng cho mối nguy mất/xoay khóa của M1-L2 (quyết định cổng huyqtrieu 2026-12-23, workflow brd-to-pr M1-L2). Dải hazard M2: HZ-55, HZ-57…HZ-60. |
 | 1.0 | 2026-12-22 | Nhóm phân tích nghiệp vụ (workflow Muster milestone-brd) | Tạo mới sau bốn vòng review chéo (truy vết, an toàn lâm sàng, task) và gate của workflow; áp dụng hai sửa chữa câu chữ của review lâm sàng vòng cuối khi ghi (đánh đổi khi reauth sai trên phiên đang khóa; câu task của L1, L8a). Phạm vi theo ranh giới M1/M2 của `tasks/plan.md` và M1-BRD: phần nền (DB, audit, đăng nhập 2 bước, token, guard, idle phía server, facade `access`) thuộc M1 và là phụ thuộc. Giữ các quyết định của chủ dự án ngày 2026-12-22 từ các vòng review chéo trước; thêm task nền phiên và phạm vi người chăm sóc (L8a) và `GET /v1/me` + đăng xuất (L4a). |
 
@@ -166,7 +167,7 @@ Quy ước chung cho mọi task:
 - Giá trị SRS 6.8 ghi "đề xuất cần duyệt" hoặc "chưa chốt" là cấu hình, không hardcode. Giá trị tạm do chủ dự án chọn mang nhãn "chưa duyệt".
 - Dữ liệu tổng hợp (synthetic) only; id dạng UUID (M1-L1a); không đọc `client-docs/`.
 - Dependency mới cần tech lead duyệt trước khi thêm; task cần dependency mới ghi gate này ở dòng "Phụ thuộc".
-- Task thêm endpoint thì thêm shape contract (additive) và test HTTP theo vai trò trong cùng PR (mục 1, mức c); route dùng `@RequirePerm` của M1-L7.
+- Task thêm endpoint thì thêm shape contract (additive) và test HTTP theo vai trò trong cùng PR (mục 1, mức c); route dùng `@RequirePerm` của M1-L7; ngoại lệ duy nhất là hai route tự phục vụ của L4a (`GET /v1/me`, `POST /v1/auth/logout`) dùng `@Authenticated()` (OQ-085).
 - Module theo ADR-017: `identity` (nhân viên, người chăm sóc, phiên, refresh, OTP), `access` (nhóm, liên kết, đồng ý, grant), `audit`, `patients`. Ghi audit qua `platform/audit.record(tx)` (M1-L3); mã hóa cột nhạy cảm qua `platform/crypto` (M1-L2).
 - **Test phía client (quyết định chủ dự án 2026-12-22):** `apps/web` và `apps/mobile` chưa có test runner. Logic quyết định của client đặt trong `packages/core`, mỗi task một file `src/<chủ đề>.ts` và `src/<chủ đề>.test.ts` riêng (script test hiện có nhận `src/*.test.ts`), test bằng `node --test` có test biên. Phần UI ghi là kiểm tay trong PR; E2E (Playwright/Maestro) để sau khi có runner.
 - Task an toàn (mục 5) ghi trong PR: "Cập nhật dòng HZ-xx; logic an toàn: ký duyệt CSO + khoa chờ (gate trước UAT M7)".

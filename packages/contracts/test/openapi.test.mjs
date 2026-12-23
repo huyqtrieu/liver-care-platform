@@ -23,3 +23,17 @@ test('GET /patients/{id} declares 400 with the standard error envelope', () => {
   assert.ok(responses['400'])
   assert.deepEqual(responses['400'].content, responses['401'].content)
 })
+
+// M2-L4a BR-1, BR-3: self-service routes need a token.
+test('GET /me and POST /auth/logout are behind bearerAuth with a 401 envelope', () => {
+  const { paths } = built
+  const me = paths['/me'].get
+  const logout = paths['/auth/logout'].post
+  for (const op of [me, logout]) {
+    assert.deepEqual(op.security, [{ bearerAuth: [] }])
+    assert.ok(op.responses['401'])
+  }
+  assert.ok(me.responses['200'])
+  assert.ok(logout.responses['204'])
+  assert.equal(logout.requestBody, undefined)
+})

@@ -86,6 +86,7 @@ cho tới khi bật CI (OQ-060).
 
 - Expo Push/Web Push qua worker, payload không PHI · `DangerAlert.escalateAt` + bộ quét mỗi phút (ADR-012)
 - `alert:ack` UI web/mobile · SMS/ZNS dự phòng (FR-1206) · `onCall` tạm thời (OQ-033)
+- Chuyển tiếp từ M2-L4a (FR-1201): `POST /v1/auth/logout` của L4a chỉ thu hồi phiên và family refresh, **chưa xóa Expo push token**. Task FR-1201 mở rộng logout (và đổi tài khoản) để xóa push token theo SRS FR-1201; tới lúc đó thiết bị đã đăng xuất vẫn nhận push cho nhân viên (payload không PHI, không phải hazard mới).
 - Cần trước: giá trị T + lịch trực (OQ-032). Thoát: cảnh báo Nguy hiểm tới nurse/doctor qua ≥ 1 kênh; ack/leo thang có test.
 
 ### Nghiệp vụ lõi — lát cắt dọc song song M2–M5

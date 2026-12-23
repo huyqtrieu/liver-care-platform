@@ -3,6 +3,7 @@ import { CanActivate, ExecutionContext, ForbiddenException, Inject, Injectable }
 import { Reflector } from '@nestjs/core'
 import { AUDIT, type Audit } from '../platform/audit'
 import { DB, type Db } from '../platform/db'
+import { IS_AUTHENTICATED_KEY } from './authenticated.decorator'
 import { IS_PUBLIC_KEY } from './public.decorator'
 import { REQUIRE_PERM_KEY } from './require-perm.decorator'
 
@@ -24,6 +25,8 @@ export class PermissionGuard implements CanActivate {
     const perm = this.reflector.getAllAndOverride<Perm>(REQUIRE_PERM_KEY, targets)
     const me = context.switchToHttp().getRequest<{ user?: Me }>().user
     if (perm && hasPerm(me, perm)) return true
+    // Only routes marked @Authenticated() and without @RequirePerm pass on a principal alone; anything else stays 403.
+    if (!perm && me && this.reflector.getAllAndOverride<boolean>(IS_AUTHENTICATED_KEY, targets)) return true
     await this.audit.record(this.db, {
       actor: { kind: 'staff', id: me?.id, name: me?.name, role: me?.role },
       category: 'access',
