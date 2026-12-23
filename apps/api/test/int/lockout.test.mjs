@@ -245,3 +245,81 @@ test('a lock after step 1 stops the open MFA challenge from issuing a session', 
   const res = await post('revoke', '/v1/auth/staff/mfa', { challengeToken: body.challengeToken, code })
   assert.equal(res.status, 401)
 })
+
+// Audit 2026-12-23: concurrency and the hard-lock invariant.
+test('a burst of parallel wrong passwords locks once: one autoLock audit, no hard lock', async () => {
+  at(0)
+  const user = await addStaff()
+  await Promise.all(Array.from({ length: 20 }, () => login('revoke', user, 'sai-mat-khau')))
+  assert.deepEqual(await audits('auth.autoLock', user.id), [{ outcome: 'ok', reason: null }])
+  assert.deepEqual(await audits('auth.hardLock', user.id), [])
+  assert.equal((await lockOf(user)).lock_needs_admin, false)
+})
+
+test('parallel TOTP guesses on one challenge never get more than MFA_MAX_ATTEMPTS checks', async () => {
+  at(0)
+  const user = await addStaff()
+  const { body } = await login('revoke', user)
+  const code = await wrongCode(user.secret)
+  const results = await Promise.all(
+    Array.from({ length: 20 }, () =>
+      post('revoke', '/v1/auth/staff/mfa', { challengeToken: body.challengeToken, code }),
+    ),
+  )
+  // Each checked code and each 429 writes one denied auth.mfa row for this staff member; a voided challenge has no actor.
+  const limited = results.filter((r) => r.status === 429).length
+  const [{ n }] = await q(
+    "SELECT count(*)::int AS n FROM audit_events WHERE action = 'auth.mfa' AND outcome = 'denied' AND actor_id = $1",
+    [user.id],
+  )
+  assert.ok(limited >= 1)
+  assert.ok(n - limited <= 5, `${n - limited} codes checked`)
+})
+
+test('LOCKOUT_COUNT_TOTP=true: a correct password between challenges does not wipe the TOTP failures', async () => {
+  at(0)
+  const user = await addStaff()
+  const guess = async (n) => {
+    const { body } = await login('totp', user)
+    for (let i = 0; i < n; i++)
+      await post('totp', '/v1/auth/staff/mfa', {
+        challengeToken: body.challengeToken,
+        code: await wrongCode(user.secret),
+      })
+  }
+  await guess(4)
+  assert.equal((await lockOf(user)).locked_until, null)
+  await guess(1)
+  assert.ok((await lockOf(user)).locked_until)
+})
+
+test('keep mode: wrong reauth attempts on a hard-locked account neither count nor clear the hard lock', async () => {
+  at(0)
+  const doctor = await addStaff()
+  const { accessToken } = await openSession('keep', doctor)
+  await q('UPDATE staff_users SET lock_needs_admin = true, locked_until = $2 WHERE id = $1', [
+    doctor.id,
+    new Date(T0 + 15 * MIN),
+  ])
+  at(30 * MIN)
+  for (let i = 0; i < 5; i++)
+    await post('keep', '/v1/auth/reauth', { password: 'sai-mat-khau', code: '000000' }, accessToken)
+  const lock = await lockOf(doctor)
+  assert.equal(lock.lock_needs_admin, true)
+  assert.equal(lock.locked_until.getTime(), T0 + 15 * MIN)
+  assert.deepEqual(await audits('auth.autoLock', doctor.id), [])
+})
+
+test('an access token issued near the 12 h cap expires with the session, not 15 minutes later', async () => {
+  at(0)
+  const doctor = await addStaff()
+  const { refreshToken } = await openSession('revoke', doctor)
+  at(12 * 60 * MIN - 5 * MIN)
+  // Active a moment ago, so the refresh is not refused as idle.
+  await q('UPDATE staff_sessions SET last_activity_at = $2 WHERE staff_id = $1', [doctor.id, clock.now()])
+  const { status, body } = await post('revoke', '/v1/auth/refresh', { refreshToken })
+  assert.equal(status, 200)
+  assert.equal(body.accessExpiresAt, body.sessionExpiresAt)
+  at(12 * 60 * MIN)
+  assert.equal((await get('revoke', `/v1/patients/${patientId}`, body.accessToken)).status, 401)
+})

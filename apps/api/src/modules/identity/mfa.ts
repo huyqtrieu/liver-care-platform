@@ -57,9 +57,15 @@ export class MfaService {
     const state = await this.auth.challenge(challengeToken)
     if (!state) return this.deny(undefined)
 
-    const attempts = Number((await this.redis.get(attemptsKey(tokenHash))) ?? 0)
-    if (attempts >= this.env.MFA_MAX_ATTEMPTS) {
-      await this.redis.del(challengeKey(tokenHash), attemptsKey(tokenHash))
+    // Counted before the check, so parallel guesses on one challenge cannot exceed the limit (OQ-077).
+    const [[, attempts]] = (await this.redis
+      .multi()
+      .incr(attemptsKey(tokenHash))
+      .expire(attemptsKey(tokenHash), this.env.MFA_CHALLENGE_TTL_SEC)
+      .exec()) as [[null, number]]
+    if (attempts > this.env.MFA_MAX_ATTEMPTS) {
+      // The counter stays until its TTL: deleting it would let an in-flight request start again from 1.
+      await this.redis.del(challengeKey(tokenHash))
       await this.record(state.staffId, 'denied')
       throw new HttpException(
         { code: 'RATE_LIMITED', message: 'Too many attempts; sign in again', retryAfter: 0 },
@@ -83,16 +89,12 @@ export class MfaService {
     }
 
     if (!(await totpOk(this.redis, this.crypto, state.staffId, staff.totpSecretEnc, code, now))) {
-      await this.redis
-        .multi()
-        .incr(attemptsKey(tokenHash))
-        .expire(attemptsKey(tokenHash), this.env.MFA_CHALLENGE_TTL_SEC)
-        .exec()
-      if (this.env.LOCKOUT_COUNT_TOTP) await this.lockout.recordFailure(state.staffId, now)
+      if (this.env.LOCKOUT_COUNT_TOTP) await this.lockout.recordFailure(state.staffId, now, 'totp')
       return this.deny(state.staffId)
     }
 
     await this.redis.del(challengeKey(tokenHash), attemptsKey(tokenHash))
+    await this.lockout.reset(state.staffId, 'totp')
     return this.db.transaction(async (tx) => {
       await tx.update(staffUsers).set({ lastLoginAt: now }).where(eq(staffUsers.id, state.staffId))
       const tokens = await this.tokens.startSession(tx, state.staffId, now)

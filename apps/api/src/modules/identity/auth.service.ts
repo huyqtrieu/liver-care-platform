@@ -68,7 +68,7 @@ export class AuthService {
       await this.audit.record(this.db, { actor, category: 'auth', action: 'auth.login', outcome: 'denied' })
       throw loginFailed()
     }
-    await this.lockout.reset(user.id)
+    await this.lockout.reset(user.id, 'password')
 
     const token = randomBytes(32).toString('base64url')
     const expiresAt = new Date(now.getTime() + this.env.MFA_CHALLENGE_TTL_SEC * 1000).toISOString()

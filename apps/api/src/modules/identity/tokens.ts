@@ -183,7 +183,8 @@ export class TokenService {
       kind: 'staff',
       jti: session.id,
       iat,
-      exp: iat + ACCESS_TTL_MS / 1000,
+      // Never past the session cap (FR-1002): a token issued near the 12 h mark expires with the session.
+      exp: Math.min(iat + ACCESS_TTL_MS / 1000, Math.floor(sessionExpiresAt / 1000)),
     }
     return {
       accessToken: await this.jwt.signAsync(claims),

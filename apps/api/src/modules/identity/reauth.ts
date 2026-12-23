@@ -10,7 +10,7 @@ import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
 import { REDIS } from '../../platform/redis'
-import { LockoutService } from './lockout'
+import { isLocked, LockoutService } from './lockout'
 import { totpOk } from './mfa'
 import { staffSessions, staffUsers } from './schema'
 import { authRequired, TokenService } from './tokens'
@@ -41,6 +41,8 @@ export class ReauthService {
         startedAt: staffSessions.startedAt,
         passwordHash: staffUsers.passwordHash,
         totpSecretEnc: staffUsers.totpSecretEnc,
+        lockedUntil: staffUsers.lockedUntil,
+        lockNeedsAdmin: staffUsers.lockNeedsAdmin,
       })
       .from(staffSessions)
       .innerJoin(staffUsers, eq(staffUsers.id, staffSessions.staffId))
@@ -55,25 +57,33 @@ export class ReauthService {
       return deny('sessionMax')
     }
 
+    // Counted before the check, so parallel attempts cannot exceed REAUTH_MAX_ATTEMPTS.
+    const [[, attempts]] = (await this.redis
+      .multi()
+      .incr(attemptsKey(sessionId))
+      .expire(attemptsKey(sessionId), 86_400)
+      .exec()) as [[null, number]]
+    if (attempts > this.env.REAUTH_MAX_ATTEMPTS) {
+      await this.tokens.revokeFamily(this.db, sessionId, now)
+      return deny()
+    }
+
     const passwordOk = !!row.passwordHash && (await verify(row.passwordHash, body.password))
     const codeOk =
       passwordOk &&
       !!row.totpSecretEnc &&
       (await totpOk(this.redis, this.crypto, me.id, row.totpSecretEnc, body.code, now))
     if (!codeOk) {
-      // Wrong passwords always count toward the lockout; wrong codes only if configured (OQ-077).
-      if (!passwordOk || this.env.LOCKOUT_COUNT_TOTP) await this.lockout.recordFailure(me.id, now)
-      const [[, attempts]] = (await this.redis
-        .multi()
-        .incr(attemptsKey(sessionId))
-        .expire(attemptsKey(sessionId), 86_400)
-        .exec()) as [[null, number]]
+      // Wrong passwords count toward the lockout, wrong codes only if configured (OQ-077); never while already
+      // locked, as at sign-in (keep-session mode lets a locked account's session reach here).
+      if (!isLocked(row, now) && (!passwordOk || this.env.LOCKOUT_COUNT_TOTP))
+        await this.lockout.recordFailure(me.id, now, passwordOk ? 'totp' : 'password')
       if (attempts >= this.env.REAUTH_MAX_ATTEMPTS) await this.tokens.revokeFamily(this.db, sessionId, now)
       return deny()
     }
 
     await this.redis.del(attemptsKey(sessionId))
-    await this.lockout.reset(me.id)
+    await this.lockout.reset(me.id, 'password', 'totp')
     return this.db.transaction(async (tx) => {
       const tokens = await this.tokens.continueSession(tx, sessionId, now)
       await this.audit.record(tx, { actor, category: 'auth', action: 'auth.reauth', outcome: 'ok' })

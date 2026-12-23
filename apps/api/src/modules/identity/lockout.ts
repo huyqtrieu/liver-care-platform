@@ -1,6 +1,6 @@
 import { authPolicy, type Me } from '@liver-care/core'
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import type Redis from 'ioredis'
 import { AUDIT, type Audit } from '../../platform/audit'
 import { clock } from '../../platform/clock'
@@ -12,7 +12,10 @@ import { TokenService } from './tokens'
 
 const DAY_MS = 86_400_000
 // Counted per username (OQ-078 interim, owner 2026-12-23); a per-IP scope would change only these keys.
-const failuresKey = (staffId: string) => `auth:login-failures:${staffId}`
+type FailureKind = 'password' | 'totp'
+// TOTP failures have their own run: a correct password must not wipe them, or guessing codes never locks (OQ-077).
+const failuresKey = (staffId: string, kind: FailureKind) => `auth:login-failures:${kind}:${staffId}`
+const lockingKey = (staffId: string) => `auth:locking:${staffId}`
 const autoLocksKey = (staffId: string) => `auth:auto-locks:${staffId}`
 
 type LockState = { lockedUntil: Date | null; lockNeedsAdmin: boolean }
@@ -36,45 +39,66 @@ export class LockoutService {
     private readonly tokens: TokenService,
   ) {}
 
-  /** One more consecutive failure; the `failLock`-th locks for `failLockMin`, the `hardLockPer24h`-th lock in 24 h is hard. */
-  async recordFailure(staffId: string, now: Date): Promise<void> {
+  /**
+   * One more consecutive failure of `kind`; reaching `failLock` locks for `failLockMin`, and the `hardLockPer24h`-th lock
+   * in 24 h is hard. A burst of parallel failures locks once: one caller wins a short Valkey mutex and re-reads the row.
+   */
+  async recordFailure(staffId: string, now: Date, kind: FailureKind = 'password'): Promise<void> {
+    const key = failuresKey(staffId, kind)
     const [[, failures]] = (await this.redis
       .multi()
-      .incr(failuresKey(staffId))
-      .expire(failuresKey(staffId), DAY_MS / 1000)
+      .incr(key)
+      .expire(key, DAY_MS / 1000)
       .exec()) as [[null, number]]
     if (failures < authPolicy.failLock) return
-
-    const at = now.getTime()
-    const [, , , [, locksInDay]] = (await this.redis
-      .multi()
-      .del(failuresKey(staffId))
-      .zremrangebyscore(autoLocksKey(staffId), '-inf', at - DAY_MS)
-      .zadd(autoLocksKey(staffId), at, String(at))
-      .zcard(autoLocksKey(staffId))
-      .expire(autoLocksKey(staffId), DAY_MS / 1000)
-      .exec()) as [unknown, unknown, unknown, [null, number]]
-    const hard = locksInDay >= authPolicy.hardLockPer24h
-
-    await this.db.transaction(async (tx) => {
-      await tx
-        .update(staffUsers)
-        .set({ lockedUntil: new Date(at + authPolicy.failLockMin * 60_000), lockNeedsAdmin: hard, updatedAt: now })
-        .where(eq(staffUsers.id, staffId))
-      if (this.env.LOCKOUT_SESSIONS === 'revoke') await this.tokens.revokeSessions(tx, staffId, now)
-      await this.audit.record(tx, {
-        actor: { kind: 'system', name: 'lockout' },
-        category: 'auth',
-        action: hard ? 'auth.hardLock' : 'auth.autoLock',
-        outcome: 'ok',
-        targetId: staffId,
+    if (!(await this.redis.set(lockingKey(staffId), '1', 'PX', 10_000, 'NX'))) return
+    try {
+      const at = now.getTime()
+      const [, [, before]] = (await this.redis
+        .multi()
+        .zremrangebyscore(autoLocksKey(staffId), '-inf', at - DAY_MS)
+        .zcard(autoLocksKey(staffId))
+        .exec()) as [unknown, [null, number]]
+      const hard = before + 1 >= authPolicy.hardLockPer24h
+      const locked = await this.db.transaction(async (tx) => {
+        const [row] = await tx
+          .select({ lockedUntil: staffUsers.lockedUntil, lockNeedsAdmin: staffUsers.lockNeedsAdmin })
+          .from(staffUsers)
+          .where(eq(staffUsers.id, staffId))
+          .for('update')
+        // Late failures of a burst that already locked the account: nothing more to do.
+        if (!row || isLocked(row, now)) return false
+        await tx
+          .update(staffUsers)
+          .set({
+            lockedUntil: new Date(at + authPolicy.failLockMin * 60_000),
+            // A hard lock only ever turns on here; only an admin unlock clears it.
+            lockNeedsAdmin: sql`${staffUsers.lockNeedsAdmin} or ${hard}`,
+            updatedAt: now,
+          })
+          .where(eq(staffUsers.id, staffId))
+        if (this.env.LOCKOUT_SESSIONS === 'revoke') await this.tokens.revokeSessions(tx, staffId, now)
+        await this.audit.record(tx, {
+          actor: { kind: 'system', name: 'lockout' },
+          category: 'auth',
+          action: hard ? 'auth.hardLock' : 'auth.autoLock',
+          outcome: 'ok',
+          targetId: staffId,
+        })
+        return true
       })
-    })
+      // Valkey follows the committed lock, so a failed DB write never leaves a phantom entry in the 24 h history.
+      const after = this.redis.multi().del(failuresKey(staffId, 'password'), failuresKey(staffId, 'totp'))
+      if (locked) after.zadd(autoLocksKey(staffId), at, String(at)).expire(autoLocksKey(staffId), DAY_MS / 1000)
+      await after.exec()
+    } finally {
+      await this.redis.del(lockingKey(staffId))
+    }
   }
 
-  /** A correct password ends the run of consecutive failures. */
-  async reset(staffId: string): Promise<void> {
-    await this.redis.del(failuresKey(staffId))
+  /** A correct password (or code) ends the run of consecutive failures of that kind. */
+  async reset(staffId: string, ...kinds: FailureKind[]): Promise<void> {
+    await this.redis.del(...kinds.map((kind) => failuresKey(staffId, kind)))
   }
 
   /** Admin unlock (FR-1003): clears the automatic and hard lock and the 24 h history, audited with the reason. */
@@ -98,6 +122,6 @@ export class LockoutService {
         reason,
       })
     })
-    await this.redis.del(failuresKey(staffId), autoLocksKey(staffId))
+    await this.redis.del(failuresKey(staffId, 'password'), failuresKey(staffId, 'totp'), autoLocksKey(staffId))
   }
 }
