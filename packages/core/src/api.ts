@@ -15,7 +15,8 @@ import { isDuplicate, labMeta } from './labs'
 import { meld3 } from './meld'
 import * as seed from './mock'
 import { peld } from './peld'
-import { AuthError, auth, ForbiddenError } from './session'
+import { AccountStatusError, AuthError, auth, ForbiddenError, RateLimitedError } from './session'
+import type { LinkStatus } from './signInNotice'
 import { severityRank, triage } from './triage'
 import type {
   AccessGrant,
@@ -76,6 +77,8 @@ const db = {
   ghostLocks: new Map<string, string>(),
   /** [mock] pending OTP per normalised phone. [backend] hashed code with a 5-min TTL. */
   otp: new Map<string, { tries: number }>(),
+  /** [mock] send times per normalised phone (60 s gap, 5 an hour, as the API of M2-L8b). */
+  otpSends: new Map<string, number[]>(),
   /** Password passed, waiting for the TOTP code: challengeId → staff id. */
   challenges: new Map<string, string>(),
 }
@@ -1283,14 +1286,27 @@ export const api = {
   async requestOtp(phone: string): Promise<{ resendAfterSec: number }> {
     await wait()
     const key = normPhone(phone)
+    // Same limits for every number, with or without an account (M2-L8b): 60 s between sends, 5 an hour.
+    const now = Date.now()
+    const sends = (db.otpSends.get(key) ?? []).filter((t) => t > now - 3600_000)
+    const last = sends.at(-1)
+    const waitMs = Math.max(
+      last === undefined ? 0 : last + authPolicy.otpResendSec * 1000 - now,
+      sends.length >= authPolicy.otpMaxSendsPerHour ? sends[0] + 3600_000 - now : 0,
+    )
+    if (waitMs > 0) throw new RateLimitedError(Math.ceil(waitMs / 1000))
+    db.otpSends.set(key, [...sends, now])
     db.otp.set(key, { tries: 0 })
     const u = db.patientUsers.find((x) => normPhone(x.phone) === key)
     if (u) log('auth.otpSent', actorOf(u))
     return { resendAfterSec: authPolicy.otpResendSec }
   },
 
-  /** Right code for an unknown phone returns a principal with no links (and no session). */
-  async verifyOtp(phone: string, code: string): Promise<Me> {
+  /**
+   * As `POST /v1/auth/patient/otp/verify` (M2-L8b): the status of every link comes back so the screen can say why
+   * there is nothing to open (M2-L8c). Signs in only with at least one active link; an unknown phone has no links.
+   */
+  async verifyOtp(phone: string, code: string): Promise<{ me?: Me; linkStatuses: LinkStatus[] }> {
     await wait()
     const key = normPhone(phone)
     const entry = db.otp.get(key)
@@ -1307,23 +1323,15 @@ export const api = {
       throw new Error(`Mã không đúng. Còn ${left} lần thử.`)
     }
     db.otp.delete(key)
-    if (!u)
-      return {
-        id: '',
-        kind: 'patient',
-        name: '',
-        role: 'caregiver',
-        status: 'active',
-        teamIds: [],
-        links: [],
-        grants: [],
-      }
-    if (u.status !== 'active') throw new Error('Tài khoản đã bị khóa. Liên hệ khoa.')
+    if (!u) return { linkStatuses: [] }
+    if (u.status !== 'active') throw new AccountStatusError(u.status)
+    const linkStatuses = db.links.filter((l) => l.userId === u.id).map((l) => l.status)
+    if (!linkStatuses.includes('active')) return { linkStatuses }
     u.lastLoginAt = nowIso()
     const me = toMe(u)
     auth.set(me)
     log('auth.login')
-    return me
+    return { me, linkStatuses }
   },
 
   /** Picks the record to work on when one phone has several links. */

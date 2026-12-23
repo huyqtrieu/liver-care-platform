@@ -1,9 +1,10 @@
-import { api, demo } from '@liver-care/core'
+import { api, demo, RateLimitedError, signInNotice } from '@liver-care/core'
 import { AppLogo, Body, Btn, Caption, DemoPicker, Notice, TextField, Title, useMe } from '@liver-care/ui'
 import { Redirect, router } from 'expo-router'
 import { useState } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { YStack } from 'tamagui'
+import { OtpSupport } from '@/lib/OtpSupport'
 import { Page } from '@/lib/Page'
 import { demoAccounts, demoStaff, nextRoute, webOnly } from '@/lib/session'
 
@@ -42,7 +43,9 @@ export default function SignIn() {
         params: { phone: `0${digits}` },
       })
     } catch (e) {
-      setError((e as Error).message)
+      const n =
+        e instanceof RateLimitedError ? signInNotice({ kind: 'rateLimited', retryAfterSec: e.retryAfterSec }) : null
+      setError(n ? `${n.title}. ${n.body}` : (e as Error).message)
     } finally {
       setBusy(false)
     }
@@ -92,6 +95,7 @@ export default function SignIn() {
           <Btn onPress={requestCode} disabled={busy}>
             {busy ? 'Đang gửi mã' : 'Nhận mã'}
           </Btn>
+          {error && <OtpSupport open />}
           <Btn tone="quiet" alignSelf="center" onPress={() => router.push('/login/staff')}>
             Nhân viên y tế đăng nhập
           </Btn>
