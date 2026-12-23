@@ -1,4 +1,11 @@
-import type { LabResult, LabResultList, labResultListQuerySchema, ManualLabEntryBody } from '@liver-care/contracts'
+import type {
+  ApproveLabResultBody,
+  LabResult,
+  LabResultList,
+  labResultListQuerySchema,
+  ManualLabEntryBody,
+  pendingLabResultQuerySchema,
+} from '@liver-care/contracts'
 import {
   can,
   LAB_PLAUSIBLE_RANGES,
@@ -11,7 +18,7 @@ import {
   scoreKind,
 } from '@liver-care/core'
 import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
-import { and, count, desc, eq } from 'drizzle-orm'
+import { and, asc, count, desc, eq, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { DB, type Db } from '../../platform/db'
@@ -22,9 +29,13 @@ import { labResults, medicalDocuments } from './schema'
 
 type Row = typeof labResults.$inferSelect
 type Query = z.output<typeof labResultListQuerySchema>
+type Page = z.output<typeof pendingLabResultQuerySchema>
 type Ranges = Readonly<Partial<Record<LabKey, LabPlausibleRange>>>
 
 const isLabKey = (code: string): code is LabKey => (labKeys as readonly string[]).includes(code)
+const outOfScope = () => new ForbiddenException({ code: 'SCOPE_DENIED', message: 'Out of scope' })
+const conflict = (code: 'INVALID_TRANSITION' | 'VERSION_CONFLICT', message: string) =>
+  new HttpException({ code, message }, HttpStatus.CONFLICT)
 const invalid = (path: string, code: string, message: string) =>
   new HttpException({ code: 'VALIDATION_FAILED', message, details: [{ path, code, message }] }, HttpStatus.BAD_REQUEST)
 
@@ -82,7 +93,7 @@ export class LabResultsService {
   async create(me: Me, now: Date, patientId: string, body: ManualLabEntryBody): Promise<LabResult> {
     await this.assertCan(me, now, patientId, 'record:edit', 'lab.manualEntry')
     const card = (await patientCards(this.db, [patientId])).get(patientId)
-    if (!card) throw new ForbiddenException({ code: 'SCOPE_DENIED', message: 'Out of scope' })
+    if (!card) throw outOfScope()
     const entry = normalizeEntry(body, card.dob)
     if (body.documentId) {
       const [doc] = await this.db
@@ -153,16 +164,97 @@ export class LabResultsService {
     }
   }
 
-  private async assertCan(me: Me, now: Date, patientId: string, perm: Perm, action: string): Promise<void> {
+  /**
+   * FR-408, D23, HZ-07: a second person with `document:approve` on the patient approves a pending manual entry. A
+   * missing row answers 403 like an out-of-scope one (existence never leaks); with dual control on, the person who
+   * entered it is refused with 403 `SCOPE_DENIED` (the contract's code for "not allowed to approve this").
+   */
+  async approve(me: Me, now: Date, id: string, { version }: ApproveLabResultBody): Promise<LabResult> {
+    const [row] = await this.db.select().from(labResults).where(eq(labResults.id, id))
+    if (!row) {
+      await this.denied(me, 'document:approve', 'lab.approve', undefined, id)
+      throw outOfScope()
+    }
+    await this.assertCan(me, now, row.patientId, 'document:approve', 'lab.approve', id)
+    if (this.env.LAB_DUAL_CONTROL && row.enteredBy === me.id) {
+      await this.denied(me, 'document:approve', 'lab.approve', row.patientId, id)
+      throw new ForbiddenException({
+        code: 'SCOPE_DENIED',
+        message: 'The person who entered a value cannot approve it',
+      })
+    }
+    if (row.status !== 'pending') throw conflict('INVALID_TRANSITION', 'The value is not waiting for approval')
+    if (row.version !== version) throw conflict('VERSION_CONFLICT', 'The value changed since it was read')
+    return this.db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(labResults)
+        .set({ status: 'approved', approvedBy: me.id, approvedAt: now, version: sql`${labResults.version} + 1` })
+        .where(and(eq(labResults.id, id), eq(labResults.status, 'pending'), eq(labResults.version, version)))
+        .returning()
+      if (!updated) throw conflict('VERSION_CONFLICT', 'The value changed since it was read')
+      await this.audit.record(tx, {
+        actor: actorOf(me),
+        category: 'edit',
+        action: 'lab.approve',
+        outcome: 'ok',
+        patientId: updated.patientId,
+        targetId: id,
+        detail: { fields: [updated.code] },
+      })
+      return toLabResult(updated)
+    })
+  }
+
+  /** D23: pending manual entries across every patient in the caller's scope, oldest first (the review queue). */
+  async pending(me: Me, now: Date, { page, pageSize }: Page): Promise<LabResultList> {
+    const where = and(
+      eq(labResults.status, 'pending'),
+      eq(labResults.source, 'manual'),
+      scopeFilter(me, now, labResults.patientId),
+    )
+    const [{ total }] = await this.db.select({ total: count() }).from(labResults).where(where)
+    const rows = await this.db
+      .select()
+      .from(labResults)
+      .where(where)
+      .orderBy(asc(labResults.createdAt), asc(labResults.id))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize)
+    await this.audit.record(this.db, {
+      actor: actorOf(me),
+      category: 'view',
+      action: 'lab.pendingList',
+      outcome: 'ok',
+      detail: { count: rows.length },
+    })
+    return {
+      data: rows.map(toLabResult),
+      pagination: { page, pageSize, totalItems: total, totalPages: Math.ceil(total / pageSize) },
+    }
+  }
+
+  private async assertCan(
+    me: Me,
+    now: Date,
+    patientId: string,
+    perm: Perm,
+    action: string,
+    targetId?: string,
+  ): Promise<void> {
     const teamId = await patientTeamId(this.db, patientId)
     if (teamId && can(me, perm, { id: patientId, teamId }, now)) return
-    await this.audit.record(this.db, {
+    await this.denied(me, perm, action, teamId ? patientId : undefined, targetId)
+    throw outOfScope()
+  }
+
+  private denied(me: Me, perm: Perm, action: string, patientId?: string, targetId?: string): Promise<void> {
+    return this.audit.record(this.db, {
       actor: actorOf(me),
       category: perm === 'record:read' ? 'view' : 'edit',
       action,
       outcome: 'denied',
-      patientId: teamId ? patientId : undefined,
+      patientId,
+      targetId,
     })
-    throw new ForbiddenException({ code: 'SCOPE_DENIED', message: 'Out of scope' })
   }
 }

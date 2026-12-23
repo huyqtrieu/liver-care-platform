@@ -3,6 +3,8 @@
 // pending never in the default list. AI reading is off (no AI_EXTRACTOR_URL): manual entry must still work (FR-406).
 // No api path feeds PELD/MELD or charts from `lab_results` yet (core FR-102/FR-301/FR-302 slice): the default list is
 // that input, so "pending is never a score/chart input" is pinned here at the query level. Synthetic data only.
+// M3.10b: two-person approval (FR-408, D23, HZ-07): approvers per SRS 6.7 `document:approve`, self-approval refused,
+// double approval / stale version 409, pending list scoped by team, audit rows.
 import '../env.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -36,6 +38,9 @@ const send = async (base, method, path, token, body) => {
 const post = (token, patientId, body, base = url) =>
   send(base, 'POST', `/patients/${patientId}/lab-results`, token, body)
 const list = (token, patientId, query = '') => send(url, 'GET', `/patients/${patientId}/lab-results${query}`, token)
+const approve = (token, id, version = 1, base = url) =>
+  send(base, 'POST', `/lab-results/${id}/approve`, token, { version })
+const pendingList = (token, query = '') => send(url, 'GET', `/lab-results/pending${query}`, token)
 const codeOf = (res) => errorEnvelopeSchema.parse(res.body).code
 
 const insertPatient = async (team, dob = '2024-01-01') =>
@@ -242,6 +247,127 @@ describe('list (ADR-014, D23): approved by default, pending only when asked', ()
   })
 })
 
+describe('two-person approval (FR-408, D23, HZ-07; SRS 6.7 document:approve)', () => {
+  const approveAudit = (id) =>
+    q(
+      "SELECT outcome, actor_id, actor_role, patient_id FROM audit_events WHERE action = 'lab.approve' AND target_id = $1 ORDER BY at",
+      [id],
+    )
+  const entered = async (patientId = patientA, by) => {
+    const res = await post(by ?? (await staff('nurse', teamA)), patientId, ENTRY)
+    assert.equal(res.status, 201, JSON.stringify(res.body))
+    assert.equal(res.body.status, 'pending')
+    return res.body
+  }
+
+  for (const [role, make] of Object.entries(EDITORS))
+    test(`${role}: approves someone else's entry → approved, approvedBy/At, version + 1, audit`, async () => {
+      const lab = await entered()
+      const me = await make()
+      const res = await approve(me.token, lab.id)
+      assert.equal(res.status, 200, JSON.stringify(res.body))
+      const out = labResultSchema.parse(res.body)
+      assert.deepEqual([out.status, out.approvedBy, out.enteredBy, out.version], ['approved', me.id, lab.enteredBy, 2])
+      assert.ok(out.approvedAt)
+      assert.deepEqual(await approveAudit(lab.id), [
+        { outcome: 'ok', actor_id: me.id, actor_role: role, patient_id: patientA },
+      ])
+      const listed = labResultListSchema.parse((await list(me.token, patientA, '?pageSize=100')).body)
+      assert.ok(listed.data.some((r) => r.id === lab.id))
+    })
+
+  for (const [role, tokenFor] of [
+    ['caregiver', () => caregiver(patientA)],
+    ['admin', () => staff('admin')],
+  ])
+    test(`${role} → 403 SCOPE_DENIED on approve and on the pending list`, async () => {
+      const lab = await entered()
+      const token = await tokenFor()
+      const res = await approve(token, lab.id)
+      assert.equal(res.status, 403)
+      assert.equal(codeOf(res), 'SCOPE_DENIED')
+      assert.equal((await pendingList(token)).status, 403)
+      const [row] = await q('SELECT status FROM lab_results WHERE id = $1', [lab.id])
+      assert.equal(row.status, 'pending')
+    })
+
+  test('the person who entered the value cannot approve it → 403 SCOPE_DENIED, still pending, denied audit', async () => {
+    const me = await staffUser('doctor', teamA)
+    const lab = await entered(patientA, me.token)
+    const res = await approve(me.token, lab.id)
+    assert.equal(res.status, 403)
+    assert.equal(codeOf(res), 'SCOPE_DENIED')
+    const [row] = await q('SELECT status, approved_by FROM lab_results WHERE id = $1', [lab.id])
+    assert.deepEqual(row, { status: 'pending', approved_by: null })
+    assert.deepEqual(await approveAudit(lab.id), [
+      { outcome: 'denied', actor_id: me.id, actor_role: 'doctor', patient_id: patientA },
+    ])
+  })
+
+  test('already approved → 409 INVALID_TRANSITION; stale version → 409 VERSION_CONFLICT', async () => {
+    const lab = await entered()
+    const first = await staffUser('doctor', teamA)
+    assert.equal((await approve(first.token, lab.id)).status, 200)
+    const twice = await approve(await staff('head'), lab.id, 2)
+    assert.equal(twice.status, 409)
+    assert.equal(codeOf(twice), 'INVALID_TRANSITION')
+    const stale = await approve(first.token, (await entered()).id, 7)
+    assert.equal(stale.status, 409)
+    assert.equal(codeOf(stale), 'VERSION_CONFLICT')
+    const [row] = await q('SELECT approved_by FROM lab_results WHERE id = $1', [lab.id])
+    assert.equal(row.approved_by, first.id)
+  })
+
+  test('outside the team or unknown id → 403 SCOPE_DENIED', async () => {
+    const other = await entered(patientB, await staff('head'))
+    for (const id of [other.id, randomUUID()]) {
+      const res = await approve(await staff('nurse', teamA), id)
+      assert.equal(res.status, 403, id)
+      assert.equal(codeOf(res), 'SCOPE_DENIED')
+    }
+  })
+
+  test('pending list: only pending manual entries of patients in the caller scope, paginated', async () => {
+    const [{ id: teamC }] = await q("INSERT INTO care_teams (name) VALUES ('Nhóm M3.10b') RETURNING id")
+    const [{ id: teamD }] = await q("INSERT INTO care_teams (name) VALUES ('Nhóm M3.10b khác') RETURNING id")
+    const inC = await insertPatient(teamC)
+    const inD = await insertPatient(teamD)
+    const nurseC = await staffUser('nurse', teamC)
+    const a = await entered(inC, await staff('doctor', teamC))
+    const b = await entered(inC, nurseC.token)
+    const done = await entered(inC, nurseC.token)
+    assert.equal((await approve(await staff('doctor', teamC), done.id)).status, 200)
+    const d = await entered(inD, await staff('nurse', teamD))
+
+    const page1 = labResultListSchema.parse((await pendingList(nurseC.token, '?pageSize=1')).body)
+    assert.deepEqual(
+      page1.data.map((r) => r.id),
+      [a.id],
+    )
+    assert.deepEqual(page1.pagination, { page: 1, pageSize: 1, totalItems: 2, totalPages: 2 })
+    const all = labResultListSchema.parse((await pendingList(nurseC.token)).body)
+    assert.deepEqual(
+      all.data.map((r) => [r.id, r.status, r.source]),
+      [
+        [a.id, 'pending', 'manual'],
+        [b.id, 'pending', 'manual'],
+      ],
+    )
+    const doctorD = labResultListSchema.parse((await pendingList(await staff('doctor', teamD))).body)
+    assert.deepEqual(
+      doctorD.data.map((r) => r.id),
+      [d.id],
+    )
+    const head = labResultListSchema.parse((await pendingList(await staff('head'))).body)
+    assert.ok(head.pagination.totalItems >= 3)
+    const audited = await q(
+      "SELECT count(*)::int AS n FROM audit_events WHERE action = 'lab.pendingList' AND actor_id = $1 AND outcome = 'ok'",
+      [nurseC.id],
+    )
+    assert.equal(audited[0].n, 2)
+  })
+})
+
 describe('dual control off (LAB_DUAL_CONTROL=false)', () => {
   let offApp
   let offUrl
@@ -271,5 +397,10 @@ describe('dual control off (LAB_DUAL_CONTROL=false)', () => {
       [res.body.id],
     )
     assert.deepEqual((await list(me.token, patient, '?status=pending')).body.data, [])
+    for (const who of [me.token, await staff('nurse', teamA)]) {
+      const again = await approve(who, res.body.id, 1, offUrl)
+      assert.equal(again.status, 409)
+      assert.equal(codeOf(again), 'INVALID_TRANSITION')
+    }
   })
 })
