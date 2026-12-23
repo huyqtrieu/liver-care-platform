@@ -28,6 +28,7 @@ const toSummary = (r: Row): PatientSummary => ({
   bloodGroup: r.bloodGroup,
   diagnosis: r.diagnosis,
   teamId: r.teamId,
+  hospitalCode: r.hospitalCode,
   doctorId: r.doctorId,
   transplantedAt: r.transplantedAt?.toISOString() ?? null,
 })
@@ -112,7 +113,8 @@ export class PatientsService {
     })
   }
 
-  private toDetail(r: Row): PatientDetail {
+  /** Contract shape of one record, address and insurance number decrypted (also used by the intake service). */
+  toDetail(r: Row): PatientDetail {
     const open = (cipher: string | null, column: string) =>
       cipher ? this.crypto.decrypt(cipher, `patients.${column}:${r.id}`) : null
     const contact = open(r.emergencyContactEnc, 'emergency_contact_enc')

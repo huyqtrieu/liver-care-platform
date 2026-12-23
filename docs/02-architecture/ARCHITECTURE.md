@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.22 — đổi nhóm người bệnh và báo cáo nhóm không còn nhân viên lâm sàng (M2-L11), 2026-12-23 |
+| Phiên bản | 1.23 — tạo hồ sơ người bệnh và nhập CSV (M2-L16), 2026-12-23 |
 | Ngày | 2026-12-23 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -48,6 +48,7 @@
 | 1.20 | 2026-12-23 | Nhóm kiến trúc | M2-L4: ADR-011 hiện thực trên web — route handler BFF `apps/web/app/api/{auth/*,me,v1/[...path]}`, cookie `lc_at`/`lc_rt` `httpOnly; SameSite=Strict` (`Secure` ở production), refresh single-flight trong `packages/core/src/session-tokens.ts` (giữ trong bộ nhớ một tiến trình web — đủ cho một container V1; nhiều bản web cần sticky session). Bật khi có `API_BASE_URL`; trạng thái ADR-011 vẫn "Đề xuất" chờ hội đồng. |
 | 1.21 | 2026-12-23 | Nhóm kiến trúc | M2-L12: module `audit` thêm đường đọc `GET /v1/audit-events` (`audit:read`); tên người thực hiện và mã hồ sơ lấy qua facade chỉ đọc mới `identity.accountNames`, `patients.patientCodes` (không join bảng của module khác — ADR-017). |
 | 1.22 | 2026-12-23 | M2-L11: module `patients` thêm `PATCH /v1/patients/:id/team` (`patient:assign`) và `GET /v1/reports/{team-coverage,uncovered-patients}`; dữ liệu nhóm và trạng thái nhân viên lấy qua facade chỉ đọc mới `access.teamRoster`, `access.teamExists`, `identity.activeClinicalStaff` (ADR-017). |
+| 1.23 | 2026-12-23 | M2-L16: module `patients` thêm `POST /v1/patients`, `POST /v1/patients/import` (`patient:create`), cột `hospital_code` và sequence `patient_code_seq` (migration `0008_patient_create`); module `access` có Nest module đầu tiên (`AccessModule`) với `GET /v1/care-teams` cho ô chọn nhóm. |
 
 ### 0.2 Quy ước ID
 

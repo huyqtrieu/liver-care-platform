@@ -8,6 +8,7 @@ import './auth/staff-auth.route'
 import './staff/staff-admin.route'
 import './audit/audit-event.route'
 import './patients/team-coverage.route'
+import './access/care-team.route'
 
 export function buildOpenApiDocument() {
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({

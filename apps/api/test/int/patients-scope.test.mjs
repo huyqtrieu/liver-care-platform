@@ -66,6 +66,7 @@ const toDetail = (r) => ({
   bloodGroup: r.bloodGroup,
   diagnosis: r.diagnosis,
   teamId: r.teamId,
+  hospitalCode: r.hospitalCode,
   doctorId: r.doctorId,
   transplantedAt: r.transplantedAt?.toISOString() ?? null,
   address: decryptOrNull(r.addressEnc, `patients.address_enc:${r.id}`),

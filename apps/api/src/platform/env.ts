@@ -47,6 +47,16 @@ const envSchema = z
     // FR-1009 reauth (M2-L3): consecutive wrong attempts on one session before it is revoked. Interim value =
     // authPolicy.failLock, not approved (OQ-078).
     REAUTH_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(5),
+    // FR-109 (M2-L16): prefix of record codes the server makes when none is given (OQ-022 open — interim, not approved;
+    // codes read by AI or typed in are kept as given, owner decision 2026-12-23).
+    PATIENT_CODE_PREFIX: z.string().max(10).default('HS-'),
+    // FR-109 duplicate rules (OQ-022/OQ-057 — interim values from M2-BRD L16, not approved): same hospital code,
+    // and/or same normalized name + date of birth.
+    PATIENT_DUPLICATE_RULES: z
+      .string()
+      .default('hospitalCode,nameDob')
+      .transform((s) => s.split(',').filter(Boolean))
+      .pipe(z.array(z.enum(['hospitalCode', 'nameDob']))),
     // NFR-060: pino level; `silent` for tests.
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })

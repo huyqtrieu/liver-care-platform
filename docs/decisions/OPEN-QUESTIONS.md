@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.17 (audit 2026-12-23: thêm OQ-088, OQ-089) |
+| Phiên bản | 1.18 (M2-L16: ghi quyết định tạm của OQ-022) |
 | Ngày | 2026-12-23 |
 | Chủ sở hữu sổ | PM (cập nhật); BA rà soát vết truy |
 | Phạm vi | Mọi câu hỏi mở / mục chờ chốt của BRD, SRS, ARCHITECTURE, DEPLOYMENT, TECH-STACK, HAZARD-LOG, TEST-STRATEGY |
@@ -11,6 +11,7 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 1.18 | 2026-12-23 | M2-L16: OQ-022 ghi quyết định tạm của chủ dự án — mã hồ sơ nhận nguyên như gửi (đọc bằng AI hoặc nhập tay, không kiểm định dạng), không gửi thì server sinh `PATIENT_CODE_PREFIX` + số (mặc định `HS-`); thêm cột mã người bệnh của BV tùy chọn; quy tắc chống trùng và mẫu CSV dùng giá trị tạm của M2-BRD L16 (chưa duyệt). Câu hỏi vẫn mở. |
 | 1.17 | 2026-12-23 | Audit toàn repo: thêm OQ-089 — xử lý dữ liệu lâm sàng bị thiếu (PELD thiếu z-score, triage thiếu thẻ phân), chờ khoa + CSO. |
 | 1.16 | 2026-12-23 | Audit toàn repo: thêm OQ-088 — 3 advisory High trong toolchain mobile (`plist`, `domutils`) bỏ qua tạm để bật gate `pnpm audit` trong CI; CI chạy thêm integration test `apps/api` và build 3 image. |
 | 1.15 | 2026-12-23 | M2-L3 (reauth, FR-1009): thêm OQ-087 — reauth nhận access token đã hết hạn của chính phiên, quyết định tạm của người dùng; giới hạn thử `REAUTH_MAX_ATTEMPTS` giá trị tạm 5 (chưa duyệt). |
@@ -78,7 +79,7 @@
 | OQ-019 | **Người bệnh vị thành niên 12–17 tuổi**: ai thao tác app (cha mẹ, trẻ hay cả hai), trẻ có tài khoản riêng không, cha mẹ còn thấy gì; độ tuổi tối đa khoa tiếp nhận và chuyển tiếp sang BV người lớn | FR-1501…FR-1506, FR-1601…FR-1604 | Khoa + pháp chế | M2 | Mở | BRD §14 #26; SRS O-13 |
 | OQ-020 | **Loại ghi chú lâm sàng (NoteKind) điều dưỡng được ghi**: code hiện cho ghi mọi `NoteKind`; giới hạn `chanDoan`/`keHoach` là đề xuất | FR-103 | Khoa | M2 | Mở | BRD §14 #12 |
 | OQ-021 | **Offline + đồng bộ ghi nhận hằng ngày**: đề xuất đồng bộ offline đầy đủ là Won't cho V1; hàng đợi offline cho báo cáo triệu chứng + ghi liều là Should (nhắc thuốc cục bộ là Must) | NFR-033 | Khoa | M2 | Mở | BRD §14 #17 |
-| OQ-022 | **Tiếp nhận người bệnh**: trường bắt buộc, quy tắc chống trùng, mẫu CSV, có dùng mã người bệnh của BV không, nhập danh sách hiện có; vòng đời hồ sơ (chuyển viện, ngừng theo dõi, tử vong — tắt thông báo) và ai được đóng hồ sơ. **Ghi chú 2026-12-22 (review CP1 — BA-09):** contract `Patient` tạm cho phép null các trường `address`, `insuranceNo`, `bloodGroup`, `weightKg`, `heightCm`, `growthZ`, `doctorId`, `caregiver` cho tới khi chốt câu này | FR-109, BR-90 | Khoa + nhóm dự án | M2 | Mở | BRD §14 #22; SRS O-06 |
+| OQ-022 | **Tiếp nhận người bệnh**: trường bắt buộc, quy tắc chống trùng, mẫu CSV, có dùng mã người bệnh của BV không, nhập danh sách hiện có; vòng đời hồ sơ (chuyển viện, ngừng theo dõi, tử vong — tắt thông báo) và ai được đóng hồ sơ. **Ghi chú 2026-12-22 (review CP1 — BA-09):** contract `Patient` tạm cho phép null các trường `address`, `insuranceNo`, `bloodGroup`, `weightKg`, `heightCm`, `growthZ`, `doctorId`, `caregiver` cho tới khi chốt câu này **Quyết định tạm 2026-12-23 (chủ dự án, M2-L16 — chưa phải chốt của khoa):** mã hồ sơ do AI đọc hoặc nhập tay được giữ nguyên, không kiểm định dạng; thiếu thì server sinh `PATIENT_CODE_PREFIX` + 6 chữ số (mặc định `HS-`, cấu hình); cột `hospitalCode` (mã người bệnh của BV) tùy chọn, duy nhất khi có; chống trùng tạm theo `PATIENT_DUPLICATE_RULES` (trùng mã BV; trùng họ tên chuẩn hóa + ngày sinh); mẫu CSV tạm `hoTen,ngaySinh,gioiTinh,chanDoan,nhom,maBV,maHoSo`; trường bắt buộc tạm = tối thiểu FR-109. | FR-109, BR-90 | Khoa + nhóm dự án | M2 | Mở | BRD §14 #22; SRS O-06 |
 | OQ-067 | **Khôi phục tài khoản người bệnh/gia đình**: mất hoặc đổi số điện thoại, gia đình dùng chung một máy; trạng thái liên kết **"chờ xác minh"** khi khôi phục/đổi số trước khi mở lại quyền xem hồ sơ | FR-1005, FR-1501…FR-1506 | PO + khoa | M2 | Mở | Mới (audit R2) |
 | OQ-068 | **FR-1501 — kênh gửi yêu cầu liên kết**: gia đình tự gửi trong app (bằng mã hồ sơ) hay chỉ liên kết tại quầy/khoa do nhân viên thực hiện | FR-1501, FR-109 | PO + khoa | M2 | Mở | Mới (audit R2) |
 | OQ-069 | **Break-glass và khóa idle trên app nhân viên mobile**: break-glass có trên app mobile hay chỉ web; cơ chế khóa idle app nhân viên (thời gian, mở khóa sinh trắc/PIN) | FR-1007, FR-1009, FR-1701 | PO + khoa / CNTT BV | M2 | Mở | Mới (audit R2) |

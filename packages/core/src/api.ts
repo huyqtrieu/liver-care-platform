@@ -122,6 +122,7 @@ const toSummary = (p: Patient): PatientSummary => ({
   bloodGroup: p.bloodGroup ?? null,
   diagnosis: p.diagnosis,
   teamId: p.teamId,
+  hospitalCode: null,
   doctorId: p.doctorId ?? null,
   transplantedAt: p.transplantedAt ?? null,
 })
