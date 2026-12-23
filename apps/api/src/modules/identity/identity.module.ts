@@ -1,13 +1,16 @@
 import { Module } from '@nestjs/common'
 import { JwtModule } from '@nestjs/jwt'
+import { PassportModule } from '@nestjs/passport'
 import { ENV, type Env } from '../../platform/env'
 import { AuthController } from './auth.controller'
 import { AuthService } from './auth.service'
+import { JwtStrategy } from './jwt.strategy'
 import { MfaService } from './mfa'
 import { TokenService } from './tokens'
 
 @Module({
   imports: [
+    PassportModule,
     // HS256 with JWT_ACCESS_SECRET; claims carry their own iat/exp from platform/clock (tokens.ts).
     JwtModule.registerAsync({
       inject: [ENV],
@@ -15,7 +18,7 @@ import { TokenService } from './tokens'
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, MfaService, TokenService],
+  providers: [AuthService, MfaService, TokenService, JwtStrategy],
   exports: [AuthService, TokenService],
 })
 export class IdentityModule {}
