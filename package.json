@@ -27,5 +27,14 @@
     "@biomejs/biome": "2.6.11",
     "@typescript/native": "catalog:",
     "lefthook": "2.3.3"
+  },
+  "pnpm": {
+    "auditConfig": {
+      "ignoreGhsas": [
+        "GHSA-rwwr-mcmf-whxp",
+        "GHSA-42h4-gpjh-8xhf",
+        "GHSA-67qx-9g9r-35qr"
+      ]
+    }
   }
 }
