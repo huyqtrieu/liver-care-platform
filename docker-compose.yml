@@ -113,6 +113,30 @@ services:
     ports: ["127.0.0.1:${WEB_PORT:-3100}:3100"]
     depends_on: [api]
 
+  # Internal AI extraction (ADR-015, D3): MockOcrAdapter only (D17), no external OCR/AI. Deliberately no `ports`:
+  # reachable only from containers on this project's network (api at http://ai-extractor:3300), never from the
+  # host. Dev-only token; the api gets the same value as AI_EXTRACTOR_TOKEN (M3.7). Debug from the host with
+  # `docker compose exec ai-extractor node -e "fetch('http://127.0.0.1:3300/health').then(r=>r.text()).then(console.log)"`.
+  ai-extractor:
+    build: { context: ., dockerfile: apps/ai-extractor/Dockerfile }
+    image: liver-care/ai-extractor
+    profiles: [app]
+    environment:
+      PORT: 3300
+      AI_EXTRACTOR_TOKEN: dev-only-ai-extractor-token-not-for-production
+      AI_EXTRACTOR_ENABLED: ${AI_EXTRACTOR_ENABLED:-true}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3300/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
 volumes:
   pgdata:
   valkeydata:

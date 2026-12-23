@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { docKindSchema, extractedLabSchema, extractionResultSchema } from '@liver-care/contracts'
-import { mockOcrAdapter } from '../src/mock-ocr.adapter.ts'
+import { MOCK_ADAPTER_VERSION, mockOcrAdapter } from '../src/mock-ocr.adapter.ts'
 
 const APP = join(import.meta.dirname, '..')
 const REPO = join(APP, '../..')
@@ -22,6 +22,21 @@ test('lab sheet: every value parses, keeps its printed unit and verbatim source 
   const alt = labs.find((l) => l.key === 'alt')
   assert.equal(alt?.value, null, 'an unreadable number stays null, never guessed (FR-403)')
   assert.equal(labs.find((l) => l.key === 'hbsag')?.text, 'Âm tính')
+  for (const lab of labs) if (lab.ref) assert.ok(lab.sourceText.includes(lab.ref), `${lab.key}: ref not as printed`)
+})
+
+test('every FR-402 field is emitted, with the adapter version (NFR-071)', async () => {
+  const lab = extractionResultSchema.parse(await mockOcrAdapter.extract(PDF, 'xetNghiem'))
+  assert.equal(lab.adapterVersion, MOCK_ADAPTER_VERSION)
+  for (const k of ['identity', 'sheetDate', 'quality'] as const) assert.notEqual(lab[k], null, k)
+  for (const k of ['ref', 'flag', 'page'] as const)
+    assert.ok(
+      lab.labs.some((l) => l[k] !== null),
+      k,
+    )
+  const other = extractionResultSchema.parse(await mockOcrAdapter.extract(PDF, 'sieuAm'))
+  assert.ok(other.findings)
+  assert.equal(other.adapterVersion, MOCK_ADAPTER_VERSION)
 })
 
 test('non-lab kinds return no labs; every DocKind is accepted', async () => {
@@ -43,7 +58,8 @@ test('the mock never touches the network', async (t) => {
     throw new Error('network call')
   })
   await mockOcrAdapter.extract(PDF, 'xetNghiem')
-  const sources = readdirSync(join(APP, 'src')).map((f) => readFileSync(join(APP, 'src', f), 'utf8'))
+  // server.ts listens on node:http (M3.6); the adapter and its port must not open any connection.
+  const sources = ['mock-ocr.adapter.ts', 'ocr-provider.ts'].map((f) => readFileSync(join(APP, 'src', f), 'utf8'))
   assert.ok(sources.every((s) => !/node:(http|https|net|dgram)|\bfetch\(/.test(s)))
 })
 
@@ -64,5 +80,5 @@ test('standalone (ADR-015): depends only on contracts, and nothing in the worksp
     }
   for (const f of readdirSync(join(APP, 'src')))
     for (const [, spec] of readFileSync(join(APP, 'src', f), 'utf8').matchAll(/from '([^']+)'/g))
-      assert.ok(/^(\.\/|node:|@liver-care\/contracts$)/.test(spec), `${f} imports ${spec}`)
+      assert.ok(/^(\.\/|node:|@liver-care\/contracts$|zod$)/.test(spec), `${f} imports ${spec}`)
 })
