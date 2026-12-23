@@ -8,6 +8,9 @@ const key32 = z
   .transform((v) => Buffer.from(v, 'base64'))
   .refine((b) => b.length === 32, 'must decode to 32 bytes')
 
+// docker-compose MinIO dev values; production must replace the secret (refine below).
+const DEV_S3_SECRET = 'liver-care-dev-secret'
+
 // Each key has one purpose; equal keys would let one leak or rotation affect the others (M1-L2 BR-4).
 const KEY_NAMES = ['AES_KEY_CURRENT', 'PHONE_HMAC_KEY', 'TOKEN_HASH_PEPPER'] as const
 
@@ -71,6 +74,14 @@ const envSchema = z
     STAFF_PLEDGE_VERSION: z.coerce.number().int().min(1).default(1),
     // FR-1601 (M2-L17): privacy notice version a consent must name; the legal team owns the text and its version.
     CONSENT_NOTICE_VERSION: z.string().min(1).max(32).default('TB-2026.1'),
+    // S3-compatible storage (ADR-006): MinIO in dev, vStorage in prod. S3_ENDPOINT = server-side calls (private
+    // network); S3_PUBLIC_ENDPOINT = host clients see in presigned URLs. Defaults match docker-compose MinIO.
+    S3_ENDPOINT: z.url({ protocol: /^https?$/ }).default('http://localhost:9000'),
+    S3_PUBLIC_ENDPOINT: z.url({ protocol: /^https?$/ }).default('http://localhost:9000'),
+    S3_REGION: z.string().min(1).default('us-east-1'),
+    S3_BUCKET: z.string().min(3).max(63).default('liver-care'),
+    S3_ACCESS_KEY: z.string().min(3).default('liver-care-dev'),
+    S3_SECRET_KEY: z.string().min(8).default(DEV_S3_SECRET),
     // NFR-060: pino level; `silent` for tests.
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })
@@ -81,6 +92,15 @@ const envSchema = z
   .refine((e) => e.SMS_PROVIDER !== 'http' || e.SMS_HTTP_URL !== undefined, {
     path: ['SMS_HTTP_URL'],
     message: 'required when SMS_PROVIDER=http',
+  })
+  .refine((e) => e.NODE_ENV !== 'production' || e.S3_SECRET_KEY !== DEV_S3_SECRET, {
+    path: ['S3_SECRET_KEY'],
+    message: 'must be set in production (dev default rejected)',
+  })
+  // Presigned URLs travel over the Internet to clients (NFR-016 TLS).
+  .refine((e) => e.NODE_ENV !== 'production' || e.S3_PUBLIC_ENDPOINT.startsWith('https://'), {
+    path: ['S3_PUBLIC_ENDPOINT'],
+    message: 'must use https:// in production',
   })
   .superRefine((e, ctx) => {
     // Runs even when a key failed above; then that value is still a string and is already reported.

@@ -82,10 +82,34 @@ test('BR-4 any two equal keys → error names both variables, never the value', 
   }
 })
 
+// Production needs real S3 values (M3.3a); the dev defaults are refused there.
+const PROD_S3 = { S3_SECRET_KEY: 'prod-secret-from-vault', S3_PUBLIC_ENDPOINT: 'https://s3.example.invalid' }
+
 test('Valkey URL must carry a password (AUTH), and rediss:// in production', () => {
   assert.throws(() => parseEnv({ ...TEST_ENV, REDIS_URL: 'redis://127.0.0.1:6379' }), /REDIS_URL/)
   assert.throws(() => parseEnv({ ...TEST_ENV, NODE_ENV: 'production' }), /REDIS_URL/)
-  assert.doesNotThrow(() => parseEnv({ ...TEST_ENV, NODE_ENV: 'production', REDIS_URL: 'rediss://:pw@valkey:6380' }))
+  assert.doesNotThrow(() =>
+    parseEnv({ ...TEST_ENV, ...PROD_S3, NODE_ENV: 'production', REDIS_URL: 'rediss://:pw@valkey:6380' }),
+  )
+})
+
+test('M3.3a S3 env: dev defaults match MinIO; production rejects the dev secret and a non-https public endpoint', () => {
+  const { S3_ENDPOINT, S3_PUBLIC_ENDPOINT, ...noS3 } = TEST_ENV
+  const dev = parseEnv(noS3)
+  assert.equal(dev.S3_BUCKET, 'liver-care')
+  assert.equal(dev.S3_PUBLIC_ENDPOINT, 'http://localhost:9000')
+  const prod = { ...TEST_ENV, NODE_ENV: 'production', REDIS_URL: 'rediss://:pw@valkey:6380' }
+  assert.throws(
+    () => parseEnv({ ...prod, S3_PUBLIC_ENDPOINT: 'http://s3.example.invalid' }),
+    (err) => {
+      assert.match(err.message, /S3_SECRET_KEY/)
+      assert.match(err.message, /S3_PUBLIC_ENDPOINT/)
+      assert.doesNotMatch(err.message, /liver-care-dev-secret/)
+      return true
+    },
+  )
+  assert.doesNotThrow(() => parseEnv({ ...prod, ...PROD_S3 }))
+  assert.throws(() => parseEnv({ ...TEST_ENV, S3_ENDPOINT: 'ftp://minio:9000' }), /S3_ENDPOINT/)
 })
 
 // Test-only controller, decorated by hand (.mjs has no decorator syntax): POST /v1/echo validates a zod DTO.

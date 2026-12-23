@@ -8,8 +8,9 @@ import { ENV, type Env, parseEnv } from './env'
 import { loggerParams } from './logging'
 import { closeRedis, createRedis, REDIS } from './redis'
 import { createSms, SMS_SENDER } from './sms'
+import { createStorage, STORAGE, type Storage } from './storage'
 
-/** Shared infra for every module: validated env, Drizzle handle, Valkey client, field crypto, audit writer, JSON logger. Bad env throws at boot (ARC-09). */
+/** Shared infra for every module: validated env, Drizzle handle, Valkey client, field crypto, audit writer, object storage, JSON logger. Bad env throws at boot (ARC-09). */
 @Global()
 @Module({
   imports: [LoggerModule.forRootAsync({ inject: [ENV], useFactory: loggerParams })],
@@ -20,16 +21,19 @@ import { createSms, SMS_SENDER } from './sms'
     { provide: FIELD_CRYPTO, inject: [ENV], useFactory: (env: Env) => fieldCrypto(env) },
     { provide: AUDIT, inject: [DB], useFactory: (db: Db) => createAudit(db) },
     { provide: SMS_SENDER, inject: [ENV], useFactory: (env: Env) => createSms(env) },
+    { provide: STORAGE, inject: [ENV], useFactory: (env: Env) => createStorage(env) },
   ],
-  exports: [ENV, DB, REDIS, FIELD_CRYPTO, AUDIT, SMS_SENDER],
+  exports: [ENV, DB, REDIS, FIELD_CRYPTO, AUDIT, SMS_SENDER, STORAGE],
 })
 export class PlatformModule implements OnApplicationShutdown {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(REDIS) private readonly redis: Redis,
+    @Inject(STORAGE) private readonly storage: Storage,
   ) {}
 
   async onApplicationShutdown(): Promise<void> {
+    this.storage.destroy()
     await Promise.all([this.db.$client.end(), closeRedis(this.redis)])
   }
 }
