@@ -97,6 +97,11 @@ Web http://localhost:13100, API http://localhost:13200 (override with `STACK_WEB
 the code from `pnpm stack:totp`; `bs.lam` is locked. The session cookies are `Secure`: use Chrome or Firefox, which
 accept them on `localhost`. The demo password is set only when `SEED_DEMO_PASSWORD` is given to the seed (this stack).
 
+SMS (OTP codes, staff activation links) goes to a dev sink, not a phone, until the vendor is chosen (OQ-006): open
+http://localhost:13300 (or `curl localhost:13300/messages`). Caregivers sign in with `0900000401`…`0900000408`
+(`0900000405` is active). Outside the stack: `node infra/sms-sink.mjs` and `SMS_PROVIDER=http`,
+`SMS_HTTP_URL=http://localhost:8080/` in `apps/api/.env`.
+
 ## Docker images
 
 `apps/api/Dockerfile` and `apps/web/Dockerfile` (Next standalone) build from the repo root, run as the non-root
