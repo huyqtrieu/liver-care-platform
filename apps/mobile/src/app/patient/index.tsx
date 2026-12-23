@@ -1,4 +1,4 @@
-import { api, canJoin, contacts, fmt } from '@liver-care/core'
+import { type Appointment, api, appointmentTimeVn, canJoin, caregiverJoinButton, contacts, fmt } from '@liver-care/core'
 import {
   Avatar,
   Body,
@@ -27,6 +27,9 @@ import { useCallback, useState } from 'react'
 import { Linking } from 'react-native'
 import { Text, XStack, YStack } from 'tamagui'
 import { ApptRow } from '@/lib/ApptRow'
+import { serverClockOffset } from '@/lib/api/client'
+import { REAL_API } from '@/lib/api/mode'
+import { firstRecordAppointments, ROOM_NOT_READY } from '@/lib/caregiverAppointments'
 import { Page } from '@/lib/Page'
 import { useCan, usePid } from '@/lib/session'
 import { nextDose, useDoses } from '@/lib/useDoses'
@@ -70,7 +73,12 @@ const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/
 export default function Today() {
   const pid = usePid()
   const patient = useQuery(() => api.patient(pid), [pid])
-  const appts = useQuery(() => api.appointments(pid), [pid])
+  // M4-L9: signed in for real, appointments come from the API (Vietnam time, server-time join button).
+  const appts = useQuery(
+    (): Promise<Appointment[]> => (REAL_API ? firstRecordAppointments() : api.appointments(pid)),
+    [pid],
+  )
+  const [roomNote, setRoomNote] = useState(false)
   // The tab stays mounted: a stool report or a confirmed visit must show when the family comes back to it.
   useFocusEffect(
     useCallback(() => {
@@ -92,7 +100,8 @@ export default function Today() {
     (a) => (a.status === 'daXacNhan' || a.status === 'choXacNhan') && new Date(a.at).getTime() > Date.now() - 3600_000,
   )
   // One primary per screen: a live video visit outranks the dose button.
-  const joinNow = !!upcoming && canJoin(upcoming)
+  const join = upcoming && REAL_API ? caregiverJoinButton(upcoming, serverClockOffset()) : undefined
+  const joinNow = !!upcoming && (join ? join.enabled : canJoin(upcoming))
   const paleTone = paleDays >= 2 ? '$danger' : '$caution'
   const guide = p
     ? articles.data?.find((a) => a.topic === 'dinhDuong' && a.audience === (isChild(p) ? 'tre' : 'nguoiLon'))
@@ -106,7 +115,10 @@ export default function Today() {
     )
     .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
   const summaryBits: string[] = []
-  if (todaysAppts.length === 1) summaryBits.push(`1 lịch hẹn lúc ${fmt.time(todaysAppts[0].at)}`)
+  if (todaysAppts.length === 1)
+    summaryBits.push(
+      `1 lịch hẹn lúc ${REAL_API ? appointmentTimeVn(todaysAppts[0].at).slice(0, 5) : fmt.time(todaysAppts[0].at)}`,
+    )
   else if (todaysAppts.length > 1) summaryBits.push(`${todaysAppts.length} lịch hẹn hôm nay`)
   if (doses.data?.doses.length && left > 0) summaryBits.push(`${left} liều thuốc`)
   const stool = (alert: boolean) =>
@@ -299,7 +311,14 @@ export default function Today() {
       {/* 2. Next appointment, in the same row form as Lịch hẹn; a video visit can be joined from here. */}
       {upcoming && (
         <Surface overflow="hidden">
-          <ApptRow a={upcoming} first />
+          {roomNote && <Notice tone="info" text={ROOM_NOT_READY} onClose={() => setRoomNote(false)} />}
+          <ApptRow
+            a={upcoming}
+            first
+            vn={REAL_API ? { now: Date.now() + (serverClockOffset() ?? 0) } : undefined}
+            join={join}
+            onJoin={REAL_API ? () => setRoomNote(true) : undefined}
+          />
         </Surface>
       )}
 

@@ -174,7 +174,8 @@ API_BASE_URL=http://localhost:3200 pnpm web   # real sign-in; apps/api and its s
 `apps/mobile` runs on the mock unless the build sets `EXPO_PUBLIC_API_BASE_URL` (M2-L5). With it, staff sign in with
 password + TOTP and caregivers with the SMS code, straight against the API with a Bearer token; the token pair lives in
 `expo-secure-store` on a phone (memory only on Expo web, so a reload signs out). Screens still show the mock data of the
-same role, with a "Dữ liệu mẫu" banner (GAP-28). Against the test stack:
+same role, with a "Dữ liệu mẫu" banner (GAP-28), except the caregiver's appointments (list, book, cancel, join button by
+server time — M4-L9), which use the API. Against the test stack:
 
 ```bash
 cd apps/mobile && EXPO_PUBLIC_API_BASE_URL=http://localhost:13200 npx expo start --web --port 8082

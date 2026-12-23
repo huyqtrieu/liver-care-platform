@@ -16,7 +16,8 @@ export function configureApp<T extends NestExpressApplication>(app: T): T {
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean)
-  app.enableCors({ origin: origins.length > 0 ? origins : false })
+  // `Date` exposed so the Expo web app can read server time for the video window (M4-L9, D-31).
+  app.enableCors({ origin: origins.length > 0 ? origins : false, exposedHeaders: ['Date'] })
   app.enableShutdownHooks()
   return app
 }

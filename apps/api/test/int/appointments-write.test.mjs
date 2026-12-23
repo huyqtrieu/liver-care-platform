@@ -12,7 +12,7 @@ import { afterAll, beforeAll, inject, test } from 'vitest'
 const require = createRequire(import.meta.url)
 require('reflect-metadata')
 const { NestFactory } = require('@nestjs/core')
-const { appointmentSchema, errorEnvelopeSchema } = require('@liver-care/contracts')
+const { appointmentSchema, errorEnvelopeSchema, patientAppointmentListSchema } = require('@liver-care/contracts')
 const { appointmentStatusChangedEvent } = require('@liver-care/contracts/events')
 
 const HOUR = 3_600_000
@@ -290,6 +290,17 @@ test('staff cancel needs a reason: missing or blank → 400; with one → cancel
 
 test('D-22: only the booking caregiver cancels choXacNhan; no reason needed', async () => {
   const booked = appointmentSchema.parse((await book('mom', 'A1')).body)
+  // M4-L9: the per-patient list tells the app who booked, so it hides the cancel the API would refuse.
+  for (const [as, mine] of [
+    ['mom', true],
+    ['dad', false],
+  ]) {
+    const res = await fetch(`${url}/v1/patients/${p.A1.id}/appointments?pageSize=100`, {
+      headers: { authorization: `Bearer ${who[as].token}` },
+    })
+    const row = patientAppointmentListSchema.parse(await res.json()).data.find((a) => a.id === booked.id)
+    assert.equal(row.bookedByMe, mine, as)
+  }
   expectError(await move(booked.id, 'dad', { to: 'huy', version: 1 }), 403, 'SCOPE_DENIED', 'not booker')
   const res = await move(booked.id, 'mom', { to: 'huy', version: 1 })
   assert.equal(res.status, 200)

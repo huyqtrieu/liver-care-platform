@@ -1,4 +1,11 @@
-import { api, fmt, historyCountLabel, visitKindLabel } from '@liver-care/core'
+import {
+  api,
+  appointmentStatusLabel,
+  appointmentTimeVn,
+  fmt,
+  historyCountLabel,
+  visitKindLabel,
+} from '@liver-care/core'
 import {
   Btn,
   Caption,
@@ -27,6 +34,8 @@ import {
   Users,
 } from 'lucide-react-native'
 import { XStack, YStack } from 'tamagui'
+import { REAL_API } from '@/lib/api/mode'
+import { firstRecordAppointments } from '@/lib/caregiverAppointments'
 import { ListRow } from '@/lib/ListRow'
 import { Page } from '@/lib/Page'
 import { signOut } from '@/lib/realSession'
@@ -76,7 +85,7 @@ export default function RecordHub() {
     const [p, docs, appts, links, ai] = await Promise.all([
       api.patient(pid),
       api.documents(pid),
-      api.appointments(pid),
+      REAL_API ? firstRecordAppointments() : api.appointments(pid),
       api.links(pid),
       api.consentGranted(pid, 'aiReading'),
     ])
@@ -165,7 +174,9 @@ export default function RecordHub() {
               title="Lịch hẹn"
               status={
                 nextAppt
-                  ? `${visitKindLabel[nextAppt.kind]} ${fmt.time(nextAppt.at)} ${fmt.date(nextAppt.at)}`
+                  ? REAL_API
+                    ? `${visitKindLabel[nextAppt.kind]} ${appointmentTimeVn(nextAppt.at)} · ${appointmentStatusLabel[nextAppt.status]}`
+                    : `${visitKindLabel[nextAppt.kind]} ${fmt.time(nextAppt.at)} ${fmt.date(nextAppt.at)}`
                   : 'Chưa có lịch hẹn sắp tới'
               }
               href="/patient/record/appointments"

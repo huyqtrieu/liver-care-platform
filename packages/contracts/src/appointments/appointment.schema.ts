@@ -61,7 +61,10 @@ export const appointmentListQuerySchema = pageQuerySchema
 export type AppointmentListQuery = z.input<typeof appointmentListQuerySchema>
 export const appointmentListSchema = paginatedSchema(appointmentListItemSchema)
 export type AppointmentList = z.infer<typeof appointmentListSchema>
-export const patientAppointmentListSchema = paginatedSchema(appointmentSchema)
+/** Per-patient row (M4-L9): `bookedByMe` = the caller booked it, so the app hides a cancel the API refuses (D-22). */
+export const patientAppointmentSchema = appointmentSchema.extend({ bookedByMe: z.boolean() })
+export type PatientAppointment = z.infer<typeof patientAppointmentSchema>
+export const patientAppointmentListSchema = paginatedSchema(patientAppointmentSchema)
 export type PatientAppointmentList = z.infer<typeof patientAppointmentListSchema>
 
 /** `POST /appointments`: caregiver (`appointment:request`) or staff (`appointment:manage`); new status = `choXacNhan`. */

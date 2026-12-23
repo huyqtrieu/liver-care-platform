@@ -237,7 +237,7 @@ export class AppointmentsService {
     }
     const { rows, pagination } = await this.page(and(eq(appointments.patientId, patientId), ...filters(query)), query)
     await this.record(me, 'appointment.list', 'ok', { patientId, detail: { count: rows.length } })
-    return { data: rows.map(toAppointment), pagination }
+    return { data: rows.map((r) => ({ ...toAppointment(r), bookedByMe: r.createdBy === me.id })), pagination }
   }
 
   /** One appointment (`record:read` on its patient, D-12) with two identifiers for the room header (D-38). */

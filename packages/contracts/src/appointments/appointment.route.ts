@@ -45,7 +45,9 @@ registry.registerPath({
   method: 'get',
   path: '/patients/{id}/appointments',
   summary: 'Lịch hẹn của một người bệnh',
-  description: 'FR-601 (M4, D-12): ai có `record:read` trên hồ sơ, gồm người chăm sóc đã liên kết.',
+  description:
+    'FR-601 (M4, D-12): ai có `record:read` trên hồ sơ, gồm người chăm sóc đã liên kết. `bookedByMe`: người gọi là ' +
+    'người đặt lịch (M4-L9, D-22 — app ẩn nút hủy `choXacNhan` khi không phải người đặt; server vẫn quyết).',
   tags: ['Appointments'],
   security: bearerAuth,
   request: { params: patientParamsSchema, query: appointmentListQuerySchema, headers: activityHeaderSchema },
