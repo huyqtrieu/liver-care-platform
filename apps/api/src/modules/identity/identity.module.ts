@@ -8,6 +8,8 @@ import { JwtStrategy } from './jwt.strategy'
 import { LockoutService } from './lockout'
 import { MeController } from './me.controller'
 import { MfaService } from './mfa'
+import { OtpService } from './otp'
+import { PatientAuthController } from './patient-auth.controller'
 import { ReauthService } from './reauth'
 import { StaffAdminController } from './staff-admin.controller'
 import { TokenService } from './tokens'
@@ -21,8 +23,8 @@ import { TokenService } from './tokens'
       useFactory: (env: Env) => ({ secret: env.JWT_ACCESS_SECRET, signOptions: { algorithm: 'HS256' } }),
     }),
   ],
-  controllers: [AuthController, MeController, StaffAdminController],
-  providers: [AuthService, MfaService, TokenService, JwtStrategy, LockoutService, ReauthService],
+  controllers: [AuthController, MeController, StaffAdminController, PatientAuthController],
+  providers: [AuthService, MfaService, TokenService, JwtStrategy, LockoutService, ReauthService, OtpService],
   exports: [AuthService, TokenService],
 })
 export class IdentityModule {}

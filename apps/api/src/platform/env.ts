@@ -61,6 +61,8 @@ const envSchema = z
     BREAK_GLASS_DAILY_LIMIT: z.coerce.number().int().min(0).default(0),
     // FR-1007: an unreviewed grant older than this shows as overdue (72 h — SRS proposal, OQ-045).
     BREAK_GLASS_REVIEW_HOURS: z.coerce.number().int().min(1).default(72),
+    // FR-1005 (M2-L8b): SMS provider. Vendor + brandname open (OQ-006), so only `fake` (sends nothing) exists.
+    SMS_PROVIDER: z.enum(['fake']).default('fake'),
     // NFR-060: pino level; `silent` for tests.
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })

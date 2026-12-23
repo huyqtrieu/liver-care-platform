@@ -128,6 +128,8 @@ NestJS 11, default port 3200 (override with `PORT`). Current endpoints:
 | GET    | `/v1/access-grants`              | Grants for review: reason, who, record code, overdue after 72 h (`audit:read`)             |
 | POST   | `/v1/access-grants/:id/review`   | Head records the review once (`access:review`)                                             |
 | GET    | `/v1/me/records`                 | Caregiver: records of `active` links with basis, level, dob (`record:read`)                |
+| POST   | `/v1/auth/patient/otp`           | Caregiver asks for an SMS code; same answer for any number; 60 s / 5 per hour (public)     |
+| POST   | `/v1/auth/patient/otp/verify`    | Code → caregiver session + every link status; 5 wrong answers void the code (public)       |
 
 Build with `pnpm api:build` (→ `dist/`). Contracts: `packages/contracts/openapi/openapi.json`. Web and mobile still
 use the mock in `packages/core/src/api.ts` until they switch to the API. See `apps/api/README.md`.
