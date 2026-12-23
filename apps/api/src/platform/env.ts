@@ -102,6 +102,8 @@ const envSchema = z
     AI_EXTRACT_TIMEOUT_MS: z.coerce.number().int().min(1000).default(30_000),
     // Retries after a failed or timed-out read before `ai: failed` (D8): 2 is provisional (giá trị tạm, chưa duyệt).
     AI_EXTRACT_RETRIES: z.coerce.number().int().min(0).max(10).default(2),
+    // FR-407 rate limit per staff user per sliding 60 minutes (D14): 30 — đề xuất cần duyệt (SRS 6.8).
+    AI_EXTRACT_RATE_PER_HOUR: z.coerce.number().int().min(1).default(30),
     // D6: always flag PELD/MELD inputs for review whatever their confidence. ON — chưa duyệt, chờ khoa (FR-405).
     AI_FLAG_SCORE_INPUTS: z.stringbool().default(true),
     // FR-408 dual control (D23): manual lab entries wait for a second person. ON by default — chủ dự án chọn tạm,

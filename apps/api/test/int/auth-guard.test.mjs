@@ -32,8 +32,8 @@ const PUBLIC_ROUTES = [
 const AUTHENTICATED_ROUTES = ['/v1/me', '/v1/auth/logout', '/v1/auth/reauth']
 // M2-L3: the only route whose guard waives access expiry and idle (@Reauth(), metadata `isReauth`).
 const REAUTH_ROUTES = ['/v1/auth/reauth']
-// M3.8a: routes behind the AI gate (@AiGate(), metadata `isAiGate`) — 503 before auth; none until M3.8.
-const AI_GATE_ROUTES = []
+// M3.8a: routes behind the AI gate (@AiGate(), metadata `isAiGate`) — 503 before auth (FR-407).
+const AI_GATE_ROUTES = ['/v1/documents/:id/extract']
 const T0 = new Date('2026-12-23T09:00:00.000Z').getTime()
 
 /** A route that forgot @RequirePerm: must answer 403 even with a valid token. */

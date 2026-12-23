@@ -1,7 +1,9 @@
 import {
   completeUploadBodySchema,
+  type DocumentExtraction,
   type DocumentList,
   type DocumentView,
+  documentExtractionSchema,
   documentListQuerySchema,
   documentListSchema,
   documentParamsSchema,
@@ -15,6 +17,7 @@ import {
 } from '@liver-care/contracts'
 import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query, Req } from '@nestjs/common'
 import { createZodDto, ZodSerializerDto } from 'nestjs-zod'
+import { AiGate } from '../../common/ai-gate.decorator'
 import { RequirePerm } from '../../common/require-perm.decorator'
 import type { AuthedRequest } from '../identity'
 import { DocumentsService } from './documents.service'
@@ -71,6 +74,24 @@ export class DocumentsController {
   @ZodSerializerDto(medicalDocumentSchema)
   rescan(@Param() { id }: DocumentParams, @Req() req: AuthedRequest): Promise<MedicalDocument> {
     return this.documents.rescan(req.user, req.dbNow, id)
+  }
+
+  /** POST /v1/documents/:id/extract (FR-402, FR-407, M3.8): staff (re-)read, gate chain 503 → 401 → 403 → 403. */
+  @AiGate()
+  @RequirePerm('document:approve')
+  @Post(':id/extract')
+  @HttpCode(202)
+  @ZodSerializerDto(medicalDocumentSchema)
+  extract(@Param() { id }: DocumentParams, @Req() req: AuthedRequest): Promise<MedicalDocument> {
+    return this.documents.extract(req.user, req.dbNow, id)
+  }
+
+  /** GET /v1/documents/:id/extraction (FR-402, FR-405): the read waiting for review; staff `document:approve` only. */
+  @RequirePerm('document:approve')
+  @Get(':id/extraction')
+  @ZodSerializerDto(documentExtractionSchema)
+  extraction(@Param() { id }: DocumentParams, @Req() req: AuthedRequest): Promise<DocumentExtraction> {
+    return this.documents.extraction(req.user, req.dbNow, id)
   }
 }
 

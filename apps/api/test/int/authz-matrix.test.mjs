@@ -4,6 +4,7 @@
 import '../env.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { afterAll, beforeAll, inject, test } from 'vitest'
 
@@ -29,6 +30,10 @@ let routes
 let teamId
 let patientIn
 let patientOut
+// M3.8: AI reading on (fake ai-extractor health), so @AiGate() routes reach AuthGuard and the role check.
+const extractor = createServer((_req, res) =>
+  res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ enabled: true })),
+)
 
 const q = async (text, params) => (await db.$client.query(text, params)).rows
 const call = async ({ method, path }, token) => {
@@ -98,11 +103,14 @@ const registeredRoutes = () => {
 
 beforeAll(async () => {
   process.env.DATABASE_URL = inject('databaseUrl')
+  await new Promise((resolve) => extractor.listen(0, '127.0.0.1', resolve))
+  process.env.AI_EXTRACTOR_URL = `http://127.0.0.1:${extractor.address().port}`
   const { AppModule } = require('../../dist/app.module.js')
   const { configureApp } = require('../../dist/app.setup.js')
   const { DB } = require('../../dist/platform/db.js')
   const { TokenService } = require('../../dist/modules/identity/index.js')
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile()
+  delete process.env.AI_EXTRACTOR_URL
   app = configureApp(moduleRef.createNestApplication({ logger: false }))
   await app.listen(0, '127.0.0.1')
   url = await app.getUrl()
@@ -118,8 +126,22 @@ beforeAll(async () => {
     "INSERT INTO medical_documents (id, patient_id, kind, mime, size, object_key, uploaded_by, uploader_id, idempotency_key) VALUES ($1, $1, 'xetNghiem', 'image/png', 1, $2, 'staff', $3, $3)",
     [patientIn, `documents/${patientIn}/${patientIn}`, randomUUID()],
   )
+  // `aiReading` on the in-team patient, so a granted role on the extract route gets past the consent gate too.
+  const [guardian] = await q(
+    "INSERT INTO patient_users (name, phone_enc, phone_hmac, status) VALUES ('Mẹ Đồng Ý', 'x', $1, 'active') RETURNING id",
+    [`h_${randomUUID()}`],
+  )
+  await q(
+    `INSERT INTO consents (patient_id, kind, granted, notice_version, by_user_id, by_basis, channel, at)
+     VALUES ($1, 'aiReading', true, 'TB-2026.1', $2, 'guardian', 'app', now())`,
+    [patientIn, guardian.id],
+  )
 })
-afterAll(() => app?.close())
+afterAll(async () => {
+  await app?.close()
+  extractor.closeAllConnections()
+  extractor.close()
+})
 
 test('the route table is what this file covers: public, authenticated or one @RequirePerm each', () => {
   assert.ok(routes.length >= 8)

@@ -1,26 +1,43 @@
 import { randomUUID } from 'node:crypto'
 import {
+  type DocumentExtraction,
   type DocumentList,
   type DocumentView,
   type documentListQuerySchema,
   type MedicalDocument,
   PRESIGNED_URL_TTL_SECONDS,
 } from '@liver-care/contracts'
-import { documentUploadedEvent } from '@liver-care/contracts/events'
+import { documentUploadedEvent, labExtractRequestedEvent } from '@liver-care/contracts/events'
 import { can, type Me, type Perm } from '@liver-care/core'
 import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
-import { and, count, desc, eq, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm'
+import type Redis from 'ioredis'
 import type { z } from 'zod'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { DB, type Db } from '../../platform/db'
+import { ENV, type Env } from '../../platform/env'
 import { publish } from '../../platform/outbox'
+import { REDIS } from '../../platform/redis'
 import { STORAGE, type Storage } from '../../platform/storage'
-import { scopeFilter } from '../access'
+import { hasValidConsent, scopeFilter } from '../access'
 import { patientTeamId } from '../patients'
-import { medicalDocuments } from './schema'
+import { EXTRACT_REQUEST_ACTION, takeExtractSlot } from './extract-limit'
+import { documentExtractions, extractedValues, medicalDocuments } from './schema'
 import { toDocument } from './uploads.service'
 
+const notReadable = () =>
+  new HttpException(
+    { code: 'INVALID_TRANSITION', message: 'Only a document not yet read, failed or rejected can be read' },
+    HttpStatus.CONFLICT,
+  )
+
 type Page = z.output<typeof documentListQuerySchema>
+type Extraction = DocumentExtraction
+
+// SRS 4.1c: a staff (re-)read starts from these; `reading`/`extracted`/`approved` are refused.
+const READABLE = ['none', 'failed', 'rejected']
+// Values are shown only for the read the document is on; during or after a failed re-read the old ones are stale.
+const SHOWN = new Set(['extracted', 'approved', 'rejected'])
 
 /**
  * FR-1104, FR-401: reading documents needs `record:read` on the patient (SRS 6.7: view-level caregiver links too).
@@ -33,6 +50,8 @@ export class DocumentsService {
     @Inject(DB) private readonly db: Db,
     @Inject(AUDIT) private readonly audit: Audit,
     @Inject(STORAGE) private readonly storage: Storage,
+    @Inject(REDIS) private readonly redis: Redis,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   /** Newest first; scope sits in the WHERE clause too (HZ-54), so totalItems counts only readable rows. */
@@ -123,6 +142,148 @@ export class DocumentsService {
       })
       return toDocument(row)
     })
+  }
+
+  /**
+   * FR-402/FR-407 (M3.8): staff with `document:approve` on the patient ask for a (re-)read. After AiGateGuard (503),
+   * AuthGuard (401) and the role check: scope 403 `SCOPE_DENIED` → `aiReading` 403 `CONSENT_REQUIRED` → not clean 409
+   * `DOCUMENT_NOT_CLEAN` → `ai` state 409 `INVALID_TRANSITION` → rate limit 429 `RATE_LIMITED`, so only accepted
+   * requests use the quota. Moves `ai` to `reading` and publishes `lab.extractRequested.v1`; the M3.7 consumer reads
+   * (D27) and checks consent again before the call and before saving (HZ-51).
+   */
+  async extract(me: Me, now: Date, documentId: string): Promise<MedicalDocument> {
+    const [found] = await this.db.select().from(medicalDocuments).where(eq(medicalDocuments.id, documentId))
+    await this.assertCan(me, now, found?.patientId, EXTRACT_REQUEST_ACTION, documentId, 'document:approve')
+    // assertCan threw for a missing document.
+    const doc = found as typeof medicalDocuments.$inferSelect
+    if (!(await hasValidConsent(this.db, doc.patientId, 'aiReading'))) {
+      await this.audit.record(this.db, {
+        actor: actorOf(me),
+        category: 'document',
+        action: EXTRACT_REQUEST_ACTION,
+        outcome: 'denied',
+        patientId: doc.patientId,
+        targetId: documentId,
+        reason: 'no aiReading consent',
+      })
+      throw new ForbiddenException({ code: 'CONSENT_REQUIRED', message: 'No valid aiReading consent' })
+    }
+    if (doc.scanStatus !== 'clean')
+      throw new HttpException(
+        { code: 'DOCUMENT_NOT_CLEAN', message: 'The document has not passed the virus scan' },
+        HttpStatus.CONFLICT,
+      )
+    if (!READABLE.includes(doc.ai)) throw notReadable()
+    const slot = await takeExtractSlot(this.redis, this.db, me.id, now.getTime(), this.env.AI_EXTRACT_RATE_PER_HOUR)
+    if (!slot.ok)
+      throw new HttpException(
+        {
+          code: 'RATE_LIMITED',
+          message: 'Too many extraction requests',
+          retryAfter: Math.max(1, Math.ceil(slot.retryAfterMs / 1000)),
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      )
+    try {
+      return await this.db.transaction(async (tx) => {
+        const [row] = await tx
+          .update(medicalDocuments)
+          .set({ ai: 'reading', version: sql`${medicalDocuments.version} + 1` })
+          .where(
+            and(
+              eq(medicalDocuments.id, documentId),
+              eq(medicalDocuments.scanStatus, 'clean'),
+              inArray(medicalDocuments.ai, READABLE),
+            ),
+          )
+          .returning()
+        // Another request moved it first.
+        if (!row) throw notReadable()
+        await publish(tx, labExtractRequestedEvent, {
+          id: randomUUID(),
+          type: 'lab.extractRequested.v1',
+          version: 1,
+          occurredAt: new Date().toISOString(),
+          aggregateId: documentId,
+          aggregateVersion: row.version,
+          patientId: row.patientId,
+          actor: { kind: 'staff', id: me.id },
+          correlationId: randomUUID(),
+          payload: { documentId },
+        })
+        // This row is also the PostgreSQL fallback's count (D14).
+        await this.audit.record(tx, {
+          actor: actorOf(me),
+          category: 'document',
+          action: EXTRACT_REQUEST_ACTION,
+          outcome: 'ok',
+          patientId: row.patientId,
+          targetId: documentId,
+          reason: `from ${doc.ai}`,
+        })
+        return toDocument(row)
+      })
+    } catch (err) {
+      // Best effort: a slot left behind only makes the limit stricter.
+      await slot.release().catch(() => undefined)
+      throw err
+    }
+  }
+
+  /**
+   * FR-402/FR-405: the read waiting for review. Staff with `document:approve` only, not every `record:read` holder:
+   * unapproved AI values are not part of the record (FR-404), so caregivers never see them (HZ-06). A document without
+   * a current read answers its `ai` state with no values (the contract has no 409 here).
+   */
+  async extraction(me: Me, now: Date, documentId: string): Promise<Extraction> {
+    const [found] = await this.db.select().from(medicalDocuments).where(eq(medicalDocuments.id, documentId))
+    await this.assertCan(me, now, found?.patientId, 'document.extractionView', documentId, 'document:approve')
+    // assertCan threw for a missing document.
+    const doc = found as typeof medicalDocuments.$inferSelect
+    const shown = SHOWN.has(doc.ai)
+    const [read] = shown
+      ? await this.db.select().from(documentExtractions).where(eq(documentExtractions.documentId, documentId))
+      : []
+    const values = read
+      ? await this.db
+          .select()
+          .from(extractedValues)
+          .where(eq(extractedValues.documentId, documentId))
+          .orderBy(asc(extractedValues.page), asc(extractedValues.key))
+      : []
+    await this.audit.record(this.db, {
+      actor: actorOf(me),
+      category: 'view',
+      action: 'document.extractionView',
+      outcome: 'ok',
+      patientId: doc.patientId,
+      targetId: documentId,
+      detail: { count: values.length },
+    })
+    return {
+      documentId,
+      ai: doc.ai as Extraction['ai'],
+      version: doc.version,
+      values: values.map((v) => ({
+        id: v.id,
+        key: v.key as Extraction['values'][number]['key'],
+        value: v.value,
+        text: v.text,
+        unit: v.unit,
+        sourceText: v.sourceText,
+        confidence: v.confidence,
+        ref: v.ref,
+        flag: v.flag as Extraction['values'][number]['flag'],
+        page: v.page,
+        flags: v.flags as Extraction['values'][number]['flags'],
+        decision: v.decision as Extraction['values'][number]['decision'],
+      })),
+      findings: read?.findings ?? null,
+      identity: read?.identity ?? null,
+      sheetDate: read?.sheetDate ?? null,
+      quality: (read?.quality ?? null) as Extraction['quality'],
+      adapterVersion: read?.adapterVersion ?? null,
+    }
   }
 
   private async assertCan(
