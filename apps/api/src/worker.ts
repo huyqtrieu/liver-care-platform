@@ -36,6 +36,8 @@ async function bootstrap(): Promise<void> {
   const db = ctx.get<Db>(DB)
   const audit = ctx.get<Audit>(AUDIT)
   const CONSUMERS = consumers({
+    db,
+    env,
     audit,
     storage: ctx.get<Storage>(STORAGE),
     scanner: ctx.get<VirusScanner>(VIRUS_SCANNER),

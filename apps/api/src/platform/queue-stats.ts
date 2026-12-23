@@ -50,7 +50,14 @@ if (require.main === module) {
   const backend = createQueueBackend(env)
   // Only the names are used; clamd connects per scan and the S3 client lazily, so nothing is opened here.
   const storage = createStorage(env)
-  const deps = { audit: createAudit(db), storage, scanner: createClamd(env), scanRetries: env.CLAMAV_SCAN_RETRIES }
+  const deps = {
+    db,
+    env,
+    audit: createAudit(db),
+    storage,
+    scanner: createClamd(env),
+    scanRetries: env.CLAMAV_SCAN_RETRIES,
+  }
   const queues = consumers(deps).map((c) => ({ name: c.name, queue: openQueue(backend, queueName(c.name)) }))
   queueStats(db, queues, new Date())
     .then((stats) => console.log(JSON.stringify(stats)))

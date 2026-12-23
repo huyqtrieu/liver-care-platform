@@ -100,6 +100,10 @@ const envSchema = z
     AI_EXTRACTOR_TOKEN: secret.default(DEV_AI_EXTRACTOR_TOKEN),
     // Per-request OCR deadline (D8, NFR-005): 30 s is a proposal pending approval (đề xuất cần duyệt, OQ-023 SLA).
     AI_EXTRACT_TIMEOUT_MS: z.coerce.number().int().min(1000).default(30_000),
+    // Retries after a failed or timed-out read before `ai: failed` (D8): 2 is provisional (giá trị tạm, chưa duyệt).
+    AI_EXTRACT_RETRIES: z.coerce.number().int().min(0).max(10).default(2),
+    // D6: always flag PELD/MELD inputs for review whatever their confidence. ON — chưa duyệt, chờ khoa (FR-405).
+    AI_FLAG_SCORE_INPUTS: z.stringbool().default(true),
     // FR-408 dual control (D23): manual lab entries wait for a second person. ON by default — chủ dự án chọn tạm,
     // chờ khoa (OQ-025).
     LAB_DUAL_CONTROL: z.stringbool().default(true),

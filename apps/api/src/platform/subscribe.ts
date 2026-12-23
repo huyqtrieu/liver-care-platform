@@ -1,6 +1,7 @@
 import type { EventEnvelope } from '@liver-care/contracts/events'
 import { Logger } from '@nestjs/common'
 import { type Job, UnrecoverableError } from 'bullmq'
+import { and, eq } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { Audit } from './audit'
 import type { Db } from './db'
@@ -23,7 +24,10 @@ export type Consumer<E extends EventEnvelope = EventEnvelope> = {
   currentVersion?: (aggregateId: string) => Promise<number | null>
   precheck?: (event: E) => Promise<boolean>
   attempts?: number
-  handle: (event: E, tx: Tx, run: { lastAttempt: boolean }) => Promise<void>
+  /** Slow I/O run before, and outside, the claim transaction (an HTTP call must not hold a transaction open); its
+   * result reaches `handle` as `run.prepared`. Not run once this consumer has processed the event. */
+  prepare?: (event: E, run: { lastAttempt: boolean }) => Promise<unknown>
+  handle: (event: E, tx: Tx, run: { lastAttempt: boolean; prepared?: unknown }) => Promise<void>
 }
 
 export const queueName = (consumer: string) => `events-${consumer}`
@@ -40,6 +44,15 @@ export function processorFor<E extends EventEnvelope>(db: Db, audit: Audit, cons
     const event = parsed.data
     // BullMQ counts failed attempts in attemptsMade; a bare `{ data }` (tests) is a single attempt.
     const lastAttempt = (job.attemptsMade ?? 0) + 1 >= (job.opts?.attempts ?? 1)
+    let prepared: unknown
+    if (consumer.prepare) {
+      const done = await db
+        .select({ eventId: processedEvents.eventId })
+        .from(processedEvents)
+        .where(and(eq(processedEvents.consumer, consumer.name), eq(processedEvents.eventId, event.id)))
+      if (done.length) return
+      prepared = await consumer.prepare(event, { lastAttempt })
+    }
     const skipped = await db.transaction(async (tx) => {
       const claimed = await tx
         .insert(processedEvents)
@@ -50,7 +63,7 @@ export function processorFor<E extends EventEnvelope>(db: Db, audit: Audit, cons
       const current = await consumer.currentVersion?.(event.aggregateId)
       if (current != null && event.aggregateVersion < current) return 'event.skipStale'
       if (consumer.precheck && !(await consumer.precheck(event))) return 'event.skipPrecheck'
-      await consumer.handle(event, tx, { lastAttempt })
+      await consumer.handle(event, tx, { lastAttempt, prepared })
       return null
     })
     if (skipped)

@@ -1,3 +1,4 @@
+import type { ReadIdentity } from '@liver-care/contracts'
 import { sql } from 'drizzle-orm'
 import {
   boolean,
@@ -6,6 +7,7 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -91,5 +93,49 @@ export const labResults = pgTable(
       'lab_results_approved_check',
       sql`(${t.status} = 'approved') = (${t.approvedBy} is not null and ${t.approvedAt} is not null)`,
     ),
+  ],
+)
+
+/**
+ * One ai-extractor read of a document (FR-402, M3.7): the sheet-level fields exactly as returned (missing = null,
+ * never guessed). Replaced on a re-read (D27). Nothing here is a lab result until a person approves it (FR-404).
+ */
+export const documentExtractions = pgTable('document_extractions', {
+  documentId: uuid()
+    .primaryKey()
+    .references(() => medicalDocuments.id),
+  findings: text(),
+  identity: jsonb().$type<ReadIdentity>(),
+  sheetDate: date(),
+  quality: text(),
+  adapterVersion: text(),
+  extractedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+})
+
+/** One value read from a sheet (`extractedValueSchema`), waiting for a per-value decision (M3.11). */
+export const extractedValues = pgTable(
+  'extracted_values',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    documentId: uuid()
+      .notNull()
+      .references(() => documentExtractions.documentId, { onDelete: 'cascade' }),
+    key: text().notNull(),
+    value: doublePrecision(),
+    text: text(),
+    // As printed on the sheet; conversion happens only at approval (FR-409).
+    unit: text(),
+    sourceText: text().notNull(),
+    confidence: doublePrecision().notNull(),
+    ref: text(),
+    flag: text(),
+    page: integer(),
+    // `lowConfidence` (FR-405) / `scoreInput` (D6).
+    flags: text().array().notNull(),
+    decision: text().notNull().default('pending'),
+  },
+  (t) => [
+    index('extracted_values_document_idx').on(t.documentId),
+    check('extracted_values_decision_check', sql`${t.decision} in ('pending', 'approved', 'rejected')`),
   ],
 )

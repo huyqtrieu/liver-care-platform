@@ -87,7 +87,7 @@ services:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     image: liver-care/api
     profiles: [app]
-    environment:
+    environment: &api-env
       NODE_ENV: development
       DATABASE_URL: postgres://liver_care_app:liver_care_app@postgres:5432/liver_care
       REDIS_URL: redis://:${VALKEY_PASSWORD:-liver_care_dev}@valkey:6379
@@ -95,7 +95,26 @@ services:
       AES_KEY_CURRENT: ZGV2LW9ubHktYWVzLWtleS1ub3QtZm9yLXByb2QhISE= # "dev-only-aes-key-not-for-prod!!!"
       PHONE_HMAC_KEY: ZGV2LW9ubHktcGhvbmUtaG1hYy1rZXktbm90LXByb2Q= # "dev-only-phone-hmac-key-not-prod"
       TOKEN_HASH_PEPPER: ZGV2LW9ubHktdG9rZW4tcGVwcGVyLW5vdC1wcm9kISE= # "dev-only-token-pepper-not-prod!!"
+      # Server-side calls go over the compose network; presigned URLs carry the host-facing MinIO address.
+      S3_ENDPOINT: http://minio:9000
+      S3_PUBLIC_ENDPOINT: http://localhost:${MINIO_PORT:-9000}
+      CLAMAV_HOST: clamav
+      # Same dev token as the `ai-extractor` service below (D3, M3.7).
+      AI_EXTRACTOR_URL: http://ai-extractor:3300
+      AI_EXTRACTOR_TOKEN: dev-only-ai-extractor-token-not-for-production
     ports: ["127.0.0.1:${API_PORT:-3200}:3200"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+
+  # Outbox relay + consumers (scan M3.5b, extraction M3.7): same image and env as `api`, no HTTP.
+  worker:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    image: liver-care/api
+    profiles: [app]
+    command: ["node", "dist/worker.js"]
+    environment: *api-env
+    healthcheck: { disable: true }
     depends_on:
       postgres: { condition: service_healthy }
       valkey: { condition: service_healthy }
