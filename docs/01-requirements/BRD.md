@@ -16,8 +16,8 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Yêu cầu Nghiệp vụ (BRD) — Liver Care Platform |
-| Phiên bản | 2.10 |
-| Ngày | 2026-12-23 |
+| Phiên bản | 2.11 |
+| Ngày | 2026-12-24 |
 | Người soạn | Nhóm phân tích nghiệp vụ |
 | Trạng thái | Chờ phê duyệt |
 | Chuẩn tham chiếu | BABOK v3 |
@@ -39,6 +39,7 @@
 | 2.8 | 2026-12-22 | Nhóm phân tích nghiệp vụ | Audit sẵn sàng phát triển (2026-12-22): bỏ tham chiếu TRD (chuyển contract-first/OQ), research chuyển docs/archive, SRS 6.8 là nguồn hằng số duy nhất, envelope lỗi `code` bắt buộc + NOT_FOUND/VERSION_CONFLICT/INVALID_TRANSITION/INTERNAL_ERROR. |
 | 2.9 | 2026-12-22 | Nhóm phân tích nghiệp vụ | Áp dụng review kiến trúc CP1 đa vai trò (2026-12-22), khớp SRS 2.9, ARCHITECTURE 1.12, DEPLOYMENT 1.6, HAZARD-LOG 1.2, OPEN-QUESTIONS 1.4: 13.2 dòng M1 cập nhật — F1 nền api, E1 khung module + event envelope (ADR-017), event bus tối thiểu (outbox + relay + `processed_events`) làm sau kết luận spike S2, checkpoint có cổng quyết định kiến trúc, kiểm tra local thay "CI xanh" cho tới khi bật CI (OQ-060); 9.2 thêm dẫn chiếu rủi ro event bus tới HAZARD-LOG HZ-48…HZ-53; mục 11 sinh lại từ SRS 5.1 bản 2.9 (NFR-036, NFR-077). |
 | 2.10 | 2026-12-23 | Nhóm phân tích nghiệp vụ | Gỡ `docs/archive/` (5 khảo sát cũ) khỏi repo 2026-12-23, không đổi yêu cầu; bản cũ xem `git show 7f3a3bd:docs/archive/<tệp>`. |
+| 2.11 | 2026-12-24 | Nhóm phân tích nghiệp vụ | Đồng bộ SRS 2.13 (GAP-21, chủ dự án duyệt thay BA): nhân viên ghi nhận liên kết/đồng ý bằng quyền riêng `link:record`/`consent:record`; break-glass không gồm bốn quyền liên kết/đồng ý; M2 13.2: 35 quyền. |
 
 ### 0.2 Quy ước ID
 
@@ -255,8 +256,8 @@ Tính đến 2026-12-19, prototype đã chứng minh đầy đủ luồng nghi�
 | Lịch hẹn (`appointment:request` / `appointment:manage`) | Đặt | Quản lý | Quản lý | Quản lý | — |
 | Tham gia phòng video (`video:join`) | Tham gia | Tham gia | Tham gia | Tham gia | — |
 | Tin nhắn (`message:send`) | Gửi | Gửi | Gửi | Gửi | — |
-| Liên kết người thân (`link:manage`) | Quản lý (owner-only) | Ghi nhận theo quyết định chủ thể (đối chiếu giấy tờ) | Ghi nhận theo quyết định chủ thể (đối chiếu giấy tờ) | Ghi nhận theo quyết định chủ thể (đối chiếu giấy tờ) | — |
-| Đồng ý (`consent:manage`) | Quản lý (owner-only) | Ghi nhận theo quyết định chủ thể (đối chiếu giấy tờ) | Ghi nhận theo quyết định chủ thể (đối chiếu giấy tờ) | Ghi nhận theo quyết định chủ thể (đối chiếu giấy tờ) | — |
+| Liên kết người thân (`link:manage` chủ thể; `link:record` nhân viên) | Quản lý (owner-only) | Ghi nhận theo quyết định chủ thể (đối chiếu giấy tờ) | Ghi nhận theo quyết định chủ thể (đối chiếu giấy tờ) | Ghi nhận theo quyết định chủ thể (đối chiếu giấy tờ) | — |
+| Đồng ý (`consent:manage` chủ thể; `consent:record` nhân viên) | Quản lý (owner-only) | Ghi nhận theo quyết định chủ thể (đối chiếu giấy tờ) | Ghi nhận theo quyết định chủ thể (đối chiếu giấy tờ) | Ghi nhận theo quyết định chủ thể (đối chiếu giấy tờ) | — |
 | Truy cập khẩn cấp ngoài nhóm (`access:breakGlass`) | — | Có | Có | — | — |
 | Rà soát lượt break-glass (`access:review`) | — | — | — | Có | — |
 | Phân bệnh nhân về nhóm (`patient:assign`) | — | — | — | Có | — |
@@ -529,7 +530,7 @@ Nhân viên chỉ xem/ghi hồ sơ thuộc nhóm điều trị được phân c�
 |---|---|---|---|
 | 1 | Phát sinh nhu cầu | `nurse`/`doctor` | Cần truy cập hồ sơ ngoài nhóm điều trị vì tình huống cấp cứu. |
 | 2 | Xin cấp quyền | `nurse`/`doctor` | Gửi yêu cầu `AccessGrant` kèm lý do (≥ 15 ký tự). |
-| 3 | Cấp có thời hạn | Hệ thống | Cấp quyền trong thời hạn 4 giờ (không gồm `consent:manage`/`link:manage`); giới hạn số lần/ngày — đề xuất, chờ khoa (OQ-045); ghi audit `access.breakGlass`. |
+| 3 | Cấp có thời hạn | Hệ thống | Cấp quyền trong thời hạn 4 giờ (không gồm `consent:manage`/`link:manage`/`consent:record`/`link:record`); giới hạn số lần/ngày — đề xuất, chờ khoa (OQ-045); ghi audit `access.breakGlass`. |
 | 4 | Sử dụng | `nurse`/`doctor` | Xem/ghi trong phạm vi quyền; quyền được kiểm tra động mỗi request, tự hết hiệu lực khi hết hạn. |
 | 5 | Rà soát sau | `head` | Rà soát từng lượt cấp trong 72 giờ (đề xuất) (`reviewedBy` + `reviewNote`); trường hợp không hợp lệ xử lý theo quy trình khoa. |
 
@@ -749,7 +750,7 @@ Tài liệu có hiệu lực sau khi được các bên liên quan phê duyệt 
 |---|---|---|---|
 | Sprint 0 — Khởi động (trước M1) | Commit baseline tài liệu + mã nguồn và gắn tag bản đem ký; chốt đội dự án có tên người (OQ-001); backlog từ FR của SRS + Definition of Ready/Done + nhịp sprint (OQ-002); gửi yêu cầu chính thức spec API server OCR cho CNTT BV (OQ-009); khoa đề cử Clinical Safety Officer (OQ-003); chọn vendor SMS và nộp hồ sơ brandname (OQ-006); duyệt phân tầng MoSCoW (OQ-004) | — | Có tag baseline; đội và backlog sẵn sàng cho sprint 1; yêu cầu spec OCR và hồ sơ brandname đã gửi |
 | M1 — Nền móng: repo + contracts + nền api + khung module/event + DB + auth nhân viên khung + spike | Repo + kiểm tra local (`pnpm typecheck && pnpm test && pnpm lint`) trước mỗi commit, CI bật khi chốt OQ-060; Docker Compose chạy local; `@liver-care/contracts` hoàn chỉnh cho M1; **F1 nền api** (env validate bằng zod, kết nối DB + Valkey, `ZodValidationPipe`, prefix `/v1`, khóa JWT từ env); **E1 khung module + event envelope** (modular monolith hướng sự kiện — ADR-017); schema PostgreSQL/Drizzle 0.45 + migration đầu tiên; khung xác thực nhân viên; **event bus tối thiểu** (outbox + relay + `processed_events`; không dựng bus tổng quát; `DangerAlert` không đi qua bus — SRS FR-1207); spike tích hợp server OCR nội bộ (BR-78); spike xác minh backend hàng đợi PostgreSQL (S2 — ADR-008). Staging dựng khi chốt phương án hạ tầng (OQ-012) — không là điều kiện thoát M1 | Sprint 0; event bus làm **sau kết luận spike S2**; HZ-48…HZ-53 đã ghi hazard log và chờ CSO đánh giá trước event bus (OQ-003) | Kiểm tra local xanh (thay "CI xanh" cho tới khi bật CI — OQ-060); build contracts sạch; `openapi/openapi.json` được commit; migration chạy được trên Docker Compose local; mỗi checkpoint M1 có **cổng quyết định kiến trúc** (vd. CP1: chốt các điểm thiết kế chặn của review kiến trúc trước khi làm schema; trước event bus: kết luận S2 + hazard log cập nhật) — chưa qua cổng thì không làm task phụ thuộc; có kết luận spike OCR (hợp đồng API, đơn vị trả về) — nếu CNTT BV chưa cấp spec: adapter chạy với mock theo spec giả định, spike thật dời sang M3 (đề xuất) |
-| M2 — Xác thực & phân quyền (FR-1001…FR-1009, khớp BR-59/BR-80) | Đăng nhập 2 bước, JWT/refresh, OTP SMS, khóa tài khoản, `can()`/`PERMS` (33 quyền) với scope `teamId`; tạo hồ sơ người bệnh (FR-109) | M1; **đăng ký SMS brandname + vendor SMS sẵn sàng trước M2** để kiểm thử OTP end-to-end (OQ-006) — không để tới go-live | 100% endpoint trừ danh sách công khai (`/health`, đăng nhập, gửi/xác minh OTP, kích hoạt lời mời) yêu cầu xác thực; kiểm thử phân quyền khớp bảng grants (SRS 6.7) |
+| M2 — Xác thực & phân quyền (FR-1001…FR-1009, khớp BR-59/BR-80) | Đăng nhập 2 bước, JWT/refresh, OTP SMS, khóa tài khoản, `can()`/`PERMS` (35 quyền) với scope `teamId`; tạo hồ sơ người bệnh (FR-109) | M1; **đăng ký SMS brandname + vendor SMS sẵn sàng trước M2** để kiểm thử OTP end-to-end (OQ-006) — không để tới go-live | 100% endpoint trừ danh sách công khai (`/health`, đăng nhập, gửi/xác minh OTP, kích hoạt lời mời) yêu cầu xác thực; kiểm thử phân quyền khớp bảng grants (SRS 6.7) |
 | M3 — Upload + AI chuỗi cổng + nhập tay (FR-1101…FR-1105, FR-407, FR-408, FR-409; khớp BR-59/BR-81/BR-91) | Presigned POST/GET 60 giây, scan virus (`scanStatus`), worker tạo job trích xuất sau scan sạch, chuỗi cổng AI, duyệt kết quả; nhập xét nghiệm thủ công + chuẩn hóa đơn vị | M2 | Upload presigned hoạt động cả 3 phía; chuỗi cổng kiểm thử đủ 503/401/403 |
 | M4 — Video LiveKit P1 self-host trong nước (FR-1301…FR-1304) | Cuộc gọi 1:1 E2EE trên LiveKit + TURN tự host; token cấp theo lịch hẹn | M2 | Gọi video thật hoạt động theo lịch hẹn (quyền `video:join`) |
 | M5 — Push + kênh dự phòng + ack/leo thang (FR-1201…FR-1207, FR-1702) | Push mobile/web (worker gửi qua BullMQ); kênh dự phòng SMS/Zalo ZNS (Should — Must khi chốt nhà cung cấp; kích hoạt khi push không khả dụng hoặc chưa ack sau T phút); ack + leo thang cảnh báo Nguy hiểm (`alert:ack`) | M2; giá trị T + lịch trực tạm (cấu hình được) chốt trước khi bắt đầu M5 (OQ-032) | Cảnh báo "Nguy hiểm" đến được `nurse`/`doctor` nhóm điều trị qua ≥ 1 kênh (trước khi chốt nhà cung cấp: điều dưỡng trực gọi điện thủ công); ack/leo thang kiểm thử được; payload không chứa PHI |
