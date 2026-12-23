@@ -1,0 +1,39 @@
+import { sql } from 'drizzle-orm'
+import { check, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { patients } from '../patients/schema'
+
+// SRS 4 `Appointment` + SRS 4.1a (M4-L5). `at` is an instant (UTC); Vietnam time is display only (D-17).
+const at = () => timestamp({ withTimezone: true })
+
+export const appointments = pgTable(
+  'appointments',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    patientId: uuid()
+      .notNull()
+      .references(() => patients.id),
+    at: at().notNull(),
+    kind: text().notNull(),
+    mode: text().notNull(),
+    status: text().notNull().default('choXacNhan'),
+    // Staff display name ("with"), no patient data.
+    with: text(),
+    reason: text(),
+    // Account id (staff or caregiver, two tables, so no FK): the booker decides `choXacNhan → huy` (D-22).
+    createdBy: uuid().notNull(),
+    cancelledBy: uuid(),
+    cancelReason: text(),
+    // Optimistic concurrency: stale version on write → 409 VERSION_CONFLICT (SRS 4).
+    version: integer().notNull().default(1),
+    createdAt: at().notNull().defaultNow(),
+    updatedAt: at().notNull().defaultNow(),
+  },
+  (t) => [
+    index('appointments_patient_at_idx').on(t.patientId, t.at),
+    index('appointments_at_idx').on(t.at),
+    check('appointments_kind_check', sql`${t.kind} in ('taiKham', 'tuVanGhep', 'bilan', 'xetNghiem')`),
+    check('appointments_mode_check', sql`${t.mode} in ('trucTiep', 'video')`),
+    check('appointments_status_check', sql`${t.status} in ('choXacNhan', 'daXacNhan', 'hoanTat', 'huy')`),
+    check('appointments_version_check', sql`${t.version} >= 1`),
+  ],
+)

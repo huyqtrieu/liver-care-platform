@@ -177,4 +177,11 @@ test('seed is idempotent, synthetic, covers every role and status, and encrypts 
   }
   assert.ok(staff.every((s) => /^0900\d{6}$/.test(crypto.decrypt(s.phone_enc, `staff_users.phone_enc:${s.id}`))))
   assert.equal((await q("SELECT count(*)::int AS n FROM access_grants WHERE kind <> 'breakGlass'"))[0].n, 0)
+
+  // M4-L5: every SRS 4.1a status in both modes, once each.
+  const appts = await q(
+    "SELECT status, mode, count(*)::int AS n FROM appointments WHERE id::text LIKE '00000000-0000-4000-8000-%' GROUP BY 1, 2",
+  )
+  assert.equal(appts.length, 8)
+  assert.ok(appts.every((a) => a.n === 1))
 })

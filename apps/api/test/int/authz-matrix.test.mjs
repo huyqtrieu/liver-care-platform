@@ -190,6 +190,7 @@ test('FR-903: a patient outside the team is 404 for nurse and doctor (OQ-083 pro
   // `/v1/documents/:id` takes a document id, not a patient id: its scope is covered by labs-upload.test.mjs (M3.3b).
   // Document routes answer 403 SCOPE_DENIED (FR-1104), not the OQ-083 404: covered by labs-view.test.mjs (M3.4).
   // Lab results answer 403 SCOPE_DENIED as documents do: covered by labs-manual.test.mjs (M3.10a, M3.10b).
+  // `/v1/appointments/:id` takes an appointment id, not a patient id: its IDOR cases are in appointments-read (M4-L5).
   const byId = routes.filter(
     (r) =>
       PATIENT_SCOPED.includes(r.perm) &&
@@ -198,7 +199,8 @@ test('FR-903: a patient outside the team is 404 for nurse and doctor (OQ-083 pro
       !r.path.startsWith('/v1/documents/') &&
       !r.path.endsWith('/documents') &&
       !r.path.endsWith('/lab-results') &&
-      !r.path.startsWith('/v1/lab-results/'),
+      !r.path.startsWith('/v1/lab-results/') &&
+      !r.path.startsWith('/v1/appointments/'),
   )
   assert.ok(byId.length > 0)
   for (const route of byId) {

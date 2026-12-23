@@ -39,7 +39,9 @@ export class MyRecordsController {
         ? [
             {
               patientId: l.patientId,
-              ...card,
+              code: card.code,
+              name: card.name,
+              dob: card.dob,
               relation: l.relation,
               basis: l.basis,
               level: l.level,
