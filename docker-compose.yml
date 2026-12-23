@@ -102,7 +102,8 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
-      args: { NEXT_PUBLIC_DEMO: "1" } # demo logins on: prototype UI runs on mock data
+      # No build args: prototype UI on mock data, demo shortcuts off (GAP-18 forbids them in image builds). Real
+      # sign-in: args { API_BASE_URL: http://api:3200 } — the seed has no staff passwords yet.
     image: liver-care/web
     profiles: [app]
     environment:

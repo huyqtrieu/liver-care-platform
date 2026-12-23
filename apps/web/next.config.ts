@@ -1,7 +1,14 @@
 import { join } from 'node:path'
 import type { NextConfig } from 'next'
+import { demoBuildError } from '../../packages/core/src/demo-guard'
+
+// GAP-18: no demo sign-in shortcuts in a production build (Vercel preview excepted).
+const demoError = demoBuildError(process.env)
+if (demoError) throw new Error(demoError)
 
 const nextConfig: NextConfig = {
+  // M2-L4: real sign-in through the BFF when API_BASE_URL is set; otherwise the prototype mock (lib/mode.ts).
+  env: { NEXT_PUBLIC_BFF: process.env.API_BASE_URL ? '1' : '' },
   // Docker image (apps/web/Dockerfile) ships the traced standalone server; root = monorepo so workspace packages are traced.
   output: 'standalone',
   outputFileTracingRoot: join(import.meta.dirname, '../..'),

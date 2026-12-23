@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { fromEvent, interval, merge } from 'rxjs'
 import { YStack } from 'tamagui'
 import { signOut } from '@/lib/demoSession'
+import { REAL_AUTH } from '@/lib/mode'
 
 const MIN = 60_000
 const showDemo = process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_DEMO === '1'
@@ -45,10 +46,12 @@ export function IdleGuard({ inset = 24 }: { inset?: number }) {
   const idle = now - last.current
   useEffect(() => {
     if (!locked && idle >= authPolicy.staffIdleMin * MIN) {
+      // Real sign-in (M2-L4): the server ends an idle session, so sign in again; reauth on the web comes with M2-L9.
+      if (REAL_AUTH) return void signOut(router, 'expired')
       sessionStorage.setItem('gan_locked', '1')
       setLocked(true)
     }
-  }, [idle, locked])
+  }, [idle, locked, router])
 
   // While locked, everything but the lock dialog is inert: out of focus order and the a11y tree.
   // The page stays mounted underneath so drafts survive the unlock.

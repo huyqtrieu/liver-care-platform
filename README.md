@@ -81,7 +81,7 @@ pnpm infra:down # stop local infrastructure
 ```bash
 docker compose --profile app up -d --build   # postgres + valkey + api (:3200) + web (:3100), dev-only secrets
 docker build -f apps/api/Dockerfile -t liver-care/api .
-docker build -f apps/web/Dockerfile -t liver-care/web --build-arg NEXT_PUBLIC_DEMO=1 .
+docker build -f apps/web/Dockerfile -t liver-care/web .
 ```
 
 Busy host port? Override, e.g. `POSTGRES_PORT=55432 VALKEY_PORT=56379 API_PORT=13200 WEB_PORT=13100`.
@@ -101,6 +101,19 @@ NestJS 11, default port 3200 (override with `PORT`). Current endpoints:
 
 Build with `pnpm api:build` (→ `dist/`). Contracts: `packages/contracts/openapi/openapi.json`. Web and mobile still
 use the mock in `packages/core/src/api.ts` until they switch to the API. See `apps/api/README.md`.
+
+## Web sign-in (BFF)
+
+Set `API_BASE_URL` (e.g. `http://localhost:3200`) for `apps/web` and staff sign in against `apps/api` through the BFF
+route handlers `app/api/auth/{login,mfa,logout}`, `app/api/me` and `app/api/v1/[...path]` (ADR-011). Tokens stay in
+`httpOnly; SameSite=Strict` cookies; an expired access token is refreshed once for all waiting requests
+(`packages/core/src/session-tokens.ts`). The flag is read at build time too, so rebuild after changing it. Screens
+still show mock data under a mock account of the same role ("Dữ liệu mẫu", GAP-28). Without `API_BASE_URL` the web
+keeps the demo sign-in. A production build with `NEXT_PUBLIC_DEMO=1` fails unless `VERCEL_ENV=preview` (GAP-18).
+
+```bash
+API_BASE_URL=http://localhost:3200 pnpm web   # real sign-in; apps/api and its seed must be running
+```
 
 ## Web routes
 

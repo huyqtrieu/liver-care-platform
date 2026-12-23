@@ -40,6 +40,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { isLeaving, restore, signOut } from '@/lib/demoSession'
+import { REAL_AUTH } from '@/lib/mode'
 import { IdleGuard } from './IdleGuard'
 
 type Count = 'danger' | 'docs' | 'msgs' | 'audit'
@@ -307,7 +308,7 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
             role="button"
             tabIndex={0}
             aria-expanded={menu}
-            aria-label={`${me.name}, mở menu tài khoản`}
+            aria-label={`${me.name}${REAL_AUTH ? ', dữ liệu mẫu' : ''}, mở menu tài khoản`}
             onPress={() => setMenu(!menu)}
             {...pressKeys(() => setMenu(!menu))}
             cursor="pointer"
@@ -323,6 +324,12 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
                 {me.name}
               </Text>
               <Caption numberOfLines={1}>{roleLabel[me.role]}</Caption>
+              {/* GAP-28: signed in for real, screens still on the prototype mock (lib/mode.ts) */}
+              {REAL_AUTH && (
+                <Caption numberOfLines={1} color="$caution">
+                  Dữ liệu mẫu, chưa nối API
+                </Caption>
+              )}
             </YStack>
           </XStack>
         </YStack>

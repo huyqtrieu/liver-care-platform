@@ -10,6 +10,7 @@ export {
   simulateFailureOnce,
   type TriageItem,
 } from './api'
+export * from './demo-guard'
 export { DEMO_IDS } from './demoIds'
 export * as fmt from './format'
 export * from './identity'
@@ -18,5 +19,6 @@ export * from './labs'
 export * from './meld'
 export * from './peld'
 export * from './session'
+export * from './session-tokens'
 export * from './triage'
 export * from './types'
