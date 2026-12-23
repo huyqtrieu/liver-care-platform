@@ -1,9 +1,9 @@
 import { z } from 'zod'
 
 /**
- * Current repo IDs are prefixed strings ('p1', 'doc…', 'r…').
- * When the real DB lands (UUID), change this schema in one place — every DTO reuses it.
+ * Entity ids are UUIDs (RFC 9562), matching the DB keys; every DTO and the event envelope reuse this schema.
+ * Nil/max UUIDs, lower-case canonical form and z.uuid() vs z.guid(): open, see OQ-084.
  */
-export const idSchema = z.string().min(1).max(64)
+export const idSchema = z.uuid()
 export const patientIdSchema = idSchema
 export type PatientId = z.infer<typeof patientIdSchema>

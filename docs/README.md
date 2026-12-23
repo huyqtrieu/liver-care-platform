@@ -34,7 +34,7 @@ docs/
 | [TEST-STRATEGY](./04-quality/TEST-STRATEGY.md) | Chiến lược kiểm thử: cấp kiểm thử, cổng CI, dữ liệu tổng hợp, UAT + ký duyệt lâm sàng | 1.4 | Bản nháp |
 | [HAZARD-LOG](./04-quality/HAZARD-LOG.md) | Nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129) | 1.2 | Khung ban đầu, chờ CSO |
 | [PROTOTYPE-GAPS](./04-quality/PROTOTYPE-GAPS.md) | Sai lệch prototype ↔ đặc tả V1 (`GAP-xx`) | 1.3 | Đang cập nhật |
-| [OPEN-QUESTIONS](./decisions/OPEN-QUESTIONS.md) | Sổ câu hỏi mở duy nhất (`OQ-xxx`) | 1.4 | Đang cập nhật |
+| [OPEN-QUESTIONS](./decisions/OPEN-QUESTIONS.md) | Sổ câu hỏi mở duy nhất (`OQ-xxx`) | 1.5 | Đang cập nhật |
 | [Archive (lịch sử)](./archive/README.md) | Khảo sát 12/2026: `api-contracts`, `backend-architecture`, `web-native-features`, `mobile-native-features`, `lib-reuse-audit` | — | Lưu trữ — không dùng để triển khai |
 
 ## Thứ tự đọc theo vai trò
