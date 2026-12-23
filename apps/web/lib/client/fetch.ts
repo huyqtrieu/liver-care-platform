@@ -34,13 +34,23 @@ export const whenSessionEnds = (f: () => void) => {
  */
 export async function bff<T>(
   path: string,
-  init: { method?: string; body?: unknown; session?: boolean; kind?: RequestKind } = {},
+  init: {
+    method?: string
+    body?: unknown
+    session?: boolean
+    kind?: RequestKind
+    headers?: Record<string, string>
+  } = {},
 ) {
   const kind = init.kind ?? 'interactive'
   const startedAt = Date.now()
   const res = await fetch(path, {
     method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
-    headers: { ...activityHeader(kind), ...(init.body === undefined ? {} : { 'content-type': 'application/json' }) },
+    headers: {
+      ...init.headers,
+      ...activityHeader(kind),
+      ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
+    },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     credentials: 'same-origin',
     cache: 'no-store',

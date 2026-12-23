@@ -12,7 +12,6 @@ import {
   labValueText,
   type MedicalDocument,
   type Patient,
-  scoreKind,
 } from '@liver-care/core'
 import {
   Body,
@@ -35,9 +34,11 @@ import { FileText, ScanText } from 'lucide-react-native'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
+import { REAL_AUTH } from '@/lib/mode'
 import { Intake } from '../intake/Intake'
 import { refreshCounts } from '../Shell'
 import { LabTable } from './LabTable'
+import { RealDocuments } from './RealDocuments'
 
 // Only these state pills carry a tint (scan spec §2).
 const statusPill: Record<MedicalDocument['ai'], { label: string; tint: Tint }> = {
@@ -127,6 +128,8 @@ export function ResultsTab({ patient, onChanged }: { patient: Patient; onChanged
           </Surface>
         </YStack>
       )}
+
+      {REAL_AUTH && <RealDocuments />}
 
       {can(me, 'document:upload', patient) && (
         <Intake

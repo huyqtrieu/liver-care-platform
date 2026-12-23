@@ -36,7 +36,7 @@ docs/
 | [Sơ đồ kiến trúc](./02-architecture/diagrams/diagrams-summary.md) | 4 sơ đồ (ngữ cảnh, container, triển khai cloud, on-prem) + bảng đối chiếu | — | Đã finalize 2026-12-22 |
 | [TEST-STRATEGY](./04-quality/TEST-STRATEGY.md) | Chiến lược kiểm thử: cấp kiểm thử, cổng CI, dữ liệu tổng hợp, UAT + ký duyệt lâm sàng | 1.6 | Bản nháp |
 | [HAZARD-LOG](./04-quality/HAZARD-LOG.md) | Nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129) | 1.30 | Khung ban đầu, chờ khoa |
-| [PROTOTYPE-GAPS](./04-quality/PROTOTYPE-GAPS.md) | Sai lệch prototype ↔ đặc tả V1 (`GAP-xx`) | 1.15 | Đang cập nhật |
+| [PROTOTYPE-GAPS](./04-quality/PROTOTYPE-GAPS.md) | Sai lệch prototype ↔ đặc tả V1 (`GAP-xx`) | 1.16 | Đang cập nhật |
 | [OPEN-QUESTIONS](./decisions/OPEN-QUESTIONS.md) | Sổ câu hỏi mở duy nhất (`OQ-xxx`) | 1.19 | Đang cập nhật |
 
 ## Thứ tự đọc theo vai trò

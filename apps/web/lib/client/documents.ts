@@ -1,0 +1,37 @@
+import type {
+  DocKind,
+  DocumentList,
+  DocumentView,
+  MedicalDocument,
+  UploadMime,
+  UploadUrlResponse,
+} from '@liver-care/contracts'
+import { bff } from './fetch'
+
+/** FR-401, FR-1101..1104 (M3.12) through the BFF. */
+export const patientDocuments = (patientId: string, kind?: 'polling') =>
+  bff<DocumentList>(`/api/v1/patients/${patientId}/documents?pageSize=50`, { kind })
+export const documentViewUrl = (id: string) => bff<DocumentView>(`/api/v1/documents/${id}/view-url`)
+export const rescanDocument = (id: string) => bff<MedicalDocument>(`/api/v1/documents/${id}/rescan`, { body: {} })
+
+/** The browser posts straight to storage; this failure never reaches the API. */
+export class StorageUploadError extends Error {}
+
+/**
+ * FR-1102 three steps: presigned POST from the API, the file straight to storage (policy fields before the file, or
+ * S3 rejects the form), then `complete` with one Idempotency-Key so a repeated click cannot make two documents.
+ */
+export async function uploadDocument(patientId: string, kind: DocKind, file: File) {
+  const slot = await bff<UploadUrlResponse>('/api/v1/documents/upload-url', {
+    body: { patientId, kind, mime: file.type as UploadMime, size: file.size },
+  })
+  const form = new FormData()
+  for (const [k, v] of Object.entries(slot.fields)) form.append(k, v)
+  form.append('file', file)
+  const put = await fetch(slot.uploadUrl, { method: 'POST', body: form }).catch(() => null)
+  if (!put?.ok) throw new StorageUploadError('STORAGE_REJECTED')
+  return bff<MedicalDocument>(`/api/v1/documents/${slot.documentId}/complete`, {
+    body: {},
+    headers: { 'idempotency-key': crypto.randomUUID() },
+  })
+}
