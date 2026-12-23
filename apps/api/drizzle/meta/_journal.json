@@ -50,6 +50,13 @@
       "when": 1798019961188,
       "tag": "0006_caregiver_links",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798023728341,
+      "tag": "0007_staff_lockout",
+      "breakpoints": true
     }
   ]
 }

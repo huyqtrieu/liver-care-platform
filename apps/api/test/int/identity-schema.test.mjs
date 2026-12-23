@@ -54,6 +54,7 @@ test('identity tables exist with the columns L5–L8 need', async () => {
     'id',
     'invited_at',
     'last_login_at',
+    'lock_needs_admin',
     'locked_until',
     'mfa',
     'name',

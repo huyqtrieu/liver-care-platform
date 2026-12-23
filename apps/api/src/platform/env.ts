@@ -39,6 +39,11 @@ const envSchema = z
     OUTBOX_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
     PROCESSED_EVENTS_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
     DLQ_RETENTION_DAYS: z.coerce.number().int().min(1).default(14),
+    // FR-1003/FR-1008 (M2-L2, OQ-078 interim): `revoke` ends open sessions on an automatic lock (SRS default); `keep`
+    // only blocks new sign-ins, so an on-call session survives a lockout attack (HZ-53).
+    LOCKOUT_SESSIONS: z.enum(['revoke', 'keep']).default('revoke'),
+    // OQ-077 interim: wrong TOTP codes do not count toward the lockout (the per-challenge limit still applies).
+    LOCKOUT_COUNT_TOTP: z.stringbool().default(false),
     // NFR-060: pino level; `silent` for tests.
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })

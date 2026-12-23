@@ -10,6 +10,7 @@ import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
 import { REDIS } from '../../platform/redis'
 import { AuthService, attemptsKey, challengeKey } from './auth.service'
+import { isLocked, LockoutService } from './lockout'
 import { staffUsers } from './schema'
 import { authRequired, TokenService } from './tokens'
 
@@ -29,6 +30,7 @@ export class MfaService {
     @Inject(ENV) private readonly env: Env,
     private readonly auth: AuthService,
     private readonly tokens: TokenService,
+    private readonly lockout: LockoutService,
   ) {}
 
   /** FR-1001 step 2: TOTP against the challenge from step 1 → access JWT + refresh token (FR-1002). */
@@ -49,10 +51,16 @@ export class MfaService {
     }
 
     const [staff] = await this.db
-      .select({ status: staffUsers.status, totpSecretEnc: staffUsers.totpSecretEnc })
+      .select({
+        status: staffUsers.status,
+        totpSecretEnc: staffUsers.totpSecretEnc,
+        lockedUntil: staffUsers.lockedUntil,
+        lockNeedsAdmin: staffUsers.lockNeedsAdmin,
+      })
       .from(staffUsers)
       .where(eq(staffUsers.id, state.staffId))
-    if (staff?.status !== 'active' || !staff.totpSecretEnc) {
+    // Locked after step 1 (e.g. by failures elsewhere): the open challenge no longer leads to a session.
+    if (staff?.status !== 'active' || !staff.totpSecretEnc || isLocked(staff, now)) {
       await this.redis.del(challengeKey(tokenHash), attemptsKey(tokenHash))
       return this.deny(state.staffId)
     }
@@ -75,6 +83,7 @@ export class MfaService {
         .incr(attemptsKey(tokenHash))
         .expire(attemptsKey(tokenHash), this.env.MFA_CHALLENGE_TTL_SEC)
         .exec()
+      if (this.env.LOCKOUT_COUNT_TOTP) await this.lockout.recordFailure(state.staffId, now)
       return this.deny(state.staffId)
     }
 

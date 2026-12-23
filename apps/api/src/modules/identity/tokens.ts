@@ -121,6 +121,18 @@ export class TokenService {
     })
   }
 
+  /** Ends every open session of a staff member and their refresh families (FR-1008; M2-L2 lockout, M2-L15b). */
+  async revokeSessions(tx: Tx | Db, staffId: string, now: Date): Promise<void> {
+    await tx
+      .update(refreshTokens)
+      .set({ revokedAt: now })
+      .where(and(eq(refreshTokens.staffId, staffId), isNull(refreshTokens.revokedAt)))
+    await tx
+      .update(staffSessions)
+      .set({ revokedAt: now })
+      .where(and(eq(staffSessions.staffId, staffId), isNull(staffSessions.revokedAt)))
+  }
+
   /** Ends a session: the session row and every refresh token of its family (FR-1002, FR-1008). */
   async revokeFamily(tx: Tx | Db, sessionId: string, now: Date): Promise<void> {
     await tx

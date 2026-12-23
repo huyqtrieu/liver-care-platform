@@ -51,6 +51,8 @@ beforeAll(async () => {
     users[key] = { id: row.id, username }
   }
   await add('active', 'active')
+  // Own account for the timing test: its repeated wrong passwords trip the M2-L2 lockout.
+  await add('timing', 'active')
   await add('locked', 'locked')
   await add('deactivated', 'deactivated')
   await add('invited', 'invited', false)
@@ -105,7 +107,7 @@ test('an unknown username still pays for an argon2 verify (SEC-09)', async () =>
     }
     return times.sort((a, b) => a - b)[2]
   }
-  const wrong = await median({ username: users.active.username, password: 'sai-mat-khau' })
+  const wrong = await median({ username: users.timing.username, password: 'sai-mat-khau' })
   const unknown = await median({ username: `nobody_${randomUUID()}`, password: 'sai-mat-khau' })
   // Without the dummy verify an unknown user answers in ~1 ms against tens of ms for argon2.
   assert.ok(unknown > wrong * 0.5, `unknown ${unknown.toFixed(1)} ms vs wrong password ${wrong.toFixed(1)} ms`)

@@ -21,6 +21,8 @@ export const staffUsers = pgTable(
     phoneEnc: text(),
     phoneHmac: text(),
     lockedUntil: at(),
+    // Third automatic lock within 24 h (FR-1003): only an admin unlock clears it, whatever `lockedUntil` says.
+    lockNeedsAdmin: boolean().notNull().default(false),
     pledgeVersion: integer(),
     lastLoginAt: at(),
     invitedAt: at(),
