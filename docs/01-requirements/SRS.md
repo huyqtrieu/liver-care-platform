@@ -4,8 +4,8 @@
 **Đơn vị:** Khoa Gan mật tụy & Ghép gan – Bệnh viện Nhi Đồng 2 (Việt Nam)
 **Đối tượng:** trẻ em < 12 tuổi (PELD) và người bệnh ≥ 12 tuổi (MELD 3.0)
 **Chuẩn tài liệu:** IEEE 830-1998 — mô tả **sản phẩm đích V1**
-**Phiên bản:** 2.10
-**Ngày:** 2026-12-22
+**Phiên bản:** 2.11
+**Ngày:** 2026-12-23
 **Trạng thái:** Chờ phê duyệt
 
 > Tài liệu này mô tả **sản phẩm đích V1**, không còn là bản bàn giao (handover) prototype. Nguồn căn cứ: `docs/01-requirements/BRD.md` (chuẩn hóa BABOK v3), `FEATURES.md`, `README.md`, `DESIGN.md`, `docs/02-architecture/TECH-STACK.md`, các ADR tại `docs/02-architecture/ARCHITECTURE.md` mục 10 (nghiên cứu ban đầu đã chuyển `docs/archive/` — chỉ là lịch sử, không dùng để triển khai), `packages/core/src/{types,access,triage,peld,meld}.ts`, `packages/contracts/`, `apps/api/`. Các phần chưa triển khai của bản đích được ghi rõ là "chưa triển khai / roadmap" kèm ID yêu cầu tương ứng.
@@ -19,8 +19,8 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Đặc tả Yêu cầu Phần mềm (SRS) — Liver Care Platform |
-| Phiên bản | 2.9 |
-| Ngày | 2026-12-22 |
+| Phiên bản | 2.11 |
+| Ngày | 2026-12-23 |
 | Người soạn | Nhóm phân tích nghiệp vụ |
 | Trạng thái | Chờ phê duyệt |
 | Chuẩn tham chiếu | IEEE 830-1998 |
@@ -42,6 +42,7 @@
 | 2.8 | 2026-12-22 | Nhóm phân tích nghiệp vụ | Audit sẵn sàng phát triển (2026-12-22): bỏ tham chiếu TRD (chuyển contract-first/OQ), research chuyển docs/archive, SRS 6.8 là nguồn hằng số duy nhất, envelope lỗi `code` bắt buộc + NOT_FOUND/VERSION_CONFLICT/INVALID_TRANSITION/INTERNAL_ERROR. |
 | 2.9 | 2026-12-22 | Nhóm phân tích nghiệp vụ | Áp dụng review kiến trúc CP1 đa vai trò (2026-12-22), khớp ARCHITECTURE 1.12 (ADR-017, ADR-012), DEPLOYMENT 1.6, HAZARD-LOG 1.2, OPEN-QUESTIONS 1.4: FR-1207/FR-205/FR-209 — `DangerAlert` tạo **cùng giao dịch** với `SymptomReport` (triage đồng bộ ở server), chỉ thông báo phát qua outbox (quyết định người dùng U1; đề xuất, chờ CSO + khoa xác nhận qua hazard log HZ-01); NFR-035/FR-1205 — chống trùng phía consumer bằng `processed_events(consumer, eventId)`, phía producer bằng ràng buộc duy nhất + `Idempotency-Key`, `jobId` BullMQ chỉ là tối ưu, sự kiện đã commit được phát lại từ outbox khi Redis/worker gián đoạn; FR-1009/FR-1404/danh mục mã — mọi 401 về phiên dùng `AUTH_REQUIRED` kèm `details.reason` (`accessExpired`/`idle`/`sessionMax`/`refreshReused`), `MFA_REQUIRED` chỉ cho bước 2 TOTP đang chờ, header `X-Activity` khai trong contract, phản hồi token có `idleExpiresAt` + `sessionExpiresAt` (FR-1002); FR-1001 — giới hạn thử TOTP theo challenge (OQ-077), bỏ 403 `ACCOUNT_LOCKED` ở bước TOTP tới khi đóng OQ-070; FR-1003 — phạm vi đếm lockout (OQ-078, HZ-53); FR-1006/`NOT_FOUND` — 403 hay 404 cho tài nguyên ngoài phạm vi (OQ-083); mục 4.1 — chuyển trạng thái không hợp lệ do hệ thống/consumer bỏ qua + audit; thêm **NFR-036** ngân sách độ trễ "báo cáo Nguy hiểm → thông báo đầu tiên" (chưa có số — OQ-079) và **NFR-077** phân loại + thời hạn lưu dữ liệu hàng đợi (OQ-080); 6.8 thêm 2 hằng số chưa chốt (thử TOTP, lưu dữ liệu hàng đợi); NFR-061 thêm cảnh báo vận hành độ trễ outbox/DLQ; bỏ dòng `INTERNAL_ERROR` trùng và ghi chú `errorCodeSchema` đã lỗi thời (BA-15); cập nhật 5.1 cho NFR-036, NFR-077. FR-1204: data push chỉ mang id thông báo mờ + điều hướng, không `patientId` thật (SEC-13; loại sự kiện chờ OQ-031). |
 | 2.10 | 2026-12-22 | Nhóm phân tích nghiệp vụ | Áp dụng code review M1 (2026-12-22): danh mục `code` FR-1404 thêm `BAD_REQUEST` (4xx khác — 413/415…), 17 mã; envelope không phản chiếu thông điệp framework/thư viện (SEC-11). Khớp ARCHITECTURE 1.13, HAZARD-LOG 1.3. |
+| 2.11 | 2026-12-23 | Nhóm phân tích nghiệp vụ | M1-L16a (đồng bộ hiện trạng, không đổi yêu cầu): ghi chú mục 4 về `patient.interface.ts` cập nhật — `apps/api` đã đọc/trả người bệnh theo contract từ bảng `patients` (M1-L10); bảng thuộc tính khớp phiên bản ở dòng tiêu đề (trước đó ghi 2.9). |
 
 ### 0.2 Quy ước ID
 
@@ -783,7 +784,7 @@ Các kiểu hỗ trợ: `Role`, `Severity`, `StoolColor` (1–7), `SymptomKey` (
 - **Optimistic concurrency**: `LabResult` và aggregate ghi được nhiều người sửa (`Appointment`, hồ sơ) có cột `version`; client gửi `version` khi ghi, lệch → 409 `VERSION_CONFLICT`.
 - `phone` (người bệnh/nhân viên) mã hóa AES-256-GCM kèm cột blind index `phoneHmac` (HMAC-SHA256) để tra cứu đăng nhập (NFR-016).
 - `audit_events` append-only: chỉ INSERT/SELECT (thu hồi UPDATE/DELETE ở cấp role DB), lưu **≥ 10 năm** (NFR-017 — đề xuất cần duyệt); `detail` chỉ chứa tên trường/số lượng; hash chain chống sửa (đề xuất).
-- `apps/api/src/patients/patient.interface.ts` (bản sao tự định nghĩa, gây schema drift) **sẽ bị thay thế bằng contract** `@liver-care/contracts` (FR-1401); `packages/core/src/types.ts` về lâu dài re-export dần từ contracts.
+- `apps/api` đọc và trả người bệnh theo contract `@liver-care/contracts` (FR-1401): bảng `patients` (Drizzle, `apps/api/src/modules/patients/schema.ts`), response serialize bằng schema contract; bản sao tự định nghĩa `patient.interface.ts` đã bỏ (M1-L10, 2026-12-23). `packages/core/src/types.ts` về lâu dài re-export dần từ contracts (mock đã có hàm dạng hợp đồng — `docs/04-quality/PROTOTYPE-GAPS.md` GAP-28).
 
 ### 4.1 Máy trạng thái
 
