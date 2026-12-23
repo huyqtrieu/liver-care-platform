@@ -87,6 +87,8 @@ const envSchema = z
     CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
     // Whole-scan deadline (D8): 60 s is a provisional value, not approved (giá trị tạm, chưa duyệt — HZ-62).
     CLAMAV_SCAN_TIMEOUT_MS: z.coerce.number().int().min(1000).default(60_000),
+    // Retries after a timed-out or failed scan before `failed` (D8): 2 is provisional (giá trị tạm, chưa duyệt — HZ-62).
+    CLAMAV_SCAN_RETRIES: z.coerce.number().int().min(0).max(10).default(2),
     // NFR-060: pino level; `silent` for tests.
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })

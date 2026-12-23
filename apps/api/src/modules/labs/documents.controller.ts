@@ -63,6 +63,15 @@ export class DocumentsController {
   viewUrl(@Param() { id }: DocumentParams, @Req() req: AuthedRequest): Promise<DocumentView> {
     return this.documents.viewUrl(req.user, req.dbNow, id)
   }
+
+  /** POST /v1/documents/:id/rescan (FR-1103, SRS 4.1c): staff only (`document:approve`), `failed → pending`. */
+  @RequirePerm('document:approve')
+  @Post(':id/rescan')
+  @HttpCode(202)
+  @ZodSerializerDto(medicalDocumentSchema)
+  rescan(@Param() { id }: DocumentParams, @Req() req: AuthedRequest): Promise<MedicalDocument> {
+    return this.documents.rescan(req.user, req.dbNow, id)
+  }
 }
 
 @Controller('patients/:id/documents')

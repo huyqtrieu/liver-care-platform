@@ -8,7 +8,7 @@ export type JobSink = {
   add(name: string, data: unknown, opts: { jobId: string } & Record<string, unknown>): Promise<unknown>
 }
 /** Who receives an event type: one queue per consumer (ADR-017 §8). */
-export type Routes = (type: string) => { consumer: string; sink: JobSink }[]
+export type Routes = (type: string) => { consumer: string; sink: JobSink; attempts?: number }[]
 
 // BullMQ rejects ':' in custom job ids.
 export const jobId = (consumer: string, eventId: string) => `${consumer}__${eventId}`
@@ -55,8 +55,12 @@ export async function relayOnce(db: Db, routes: Routes, batch = 100): Promise<Re
         continue
       }
       try {
-        for (const { consumer, sink } of routes(row.type))
-          await sink.add(row.type, parsed.data, { jobId: jobId(consumer, row.id), ...JOB_OPTIONS })
+        for (const { consumer, sink, attempts } of routes(row.type))
+          await sink.add(row.type, parsed.data, {
+            jobId: jobId(consumer, row.id),
+            ...JOB_OPTIONS,
+            attempts: attempts ?? JOB_OPTIONS.attempts,
+          })
       } catch {
         result.stoppedOnError = true
         break

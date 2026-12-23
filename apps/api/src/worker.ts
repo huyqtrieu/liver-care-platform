@@ -5,8 +5,9 @@ import { Logger as NestLogger } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { Logger } from 'nestjs-pino'
 import { exhaustMap, interval } from 'rxjs'
-import { CONSUMERS } from './consumers'
+import { consumers } from './consumers'
 import { AUDIT, type Audit } from './platform/audit'
+import { VIRUS_SCANNER, type VirusScanner } from './platform/clamd'
 import { DB, type Db } from './platform/db'
 import { ENV, type Env } from './platform/env'
 import { describeError as describe, exitOnFatal } from './platform/logging'
@@ -14,6 +15,7 @@ import { purge } from './platform/outbox'
 import { PlatformModule } from './platform/platform.module'
 import { closeQueueBackend, createQueueBackend, openQueue } from './platform/queue'
 import { type Routes, relayOnce } from './platform/relay'
+import { STORAGE, type Storage } from './platform/storage'
 import { queueName, subscribe } from './platform/subscribe'
 
 const RELAY_INTERVAL_MS = 1000
@@ -33,12 +35,18 @@ async function bootstrap(): Promise<void> {
   const env = ctx.get<Env>(ENV)
   const db = ctx.get<Db>(DB)
   const audit = ctx.get<Audit>(AUDIT)
+  const CONSUMERS = consumers({
+    audit,
+    storage: ctx.get<Storage>(STORAGE),
+    scanner: ctx.get<VirusScanner>(VIRUS_SCANNER),
+    scanRetries: env.CLAMAV_SCAN_RETRIES,
+  })
   const backend = createQueueBackend(env)
   const queues = new Map(CONSUMERS.map((c) => [c.name, openQueue(backend, queueName(c.name))]))
   const routes: Routes = (type) =>
     CONSUMERS.filter((c) => c.type === type).flatMap((c) => {
       const sink = queues.get(c.name)
-      return sink ? [{ consumer: c.name, sink }] : []
+      return sink ? [{ consumer: c.name, sink, attempts: c.attempts }] : []
     })
   const workers = subscribe(db, audit, CONSUMERS, backend)
 

@@ -13,6 +13,8 @@ type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 /**
  * A consumer of one event type (ADR-017 §8). Not a general bus (SL-04): a name, the event schema it accepts, and its
  * handler. `currentVersion` and `precheck` let it drop stale events and re-check consent/grants at run time (HZ-49).
+ * `attempts` overrides the relay's default job attempts; the handler learns when it runs the last one, so it can
+ * record a final outcome instead of throwing into the DLQ (scan `failed`, D8).
  */
 export type Consumer<E extends EventEnvelope = EventEnvelope> = {
   name: string
@@ -20,7 +22,8 @@ export type Consumer<E extends EventEnvelope = EventEnvelope> = {
   schema: z.ZodType<E>
   currentVersion?: (aggregateId: string) => Promise<number | null>
   precheck?: (event: E) => Promise<boolean>
-  handle: (event: E, tx: Tx) => Promise<void>
+  attempts?: number
+  handle: (event: E, tx: Tx, run: { lastAttempt: boolean }) => Promise<void>
 }
 
 export const queueName = (consumer: string) => `events-${consumer}`
@@ -35,6 +38,8 @@ export function processorFor<E extends EventEnvelope>(db: Db, audit: Audit, cons
     const parsed = consumer.schema.safeParse(job.data)
     if (!parsed.success) throw new UnrecoverableError('Event does not match the consumer schema')
     const event = parsed.data
+    // BullMQ counts failed attempts in attemptsMade; a bare `{ data }` (tests) is a single attempt.
+    const lastAttempt = (job.attemptsMade ?? 0) + 1 >= (job.opts?.attempts ?? 1)
     const skipped = await db.transaction(async (tx) => {
       const claimed = await tx
         .insert(processedEvents)
@@ -45,7 +50,7 @@ export function processorFor<E extends EventEnvelope>(db: Db, audit: Audit, cons
       const current = await consumer.currentVersion?.(event.aggregateId)
       if (current != null && event.aggregateVersion < current) return 'event.skipStale'
       if (consumer.precheck && !(await consumer.precheck(event))) return 'event.skipPrecheck'
-      await consumer.handle(event, tx)
+      await consumer.handle(event, tx, { lastAttempt })
       return null
     })
     if (skipped)

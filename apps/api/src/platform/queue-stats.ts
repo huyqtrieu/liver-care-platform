@@ -1,11 +1,14 @@
 import { existsSync } from 'node:fs'
 import { and, count, isNotNull, isNull, min } from 'drizzle-orm'
-import { CONSUMERS } from '../consumers'
+import { consumers } from '../consumers'
+import { createAudit } from './audit'
+import { createClamd } from './clamd'
 import { createDb, type Db } from './db'
 import { parseEnv } from './env'
 import { describeError } from './logging'
 import { closeQueueBackend, createQueueBackend, openQueue, type QueueHandle } from './queue'
 import { outbox } from './schema'
+import { createStorage } from './storage'
 import { queueName } from './subscribe'
 
 export type QueueStats = {
@@ -45,7 +48,10 @@ if (require.main === module) {
   const env = parseEnv(process.env)
   const db = createDb(env.DATABASE_URL)
   const backend = createQueueBackend(env)
-  const queues = CONSUMERS.map((c) => ({ name: c.name, queue: openQueue(backend, queueName(c.name)) }))
+  // Only the names are used; clamd connects per scan and the S3 client lazily, so nothing is opened here.
+  const storage = createStorage(env)
+  const deps = { audit: createAudit(db), storage, scanner: createClamd(env), scanRetries: env.CLAMAV_SCAN_RETRIES }
+  const queues = consumers(deps).map((c) => ({ name: c.name, queue: openQueue(backend, queueName(c.name)) }))
   queueStats(db, queues, new Date())
     .then((stats) => console.log(JSON.stringify(stats)))
     .catch((err: unknown) => {
@@ -55,6 +61,7 @@ if (require.main === module) {
     .finally(async () => {
       await Promise.all(queues.map((q) => q.queue.close()))
       await closeQueueBackend(backend)
+      storage.destroy()
       await db.$client.end()
     })
 }
