@@ -1,5 +1,6 @@
 // Public surface only — apps import everything through here; a new schema = one more re-export line.
 
+export * from './audit/audit-event.schema'
 export * from './auth/staff-auth.schema'
 export * from './common/datetime'
 export * from './common/error'

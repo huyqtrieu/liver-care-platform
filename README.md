@@ -116,6 +116,7 @@ NestJS 11, default port 3200 (override with `PORT`). Current endpoints:
 | POST   | `/v1/auth/refresh`     | Refresh rotation with reuse detection (public)                          |
 | GET    | `/v1/patients`         | In-scope patients from PostgreSQL, `{data, pagination}` (`record:read`) |
 | GET    | `/v1/patients/:id`     | One patient; out of scope and missing both answer 404 (`record:read`)   |
+| GET    | `/v1/audit-events`     | Audit log, newest first, category/outcome/since filters (`audit:read`)  |
 
 Build with `pnpm api:build` (→ `dist/`). Contracts: `packages/contracts/openapi/openapi.json`. Web and mobile still
 use the mock in `packages/core/src/api.ts` until they switch to the API. See `apps/api/README.md`.

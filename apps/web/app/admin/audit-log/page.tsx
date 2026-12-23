@@ -37,7 +37,9 @@ import {
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
+import { RealAuditLog } from '@/components/audit/RealAuditLog'
 import { PageHead, refreshCounts, Shell } from '@/components/Shell'
+import { REAL_AUTH } from '@/lib/mode'
 
 type Event = AuditEvent & { patientName?: string; targetName?: string }
 /** One screen row: a single event, or a run of record.view folded together. */
@@ -46,11 +48,7 @@ type Days = '1' | '7' | '30'
 
 export default function Page() {
   // useSearchParams needs a Suspense boundary in the app router.
-  return (
-    <Suspense>
-      <AuditLog />
-    </Suspense>
-  )
+  return <Suspense>{REAL_AUTH ? <RealAuditLog /> : <AuditLog />}</Suspense>
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')

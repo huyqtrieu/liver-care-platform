@@ -6,6 +6,7 @@ import './patients/symptom-report.route' // side-effect: registers endpoints (ad
 import './patients/patient.route'
 import './auth/staff-auth.route'
 import './staff/staff-admin.route'
+import './audit/audit-event.route'
 
 export function buildOpenApiDocument() {
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({

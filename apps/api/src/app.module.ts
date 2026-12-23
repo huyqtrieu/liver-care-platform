@@ -6,13 +6,14 @@ import { AppService } from './app.service'
 import { AuthGuard } from './common/auth.guard'
 import { HttpExceptionFilter } from './common/http-exception.filter'
 import { PermissionGuard } from './common/permission.guard'
+import { AuditModule } from './modules/audit'
 import { IdentityModule } from './modules/identity'
 import { PatientsModule } from './modules/patients'
 import { PlatformModule } from './platform/platform.module'
 import { ValidationPipe } from './platform/validation'
 
 @Module({
-  imports: [PlatformModule, IdentityModule, PatientsModule],
+  imports: [PlatformModule, IdentityModule, PatientsModule, AuditModule],
   controllers: [AppController],
   providers: [
     AppService,
