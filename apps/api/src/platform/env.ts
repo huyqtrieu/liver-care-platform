@@ -135,6 +135,9 @@ const envSchema = z
     // FR-1302 token TTL (M4-L7a, D-06; OQ-090 open — interim, chưa duyệt): exp = min(issue + MAX, window end + AFTER).
     VIDEO_TOKEN_MAX_MIN: z.coerce.number().int().min(1).max(1440).default(120),
     VIDEO_TOKEN_AFTER_WINDOW_MIN: z.coerce.number().int().min(0).max(1440).default(60),
+    // FR-1302 second device (M4-L7c, D-20; OQ-091 open — interim, chưa duyệt): `deny` refuses a device while another
+    // device of the same account is in the room (403 SCOPE_DENIED `otherDevice`); `allow` lets both stay.
+    VIDEO_SECOND_DEVICE: z.enum(['deny', 'allow']).default('deny'),
     // FR-1303 / D-15: off by default; `true` only in development/test until OQ-029 closes (HZ-65).
     VIDEO_E2EE_ENABLED: z.stringbool().default(false),
     // NFR-060: pino level; `silent` for tests.

@@ -36,6 +36,7 @@ import { scopeFilter } from '../access'
 import { authRequired } from '../identity'
 import { patientCards } from '../patients'
 import { appointments, videoWebhookEvents } from './schema'
+import { VideoRooms } from './video-rooms'
 
 type Row = typeof appointments.$inferSelect
 type Query = z.output<typeof appointmentListQuerySchema>
@@ -121,6 +122,7 @@ export class AppointmentsService {
     @Inject(DB) private readonly db: Db,
     @Inject(AUDIT) private readonly audit: Audit,
     @Inject(ENV) private readonly env: Env,
+    private readonly rooms: VideoRooms,
   ) {}
 
   private readonly log = new Logger(AppointmentsService.name)
@@ -161,7 +163,7 @@ export class AppointmentsService {
    * core state machine decides. Audit + `appointment.statusChanged.v1` in the same transaction (HZ-37, HZ-66).
    */
   async transition(me: Me, now: Date, id: string, body: TransitionBody): Promise<AppointmentResult> {
-    return this.db.transaction(async (tx) => {
+    const result = await this.db.transaction(async (tx) => {
       const [row] = await tx.select().from(appointments).where(eq(appointments.id, id)).for('update')
       if (!row) {
         await this.record(me, 'appointment.transition', 'denied', { targetId: id })
@@ -206,6 +208,9 @@ export class AppointmentsService {
       await this.changed(tx, me, now, updated, from)
       return toAppointment(updated)
     })
+    if (result.mode === 'video' && (result.status === 'huy' || result.status === 'hoanTat'))
+      await this.closeRoom(me, result.id)
+    return result
   }
 
   /**
@@ -258,7 +263,7 @@ export class AppointmentsService {
   /**
    * FR-1302 (M4-L7a; D-04, D-05, D-06, D-35): LiveKit join token for room `appt-{id}`. Scope by `video:join` on the
    * appointment's patient (out of scope → 404), then the window on the server clock (`platform/clock`). Every issue and
-   * refusal is audited with the access basis. No LiveKit server API call here (second device, room close: L7c).
+   * refusal is audited with the access basis. Second device per D-20 (M4-L7c) via LiveKit `listParticipants`.
    */
   async videoToken(me: Me, dbNow: Date, id: string, deviceId: string): Promise<VideoToken> {
     const livekit = livekitConfig(this.env)
@@ -297,6 +302,18 @@ export class AppointmentsService {
           details: [
             { path: 'reason', code: window.reason, message: 'The video room is not open for this appointment' },
           ],
+        },
+        HttpStatus.FORBIDDEN,
+      )
+    }
+    // D-20 (OQ-091 interim, chưa duyệt): one device per account while it is in the room; the same device may rejoin.
+    if (this.env.VIDEO_SECOND_DEVICE === 'deny' && (await this.rooms.otherDeviceIn(id, me.id, deviceId))) {
+      await audit('denied', `basis:${basis}:otherDevice`)
+      throw new HttpException(
+        {
+          code: 'SCOPE_DENIED',
+          message: 'Another device of this account is in the room',
+          details: [{ path: 'reason', code: 'otherDevice', message: 'Another device of this account is in the room' }],
         },
         HttpStatus.FORBIDDEN,
       )
@@ -368,6 +385,27 @@ export class AppointmentsService {
         ...(row && { patientId: row.patientId }),
       })
     })
+  }
+
+  /**
+   * D-11 (M4-L7c): after commit, `huy`/`hoanTat` deletes the room so nobody stays in it. A LiveKit failure never undoes
+   * the saved transition: log without PHI and audit `video.roomCloseFailed` with the appointment id only (HZ-64
+   * residual). No LiveKit env means no token was ever issued here, so there is no room to close.
+   */
+  private async closeRoom(me: Me, id: string) {
+    if (!this.env.LIVEKIT_URL || !this.env.LIVEKIT_API_KEY || !this.env.LIVEKIT_API_SECRET) return
+    try {
+      await this.rooms.closeRoom(id)
+    } catch {
+      this.log.warn('LiveKit deleteRoom failed after an appointment ended')
+      await this.audit.record(this.db, {
+        actor: actorOf(me),
+        category: 'edit',
+        action: 'video.roomCloseFailed',
+        outcome: 'denied',
+        targetId: id,
+      })
+    }
   }
 
   private async page(where: SQL | undefined, { page, pageSize }: Query) {

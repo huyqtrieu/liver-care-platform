@@ -144,10 +144,10 @@ registry.registerPath({
     403: err(
       'Ngoài cửa sổ, chưa `daXacNhan` hoặc không phải `video` (VIDEO_WINDOW_CLOSED, details `[{path: "reason", code}]` ' +
         '`early`/`late`/`notConfirmed`/`notVideo`); không có `video:join` hoặc thiết bị khác của cùng tài khoản đang ' +
-        'trong phòng (SCOPE_DENIED, `otherDevice`).',
+        'trong phòng (SCOPE_DENIED, `otherDevice`; cấu hình VIDEO_SECOND_DEVICE, OQ-091).',
     ),
     404: notFound,
-    503: err('Chưa cấu hình LiveKit (SERVICE_UNAVAILABLE).'),
+    503: err('Chưa cấu hình LiveKit hoặc không hỏi được LiveKit ai đang trong phòng (SERVICE_UNAVAILABLE).'),
   },
 })
 

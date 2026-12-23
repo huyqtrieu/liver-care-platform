@@ -7,10 +7,13 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { afterAll, afterEach, beforeAll, inject, test } from 'vitest'
+import { startLivekitStub } from './livekit-stub.mjs'
 
+// M4-L7c: the token flow now asks LiveKit who is in the room (D-20), so LIVEKIT_URL points at the stub.
+const livekit = await startLivekitStub()
 // D-32: LiveKit vars per test file, after env.mjs (dev-only placeholders).
 const LIVEKIT = {
-  LIVEKIT_URL: 'http://livekit:7880',
+  LIVEKIT_URL: livekit.url,
   LIVEKIT_PUBLIC_URL: 'ws://192.168.1.10:7880',
   LIVEKIT_API_KEY: 'devkey',
   LIVEKIT_API_SECRET: 'test-only-livekit-secret-0123456789',
@@ -167,7 +170,10 @@ afterEach(() => {
   clock.now = () => new Date()
   Object.assign(env, LIVEKIT)
 })
-afterAll(() => app?.close())
+afterAll(async () => {
+  await app?.close()
+  await livekit.close()
+})
 
 test('SRS 6.7 / D-35: each role with video:join → 200, token carries identity, room, role and access basis', async () => {
   at(0)
