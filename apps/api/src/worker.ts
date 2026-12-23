@@ -3,16 +3,15 @@ import { Logger } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { Queue } from 'bullmq'
 import IORedis from 'ioredis'
+import { CONSUMERS } from './consumers'
 import { AUDIT, type Audit } from './platform/audit'
 import { DB, type Db } from './platform/db'
 import { ENV, type Env } from './platform/env'
 import { purge } from './platform/outbox'
 import { PlatformModule } from './platform/platform.module'
 import { type Routes, relayOnce } from './platform/relay'
-import { type Consumer, queueName, subscribe } from './platform/subscribe'
+import { queueName, subscribe } from './platform/subscribe'
 
-/** Event consumers (ADR-017 §8). Empty in M1: the first ones arrive with M3/M5 (notifications, AI, alerts). */
-const CONSUMERS: Consumer[] = []
 const RELAY_INTERVAL_MS = 1000
 // Error name + driver code only (e.g. 42P01): messages can carry SQL parameters (NFR-077).
 const describe = (err: unknown): string => {
@@ -54,10 +53,13 @@ async function bootstrap(): Promise<void> {
     }
   }, RELAY_INTERVAL_MS)
   const retention = setInterval(() => {
-    purge(db, new Date(), {
-      outbox: env.OUTBOX_RETENTION_DAYS,
-      processedEvents: env.PROCESSED_EVENTS_RETENTION_DAYS,
-    }).catch((err: unknown) => logger.error(`purge: ${err instanceof Error ? err.name : 'error'}`))
+    const days = { outbox: env.OUTBOX_RETENTION_DAYS, processedEvents: env.PROCESSED_EVENTS_RETENTION_DAYS }
+    purge(db, new Date(), days).catch((err: unknown) => logger.error(`purge: ${describe(err)}`))
+    // DLQ retention (OQ-080 interim): failed jobs older than DLQ_RETENTION_DAYS.
+    for (const queue of queues.values())
+      queue
+        .clean(env.DLQ_RETENTION_DAYS * 86_400_000, 1000, 'failed')
+        .catch((err: unknown) => logger.error(`dlq retention: ${describe(err)}`))
   }, PURGE_INTERVAL_MS)
 
   const shutdown = async () => {

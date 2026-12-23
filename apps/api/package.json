@@ -13,7 +13,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "nest build && node dist/db/seed.js",
-    "start:worker": "node dist/worker.js"
+    "start:worker": "node dist/worker.js",
+    "ops:replay": "node dist/platform/replay.js",
+    "ops:queue-stats": "node dist/platform/queue-stats.js"
   },
   "dependencies": {
     "@liver-care/contracts": "workspace:*",
