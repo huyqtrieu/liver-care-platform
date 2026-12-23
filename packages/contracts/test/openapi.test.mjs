@@ -47,6 +47,8 @@ test('every operation outside the public auth routes requires bearerAuth', () =>
     '/auth/refresh',
     '/auth/patient/otp',
     '/auth/patient/otp/verify',
+    // M2-L14: staff activation link (FR-1004).
+    '/auth/activation/{token}',
   ])
   for (const [path, item] of Object.entries(built.paths))
     for (const [method, op] of Object.entries(item)) {

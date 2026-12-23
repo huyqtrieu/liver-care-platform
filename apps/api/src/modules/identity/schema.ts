@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { boolean, check, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { boolean, check, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
 // Columns: SRS 4 `StaffUser` + FR-1001/1002/1009, NFR-013/016 (M1-L1b). DB names are snake_case via `casing`.
 const at = () => timestamp({ withTimezone: true })
@@ -132,4 +132,58 @@ export const patientRefreshTokens = pgTable(
     createdAt: at().notNull().defaultNow(),
   },
   (t) => [index('patient_refresh_tokens_family_id_idx').on(t.familyId)],
+)
+
+/**
+ * Staff invites (FR-1004, M2-L14): one per invited account. The token exists only once the invite is sent (at once for
+ * an admin, after the head's approval for a clinical role); stored as a peppered hash, single use, 72 h. The TOTP
+ * secret to enrol is made at send time, encrypted under the staff row's context so activation copies it as is.
+ */
+export const staffInvites = pgTable(
+  'staff_invites',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    staffId: uuid()
+      .notNull()
+      .references(() => staffUsers.id),
+    invitedBy: uuid()
+      .notNull()
+      .references(() => staffUsers.id),
+    tokenHash: text().unique('staff_invites_token_hash_unique'),
+    totpSecretEnc: text(),
+    createdAt: at().notNull().defaultNow(),
+    sentAt: at(),
+    expiresAt: at(),
+    usedAt: at(),
+  },
+  (t) => [index('staff_invites_staff_id_idx').on(t.staffId)],
+)
+
+/**
+ * Requests that take effect only after a head approves them (FR-901 two-person rule, `staff:approve`). M2-L14 adds
+ * `invite`; M2-L15a adds team assignment and MFA reset. The requester never decides their own request.
+ */
+export const staffApprovals = pgTable(
+  'staff_approvals',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    kind: text().notNull(),
+    staffId: uuid()
+      .notNull()
+      .references(() => staffUsers.id),
+    requestedBy: uuid()
+      .notNull()
+      .references(() => staffUsers.id),
+    payload: jsonb(),
+    status: text().notNull().default('pending'),
+    decidedBy: uuid().references(() => staffUsers.id),
+    decidedAt: at(),
+    createdAt: at().notNull().defaultNow(),
+  },
+  (t) => [
+    check('staff_approvals_kind_check', sql`${t.kind} in ('invite')`),
+    check('staff_approvals_status_check', sql`${t.status} in ('pending', 'approved', 'rejected')`),
+    check('staff_approvals_not_self_check', sql`${t.decidedBy} is null or ${t.decidedBy} <> ${t.requestedBy}`),
+    index('staff_approvals_status_idx').on(t.status),
+  ],
 )

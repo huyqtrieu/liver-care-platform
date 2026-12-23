@@ -27,7 +27,8 @@ test('every seeded staff account with MFA gets the password and TOTP secret; inv
   await setDemoCredentials(db, crypto, PASSWORD, SECRET)
   await setDemoCredentials(db, crypto, PASSWORD, SECRET) // rerun on an existing stack is harmless
   const staff = await q(
-    "SELECT id, username, status, password_hash, totp_secret_enc FROM staff_users WHERE username LIKE '%.%' ORDER BY username",
+    // Seed rows only: other test files invite staff with dotted usernames into the same database (M2-L14).
+    "SELECT id, username, status, password_hash, totp_secret_enc FROM staff_users WHERE id::text LIKE '00000000-0000-4000-8000-%' ORDER BY username",
   )
   assert.equal(staff.length, 9)
   for (const s of staff) {

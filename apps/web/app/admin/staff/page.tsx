@@ -5,6 +5,7 @@ import {
   api,
   can,
   fmt,
+  hasPerm,
   normName,
   roleLabel,
   type StaffRole,
@@ -35,6 +36,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { PageHead, Shell } from '@/components/Shell'
+import { RealStaffApprovals } from '@/components/staff/RealStaffApprovals'
+import { REAL_AUTH } from '@/lib/mode'
 
 // URL slugs, so other screens can deep-link a filtered list (?trang-thai=tam-khoa&roles=doctor).
 const statusSlug: Record<string, AccountStatus> = {
@@ -175,6 +178,7 @@ function StaffPage() {
         }
       />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48} gap={12} maxWidth={1280}>
+        {REAL_AUTH && hasPerm(me, 'staff:approve') && <RealStaffApprovals />}
         <TabBar
           tabs={[
             { value: 'tat-ca', label: 'Tất cả', count: count() },

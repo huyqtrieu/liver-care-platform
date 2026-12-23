@@ -51,7 +51,10 @@ export default function LoginPage() {
 
 function Login() {
   const router = useRouter()
-  const next = safeNext(useSearchParams().get('next'))
+  const search = useSearchParams()
+  const next = safeNext(search.get('next'))
+  // Back from the activation page (M2-L14): the first sign-in uses the new password and the app just set up.
+  const activated = search.get('kich-hoat') === '1'
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
@@ -130,6 +133,9 @@ function Login() {
             <Title aria-level={1} fontSize="$5" lineHeight="$5">
               Đăng nhập nhân viên
             </Title>
+            {activated && !error && (
+              <Notice tone="info" text="Đã kích hoạt tài khoản. Đăng nhập bằng mật khẩu vừa đặt và mã xác thực." />
+            )}
             {error && <Notice text={error} />}
             <TextField
               label="Tên đăng nhập"

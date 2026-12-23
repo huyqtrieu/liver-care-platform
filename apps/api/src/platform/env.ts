@@ -63,6 +63,10 @@ const envSchema = z
     BREAK_GLASS_REVIEW_HOURS: z.coerce.number().int().min(1).default(72),
     // FR-1005 (M2-L8b): SMS provider. Vendor + brandname open (OQ-006), so only `fake` (sends nothing) exists.
     SMS_PROVIDER: z.enum(['fake']).default('fake'),
+    // FR-1004 (M2-L14): base of the activation link sent by SMS (`<WEB_PUBLIC_URL>/activate/<token>`).
+    WEB_PUBLIC_URL: z.url().default('http://localhost:3100'),
+    // FR-1004: pledge version an activation must sign; bump when the department changes the pledge text.
+    STAFF_PLEDGE_VERSION: z.coerce.number().int().min(1).default(1),
     // NFR-060: pino level; `silent` for tests.
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })

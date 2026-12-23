@@ -19,15 +19,47 @@ import { useParams, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { AuthCard } from '@/components/Shell'
+import { BffError } from '@/lib/client/fetch'
+import { activateAccount, activationInfo } from '@/lib/client/staff'
 import { persist } from '@/lib/demoSession'
+import { REAL_AUTH } from '@/lib/mode'
 
 const showDemo = process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_DEMO === '1'
 const titles = ['Đặt mật khẩu', 'Cài xác thực hai bước', 'Cam kết bảo mật'] as const
 
+type Invite = {
+  name: string
+  username: string
+  role: keyof typeof roleLabel
+  invitedBy?: string
+  /** Real mode: the account's own TOTP secret to enrol (M2-L14); mock: the demo key. */
+  key: string
+  otpauthUri?: string
+  pledgeVersion: number
+}
+/** Real sign-in (M2-L14): the API's invite; a dead link is a 404, shown as "expired" like the mock's `undefined`. */
+const loadInvite = async (token: string): Promise<Invite | undefined> => {
+  if (!REAL_AUTH) {
+    const i = await api.inviteInfo(token)
+    return i && { ...i, key: demo.inviteKey, pledgeVersion: 1 }
+  }
+  try {
+    const i = await activationInfo(token)
+    return { ...i, key: i.totpSecret }
+  } catch (e) {
+    if (e instanceof BffError && e.status === 404) return undefined
+    throw new Error('Không tải được lời mời. Thử lại.')
+  }
+}
+const REAL_ERROR: Record<string, string> = {
+  'code:mismatch': 'Mã xác thực không đúng. Kiểm tra giờ trên điện thoại rồi nhập mã mới.',
+  'pledgeVersion:outdated': 'Bản cam kết vừa được cập nhật. Tải lại trang để đọc bản mới.',
+}
+
 export default function ActivatePage() {
   const { token } = useParams<{ token: string }>()
   const router = useRouter()
-  const info = useQuery(() => api.inviteInfo(token), [token])
+  const info = useQuery(() => loadInvite(token), [token])
   const [step, setStep] = useState(0)
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
@@ -62,11 +94,24 @@ export default function ActivatePage() {
     setBusy(true)
     setError(undefined)
     try {
+      if (REAL_AUTH) {
+        // The API does not sign in here: the person signs in with the two steps, which also proves the new password.
+        await activateAccount(token, { password: pw, code, pledgeVersion: info.data?.pledgeVersion ?? 1 })
+        return router.replace('/login?kich-hoat=1')
+      }
       const me = await api.activate(token, pw, code)
       persist(me)
       router.replace(homeFor(me))
     } catch (e) {
-      const m = (e as Error).message
+      const m =
+        e instanceof BffError
+          ? (REAL_ERROR[e.details[0] ?? ''] ??
+            (e.status === 404
+              ? 'Liên kết đã hết hạn hoặc đã được dùng. Nhờ quản trị gửi lại lời mời.'
+              : e.status === 429
+                ? 'Nhập sai mã quá nhiều lần. Nhờ quản trị gửi lại lời mời.'
+                : 'Không kích hoạt được. Thử lại.'))
+          : (e as Error).message
       setError(m)
       if (m.startsWith('Mã')) setStep(1) // wrong TOTP: send them back to the code field
       setBusy(false)
@@ -103,7 +148,7 @@ export default function ActivatePage() {
                 <Num>{info.data.username}</Num>
               </Field>
               <Field label="Vai trò">{roleLabel[info.data.role]}</Field>
-              <Field label="Người mời">{info.data.invitedBy}</Field>
+              {info.data.invitedBy && <Field label="Người mời">{info.data.invitedBy}</Field>}
             </XStack>
             <TextField
               label="Mật khẩu mới"
@@ -134,8 +179,9 @@ export default function ActivatePage() {
             <Caption>
               Quét mã bằng ứng dụng xác thực (Google Authenticator, Microsoft Authenticator…), rồi nhập mã 6 số.
             </Caption>
-            {/* [mock] placeholder; [backend] a per-user TOTP secret rendered as a QR code. */}
+            {/* shortcut: no QR renderer in the repo yet (a dependency to approve); the key and the otpauth link do the same. */}
             <YStack
+              display={REAL_AUTH ? 'none' : 'flex'}
               width={160}
               height={160}
               alignSelf="center"
@@ -149,8 +195,14 @@ export default function ActivatePage() {
               <Caption>Mã QR</Caption>
             </YStack>
             <Caption>
-              Hoặc nhập khóa thủ công: <Num scale="small">{demo.inviteKey}</Num>
+              {REAL_AUTH ? 'Nhập khóa này vào ứng dụng' : 'Hoặc nhập khóa thủ công'}:{' '}
+              <Num scale="small">{info.data.key}</Num>
             </Caption>
+            {info.data.otpauthUri && (
+              <Caption>
+                Trên điện thoại: <a href={info.data.otpauthUri}>mở bằng ứng dụng xác thực</a>
+              </Caption>
+            )}
             <TextField
               label="Mã xác thực"
               value={code}
@@ -159,7 +211,7 @@ export default function ActivatePage() {
               tabular
               maxLength={6}
               autoComplete="one-time-code"
-              hint={showDemo ? `Mã thử: ${demo.totp}` : undefined}
+              hint={showDemo && !REAL_AUTH ? `Mã thử: ${demo.totp}` : undefined}
               onSubmit={() => code.length === 6 && setStep(2)}
             />
             <Btn onPress={() => setStep(2)} disabled={code.length !== 6}>

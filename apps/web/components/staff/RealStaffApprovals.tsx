@@ -1,0 +1,77 @@
+'use client'
+
+import type { StaffApproval } from '@liver-care/contracts'
+import { fmt, roleLabel } from '@liver-care/core'
+import { Body, Btn, Caption, Notice, SectionHead, Surface, useQuery } from '@liver-care/ui'
+import { ShieldCheck } from 'lucide-react-native'
+import { useState } from 'react'
+import { XStack, YStack } from 'tamagui'
+import { BffError } from '@/lib/client/fetch'
+import { decideApproval, staffApprovals } from '@/lib/client/staff'
+
+const KIND: Record<StaffApproval['kind'], string> = { invite: 'Lời mời tài khoản' }
+
+/**
+ * FR-901 (M2-L14): requests that wait for the head (`staff:approve`) — today clinical invites; M2-L15a adds team
+ * assignment and MFA reset. Nothing shows when the list is empty.
+ */
+export function RealStaffApprovals() {
+  const list = useQuery(() => staffApprovals())
+  const [busy, setBusy] = useState<string>()
+  const [error, setError] = useState<string>()
+  const decide = async (a: StaffApproval, approve: boolean) => {
+    setBusy(a.id)
+    setError(undefined)
+    try {
+      await decideApproval(a.id, approve)
+      list.setData({ data: (list.data?.data ?? []).filter((x) => x.id !== a.id) })
+    } catch (e) {
+      setError(
+        e instanceof BffError && e.status === 409
+          ? 'Đề nghị này đã được quyết định. Tải lại danh sách.'
+          : e instanceof BffError && e.status === 403
+            ? 'Bạn không duyệt được đề nghị do chính mình tạo.'
+            : 'Không lưu được quyết định. Thử lại.',
+      )
+    } finally {
+      setBusy(undefined)
+    }
+  }
+  if (list.loading || !list.data?.data.length)
+    return list.error ? <Notice text={list.error} onRetry={list.reload} /> : null
+  return (
+    <YStack gap={10}>
+      <SectionHead title="Chờ trưởng khoa duyệt" icon={ShieldCheck} tint="caution" count={list.data.data.length} />
+      {error && <Notice text={error} onClose={() => setError(undefined)} />}
+      <Surface overflow="hidden">
+        {list.data.data.map((a, i) => (
+          <XStack
+            key={a.id}
+            paddingHorizontal={16}
+            paddingVertical={10}
+            gap={12}
+            alignItems="center"
+            flexWrap="wrap"
+            borderTopWidth={i ? 1 : 0}
+            borderColor="$line"
+          >
+            <YStack flex={1} minWidth={220} gap={2}>
+              <Body small strong>
+                {KIND[a.kind]}: {a.target.name} ({roleLabel[a.target.role]})
+              </Body>
+              <Caption>
+                {a.target.username} · đề nghị bởi {a.requestedBy.name ?? 'không rõ'} · {fmt.ago(a.requestedAt)}
+              </Caption>
+            </YStack>
+            <Btn size="sm" onPress={() => decide(a, true)} disabled={busy === a.id}>
+              Duyệt
+            </Btn>
+            <Btn size="sm" tone="secondary" onPress={() => decide(a, false)} disabled={busy === a.id}>
+              Từ chối
+            </Btn>
+          </XStack>
+        ))}
+      </Surface>
+    </YStack>
+  )
+}

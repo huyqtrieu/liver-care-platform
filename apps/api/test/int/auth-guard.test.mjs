@@ -23,6 +23,9 @@ const PUBLIC_ROUTES = [
   // M2-L8b: caregiver sign-in by SMS code (FR-1005).
   '/v1/auth/patient/otp',
   '/v1/auth/patient/otp/verify',
+  // M2-L14: the staff activation link (FR-1004), GET + POST.
+  '/v1/auth/activation/:token',
+  '/v1/auth/activation/:token',
 ]
 // M2-L4a: self-service routes that need a valid token but no role permission (@Authenticated(), metadata
 // `isAuthenticated`). Owner decision at approve-trd, an exception to the @RequirePerm convention (ARC-03).

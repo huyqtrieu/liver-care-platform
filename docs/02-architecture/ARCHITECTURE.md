@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.26 — đăng nhập OTP người chăm sóc (M2-L8b), 2026-12-23 |
+| Phiên bản | 1.27 — lời mời và kích hoạt nhân viên (M2-L14), 2026-12-23 |
 | Ngày | 2026-12-23 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -52,6 +52,7 @@
 | 1.24 | 2026-12-23 | M2-L13: module `access` thêm `GrantsService` và `/v1/access-grants` (tạo break-glass, người tạo thu hồi sớm, danh sách rà soát, head ghi nhận rà soát) trên bảng `access_grants` của chính module; tên người và mã hồ sơ qua facade `identity.accountNames`, `patients.patientCodes`; người bệnh không tồn tại nhận ra qua khóa ngoại (không đọc bảng `patients` — ADR-017). Hiệu lực ngay ở request kế tiếp vì `loadMe` đọc grant từ DB mỗi request (HZ-51). |
 | 1.25 | 2026-12-23 | M2-L8a: module `identity` thêm bảng `patient_sessions`, `patient_refresh_tokens` (migration `0009_caregiver_sessions`; refresh hash, xoay vòng, dùng lại thu hồi cả họ, 30 ngày, không idle, không trần 12 giờ); access JWT có `kind=patient` (`sub` = `patient_users.id`), guard dựng `Me` người chăm sóc với liên kết `active` qua facade mới `access.loadLinks`; `scopeFilter` có nhánh `caregiver` đọc `patient_links` của chính module `access`; `GET /v1/me/records` ở module `access`, tên/ngày sinh qua facade mới `patients.patientCards`. Phát hành phiên chỉ qua OTP (M2-L8b). |
 | 1.26 | 2026-12-23 | M2-L8b: module `identity` thêm `POST /v1/auth/patient/otp{,/verify}` (công khai); trạng thái mã (hash có pepper, thời điểm cấp, số lần thử) và cửa sổ gửi lưu trong Valkey theo blind index số điện thoại, quyết định theo `platform/clock`; `platform` thêm interface `SmsSender` (`SMS_PROVIDER`, chỉ có provider giả cho tới khi chốt vendor — OQ-006, nên chưa có egress SMS); xác minh đúng → phiên M2-L8a. |
+| 1.27 | 2026-12-23 | M2-L14: module `identity` thêm bảng `staff_invites` (token hash, 72 giờ, dùng 1 lần, khóa TOTP sinh khi gửi) và `staff_approvals` (nơi lưu đề nghị chờ head duyệt — FR-901; CHECK người quyết định khác người đề nghị) — migration `0010_staff_invites`; `POST /v1/staff/invites`, `GET /v1/staff/approvals`, `POST /v1/staff/approvals/:id/{approve,reject}`, `GET|POST /v1/auth/activation/:token` (công khai); liên kết gửi qua `SmsSender` (`WEB_PUBLIC_URL`). Gán nhóm không thuộc lời mời: đề nghị gán nhóm có duyệt ở M2-L15a. |
 
 ### 0.2 Quy ước ID
 

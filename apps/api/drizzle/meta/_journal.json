@@ -71,6 +71,13 @@
       "when": 1798033110438,
       "tag": "0009_caregiver_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798035800487,
+      "tag": "0010_staff_invites",
+      "breakpoints": true
     }
   ]
 }
