@@ -11,11 +11,11 @@ export {
   type TriageItem,
 } from './api'
 export * from './app-lock'
-export * from './caregiverDocuments'
 export * from './appointment-status'
 export * from './appointment-view'
 export * from './caregiver-appointments'
 export * from './caregiver-room'
+export * from './caregiverDocuments'
 export * from './consent-gate'
 export * from './csv'
 export * from './demo-guard'

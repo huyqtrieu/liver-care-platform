@@ -14,7 +14,9 @@ const LIVEKIT = {
   LIVEKIT_API_KEY: 'devkey',
   LIVEKIT_API_SECRET: 'test-only-livekit-secret-0123456789',
 }
-const PROD = { ...TEST_ENV, NODE_ENV: 'production', REDIS_URL: 'rediss://:pw@valkey:6380' }
+// Production also needs real S3 values since M3.3a; they are not under test here.
+const PROD_S3 = { S3_SECRET_KEY: 'prod-secret-from-vault', S3_PUBLIC_ENDPOINT: 'https://s3.example.invalid' }
+const PROD = { ...TEST_ENV, ...PROD_S3, NODE_ENV: 'production', REDIS_URL: 'rediss://:pw@valkey:6380' }
 
 test('D-16 rejects LiveKit Cloud hosts in both URLs, accepts look-alike domains', () => {
   for (const name of ['LIVEKIT_URL', 'LIVEKIT_PUBLIC_URL']) {

@@ -24463,6 +24463,7 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
                         "INTERNAL_ERROR",
                         "BAD_REQUEST"
                       ]
@@ -24549,6 +24550,7 @@
                         "NOT_FOUND",
                         "VERSION_CONFLICT",
                         "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
                         "INTERNAL_ERROR",
                         "BAD_REQUEST"
                       ]

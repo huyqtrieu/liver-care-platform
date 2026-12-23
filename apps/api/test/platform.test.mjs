@@ -96,7 +96,13 @@ test('Valkey URL must carry a password (AUTH), and rediss:// in production', () 
   assert.throws(() => parseEnv({ ...TEST_ENV, REDIS_URL: 'redis://127.0.0.1:6379' }), /REDIS_URL/)
   assert.throws(() => parseEnv({ ...TEST_ENV, NODE_ENV: 'production' }), /REDIS_URL/)
   assert.doesNotThrow(() =>
-    parseEnv({ ...TEST_ENV, ...PROD_S3, ...PROD_LIVEKIT, NODE_ENV: 'production', REDIS_URL: 'rediss://:pw@valkey:6380' }),
+    parseEnv({
+      ...TEST_ENV,
+      ...PROD_S3,
+      ...PROD_LIVEKIT,
+      NODE_ENV: 'production',
+      REDIS_URL: 'rediss://:pw@valkey:6380',
+    }),
   )
 })
 
@@ -132,7 +138,13 @@ test('M3.8a AI env: URL optional (empty = unset); production rejects the dev tok
   assert.equal(parseEnv({ ...TEST_ENV, AI_EXTRACTOR_URL: '' }).AI_EXTRACTOR_URL, undefined)
   assert.throws(() => parseEnv({ ...TEST_ENV, AI_EXTRACTOR_URL: 'ftp://ai:3300' }), /AI_EXTRACTOR_URL/)
   assert.throws(() => parseEnv({ ...TEST_ENV, AI_EXTRACTOR_TOKEN: 'short' }), /AI_EXTRACTOR_TOKEN/)
-  const prod = { ...TEST_ENV, ...PROD_S3, ...PROD_LIVEKIT, NODE_ENV: 'production', REDIS_URL: 'rediss://:pw@valkey:6380' }
+  const prod = {
+    ...TEST_ENV,
+    ...PROD_S3,
+    ...PROD_LIVEKIT,
+    NODE_ENV: 'production',
+    REDIS_URL: 'rediss://:pw@valkey:6380',
+  }
   assert.doesNotThrow(() => parseEnv(prod))
   const withUrl = { ...prod, AI_EXTRACTOR_URL: 'http://ai-extractor:3300' }
   assert.throws(
