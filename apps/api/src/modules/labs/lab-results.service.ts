@@ -8,6 +8,7 @@ import type {
 } from '@liver-care/contracts'
 import {
   can,
+  dialysisAsked,
   LAB_PLAUSIBLE_RANGES,
   type LabKey,
   type LabPlausibleRange,
@@ -15,7 +16,6 @@ import {
   type Me,
   normalizeLabValue,
   type Perm,
-  scoreKind,
 } from '@liver-care/core'
 import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { and, asc, count, desc, eq, sql } from 'drizzle-orm'
@@ -73,7 +73,7 @@ export function normalizeEntry(
       : invalid('value', 'value', 'Giá trị phải lớn hơn 0')
   if (n.needsConfirmation && !body.outOfRangeConfirmed)
     throw invalid('outOfRangeConfirmed', 'outOfRange', 'Giá trị ngoài miền hợp lý: cần xác nhận lại')
-  const asked = body.code === 'creatinine' && scoreKind({ dob }, new Date(body.sampledAt)) === 'MELD'
+  const asked = dialysisAsked(body.code, dob, body.sampledAt)
   if (asked && body.dialysis === undefined) throw invalid('dialysis', 'required', 'Chọn tình trạng lọc máu (MELD)')
   return { value: n.value, unit: n.unit, dialysis: asked ? (body.dialysis ?? null) : null }
 }

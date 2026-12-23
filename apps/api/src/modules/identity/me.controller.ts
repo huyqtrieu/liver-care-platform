@@ -21,7 +21,7 @@ export class MeController {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   /**
-   * GET /v1/me (M2-L4a, FR-1006): the guard's fresh `Me`, mapped field by field so grants and links never leave; a
+   * GET /v1/me (M2-L4a, FR-1006; `id` M3.14): the guard's fresh `Me`, mapped field by field so grants and links never leave; a
    * caregiver gets the record codes of the `active` links (M2-L8a).
    */
   @Authenticated()
@@ -33,6 +33,7 @@ export class MeController {
       user.links.map((l) => l.patientId),
     )
     return {
+      id: user.id,
       role: user.role,
       status: user.status,
       name: user.name,

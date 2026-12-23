@@ -29,6 +29,12 @@ export function canonicalLabUnit(key: LabKey): LabUnit {
   return labUnitSchema.parse(labMeta[key].unit || 'none')
 }
 
+/** Units a person may pick for `key` (FR-409): the catalogue unit, then the printed one FR-409 converts. */
+export function labUnitOptions(key: LabKey): LabUnit[] {
+  const from = CONVERSIONS[key]?.from
+  return from ? [canonicalLabUnit(key), from] : [canonicalLabUnit(key)]
+}
+
 export type LabNormalizeResult =
   { ok: true; value: number; unit: LabUnit; needsConfirmation: boolean } | { ok: false; reason: 'value' | 'unit' }
 

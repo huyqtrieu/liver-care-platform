@@ -37,6 +37,7 @@ import {
 } from '@/lib/client/documents'
 import { BffError } from '@/lib/client/fetch'
 import { apiPatients } from '@/lib/client/patients'
+import { PatientLabResults, PendingLabResults } from './RealLabResults'
 
 /**
  * Results-tab documents on the real API (M3.12; FR-401, FR-1101, FR-1103; HZ-62): upload in three steps, scan and AI
@@ -62,14 +63,21 @@ const errorText = (e: unknown) => {
 }
 
 export function RealDocuments() {
+  const me = useMe()
   const patients = useQuery(apiPatients, [])
   const [patientId, setPatientId] = useState<string>()
+  // Bumped by a save or an approval, so the record's values and the team queue reload together (M3.14).
+  const [tick, setTick] = useState(0)
+  const bump = () => setTick((t) => t + 1)
+  const patient = patients.data?.data.find((p) => p.id === patientId)
 
   return (
     <YStack gap={12}>
       <SectionHead title="Tài liệu trên hệ thống" icon={FileUp} tint="neutral" />
       <Surface padding={16} gap={12}>
-        <Caption>Hồ sơ trên màn này còn là dữ liệu mẫu. Chọn hồ sơ trên hệ thống để tải và xem tài liệu thật.</Caption>
+        <Caption>
+          Hồ sơ trên màn này còn là dữ liệu mẫu. Chọn hồ sơ trên hệ thống để tải, xem tài liệu và nhập xét nghiệm thật.
+        </Caption>
         {patients.error && !patients.data ? (
           <Notice text="Không tải được danh sách hồ sơ. Thử lại." onRetry={patients.reload} />
         ) : patients.loading && !patients.data ? (
@@ -84,7 +92,11 @@ export function RealDocuments() {
           </XStack>
         )}
         {patientId && <PatientDocuments key={patientId} patientId={patientId} />}
+        {patient && <PatientLabResults key={`labs-${patient.id}`} patient={patient} tick={tick} onChanged={bump} />}
       </Surface>
+      {hasPerm(me, 'document:approve') && (
+        <PendingLabResults patients={patients.data?.data ?? []} tick={tick} onChanged={bump} />
+      )}
     </YStack>
   )
 }

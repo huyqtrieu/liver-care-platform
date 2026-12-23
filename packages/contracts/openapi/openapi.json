@@ -414,6 +414,10 @@
       "Me": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "role": {
             "type": "string",
             "enum": [
@@ -452,6 +456,7 @@
           }
         },
         "required": [
+          "id",
           "role",
           "status",
           "name",
@@ -4227,6 +4232,10 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
                     "role": {
                       "type": "string",
                       "enum": [
@@ -4265,6 +4274,7 @@
                     }
                   },
                   "required": [
+                    "id",
                     "role",
                     "status",
                     "name",
