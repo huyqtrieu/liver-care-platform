@@ -48,3 +48,13 @@ export const patientParamsSchema = z.object({ id: patientIdSchema }).strict()
 export const patientListQuerySchema = pageQuerySchema
 export const patientListSchema = paginatedSchema(patientSummarySchema)
 export type PatientList = z.infer<typeof patientListSchema>
+
+/** FR-902 (M2-L11): head (`patient:assign`) moves a patient to another care team; `version` from the last read. */
+export const patientTeamBodySchema = z.object({ teamId: idSchema, version: z.number().int().min(1) }).strict()
+export type PatientTeamBody = z.infer<typeof patientTeamBodySchema>
+export const patientTeamResultSchema = z.object({
+  id: patientIdSchema,
+  teamId: idSchema,
+  version: z.number().int().min(1),
+})
+export type PatientTeamResult = z.infer<typeof patientTeamResultSchema>

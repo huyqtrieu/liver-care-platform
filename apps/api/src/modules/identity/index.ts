@@ -2,5 +2,5 @@
 export { AuthService, type ChallengeState } from './auth.service'
 export { IdentityModule } from './identity.module'
 export type { AuthedRequest } from './jwt.strategy'
-export { accountNames } from './names'
+export { accountNames, activeClinicalStaff } from './names'
 export { type AccessClaims, authRequired, TokenService } from './tokens'

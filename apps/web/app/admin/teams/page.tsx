@@ -22,13 +22,19 @@ import { Plus, Users, X } from 'lucide-react-native'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { PageHead, Shell } from '@/components/Shell'
+import { RealTeamCoverage } from '@/components/teams/RealTeamCoverage'
+import { REAL_AUTH } from '@/lib/mode'
 
 type Team = CareTeam & { patientCount: number }
 
 // Two cards per row on lg: half the row minus half the 16px gap.
 const cardWidth = { default: '100%', lg: 'calc(50% - 8px)' } as never
 
-export default function TeamsPage() {
+export default function Page() {
+  return REAL_AUTH ? <RealTeamCoverage /> : <TeamsPage />
+}
+
+function TeamsPage() {
   const teams = useQuery(() => api.teams())
   // All statuses, so a locked member still shows in its team; only active doctors and nurses can be added.
   const staff = useQuery(() => api.staff())

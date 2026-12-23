@@ -73,7 +73,14 @@ const nav: NavItem[] = [
   },
   { href: '/admin', label: 'Tổng quan khoa', icon: LayoutDashboard, group: 'Quản trị', perm: 'report:view' },
   { href: '/admin/staff', label: 'Nhân sự', icon: Users, group: 'Quản trị', perm: 'user:read' },
-  { href: '/admin/teams', label: 'Nhóm điều trị', icon: UsersRound, group: 'Quản trị', perm: 'team:manage' },
+  // Real sign-in (M2-L11): the page is the team coverage report (head and admin); team editing is mock-only until L15a.
+  {
+    href: '/admin/teams',
+    label: 'Nhóm điều trị',
+    icon: UsersRound,
+    group: 'Quản trị',
+    perm: REAL_AUTH ? 'report:view' : 'team:manage',
+  },
   {
     href: '/admin/patient-accounts',
     label: 'Tài khoản người bệnh',

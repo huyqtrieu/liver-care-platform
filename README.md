@@ -108,15 +108,18 @@ Busy host port? Override, e.g. `POSTGRES_PORT=55432 VALKEY_PORT=56379 API_PORT=1
 
 NestJS 11, default port 3200 (override with `PORT`). Current endpoints:
 
-| Method | Path                   | Description                                                             |
-| ------ | ---------------------- | ----------------------------------------------------------------------- |
-| GET    | `/health`              | Liveness probe → `{ status: 'ok', uptime }` (public)                    |
-| POST   | `/v1/auth/staff/login` | Staff sign-in step 1: password → MFA challenge (public)                 |
-| POST   | `/v1/auth/staff/mfa`   | Step 2: TOTP → access JWT + refresh token (public)                      |
-| POST   | `/v1/auth/refresh`     | Refresh rotation with reuse detection (public)                          |
-| GET    | `/v1/patients`         | In-scope patients from PostgreSQL, `{data, pagination}` (`record:read`) |
-| GET    | `/v1/patients/:id`     | One patient; out of scope and missing both answer 404 (`record:read`)   |
-| GET    | `/v1/audit-events`     | Audit log, newest first, category/outcome/since filters (`audit:read`)  |
+| Method | Path                             | Description                                                                |
+| ------ | -------------------------------- | -------------------------------------------------------------------------- |
+| GET    | `/health`                        | Liveness probe → `{ status: 'ok', uptime }` (public)                       |
+| POST   | `/v1/auth/staff/login`           | Staff sign-in step 1: password → MFA challenge (public)                    |
+| POST   | `/v1/auth/staff/mfa`             | Step 2: TOTP → access JWT + refresh token (public)                         |
+| POST   | `/v1/auth/refresh`               | Refresh rotation with reuse detection (public)                             |
+| GET    | `/v1/patients`                   | In-scope patients from PostgreSQL, `{data, pagination}` (`record:read`)    |
+| GET    | `/v1/patients/:id`               | One patient; out of scope and missing both answer 404 (`record:read`)      |
+| GET    | `/v1/audit-events`               | Audit log, newest first, category/outcome/since filters (`audit:read`)     |
+| PATCH  | `/v1/patients/:id/team`          | Head moves a patient to another team, `version` checked (`patient:assign`) |
+| GET    | `/v1/reports/team-coverage`      | Active nurses/doctors and patients per team, counts only (`report:view`)   |
+| GET    | `/v1/reports/uncovered-patients` | Patients of teams with no active clinical staff (`patient:assign`)         |
 
 Build with `pnpm api:build` (→ `dist/`). Contracts: `packages/contracts/openapi/openapi.json`. Web and mobile still
 use the mock in `packages/core/src/api.ts` until they switch to the API. See `apps/api/README.md`.
