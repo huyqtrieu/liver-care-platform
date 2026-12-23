@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.33 |
+| Phiên bản | 1.34 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -59,6 +59,7 @@
 | 1.31 | 2026-12-23 | M2-L5: `apps/mobile/src/lib/api/` — client gọi API bằng Bearer (không qua BFF), token trong `expo-secure-store` (Expo web: chỉ trong bộ nhớ), refresh single-flight bằng `session-tokens.ts`, `X-Activity` theo loại request; chế độ thật bật khi build có `EXPO_PUBLIC_API_BASE_URL`; sau đăng nhập thật app chạy bằng tài khoản mock cùng vai trò kèm banner (cầu nối GAP-28 như web). Stack test cho phép CORS từ Expo web (8081/8082). |
 | 1.32 | 2026-12-24 | M2-L5: `apps/mobile/src/lib/api/` — client gọi API bằng Bearer (không qua BFF), token trong `expo-secure-store` (Expo web: chỉ trong bộ nhớ), refresh single-flight bằng `session-tokens.ts`, `X-Activity` theo loại request; chế độ thật bật khi build có `EXPO_PUBLIC_API_BASE_URL`; sau đăng nhập thật app chạy bằng tài khoản mock cùng vai trò kèm banner (cầu nối GAP-28 như web). Stack test cho phép CORS từ Expo web (8081/8082). | Bỏ vai trò cán bộ an toàn lâm sàng riêng (quyết định chủ dự án 2026-12-24; OQ-003 đóng): ký duyệt an toàn lâm sàng do khoa — Trưởng khoa hoặc người được ủy quyền. Không đổi yêu cầu khác. |
 | 1.33 | 2026-12-24 | Nhóm kiến trúc | M3.12b (GAP-20 đóng): gỡ route OCR tầng web `apps/web/app/api/ai/trich-xuat` và `OCR_SERVICE_URL` của `apps/web`; web đọc phiếu chỉ qua `POST /v1/documents/:id/extract` + `GET /v1/documents/:id/extraction` của `apps/api` (container 1, cổng FR-407 bước 1, ghi chú mục 3 và căn cứ hiện trạng cập nhật). |
+| 1.34 | 2026-12-23 | Nhóm kiến trúc | M4-BRD 1.0 (C-01): luồng (e) bước 2 bỏ số TTL token và cửa sổ vào phòng đã chép, trỏ SRS 6.8 (cửa sổ: OQ-050 Đóng; TTL: đề xuất cần duyệt — OQ-090) theo quy tắc "nguồn duy nhất" của SRS 6.8 và mục 0.2. |
 
 ### 0.2 Quy ước ID
 
@@ -331,7 +332,7 @@ Liver Care Platform là nền tảng **một monorepo pnpm, một ngôn ngữ Ty
 | # | Bước | Tham gia | Ràng buộc an toàn |
 |---|---|---|---|
 | 1 | Đặt/xác nhận lịch hẹn video | mobile/web → `apps/api` | Trạng thái `choXacNhan → daXacNhan → hoanTat/huy`; nhắc lịch push/cục bộ |
-| 2 | Xin token phòng | web/mobile → `apps/api` (`POST /v1/appointments/:aid/video-token`) | Guard `video:join` + lịch đúng bệnh nhân (phạm vi xác định từ `aid` → `patientId`) + audit; Next.js **không** tự cấp token; token TTL **min(2 giờ, thời điểm hết cửa sổ vào phòng + 60 phút)**, reconnect trong cửa sổ được cấp token mới; cửa sổ vào phòng 10 phút trước → 60 phút sau giờ hẹn (đề xuất cần duyệt) |
+| 2 | Xin token phòng | web/mobile → `apps/api` (`POST /v1/appointments/:aid/video-token`) | Guard `video:join` + lịch đúng bệnh nhân (phạm vi xác định từ `aid` → `patientId`) + audit; Next.js **không** tự cấp token; TTL token và cửa sổ vào phòng theo SRS 6.8 (cửa sổ: OQ-050 Đóng; TTL: đề xuất cần duyệt — OQ-090); reconnect trong cửa sổ được cấp token mới |
 | 3 | Kết nối phòng | web (`@livekit/components-react`) / mobile (`@livekit/react-native` 3.1.0) → LiveKit self-host trong nước (+ TURN tự host) | `roomName = "appt-{aid}"`; **E2EE bật** — thiết kế phân phối khóa (ai sinh, kênh phân phối, xoay khóa) chờ OQ-029; **chưa chứng minh** "server chỉ thấy ciphertext" |
 | 4 | Khám 1:1 | cả hai đầu | V1 chỉ **khám video 1:1**, không ghi hình (ghi hình/hội chẩn = P2, có đồng ý riêng; bản ghi lưu MinIO/vStorage nội địa) |
 | 5 | Kết thúc | `apps/api` | Ghi nhận `hoanTat`/`huy`; lộ trình P0 (demo) → P1 (V1: 1:1 E2EE trên LiveKit self-host trong nước) → P2 (hội chẩn/ghi hình có đồng ý) |
