@@ -1,12 +1,14 @@
 import {
   type AuthTokens,
+  authTokensSchema,
   type MfaChallenge,
+  mfaChallengeSchema,
   refreshBodySchema,
   staffLoginBodySchema,
   staffMfaBodySchema,
 } from '@liver-care/contracts'
 import { Body, Controller, HttpCode, Post } from '@nestjs/common'
-import { createZodDto } from 'nestjs-zod'
+import { createZodDto, ZodSerializerDto } from 'nestjs-zod'
 import { Public } from '../../common/public.decorator'
 import { AuthService } from './auth.service'
 import { MfaService } from './mfa'
@@ -28,6 +30,7 @@ export class AuthController {
   @Public()
   @Post('staff/login')
   @HttpCode(200)
+  @ZodSerializerDto(mfaChallengeSchema)
   login(@Body() body: StaffLoginBody): Promise<MfaChallenge> {
     return this.authService.login(body)
   }
@@ -35,6 +38,7 @@ export class AuthController {
   @Public()
   @Post('staff/mfa')
   @HttpCode(200)
+  @ZodSerializerDto(authTokensSchema)
   mfa(@Body() body: StaffMfaBody): Promise<AuthTokens> {
     return this.mfaService.verify(body)
   }
@@ -42,6 +46,7 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(200)
+  @ZodSerializerDto(authTokensSchema)
   refresh(@Body() { refreshToken }: RefreshBody): Promise<AuthTokens> {
     return this.tokenService.refresh(refreshToken)
   }

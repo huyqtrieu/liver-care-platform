@@ -1,12 +1,15 @@
 import {
   type PatientDetail,
   type PatientList,
+  patientDetailSchema,
   patientListQuerySchema,
+  patientListSchema,
   patientParamsSchema,
 } from '@liver-care/contracts'
-import { Controller, Get, Param, Query } from '@nestjs/common'
-import { createZodDto } from 'nestjs-zod'
+import { Controller, Get, Param, Query, Req } from '@nestjs/common'
+import { createZodDto, ZodSerializerDto } from 'nestjs-zod'
 import { RequirePerm } from '../../common/require-perm.decorator'
+import type { AuthedRequest } from '../identity'
 import { PatientsService } from './patients.service'
 
 class PatientListQuery extends createZodDto(patientListQuerySchema) {}
@@ -18,13 +21,15 @@ export class PatientsController {
 
   @RequirePerm('record:read')
   @Get()
-  findAll(@Query() query: PatientListQuery): PatientList {
-    return this.patientsService.findAll(query)
+  @ZodSerializerDto(patientListSchema)
+  findAll(@Query() query: PatientListQuery, @Req() req: AuthedRequest): Promise<PatientList> {
+    return this.patientsService.findAll(req.user, req.dbNow, query)
   }
 
   @RequirePerm('record:read')
   @Get(':id')
-  findOne(@Param() { id }: PatientParams): PatientDetail {
-    return this.patientsService.findOne(id)
+  @ZodSerializerDto(patientDetailSchema)
+  findOne(@Param() { id }: PatientParams, @Req() req: AuthedRequest): Promise<PatientDetail> {
+    return this.patientsService.findOne(req.user, req.dbNow, id)
   }
 }

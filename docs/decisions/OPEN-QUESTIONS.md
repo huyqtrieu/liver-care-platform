@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.7 (M1-L6 2026-12-23: OQ-077 giá trị tạm 5) |
+| Phiên bản | 1.8 (M1-L10 2026-12-23: OQ-083 tạm 404) |
 | Ngày | 2026-12-23 |
 | Chủ sở hữu sổ | PM (cập nhật); BA rà soát vết truy |
 | Phạm vi | Mọi câu hỏi mở / mục chờ chốt của BRD, SRS, ARCHITECTURE, DEPLOYMENT, TECH-STACK, HAZARD-LOG, TEST-STRATEGY |
@@ -11,6 +11,7 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 1.8 | 2026-12-23 | M1-L10: OQ-083 ghi lựa chọn tạm của người dùng — người bệnh ngoài phạm vi trả 404 `NOT_FOUND` giống hồ sơ không tồn tại, audit `denied`; trạng thái vẫn Mở, chờ PO + CNTT BV. |
 | 1.7 | 2026-12-23 | M1-L6: OQ-077 ghi giá trị tạm 5 lần/challenge do người dùng chọn (cấu hình được qua `MFA_MAX_ATTEMPTS`); trạng thái vẫn Mở, chờ CSO + CNTT BV. Lần sai TOTP chưa tính vào bộ đếm khóa (bộ đếm làm ở M2). |
 | 1.6 | 2026-12-23 | M1-L15 (spike S2): OQ-010 ghi đề xuất kết luận — giữ BullMQ 6.9, Valkey chính, backend PostgreSQL của BullMQ là đích chuyển thủ công — kèm link ARCHITECTURE mục 10.2; trạng thái vẫn Mở, chờ Nhóm dự án. |
 | 1.5 | 2026-12-22 | Review BRD lát M1-L1a (workflow brd-to-pr — id dạng UUID trong contracts): thêm OQ-084 (UUID nil/max trong `idSchema`, id chữ thường cho so sánh `===`, `z.uuid()` hay `z.guid()`); thêm OQ-084 vào dòng ưu tiên tuần. |
@@ -56,7 +57,7 @@
 | OQ-066 | **Sản phẩm object storage cho phương án B (on-prem)**: giấy phép/phân phối MinIO đã thay đổi, image `minio/minio` không còn kéo ẩn danh từ Docker Hub (môi trường dev local đang dùng image Chainguard) — chọn sản phẩm S3-compatible có hỗ trợ dài hạn | FR-401, NFR-017 | CNTT BV | M1 | Mở | Mới (audit R2); DEPLOYMENT 1.3 §11 |
 | OQ-077 | **Giới hạn số lần thử TOTP trên mỗi challenge** ở `/v1/auth/staff/mfa` (đề xuất 5 lần rồi hủy challenge, trả 429 `RATE_LIMITED`). **Tạm (người dùng 2026-12-23): 5, cấu hình qua `MFA_MAX_ATTEMPTS` (M1-L6) — vẫn chờ CSO + CNTT BV chốt;** lần sai TOTP có tính vào bộ đếm khóa FR-1003 không | FR-1001, FR-1003, NFR-015, SRS 6.8 | CSO + CNTT BV | M1 (trước T6) | Mở | Mới (review CP1 2026-12-22 — SEC-05, BA-06, TL-15) |
 | OQ-080 | **Thời hạn lưu dữ liệu hàng đợi**: outbox đã phát / `processed_events` / DLQ (đề xuất 30 / 30 / 14 ngày); dữ liệu này chứa `patientId` + loại sự kiện = dữ liệu cá nhân liên quan sức khỏe | NFR-077, NFR-074, SRS 6.8 | Pháp chế + CNTT BV | M1 (trước T9; giá trị tạm cấu hình được) | Mở | Mới (review CP1 2026-12-22 — SEC-08, RA-13) |
-| OQ-083 | **Tài nguyên/người bệnh ngoài phạm vi trả 403 `SCOPE_DENIED` hay 404 `NOT_FOUND`** (404 không lộ sự tồn tại của hồ sơ) — đề xuất 404 | FR-1006, FR-1404 | PO + CNTT BV | M1 (trước T8) | Mở | Mới (review CP1 2026-12-22 — BA-10) |
+| OQ-083 | **Tài nguyên/người bệnh ngoài phạm vi trả 403 `SCOPE_DENIED` hay 404 `NOT_FOUND`** (404 không lộ sự tồn tại của hồ sơ) — đề xuất 404. **Tạm (người dùng 2026-12-23): 404, đã làm ở M1-L10 — vẫn chờ PO + CNTT BV chốt** | FR-1006, FR-1404 | PO + CNTT BV | M1 (trước T8) | Mở | Mới (review CP1 2026-12-22 — BA-10) |
 | OQ-084 | **Định dạng id UUID trong contracts — ba điểm còn mở** (đề xuất, chờ Tech lead): (a) `idSchema` (`z.uuid()`) hiện nhận UUID nil (`00000000-…`) và max (`ffffffff-…`) — có từ chối làm id thực thể không; (b) `z.uuid()` nhận chữ hoa, PostgreSQL trả chữ thường — cần quy ước id chữ thường (canonical) cho mọi so sánh `===` giữa id từ request và id từ DB, gồm hàm `canManageUser` trong `packages/core/src/access.ts` (khóa tự sửa tài khoản của chính mình, FR-901) có thể bị lách bằng id viết hoa từ L1b trở đi; sửa trong `access.ts` cần FR SRS + test biên, hoặc chuẩn hóa chữ thường ngay ở contracts; (c) dùng `z.uuid()` (RFC 9562) hay `z.guid()` | FR-901, FR-1006, FR-1401 | Tech lead | M1 (trước T4a — L1b) | Mở | Mới (review BRD M1-L1a 2026-12-22) |
 | OQ-012 | **Phương án triển khai**: Cloud nội địa (A) / On-prem (B) / Hybrid (C — khuyến nghị); staging dựng khi chốt phương án | Hạ tầng V1 (DEPLOYMENT) | BGĐ + CNTT BV | M2 | Mở | DEPLOYMENT #1 |
 | OQ-013 | **Cấp độ an toàn thông tin**: đề xuất cấp độ 3 (kèm phương án cấp độ 4) theo NĐ 85/2016 + TT 12/2022/TT-BTTTT; chốt cấp độ trước M2, hồ sơ cấp độ được phê duyệt trước M8 | NFR-017, BR-45 | CNTT BV + cơ quan chủ quản | M2 | Mở | BRD §14 #29 (phần ATTT); SRS O-17 (phần ATTT); DEPLOYMENT #2 |
