@@ -10,6 +10,7 @@ WORKDIR /repo
 # Same hoisted layout as local dev (.npmrc) — the web build is proven on it. Only the standalone output ships,
 # so installing the whole workspace here costs build time, not image size.
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./
+COPY apps/ai-extractor/package.json apps/ai-extractor/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY apps/mobile/package.json apps/mobile/
