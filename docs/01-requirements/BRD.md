@@ -5,7 +5,7 @@
 **Đối tượng:** trẻ em < 12 tuổi (PELD) và người bệnh ≥ 12 tuổi (MELD 3.0)
 **Chuẩn tài liệu:** BABOK v3 — mô tả sản phẩm đích V1
 
-> Tài liệu này mô tả **sản phẩm đích V1**, không còn là bản bàn giao (handover) prototype. Nguồn căn cứ: `FEATURES.md`, `README.md`, `DESIGN.md`, `docs/01-requirements/SRS.md`, `docs/02-architecture/TECH-STACK.md`, các ADR tại `docs/02-architecture/ARCHITECTURE.md` mục 10 (nghiên cứu ban đầu đã chuyển `docs/archive/` — chỉ là lịch sử, không dùng để triển khai), `packages/core/src/{types,access,triage,peld,meld}.ts`. Hiện trạng prototype được tóm tắt tại mục 13 (Phụ lục). **Mã nguồn hiện tại là prototype, không phải chuẩn của bản đích:** đặc tả đích V1 là SRS (gồm SRS 6.7 — bảng quyền đích); sai lệch giữa prototype và đặc tả ghi vào `docs/04-quality/PROTOTYPE-GAPS.md`.
+> Tài liệu này mô tả **sản phẩm đích V1**, không còn là bản bàn giao (handover) prototype. Nguồn căn cứ: `FEATURES.md`, `README.md`, `DESIGN.md`, `docs/01-requirements/SRS.md`, `docs/02-architecture/TECH-STACK.md`, các ADR tại `docs/02-architecture/ARCHITECTURE.md` mục 10 (nghiên cứu ban đầu đã gỡ khỏi repo — chỉ là lịch sử, xem `git show 7f3a3bd:docs/archive/<tệp>`), `packages/core/src/{types,access,triage,peld,meld}.ts`. Hiện trạng prototype được tóm tắt tại mục 13 (Phụ lục). **Mã nguồn hiện tại là prototype, không phải chuẩn của bản đích:** đặc tả đích V1 là SRS (gồm SRS 6.7 — bảng quyền đích); sai lệch giữa prototype và đặc tả ghi vào `docs/04-quality/PROTOTYPE-GAPS.md`.
 >
 > Lưu ý: một số nguồn dẫn từng trích dẫn Nghị định 13/2023/NĐ-CP (đã hết hiệu lực từ 01/01/2026) — đã đồng bộ sang Luật 91/2025/QH15 + Nghị định 356/2025/NĐ-CP ngày 2026-12-20; kiểm tra `grep '13/2023'` (mọi kết quả phải kèm cụm "đã hết hiệu lực") là bước nghiệm thu định kỳ, xem NFR-070 (SRS).
 
@@ -16,8 +16,8 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Yêu cầu Nghiệp vụ (BRD) — Liver Care Platform |
-| Phiên bản | 2.9 |
-| Ngày | 2026-12-22 |
+| Phiên bản | 2.10 |
+| Ngày | 2026-12-23 |
 | Người soạn | Nhóm phân tích nghiệp vụ |
 | Trạng thái | Chờ phê duyệt |
 | Chuẩn tham chiếu | BABOK v3 |
@@ -38,6 +38,7 @@
 | 2.7 | 2026-12-22 | Nhóm phân tích nghiệp vụ | Áp dụng audit đa vai trò vòng 2 (2026-12-22): sinh lại vết truy mục 11 từ SRS 5.1 (nguồn chuẩn), gồm BR mới đưa vào SRS (BR-16/17/79 ↔ FR-209/FR-1207, BR-29 ↔ NFR-018/019/035/076, BR-77, BR-78, BR-90 ↔ FR-109, BR-91 ↔ FR-408/409, BR-92 ↔ FR-1701…FR-1705); thí điểm M8 dùng dữ liệu thật → mọi điều kiện dữ liệu thật (DPIA, kết luận SaMD, hazard log đã ký, pentest, hồ sơ ATTT, ký duyệt bộ luật triage, số trực thật) phải xong **trước M8**; kênh dự phòng SMS/ZNS kích hoạt khi push không khả dụng **hoặc** cảnh báo Nguy hiểm chưa ack sau T phút (SRS FR-1206 là chuẩn); RPO ≤ 1 giờ (PITR) là mục tiêu đề xuất, RTO 4 h xung đột ngân sách downtime (OQ-014/OQ-015); uptime 24/7 phụ thuộc quyết định mô hình vận hành (OQ-048); quyền mới `patient:create`, `alert:ack`, `ruleset:approve`, `staff:approve`, `access:review` (tổng 33 quyền); SRS là đặc tả đích, code hiện tại là prototype — khoảng cách ghi tại `docs/04-quality/PROTOTYPE-GAPS.md`; sprint 0, định nghĩa M1 thống nhất, SMS brandname trước M2, nhân sự từ M1 (OQ-001); thống nhất cách đo baseline BR-43; câu hỏi mở dẫn chiếu OQ-xxx. |
 | 2.8 | 2026-12-22 | Nhóm phân tích nghiệp vụ | Audit sẵn sàng phát triển (2026-12-22): bỏ tham chiếu TRD (chuyển contract-first/OQ), research chuyển docs/archive, SRS 6.8 là nguồn hằng số duy nhất, envelope lỗi `code` bắt buộc + NOT_FOUND/VERSION_CONFLICT/INVALID_TRANSITION/INTERNAL_ERROR. |
 | 2.9 | 2026-12-22 | Nhóm phân tích nghiệp vụ | Áp dụng review kiến trúc CP1 đa vai trò (2026-12-22), khớp SRS 2.9, ARCHITECTURE 1.12, DEPLOYMENT 1.6, HAZARD-LOG 1.2, OPEN-QUESTIONS 1.4: 13.2 dòng M1 cập nhật — F1 nền api, E1 khung module + event envelope (ADR-017), event bus tối thiểu (outbox + relay + `processed_events`) làm sau kết luận spike S2, checkpoint có cổng quyết định kiến trúc, kiểm tra local thay "CI xanh" cho tới khi bật CI (OQ-060); 9.2 thêm dẫn chiếu rủi ro event bus tới HAZARD-LOG HZ-48…HZ-53; mục 11 sinh lại từ SRS 5.1 bản 2.9 (NFR-036, NFR-077). |
+| 2.10 | 2026-12-23 | Nhóm phân tích nghiệp vụ | Gỡ `docs/archive/` (5 khảo sát cũ) khỏi repo 2026-12-23, không đổi yêu cầu; bản cũ xem `git show 7f3a3bd:docs/archive/<tệp>`. |
 
 ### 0.2 Quy ước ID
 

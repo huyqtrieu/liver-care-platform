@@ -4,7 +4,7 @@
 **Đơn vị:** Khoa Gan mật tụy & Ghép gan – Bệnh viện Nhi Đồng 2 (Việt Nam)
 **Đối tượng:** trẻ em < 12 tuổi (PELD) và người bệnh ≥ 12 tuổi (MELD 3.0)
 **Chuẩn tài liệu:** IEEE 830-1998 — mô tả **sản phẩm đích V1**
-**Phiên bản:** 2.11
+**Phiên bản:** 2.12
 **Ngày:** 2026-12-23
 **Trạng thái:** Chờ phê duyệt
 
@@ -43,6 +43,7 @@
 | 2.9 | 2026-12-22 | Nhóm phân tích nghiệp vụ | Áp dụng review kiến trúc CP1 đa vai trò (2026-12-22), khớp ARCHITECTURE 1.12 (ADR-017, ADR-012), DEPLOYMENT 1.6, HAZARD-LOG 1.2, OPEN-QUESTIONS 1.4: FR-1207/FR-205/FR-209 — `DangerAlert` tạo **cùng giao dịch** với `SymptomReport` (triage đồng bộ ở server), chỉ thông báo phát qua outbox (quyết định người dùng U1; đề xuất, chờ CSO + khoa xác nhận qua hazard log HZ-01); NFR-035/FR-1205 — chống trùng phía consumer bằng `processed_events(consumer, eventId)`, phía producer bằng ràng buộc duy nhất + `Idempotency-Key`, `jobId` BullMQ chỉ là tối ưu, sự kiện đã commit được phát lại từ outbox khi Redis/worker gián đoạn; FR-1009/FR-1404/danh mục mã — mọi 401 về phiên dùng `AUTH_REQUIRED` kèm `details.reason` (`accessExpired`/`idle`/`sessionMax`/`refreshReused`), `MFA_REQUIRED` chỉ cho bước 2 TOTP đang chờ, header `X-Activity` khai trong contract, phản hồi token có `idleExpiresAt` + `sessionExpiresAt` (FR-1002); FR-1001 — giới hạn thử TOTP theo challenge (OQ-077), bỏ 403 `ACCOUNT_LOCKED` ở bước TOTP tới khi đóng OQ-070; FR-1003 — phạm vi đếm lockout (OQ-078, HZ-53); FR-1006/`NOT_FOUND` — 403 hay 404 cho tài nguyên ngoài phạm vi (OQ-083); mục 4.1 — chuyển trạng thái không hợp lệ do hệ thống/consumer bỏ qua + audit; thêm **NFR-036** ngân sách độ trễ "báo cáo Nguy hiểm → thông báo đầu tiên" (chưa có số — OQ-079) và **NFR-077** phân loại + thời hạn lưu dữ liệu hàng đợi (OQ-080); 6.8 thêm 2 hằng số chưa chốt (thử TOTP, lưu dữ liệu hàng đợi); NFR-061 thêm cảnh báo vận hành độ trễ outbox/DLQ; bỏ dòng `INTERNAL_ERROR` trùng và ghi chú `errorCodeSchema` đã lỗi thời (BA-15); cập nhật 5.1 cho NFR-036, NFR-077. FR-1204: data push chỉ mang id thông báo mờ + điều hướng, không `patientId` thật (SEC-13; loại sự kiện chờ OQ-031). |
 | 2.10 | 2026-12-22 | Nhóm phân tích nghiệp vụ | Áp dụng code review M1 (2026-12-22): danh mục `code` FR-1404 thêm `BAD_REQUEST` (4xx khác — 413/415…), 17 mã; envelope không phản chiếu thông điệp framework/thư viện (SEC-11). Khớp ARCHITECTURE 1.13, HAZARD-LOG 1.3. |
 | 2.11 | 2026-12-23 | Nhóm phân tích nghiệp vụ | M1-L16a (đồng bộ hiện trạng, không đổi yêu cầu): ghi chú mục 4 về `patient.interface.ts` cập nhật — `apps/api` đã đọc/trả người bệnh theo contract từ bảng `patients` (M1-L10); bảng thuộc tính khớp phiên bản ở dòng tiêu đề (trước đó ghi 2.9). |
+| 2.12 | 2026-12-23 | Nhóm phân tích nghiệp vụ | Gỡ `docs/archive/` (5 khảo sát cũ) khỏi repo 2026-12-23, không đổi yêu cầu; bản cũ xem `git show 7f3a3bd:docs/archive/<tệp>`. |
 
 ### 0.2 Quy ước ID
 
@@ -138,10 +139,10 @@ Tài liệu này đặc tả đầy đủ các yêu cầu của **sản phẩm �
 | `README.md` | Kiến trúc, route web, pipeline AI, lệnh chạy |
 | `DESIGN.md` | Hệ thống thiết kế, token, 8 nguyên tắc thiết kế |
 | `docs/02-architecture/TECH-STACK.md` | Ma trận stack đích + quy trình contract-first (nguồn mục 2.1, 2.4, 3.4) |
-| `docs/02-architecture/ARCHITECTURE.md` mục 10 (ADR-002, ADR-010) | Contract-first `@liver-care/contracts`, convention `/v1`, envelope lỗi (lịch sử: `docs/archive/api-contracts.md`) |
-| `docs/02-architecture/ARCHITECTURE.md` (ADR-003, ADR-004, ADR-008, ADR-011, ADR-012) | Kiến trúc NestJS, DB/ORM, auth & phân quyền, queue, storage, observability (lịch sử: `docs/archive/backend-architecture.md`) |
-| `docs/02-architecture/TECH-STACK.md`, ADR-005/ADR-006/ADR-009/ADR-016 | Push/upload/video trên web (Next 16) và mobile (Expo 58) (lịch sử: `docs/archive/web-native-features.md`, `docs/archive/mobile-native-features.md`) |
-| `docs/02-architecture/TECH-STACK.md` | Quy tắc dùng thư viện thay tự viết, không moment/lodash (lịch sử: `docs/archive/lib-reuse-audit.md`) |
+| `docs/02-architecture/ARCHITECTURE.md` mục 10 (ADR-002, ADR-010) | Contract-first `@liver-care/contracts`, convention `/v1`, envelope lỗi |
+| `docs/02-architecture/ARCHITECTURE.md` (ADR-003, ADR-004, ADR-008, ADR-011, ADR-012) | Kiến trúc NestJS, DB/ORM, auth & phân quyền, queue, storage, observability |
+| `docs/02-architecture/TECH-STACK.md`, ADR-005/ADR-006/ADR-009/ADR-016 | Push/upload/video trên web (Next 16) và mobile (Expo 58) |
+| `docs/02-architecture/TECH-STACK.md` | Quy tắc dùng thư viện thay tự viết, không moment/lodash |
 | `packages/core/src/types.ts` | Mô hình miền (nguồn mục 4) |
 | `packages/core/src/{triage,peld,meld}.ts` | Logic phân loại và chấm điểm (nguồn Phụ lục 6.1–6.4) |
 | `packages/core/src/access.ts` | Ma trận quyền `can()`/`PERMS`/`grants` — hiện thực prototype; Phụ lục 6.7 là chuẩn |
@@ -1139,7 +1140,7 @@ Chính sách xác thực (`authPolicy`): mật khẩu ≥ 12 ký tự; 5 lần s
 
 | Hằng số | Giá trị (trạng thái) | Nguồn |
 |---|---|---|
-| Presigned POST (upload, có `content-length-range` ≤ 20 MB) / GET | **60 giây** | FR-1101, FR-1104, NFR-007; ADR-006 (lịch sử: `docs/archive/backend-architecture.md` §7.1) |
+| Presigned POST (upload, có `content-length-range` ≤ 20 MB) / GET | **60 giây** | FR-1101, FR-1104, NFR-007; ADR-006 |
 | JWT access | **15 phút** (TTL tuyệt đối) | FR-1002, NFR-014 |
 | Break-glass | **4 giờ** | FR-1007, NFR-011 |
 | Lời mời nhân viên | **72 giờ** | FR-1004 |

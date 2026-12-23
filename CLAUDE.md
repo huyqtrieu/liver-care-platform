@@ -19,6 +19,8 @@ Liver-transplant outpatient follow-up platform (Bệnh viện Nhi Đồng 2). pn
 - Repo has a GitHub remote `origin` set up by the owner; agents never push. GitHub Actions CI runs on PRs and on `main` (OQ-060 still open), but
   still run checks locally before every commit:
   `pnpm typecheck && pnpm test && pnpm lint`.
+- Commits and PRs carry only the human author: no AI `Co-Authored-By` trailer, no "Generated with …" line, no AI
+  git author/committer. Work on a branch off `main`; never rewrite history that is already on `origin`.
 - Triage thresholds, PELD/MELD formulas and permission grants (`packages/core/src/access.ts`) are clinical/security
   logic: change only with a matching SRS requirement and a test; triage changes also need the hazard log
   (`docs/04-quality/HAZARD-LOG.md`) and clinical sign-off.
@@ -29,7 +31,11 @@ Liver-transplant outpatient follow-up platform (Bệnh viện Nhi Đồng 2). pn
   `.dockerignore` keeps it out of images.
 - No external data egress beyond the allowlist in DEPLOYMENT (no foreign AI APIs; OCR is the hospital's internal server).
 - Docs are Vietnamese; when editing a versioned doc, bump its version and add a history row.
-- CodeGraph index (`.codegraph/`, local, gitignored except its `.gitignore`): query it before grep/reading files.
+- Local only, never commit (all gitignored): `client-docs/`, `.env*`, `.mcp.json` (copy `.mcp.example.json`),
+  `reports/` (design-review PDF/HTML), agent tooling (`.agents/`, `.claude/agents/`, `.claude/skills/`,
+  `.claude/settings.local.json`, `.dsh/`, `skills-lock.json`), `.archify/`, `.venv/`. Superseded docs are deleted,
+  not archived: git history keeps them (old research: `git show 7f3a3bd:docs/archive/<file>`).
+- CodeGraph index (`.codegraph/`, local, gitignored except its `.gitignore`; exclusions in `codegraph.json`): query it before grep/reading files.
   lefthook runs `codegraph sync` after pull, rebase, checkout and commit; uncommitted edits sync on the next of those
   (or run `codegraph sync`). New clone: `codegraph init -y`.
 - `apps/web/AGENTS.md` and `apps/mobile/AGENTS.md` hold framework-specific rules — read them before touching those apps.

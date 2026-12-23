@@ -29,3 +29,14 @@ client-docs/
 
 # Archify diagram sources (local tool output; rendered diagrams live in docs/02-architecture/diagrams)
 .archify/
+
+# Local agent tooling (installed skills/agents; not part of the product)
+.agents/
+.claude/agents/
+.claude/skills/
+.claude/settings.local.json
+.dsh/
+skills-lock.json
+
+# Design-review reports (PDF/HTML/screenshots): kept locally, not versioned
+reports/

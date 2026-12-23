@@ -15,4 +15,4 @@ pnpm --filter @liver-care/contracts test       # schema tests + openapi.json dri
 - `src/common/` — shared building blocks (ids, datetime, error envelope, pagination).
 - `src/<domain>/<entity>.schema.ts` — pure zod schemas.
 - `src/<domain>/<entity>.route.ts` — OpenAPI registration, imported **only** by `openapiDocument.ts` (`openapi.ts` is the CLI that writes the file).
-- Contract-first workflow & conventions: `packages/contracts/src/` + `docs/02-architecture/TECH-STACK.md` (historical rationale: `docs/archive/api-contracts.md`).
+- Contract-first workflow & conventions: `packages/contracts/src/` + `docs/02-architecture/TECH-STACK.md`.
