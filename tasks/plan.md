@@ -82,8 +82,10 @@ cho tới khi bật CI (OQ-060).
 
 - Token theo lịch hẹn (`video:join`, `VIDEO_WINDOW_CLOSED`) · LiveKit + TURN tự host (profile `video`) · UI web/mobile
 - Thoát: gọi video thật theo lịch hẹn. E2EE chờ OQ-029.
-- Task chi tiết: [M4-BRD](../docs/01-requirements/milestones/M4-BRD.md) 1.0 (L1…L15, gồm L7a/L7b/L7c; gộp lịch hẹn FR-601/FR-602 theo quyết định người dùng 2026-12-23). Code bắt đầu sau khi M2 xong.
+- Task chi tiết: [M4-BRD](../docs/01-requirements/milestones/M4-BRD.md) 1.1 (L1…L15, gồm L7a/L7b/L7c; gộp lịch hẹn FR-601/FR-602 theo quyết định người dùng 2026-12-23).
+- Trạng thái (2026-12-24): L1…L15 đã làm trên chuỗi nhánh `feat/m4-*` (chưa merge, chưa push). Kiểm thoát local đạt (M4-BRD mục 11): test theo vai trò và test biên xanh, gọi web hai chiều qua TURN ép relay, hủy lịch đóng phòng, không ghi hình, chặn LiveKit Cloud. FR-1304 đóng; FR-1301, FR-1303, FR-603 chưa đóng; ký duyệt chờ CSO + khoa.
 - Phần còn lại sau thoát M4 (M4-BRD mục 9): FR-1303 bật cờ E2EE + kiểm "server không giải mã được" sau OQ-029 (đóng GAP-34; trước M8 — BR-45); kiểm staging của FR-1301 (media trong lãnh thổ VN, TURN/TLS) sau OQ-028/OQ-012 (D-24 của M4-BRD); đá người mất quyền khỏi phòng video theo HZ-51 — task/milestone theo OQ-093. FR-603 đóng khi FR-1301 và FR-1303 đóng.
+- Phần còn lại ghi ở M4-L15 (có chủ): (1) kiểm tay bác sĩ web ↔ người chăm sóc trên app dev build, máy Android thật (iOS tùy chọn), kể cả ép relay và E2EE web ↔ app khi bật cờ — nhóm phát triển, khi có thiết bị; (2) kiểm thoát staging: media trong lãnh thổ VN, TURN/TLS, ép relay với cấu hình mạng thật (không phải NAT Docker Desktop) — CNTT BV + nhóm phát triển, sau OQ-028/OQ-012 (D-24); (3) trang phòng web cập nhật trạng thái khi lịch bị hủy lúc đang gọi — đề xuất, chờ PO + khoa; (4) câu hỏi mở OQ-094 (khóa idle trong cuộc gọi), OQ-095 (D-30), OQ-096 (outcome audit), OQ-029 (dạng khóa ADR-018), OQ-080 (`video_webhook_events`).
 
 ### M5 — Push + kênh dự phòng + ack/leo thang
 

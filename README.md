@@ -232,7 +232,10 @@ docker compose --profile video stop livekit
   (TURN), 50000–50100/udp (WebRTC), 30000–30050/udp (relay TURN). Kiểm từ máy khác: `curl http://<IP LAN>:7880`.
 - Webhook về API: mặc định `http://host.docker.internal:3200/v1/video/livekit-webhook` (API chạy trên máy); với
   profile `app` đặt `LIVEKIT_WEBHOOK_URL=http://api:3200/v1/video/livekit-webhook`. Route webhook làm ở M4-L7b.
-- TURN/TLS (cần chứng chỉ) và kiểm ép relay thuộc staging (OQ-028, M4-L15).
+- Kiểm ép relay local (M4-L15): client đặt `iceTransportPolicy: 'relay'` (`rtcConfig` của `livekit-client`). Trên
+  Docker Desktop SFU trả lời từ IP container chứ không từ `NODE_IP`, nên TURN loại gói và cuộc gọi ép relay không nối
+  được với `NODE_IP=127.0.0.1`: đặt `NODE_IP` = IP cố định của container (mạng compose riêng) và cho trình duyệt gọi
+  TURN qua `127.0.0.1:3478`. TURN/TLS (cần chứng chỉ) và kiểm lãnh thổ VN thuộc staging (OQ-028).
 - App người chăm sóc (M4-L11): phòng gọi dùng `@livekit/react-native`, chỉ chạy trên dev build local (D-14, không EAS,
   không Expo Go): `cd apps/mobile && EXPO_PUBLIC_API_BASE_URL=http://<IP LAN>:13200 npx expo run:android` (hoặc
   `run:ios`); `ios/`, `android/` sinh bằng prebuild, không commit. Bundle id/package `dev.livercare.mobile` là id dev

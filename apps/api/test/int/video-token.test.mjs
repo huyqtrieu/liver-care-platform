@@ -204,6 +204,9 @@ test('SRS 6.7 / D-35: each role with video:join → 200, token carries identity,
     assert.equal(claims.video.room, `appt-${appt.ok}`, key)
     assert.equal(claims.video.roomJoin, true, key)
     assert.notEqual(claims.video.canUpdateOwnMetadata, true, `${key}: never canUpdateOwnMetadata (D-04)`)
+    // FR-1301 / M4-L15: no recording/egress or admin rights in a room token (recording is P2, FR-1304).
+    for (const g of ['roomRecord', 'roomAdmin', 'roomCreate', 'roomList', 'ingressAdmin'])
+      assert.notEqual(claims.video[g], true, `${key}: no ${g}`)
     assert.deepEqual(claims.attributes, { accountId: who[key].id, role: who[key].role, accessBasis: basis }, key)
     assert.equal(claims.metadata, undefined, key)
     // No patient data anywhere in the signed payload (D-04), even when the caregiver account is named after the child.

@@ -2,8 +2,8 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.0 |
-| Ngày | 2026-12-23 |
+| Phiên bản | 1.1 |
+| Ngày | 2026-12-24 |
 | Nguồn | [BRD](../BRD.md) 2.10 mục 13.2, [MOSCOW-PROPOSAL](../MOSCOW-PROPOSAL.md) (2026-12-22, đề xuất — chờ OQ-076), [SRS](../SRS.md) 2.12 (bảng thuộc tính còn ghi 2.11; mục 3.2.6, 3.2.13, 3.2.14 bảng mã lỗi FR-1404, 3.2.19 FR-1704, 4 mô hình dữ liệu `Appointment`, 4.1a, Phụ lục 6.7, 6.8), `tasks/plan.md` (mục M4, M5, "Nghiệp vụ lõi"), `spec/capability-map-m4.md` (đã duyệt 2026-12-23), `tasks/plan-m4.md` (mục 2, mục 3 sổ C-01…C-11), [M1-BRD](./M1-BRD.md) 1.0, [M2-BRD](./M2-BRD.md) 1.2, OPEN-QUESTIONS 1.18, TECH-STACK 1.14 (mục 6.3), DEPLOYMENT 1.9 (giống nhau ở base và nhánh M2). Tài liệu đã đổi trên nhánh M2 đang làm: PROTOTYPE-GAPS 1.10 ở base `55fd00b` → 1.14, HAZARD-LOG 1.17 → 1.22, ARCHITECTURE 1.26 → 1.31 (ADR-005, ADR-010, ADR-011, ADR-017, luồng (e), RK-11) tại `5629ff3` (M2-L7, commit mới nhất ở checkout `liver-care-platform`, nhánh `feat/m2-l7-record-permissions`; M2-L5 là `91fba21`, M2-L17 là `6a46e32`). Số liệu đọc ngày 2026-12-23 sau `5629ff3`, đọc lại khi ghi tài liệu này (mục 8) |
 | Phụ thuộc milestone | M2 (xong toàn bộ — danh sách tối thiểu ở mục 8). Chưa có ở base `55fd00b`: M2-L5 (commit `91fba21`, chưa merge; đã nối đăng nhập OTP thật của người chăm sóc vào app mobile — phụ thuộc D-34 đã thỏa trên nhánh M2, còn chờ merge), M2-L17 (commit `6a46e32`, chưa merge). M2-L4, M2-L8a, M2-L8c có ở `55fd00b` nhưng chưa vào `main`. M1 (outbox, audit, guard, `scopeFilter`) |
 | Trạng thái | Chờ phê duyệt |
@@ -13,6 +13,7 @@
 | Phiên bản | Ngày | Người soạn | Mô tả thay đổi |
 |---|---|---|---|
 | 1.0 | 2026-12-23 | Nhóm phân tích nghiệp vụ (workflow Muster milestone-brd) | Tạo mới sau ba vòng review chéo (truy vết, an toàn lâm sàng, task) và gate approve-brd. Phạm vi M4 theo BRD 13.2 (FR-1301…FR-1304) cộng lịch hẹn FR-601/FR-602 theo quyết định người dùng 2026-12-23; E2EE (FR-1303) code sau cờ mặc định tắt, OQ-029 mở (SRS deviation, GAP-34). Vòng 1 (brd-review-r1: 2 Critical, 15 Important) và 8 quyết định chủ dự án: FR-602 chặn thoát; FR-603/FR-1301 không đóng ở M4; HZ-51 trong video là tồn dư + OQ-093; vào phòng qua break-glass/`head`/`onCall` có hiện căn cứ truy cập; audit vào/rời phòng; đầu phòng hiện họ tên + ngày sinh; `SCOPE_DENIED` + `otherDevice`; sửa DEPLOYMENT dòng M4 (C-18). Vòng 2 (brd-review-r2: 1 Critical, 4 Important) và 3 quyết định chủ dự án: webhook L7b có chữ ký là SRS deviation FR-1006 (C-20); tách L7 thành L7a/L7b/L7c, facade `removeParticipant(patientId, accountId)`; quy tắc gộp sổ dùng chung khi task song song; break-glass hết hạn giữa cuộc gọi và căn cứ truy cập cũ gộp vào OQ-093, OQ-092. Vòng 3 (brd-review-r3: duyệt kèm 15 sửa khi viết, đã áp dụng khi ghi). Khi ghi: HZ-NEW-1…4 thành HZ-63…HZ-66; OQ-090…OQ-093, GAP-34…GAP-36 vào sổ; sửa ARCHITECTURE (C-01), DEPLOYMENT (C-18), TECH-STACK (C-19), M2-BRD (D-34), `tasks/plan.md` (mục 9). Chỉ tài liệu; code bắt đầu sau khi M2 xong. |
+| 1.1 | 2026-12-24 | Nhóm phát triển (M4-L15) | Thêm mục 11: kết quả kiểm thoát M4 — (a), (b) đạt; (c) đạt phần web trên local kèm ép relay, phần app trên máy thật chưa kiểm; không ghi hình, chặn LiveKit Cloud, lộ trình FR-1304 khớp. FR-1304 đóng; FR-1301, FR-1303, FR-603 chưa đóng. Phát hiện mới ghi ở OQ-094…OQ-096. Ký duyệt chờ CSO + khoa. |
 
 ## Thuật ngữ
 
@@ -424,3 +425,42 @@ Kiểm tra bắt buộc mỗi task: `pnpm typecheck && pnpm test && pnpm lint`.
 | C-20 (mới, vòng 3) | Webhook LiveKit của L7b là route không cần access token; SRS FR-1006 ghi danh sách endpoint công khai "chỉ gồm `/health`, đăng nhập, xác minh MFA, làm mới token, gửi/xác minh OTP, kích hoạt lời mời". ARCHITECTURE (bảng ARC-03 và luồng video) đã tính tới đường webhook, SRS chưa | SRS FR-1006, FR-1404; ARCHITECTURE; D-36 | Quyết định chủ dự án vòng 2 (2026-12-23): giữ L7b; route `POST /v1/video/livekit-webhook` xác thực bằng chữ ký LiveKit (`WebhookReceiver`), không JWT; ghi SRS deviation FR-1006 (mục 9), gồm 401 `AUTH_REQUIRED` + reason `webhookSignature`; BA thêm "webhook LiveKit có chữ ký" vào FR-1006 — đề xuất, chờ BA + PO; CSO xem cùng HZ-64 |
 
 Sổ này mở: vòng review sau thêm dòng C-21…, không xóa dòng cũ.
+
+## 11. Kết quả kiểm thoát (L15, 2026-12-24)
+
+Chuỗi nhánh `docs/m4-brd` → `feat/m4-l1-…` → … → `feat/m4-l14-e2ee-mobile` → `feat/m4-l15-exit-check`, mỗi task một commit. Kiểm trên đỉnh chuỗi (gồm L1…L14), **chưa merge vào `main`, chưa push**; khi merge phải chạy lại (a), (b) trên `main`. Dữ liệu tổng hợp; không dùng dữ liệu thật.
+
+Tiêu chí thoát (mục 1):
+- (a) Test HTTP theo vai trò — đạt: `apps/api/test/int/appointments-read.test.mjs`, `appointments-write.test.mjs`, `video-token.test.mjs` (nurse, doctor, head, caregiver `full`/`view`, admin, không token, break-glass còn hạn/hết hạn/bị thu hồi, `head` nhóm khác — D-35), `livekit-webhook.test.mjs` (route công khai duy nhất của M4, chữ ký LiveKit — C-20), `video-room-ops.test.mjs`, `video-e2ee.test.mjs`; test quét route giữ danh sách công khai.
+- (b) Test biên — đạt: `packages/core` (`appointment-status`, `video-window`, `caregiver-appointments`, `caregiver-room`, `video-room`) và test tích hợp trên. `pnpm typecheck && pnpm test && pnpm lint` đạt; `pnpm --filter @liver-care/api test:int` 36 tệp, 244 test đạt (Postgres + Valkey riêng `-p m4test-int`, đã gỡ).
+- (c) Kiểm tay — **đạt một phần**. Đã kiểm trên Docker Compose local (stack `-p m4test`, LiveKit profile `video` bind `127.0.0.1`, cờ `VIDEO_E2EE_ENABLED` tắt), hai trang web Chrome (bác sĩ `bs.an` + điều dưỡng `dd.binh`, camera/micro tổng hợp):
+  1. Lịch video tạo qua API L6 trong cửa sổ (giờ hẹn = bây giờ + 5 phút), xác nhận → `daXacNhan` (không dựa vào seed).
+  2. Đầu phòng hiện họ tên + ngày sinh + mã hồ sơ (D-38); dòng "Khẩn cấp: gọi 115 / gọi khoa".
+  3. Hai trang vào phòng, nhận video của nhau (640×360 hai chiều); danh sách "Người trong phòng (2)" kèm vai trò và nhóm.
+  4. **Ép relay**: mọi `RTCPeerConnection` của trang đặt `iceTransportPolicy: 'relay'` (tương đương `rtcConfig` của `livekit-client`); `getStats` cho thấy cặp ICE được chọn là `relay/udp` → SFU ở cả hai trang, chỉ có ứng viên `relay`. Trên Docker Desktop phải đặt `NODE_IP` = IP cố định của container LiveKit và trang kiểm gọi TURN qua `127.0.0.1:3478`: với `NODE_IP=127.0.0.1` mặc định, SFU trả lời từ IP container nên TURN loại gói (không có permission) và cuộc gọi ép relay không kết nối được. Đây là giới hạn của NAT Docker Desktop, chưa kiểm trên Linux/staging.
+  5. Bác sĩ hủy lịch (có lý do) khi hai người đang trong phòng → API đóng phòng (LiveKit không còn phòng `appt-{aid}`), hai trang về màn "Mất kết nối" kèm đường dự phòng và số khoa; xin token lại → 403 `VIDEO_WINDOW_CLOSED` (`notConfirmed`).
+  6. Audit theo lịch hẹn: `appointment.create`, `appointment.transition` (×2), `appointment.read`, `appointment.videoToken` (`ok` ×2, `denied` sau hủy), `video.participantJoined`/`video.participantLeft` cho cả hai người (webhook có chữ ký).
+  Ảnh: `m4-shots/l15-1-prejoin-header.png`, `l15-2-nurse-relay.png`, `l15-3-doctor-relay.png`, `l15-4-doctor-after-cancel.png`, `l15-5-nurse-after-cancel.png` (thư mục tạm của phiên kiểm, không commit).
+  **Chưa kiểm trên máy thật:** bác sĩ web ↔ người chăm sóc trên app (dev build, Android thật; iOS tùy chọn), cả lần ép relay; E2EE web ↔ app (L14). Cần thiết bị và dev build — chủ: nhóm phát triển, ghi ở `tasks/plan.md` M4 "phần còn lại".
+- Không ghi hình/egress (FR-1301, FR-1304) — đạt: compose và `infra/livekit/livekit.yaml` không có dịch vụ egress; token phòng chỉ có `roomJoin` (test thêm ở L15: không `roomRecord`, `roomAdmin`, `roomCreate`, `roomList`, `ingressAdmin`). Host `*.livekit.cloud` bị env từ chối (`apps/api/test/livekit-env.test.mjs`).
+- Lộ trình P0 → P1 → P2 (FR-1304) — khớp: TECH-STACK 6.3 và ARCHITECTURE luồng (e) bước 4–5 ghi P0 demo → P1 1:1 trên LiveKit self-host trong nước (V1) → P2 hội chẩn/ghi hình có đồng ý, lưu nội địa; không giai đoạn nào dùng LiveKit Cloud. ARCHITECTURE luồng (e) bước 3 mô tả đích "E2EE bật" kèm "chờ OQ-029" — đúng với bản đích, M4 chạy cờ tắt (GAP-34).
+
+Trạng thái FR: FR-601 đóng (L6); FR-602 phần M4 xong (L8, L9; nhắc lịch ở M5); FR-1302 đóng (L7c); **FR-1304 đóng (L15)**. **FR-1301, FR-1303, FR-603 chưa đóng**: E2EE chưa bật — chờ OQ-029; kiểm trong lãnh thổ VN và TURN/TLS chờ staging (OQ-028, D-24); gọi web ↔ app trên máy thật chưa kiểm.
+
+Sổ cập nhật: HAZARD-LOG 1.53 (cột biện pháp HZ-63…HZ-66; trạng thái giữ "Chờ đánh giá"), PROTOTYPE-GAPS 1.32 (GAP-34/35/36 không đóng; GAP-36 giữ "chờ CSO kiểm chứng"), OPEN-QUESTIONS 1.22 (OQ-094…OQ-096; gộp vào OQ-029, OQ-080), `tasks/plan.md` M4.
+
+Phát hiện khi kiểm (đề xuất, chờ người nêu ở cột cuối):
+
+| Nội dung | Nguồn | Chờ |
+|---|---|---|
+| Sau khi hủy lịch lúc đang gọi, trang phòng web vẫn hiện "Đã xác nhận" và mời "Vào phòng để thử lại" (bấm lại mới thấy lý do từ chối) — nên tải lại trạng thái khi mất kết nối | L15 (c) bước 5; HZ-63, HZ-66 | PO + khoa |
+| Ép relay trên Docker Desktop cần `NODE_IP` = IP container; triển khai staging nên kiểm lại với cấu hình mạng thật (Linux, host network hoặc IP công khai) | L15 (c) bước 4; OQ-028 | CNTT BV + tech lead |
+| Khóa idle web có thể che phòng trong cuộc gọi dài | L10 | OQ-094 (PO + khoa / CNTT BV) |
+| Độ trễ "bác sĩ chưa vào" 5 phút (tạm) và quy tắc "có nhân viên = bác sĩ đã vào" | L11, D-30 | OQ-095 (khoa) |
+| Audit `video.roomCloseFailed` dùng outcome `denied` | L7c | OQ-096 (tech lead) |
+| Đổi dạng khóa E2EE sang passphrase trong ADR-018 | L13 | OQ-029 (tech lead xác nhận) |
+| Hạn lưu bảng `video_webhook_events` | L7b | OQ-080 (pháp chế + CNTT BV) |
+
+Tài liệu lệch phát hiện, không sửa ở L15: SRS dòng đầu ghi 2.12 nhưng bảng thuộc tính ghi 2.11 (C-17 — BA sửa); BRD và TEST-STRATEGY còn chép giá trị cửa sổ vào phòng (−10/+60 phút) thay vì trỏ SRS 6.8 (BA/QA sửa theo quy tắc nguồn duy nhất). Mục lục `docs/README.md` ghi TEST-STRATEGY 1.4 trong khi tệp là 1.5 — đã sửa ở L15.
+
+Ký duyệt: mọi task an toàn của M4 (mục 5) và HZ-63…HZ-66 — **ký duyệt chờ CSO + khoa** (gate trước UAT M7; CSO chưa cử — OQ-003). Không dùng với dữ liệu thật trước khi có chữ ký.
