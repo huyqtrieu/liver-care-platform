@@ -279,9 +279,9 @@ Code spike không merge vào app — chỉ giữ kết luận.
 
 Trạng thái để người duyệt CP4 xem (M1-L16b, 2026-12-23; agent không tự tick):
 
-- Kiểm tra local xanh: `pnpm typecheck && pnpm test && pnpm --filter @liver-care/api test:int` (84 test tích hợp); `pnpm lint` chỉ đỏ do thư mục công cụ chưa track (`.agents/`, `.dsh/`, `.claude/skills/`), Biome trên `apps infra packages` 0 lỗi. `openapi.json` commit; migration chạy trên Docker Compose local; `docker build` api/web/ai-extractor được.
+- Kiểm tra local xanh: `pnpm typecheck && pnpm test && pnpm lint` (lint thoát 0, 138 warning nợ prototype) và `pnpm --filter @liver-care/api test:int` (92 test tích hợp, consumer/replay chạy trên cả Valkey và PostgreSQL). `openapi.json` commit; migration chạy trên Docker Compose local; `pnpm infra:up` chạy đủ trên Apple Silicon (ClamAV Debian multi-arch); `docker build` api/web/ai-extractor được.
 - Event mẫu producer → outbox → relay → consumer idempotent: `apps/api/test/int/relay.test.mjs`, `replay.test.mjs`. S1 → ADR-015 "chờ spec"; S2 → ARCHITECTURE 10.2, gate G-S2 người dùng chấp nhận tạm (OQ-010, Nhóm dự án xác nhận).
 - **Chưa merge** L11–L13 (event bus): chờ CSO đánh giá HZ-48…HZ-53 (OQ-003). **HZ-54** (phạm vi SQL ↔ `can()`) chờ CSO; logic phạm vi SRS 6.7 (L4, L9, L10) chờ Trưởng nhóm kỹ thuật + CSO.
 - Giá trị tạm do người dùng chọn, vẫn mở: OQ-077 (5), OQ-083 (404), OQ-080 (30/30/14); `@nestjs/jwt` + `@nestjs/passport` chờ Tech lead xác nhận.
 - Lockout FR-1003 dời M2 (chờ PO). **OQ-061** (bundle ID/store) — PM xác nhận không chặn thoát M1.
-- Còn từ spike S2 cho M2+: chọn backend queue qua env (runbook #4), kiểm lại `lockDuration` trên Valkey; ClamAV image không có bản arm64 (`pnpm infra:up` trên máy Apple Silicon).
+- Việc còn từ spike S2 đã xong (2026-12-23): chọn backend queue qua `QUEUE_BACKEND` + `ops:queue-migrate` (runbook #4 có lệnh thật); nguyên nhân 32 s trên Valkey là `stalledInterval` dùng chung cho cả queue, `WORKER_OPTIONS` chung cho mọi worker (ARCHITECTURE 10.2). Còn: diễn tập runbook trên staging (ADR-008, khi có staging — OQ-012); challenge MFA vẫn cần Valkey (fallback PostgreSQL cho bộ đếm auth — M2, NFR-002).
