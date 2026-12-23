@@ -10,6 +10,7 @@ export {
   simulateFailureOnce,
   type TriageItem,
 } from './api'
+export * from './app-lock'
 export * from './csv'
 export * from './demo-guard'
 export { DEMO_IDS } from './demoIds'
