@@ -4,12 +4,13 @@ import { AppController } from './app.controller'
 import { AppService } from './app.service'
 import { AuthGuard } from './common/auth.guard'
 import { HttpExceptionFilter } from './common/http-exception.filter'
+import { IdentityModule } from './modules/identity'
 import { PatientsModule } from './modules/patients'
 import { PlatformModule } from './platform/platform.module'
 import { ValidationPipe } from './platform/validation'
 
 @Module({
-  imports: [PlatformModule, PatientsModule],
+  imports: [PlatformModule, IdentityModule, PatientsModule],
   controllers: [AppController],
   providers: [
     AppService,

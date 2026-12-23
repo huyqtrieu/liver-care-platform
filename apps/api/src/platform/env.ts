@@ -29,6 +29,8 @@ const envSchema = z
     PHONE_HMAC_KEY: key32,
     // Pepper for refresh-token hashes (NFR-013); rotating it signs every session out (DEPLOYMENT runbook #16).
     TOKEN_HASH_PEPPER: key32,
+    // MFA challenge between password and TOTP (FR-1001): SRS 6.8 "5 phút — đề xuất cần duyệt", hence configurable.
+    MFA_CHALLENGE_TTL_SEC: z.coerce.number().int().min(60).max(900).default(300),
   })
   .refine((e) => e.NODE_ENV !== 'production' || e.REDIS_URL.startsWith('rediss://'), {
     path: ['REDIS_URL'],
