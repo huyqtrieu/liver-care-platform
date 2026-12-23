@@ -94,7 +94,8 @@ const registeredRoutes = () => {
           path: full === '/health' ? full : `/v1${full}`,
           isPublic: !!meta('isPublic'),
           authenticated: !!meta('isAuthenticated'),
-          perm: meta('requirePerm'),
+          // @RequirePerm stores a list; any one perm passes the guard (M4 D-09).
+          perms: meta('requirePerm'),
         })
       }
     }
@@ -147,8 +148,16 @@ test('the route table is what this file covers: public, authenticated or one @Re
   assert.ok(routes.length >= 8)
   for (const r of routes) {
     assert.ok(r.method, `${r.path} has an HTTP method`)
-    assert.equal([r.isPublic, r.authenticated, !!r.perm].filter(Boolean).length, 1, `${r.method} ${r.path}`)
+    assert.equal([r.isPublic, r.authenticated, !!r.perms].filter(Boolean).length, 1, `${r.method} ${r.path}`)
+    if (r.perms) assert.ok(Array.isArray(r.perms) && r.perms.length > 0, `${r.method} ${r.path} perms is a list`)
   }
+  // D-09: create and transition are shared by caregivers and staff, so either perm passes the guard.
+  for (const path of ['/v1/appointments', '/v1/appointments/:id/status'])
+    assert.deepEqual(
+      routes.find((r) => r.method === 'POST' && r.path === path)?.perms,
+      ['appointment:request', 'appointment:manage'],
+      path,
+    )
 })
 
 test('FR-1006: every non-public route answers 401 AUTH_REQUIRED without a token', async () => {
@@ -167,7 +176,7 @@ test('SRS 6.7: each role on each route → past the guard when granted, else 403
       const res = await call(withPatient(route, patientIn), await signIn(role))
       // Granted: anything but 401/403 (an empty body may well be 400 — the guard let it through).
       const staffOnly = role === 'caregiver' && STAFF_ONLY_AUTHENTICATED.includes(route.path)
-      if ((route.authenticated && !staffOnly) || grants[role].includes(route.perm)) {
+      if ((route.authenticated && !staffOnly) || route.perms?.some((perm) => grants[role].includes(perm))) {
         assert.ok(![401, 403].includes(res.status), `${label} → ${res.status}`)
         continue
       }
@@ -177,7 +186,7 @@ test('SRS 6.7: each role on each route → past the guard when granted, else 403
 })
 
 test('FR-1006: admin is denied every clinical (patient-scoped) route', async () => {
-  const clinical = routes.filter((r) => r.perm && PATIENT_SCOPED.includes(r.perm))
+  const clinical = routes.filter((r) => r.perms?.some((perm) => PATIENT_SCOPED.includes(perm)))
   assert.ok(clinical.length > 0)
   for (const route of clinical) {
     const res = await call(withPatient(route, patientIn), await signIn('admin'))
@@ -193,7 +202,7 @@ test('FR-903: a patient outside the team is 404 for nurse and doctor (OQ-083 pro
   // `/v1/appointments/:id` takes an appointment id, not a patient id: its IDOR cases are in appointments-read (M4-L5).
   const byId = routes.filter(
     (r) =>
-      PATIENT_SCOPED.includes(r.perm) &&
+      r.perms?.some((perm) => PATIENT_SCOPED.includes(perm)) &&
       /:[A-Za-z]+/.test(r.path) &&
       !r.path.startsWith('/v1/me/') &&
       !r.path.startsWith('/v1/documents/') &&

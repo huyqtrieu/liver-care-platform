@@ -1,22 +1,39 @@
+import { randomUUID } from 'node:crypto'
 import type {
   AppointmentDetail,
   AppointmentList,
   AppointmentResult,
+  appointmentCreateBodySchema,
   appointmentListQuerySchema,
+  appointmentTransitionBodySchema,
   PatientAppointmentList,
 } from '@liver-care/contracts'
-import { can, type Me } from '@liver-care/core'
-import { Inject, Injectable, NotFoundException } from '@nestjs/common'
-import { and, asc, count, eq, gte, lt, type SQL } from 'drizzle-orm'
+import { appointmentStatusChangedEvent } from '@liver-care/contracts/events'
+import {
+  type AppointmentRules,
+  type AppointmentStatusValue as AppointmentStatus,
+  appointmentTransition,
+  can,
+  type Me,
+  type Perm,
+  type TransitionDenial,
+} from '@liver-care/core'
+import { HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { and, asc, count, eq, gte, lt, type SQL, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { DB, type Db } from '../../platform/db'
+import { ENV, type Env } from '../../platform/env'
+import { publish } from '../../platform/outbox'
 import { scopeFilter } from '../access'
 import { patientCards } from '../patients'
 import { appointments } from './schema'
 
 type Row = typeof appointments.$inferSelect
 type Query = z.output<typeof appointmentListQuerySchema>
+type CreateBody = z.output<typeof appointmentCreateBodySchema>
+type TransitionBody = z.output<typeof appointmentTransitionBodySchema>
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 const toAppointment = (r: Row): AppointmentResult => ({
   id: r.id,
@@ -42,13 +59,123 @@ const filters = ({ status, from, to }: Query): SQL[] => [
 // OQ-083 interim (D-07): out of scope looks exactly like missing, so an appointment's existence never leaks.
 const notFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'Not found' })
 
+// D-08 mapping of the state machine's refusals (packages/core appointment-status.ts).
+const refusal = (denial: TransitionDenial): HttpException => {
+  switch (denial) {
+    case 'notAllowed':
+    case 'beforeAppointment':
+      return new HttpException({ code: 'INVALID_TRANSITION', message: 'Transition not allowed' }, HttpStatus.CONFLICT)
+    case 'reasonRequired':
+      return new HttpException(
+        {
+          code: 'VALIDATION_FAILED',
+          message: 'A cancel reason is required',
+          details: [{ path: 'reason', code: 'required', message: 'A cancel reason is required' }],
+        },
+        HttpStatus.BAD_REQUEST,
+      )
+    default:
+      return new HttpException({ code: 'SCOPE_DENIED', message: 'Forbidden' }, HttpStatus.FORBIDDEN)
+  }
+}
+
+const BOOKING_PERMS: Perm[] = ['appointment:request', 'appointment:manage']
+
+// Audit `reason` carries the move as a short enum-like string (tech-lead choice, M4-L6): never the free-text reason.
+const move = (from: AppointmentStatus | null, to: AppointmentStatus, denial?: TransitionDenial) =>
+  `status:${from}>${to}${denial ? `:${denial}` : ''}`
+
 /** Read side of SRS 4 `Appointment` (M4-L5, FR-601, FR-602). Patient data only through the patients/access facades. */
 @Injectable()
 export class AppointmentsService {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(AUDIT) private readonly audit: Audit,
+    @Inject(ENV) private readonly env: Env,
   ) {}
+
+  /** FR-601: book `choXacNhan` for a patient the caller sees; a `view` link or no booking perm → 403 (SRS 4.1a). */
+  async create(me: Me, now: Date, body: CreateBody): Promise<AppointmentResult> {
+    const perms = await this.permsOn(me, now, body.patientId, 'appointment.create', { targetId: body.patientId })
+    const decision = appointmentTransition({
+      from: null,
+      to: 'choXacNhan',
+      perms,
+      isBooker: true,
+      at: body.at,
+      now: now.getTime(),
+    })
+    if (!decision.ok) {
+      await this.record(
+        me,
+        'appointment.create',
+        'denied',
+        { patientId: body.patientId },
+        move(null, 'choXacNhan', decision.denial),
+      )
+      throw refusal(decision.denial)
+    }
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(appointments)
+        .values({ ...body, at: new Date(body.at), status: 'choXacNhan', createdBy: me.id })
+        .returning()
+      await this.changed(tx, me, now, row, null)
+      return toAppointment(row)
+    })
+  }
+
+  /**
+   * SRS 4.1a transition (D-08): perms read again on every request, stale `version` → 409 VERSION_CONFLICT, then the
+   * core state machine decides. Audit + `appointment.statusChanged.v1` in the same transaction (HZ-37, HZ-66).
+   */
+  async transition(me: Me, now: Date, id: string, body: TransitionBody): Promise<AppointmentResult> {
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx.select().from(appointments).where(eq(appointments.id, id)).for('update')
+      if (!row) {
+        await this.record(me, 'appointment.transition', 'denied', { targetId: id })
+        throw notFound()
+      }
+      const perms = await this.permsOn(me, now, row.patientId, 'appointment.transition', {
+        patientId: row.patientId,
+        targetId: id,
+      })
+      if (row.version !== body.version)
+        throw new HttpException(
+          { code: 'VERSION_CONFLICT', message: 'The appointment changed since it was read' },
+          HttpStatus.CONFLICT,
+        )
+      const from = row.status as AppointmentStatus
+      const decision = appointmentTransition({
+        from,
+        to: body.to,
+        perms,
+        isBooker: row.createdBy === me.id,
+        at: row.at.getTime(),
+        now: now.getTime(),
+        reason: body.reason,
+        rules: this.rules(),
+      })
+      if (!decision.ok) {
+        await this.record(
+          me,
+          'appointment.transition',
+          'denied',
+          { patientId: row.patientId, targetId: id },
+          move(from, body.to, decision.denial),
+        )
+        throw refusal(decision.denial)
+      }
+      const cancel = body.to === 'huy' ? { cancelledBy: me.id, cancelReason: body.reason ?? null } : {}
+      const [updated] = await tx
+        .update(appointments)
+        .set({ status: body.to, ...cancel, version: sql`${appointments.version} + 1`, updatedAt: now })
+        .where(eq(appointments.id, id))
+        .returning()
+      await this.changed(tx, me, now, updated, from)
+      return toAppointment(updated)
+    })
+  }
 
   /**
    * Staff list (`appointment:manage`, D-12): scope in the WHERE clause, so totalItems counts in-scope rows (HZ-54).
@@ -114,7 +241,60 @@ export class AppointmentsService {
     action: string,
     outcome: 'ok' | 'denied',
     extra: { patientId?: string; targetId?: string; detail?: { count: number } },
+    reason?: string,
   ) {
-    return this.audit.record(this.db, { actor: actorOf(me), category: 'view', action, outcome, ...extra })
+    const category = reason ? 'edit' : 'view'
+    return this.audit.record(this.db, { actor: actorOf(me), category, action, outcome, reason, ...extra })
+  }
+
+  /** Booking perms on the patient; missing or out-of-scope patient → 404 like the reads (D-07). */
+  private async permsOn(
+    me: Me,
+    now: Date,
+    patientId: string,
+    action: string,
+    denied: { patientId?: string; targetId?: string },
+  ): Promise<Perm[]> {
+    const card = (await patientCards(this.db, [patientId])).get(patientId)
+    const patient = card && { id: patientId, teamId: card.teamId }
+    if (!patient || !can(me, 'record:read', patient, now)) {
+      await this.record(me, action, 'denied', card ? { ...denied, patientId } : denied)
+      throw notFound()
+    }
+    return BOOKING_PERMS.filter((perm) => can(me, perm, patient, now))
+  }
+
+  /** D-22, D-23 from env (OQ-030 interim, chưa duyệt). */
+  private rules(): AppointmentRules {
+    return {
+      caregiverCancelLeadMs: this.env.APPOINTMENT_CAREGIVER_CANCEL_LEAD_MIN * 60_000,
+      caregiverCancelPendingBookerOnly: this.env.APPOINTMENT_CAREGIVER_CANCEL_PENDING_BOOKER_ONLY,
+    }
+  }
+
+  /** Audit `ok` and the domain event, both in the caller's transaction (D-10: ids and states only). */
+  private async changed(tx: Tx, me: Me, now: Date, row: Row, from: AppointmentStatus | null) {
+    const to = row.status as AppointmentStatus
+    await this.audit.record(tx, {
+      actor: actorOf(me),
+      category: 'edit',
+      action: from === null ? 'appointment.create' : 'appointment.transition',
+      outcome: 'ok',
+      patientId: row.patientId,
+      targetId: row.id,
+      reason: move(from, to),
+    })
+    await publish(tx, appointmentStatusChangedEvent, {
+      id: randomUUID(),
+      type: 'appointment.statusChanged.v1',
+      version: 1,
+      occurredAt: now.toISOString(),
+      aggregateId: row.id,
+      aggregateVersion: row.version,
+      patientId: row.patientId,
+      actor: { kind: actorOf(me).kind, id: me.id },
+      correlationId: row.id,
+      payload: { appointmentId: row.id, from, to },
+    })
   }
 }

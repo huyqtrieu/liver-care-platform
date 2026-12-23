@@ -101,7 +101,9 @@ test('HZ-01 anchor: every event type is reviewed, none creates a DangerAlert', (
   // A new event type must be reviewed against HZ-01 / FR-1207: alerts are created synchronously, never by an event.
   // Reviewed: identity.staffTeamsApproved.v1 (M2-L15a) only sets team_members.
   // Reviewed: document.*/lab.* (M3.2) drive scan, extraction and approval only; critical-value alerts are M5 (HZ-16).
+  // Reviewed: appointment.statusChanged.v1 (M4-L6, D-10) ids + states only, no consumer in M4 (M5 notifies, FR-1201).
   assert.deepEqual(Object.keys(require('@liver-care/contracts/events')).sort(), [
+    'appointmentStatusChangedEvent',
     'defineEvent',
     'documentScannedEvent',
     'documentUploadedEvent',

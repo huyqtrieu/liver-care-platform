@@ -121,6 +121,10 @@ const envSchema = z
     // FR-408 dual control (D23): manual lab entries wait for a second person. ON by default — chủ dự án chọn tạm,
     // chờ khoa (OQ-025).
     LAB_DUAL_CONTROL: z.stringbool().default(true),
+    // SRS 4.1a (M4-L6, D-22, D-23; OQ-030 open — interim values, chưa duyệt): a caregiver may cancel `daXacNhan` only
+    // until this many minutes before the appointment (0 = "trước giờ hẹn"); only the booker may cancel `choXacNhan`.
+    APPOINTMENT_CAREGIVER_CANCEL_LEAD_MIN: z.coerce.number().int().min(0).max(10_080).default(0),
+    APPOINTMENT_CAREGIVER_CANCEL_PENDING_BOOKER_ONLY: z.stringbool().default(true),
     // FR-1301 (M4-L4, D-32): optional outside production; missing → video endpoints answer 503 (`livekitConfig`).
     // Server-to-server URL (e.g. http://livekit:7880).
     LIVEKIT_URL: livekitUrl,

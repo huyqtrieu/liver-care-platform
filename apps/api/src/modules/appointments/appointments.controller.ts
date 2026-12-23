@@ -1,15 +1,19 @@
 import {
   type AppointmentDetail,
   type AppointmentList,
+  type AppointmentResult,
+  appointmentCreateBodySchema,
   appointmentDetailSchema,
   appointmentListQuerySchema,
   appointmentListSchema,
   appointmentParamsSchema,
+  appointmentSchema,
+  appointmentTransitionBodySchema,
   type PatientAppointmentList,
   patientAppointmentListSchema,
   patientParamsSchema,
 } from '@liver-care/contracts'
-import { Controller, Get, Param, Query, Req } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, Param, Post, Query, Req } from '@nestjs/common'
 import { createZodDto, ZodSerializerDto } from 'nestjs-zod'
 import { RequirePerm } from '../../common/require-perm.decorator'
 import type { AuthedRequest } from '../identity'
@@ -18,6 +22,8 @@ import { AppointmentsService } from './appointments.service'
 class AppointmentListQuery extends createZodDto(appointmentListQuerySchema) {}
 class AppointmentParams extends createZodDto(appointmentParamsSchema) {}
 class PatientParams extends createZodDto(patientParamsSchema) {}
+class AppointmentCreateBody extends createZodDto(appointmentCreateBodySchema) {}
+class AppointmentTransitionBody extends createZodDto(appointmentTransitionBodySchema) {}
 
 @Controller()
 export class AppointmentsController {
@@ -49,5 +55,27 @@ export class AppointmentsController {
     @Req() req: AuthedRequest,
   ): Promise<PatientAppointmentList> {
     return this.appointments.listForPatient(req.user, req.dbNow, id, query)
+  }
+
+  /** POST /v1/appointments (FR-601, SRS 4.1a): caregiver or staff (D-09); the state machine decides on the patient. */
+  @RequirePerm('appointment:request', 'appointment:manage')
+  @Post('appointments')
+  @HttpCode(201)
+  @ZodSerializerDto(appointmentSchema)
+  create(@Body() body: AppointmentCreateBody, @Req() req: AuthedRequest): Promise<AppointmentResult> {
+    return this.appointments.create(req.user, req.dbNow, body)
+  }
+
+  /** POST /v1/appointments/:id/status (FR-601, SRS 4.1a, D-08): confirm, complete or cancel with `version`. */
+  @RequirePerm('appointment:request', 'appointment:manage')
+  @Post('appointments/:id/status')
+  @HttpCode(200)
+  @ZodSerializerDto(appointmentSchema)
+  transition(
+    @Param() { id }: AppointmentParams,
+    @Body() body: AppointmentTransitionBody,
+    @Req() req: AuthedRequest,
+  ): Promise<AppointmentResult> {
+    return this.appointments.transition(req.user, req.dbNow, id, body)
   }
 }
