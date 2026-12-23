@@ -51,11 +51,12 @@ import {
   TrendChart,
   useMe,
   useOptimistic,
+  usePoll,
   useQuery,
 } from '@liver-care/ui'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { MessageCircle, Phone, ScanLine, ShieldAlert } from 'lucide-react-native'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Linking } from 'react-native'
 import { Input, ScrollView, Text, XStack, YStack } from 'tamagui'
 import { ListRow } from '@/lib/ListRow'
@@ -454,11 +455,7 @@ export default function PatientDetail() {
   // Back from the scan screen: show the new upload; poll while the reader is still working.
   useFocusEffect(useCallback(() => docs.reload(), [docs.reload]))
   const reading = docs.data?.some((d) => d.ai === 'reading')
-  useEffect(() => {
-    if (!reading) return
-    const t = setInterval(docs.reload, 2000)
-    return () => clearInterval(t)
-  }, [reading, docs.reload])
+  usePoll(docs.refresh, 2000, !!reading)
   const [noteKind, setNoteKind] = useState<NoteKind>('khamLamSang')
   const [noteText, setNoteText] = useState('')
   const [compKind, setCompKind] = useState('')

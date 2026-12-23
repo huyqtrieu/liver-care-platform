@@ -4,6 +4,7 @@ import { api, authPolicy, demo, fmt } from '@liver-care/core'
 import { Avatar, Body, Btn, Caption, Notice, Num, Surface, TextField, useMe } from '@liver-care/ui'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { fromEvent, interval, merge } from 'rxjs'
 import { YStack } from 'tamagui'
 import { signOut } from '@/lib/demoSession'
 
@@ -33,14 +34,12 @@ export function IdleGuard({ inset = 24 }: { inset?: number }) {
 
   useEffect(() => {
     if (sessionStorage.getItem('gan_locked')) setLocked(true)
-    const touch = () => (last.current = Date.now())
     const events = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const
-    events.forEach((e) => window.addEventListener(e, touch, { passive: true }))
-    const id = setInterval(() => setNow(Date.now()), 1000)
-    return () => {
-      events.forEach((e) => window.removeEventListener(e, touch))
-      clearInterval(id)
-    }
+    const sub = merge(...events.map((e) => fromEvent(window, e, { passive: true }))).subscribe(
+      () => (last.current = Date.now()),
+    )
+    sub.add(interval(1000).subscribe(() => setNow(Date.now())))
+    return () => sub.unsubscribe()
   }, [])
 
   const idle = now - last.current

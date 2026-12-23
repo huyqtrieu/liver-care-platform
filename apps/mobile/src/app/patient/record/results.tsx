@@ -20,10 +20,11 @@ import {
   Pill,
   SkeletonList,
   type Tint,
+  usePoll,
   useQuery,
 } from '@liver-care/ui'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { Page } from '@/lib/Page'
 import { ScreenHeader } from '@/lib/ScreenHeader'
@@ -150,11 +151,7 @@ export default function Results() {
   // Refresh when coming back from the upload screen.
   useFocusEffect(useCallback(() => q.reload(), [q.reload]))
   // Poll while the AI is still reading something.
-  useEffect(() => {
-    if (!reading) return
-    const t = setInterval(q.reload, 2000)
-    return () => clearInterval(t)
-  }, [reading, q.reload])
+  usePoll(q.refresh, 2000, !!reading)
 
   return (
     <Page>

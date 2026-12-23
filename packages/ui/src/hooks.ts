@@ -5,29 +5,6 @@ import { AccessibilityInfo } from 'react-native'
 /** The signed-in principal; re-renders on sign-in, sign-out and break-glass changes. */
 export const useMe = () => useSyncExternalStore(auth.subscribe, auth.get, auth.get)
 
-/** Minimal loader: keeps the skeleton up until the first response. */
-export function useQuery<T>(fn: () => Promise<T>, deps: unknown[] = []) {
-  const [data, setData] = useState<T>()
-  const [error, setError] = useState<string>()
-  const [loading, setLoading] = useState(true)
-
-  const load = useCallback(() => {
-    let live = true
-    setLoading(true)
-    fn()
-      .then((d) => live && (setData(d), setError(undefined)))
-      .catch((e: Error) => live && setError(e.message))
-      .finally(() => live && setLoading(false))
-    return () => {
-      live = false
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps)
-
-  useEffect(load, [load])
-  return { data, setData, error, loading, reload: load }
-}
-
 /**
  * Optimistic write: apply the change now, send it, roll back on failure.
  * `error` holds the last failure so the screen can say what was undone.
