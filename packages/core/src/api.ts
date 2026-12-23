@@ -1661,7 +1661,8 @@ export const api = {
     l: { name: string; phone: string; relation: string; basis: LinkBasis; level: 'full' | 'view'; evidence?: string },
   ): Promise<PatientLink> {
     return write(() => {
-      const me = guard('link:manage', pid)
+      // GAP-21 (M2-L7): staff record the decision (papers checked), they do not decide it.
+      const me = guard('link:record', pid)
       if (me.kind !== 'staff') throw new ForbiddenError('Bạn không có quyền thực hiện thao tác này.')
       const phone = l.phone.replace(/\s/g, '')
       if (!l.name.trim()) throw new Error('Nhập họ tên.')
@@ -1702,7 +1703,9 @@ export const api = {
       const l = db.links.find((x) => x.id === linkId)
       if (!l) throw new Error('Không tìm thấy liên kết.')
       // Admin revokes from the patient-accounts page (account:manage) without any access to the record itself.
-      const me = can(auth.get(), 'account:manage') ? guard('account:manage') : guard('link:manage', l.patientId)
+      const me = can(auth.get(), 'account:manage')
+        ? guard('account:manage')
+        : guard(['link:manage', 'link:record'], l.patientId)
       if (me.kind === 'patient' && l.basis === 'self')
         throw new ForbiddenError('Bạn không có quyền thực hiện thao tác này.')
       needReason(reason)
@@ -1727,7 +1730,8 @@ export const api = {
 
   async setConsents(pid: string, c: Partial<Record<ConsentKind, boolean>>, childAgreed?: boolean): Promise<void> {
     return write(() => {
-      const me = guard('consent:manage', pid)
+      // The subject decides (`consent:manage`); staff record a paper decision (`consent:record`, GAP-21).
+      const me = guard(['consent:manage', 'consent:record'], pid)
       const basis = me.kind === 'staff' ? 'staff' : me.links.find((l) => l.patientId === pid)!.basis
       writeConsents(me, pid, c, basis, childAgreed)
     })

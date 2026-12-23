@@ -121,7 +121,7 @@ test('a view link or an authorised basis → 403 and never "needed"; an unlinked
   assert.equal((await consent(aunt.token, other.id)).status, 404)
 })
 
-test('a nurse of the same team → 403, though her role holds consent:manage', async () => {
+test('a nurse of the same team → 403: staff hold consent:record, never consent:manage (GAP-21)', async () => {
   const p = await patient()
   const [s] = await q(
     "INSERT INTO staff_users (username, role, name, status) VALUES ($1, 'nurse', 'ĐD. Tổng Hợp', 'active') RETURNING id",

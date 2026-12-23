@@ -9,8 +9,8 @@ import { consents } from './schema'
 
 /**
  * FR-1601, FR-1603, GAP-05 (M2-L17): consent is given per record by the person who decides for it — an `active`, `full`
- * link whose basis is not `authorised` (SRS 6.7 OWNER_ONLY). Staff never give it here, even with `consent:manage` in
- * their team (staff record a paper decision through their own flow, NFR-072).
+ * link whose basis is not `authorised` (SRS 6.7 OWNER_ONLY). Staff hold only `consent:record` (GAP-21, M2-L7) and record
+ * a paper decision through their own flow (NFR-072), never here.
  */
 @Injectable()
 export class ConsentsService {

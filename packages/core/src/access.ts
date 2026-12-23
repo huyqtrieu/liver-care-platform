@@ -28,6 +28,10 @@ export const PERMS = [
   'consult:request',
   'link:manage',
   'consent:manage',
+  // GAP-21 (M2-L7): staff only RECORD the data subject's decision, papers checked (NFR-072). SRS 6.7 change proposed,
+  // pending BA (owner decision 2026-12-23 to implement first); legal confirms the scope.
+  'link:record',
+  'consent:record',
   'access:breakGlass',
   'access:review',
   'alert:ack',
@@ -71,8 +75,8 @@ const CARE: Perm[] = [
   'appointment:manage',
   'message:send',
   'video:join',
-  'link:manage',
-  'consent:manage',
+  'link:record',
+  'consent:record',
 ]
 const DOCTOR: Perm[] = [...CARE, 'med:prescribe', 'assessment:write']
 
@@ -96,6 +100,8 @@ export const grants: Record<Role, readonly Perm[]> = {
 const VIEW_ONLY: Perm[] = ['record:read', 'video:join']
 // Only the adult patient (or guardian / legal representative) decides who sees the record.
 const OWNER_ONLY: Perm[] = ['link:manage', 'consent:manage']
+// Recording a link or consent is for the patient's own care team, never through break-glass (SRS FR-1007).
+const NOT_BY_GRANT: Perm[] = [...OWNER_ONLY, 'link:record', 'consent:record']
 /** Perms that only make sense for one patient: can() without a patient denies them (FR-1006). */
 export const PATIENT_SCOPED: readonly Perm[] = [
   'record:read',
@@ -117,6 +123,8 @@ export const PATIENT_SCOPED: readonly Perm[] = [
   'consult:request',
   'link:manage',
   'consent:manage',
+  'link:record',
+  'consent:record',
   'alert:ack',
 ]
 
@@ -147,7 +155,7 @@ export function can(
       if (me.teamIds.includes(patient.teamId)) return true
       // Break-glass reads and treats; it never changes who sees the record (FR-1007).
       return (
-        !OWNER_ONLY.includes(perm) &&
+        !NOT_BY_GRANT.includes(perm) &&
         me.grants.some((g) => g.patientId === patient.id && !g.revokedAt && new Date(g.expiresAt) > now)
       )
     default:

@@ -53,13 +53,14 @@ const KINDS: ConsentKind[] = ['care', 'aiReading', 'research']
 
 /**
  * Who may use the app for this patient (spec §12.11, §6.1 A). Every write is pessimistic:
- * rows change only after the api confirms. The api re-checks link:manage; [backend] must too,
+ * rows change only after the api confirms. Staff RECORD the subject's decision (`link:record`, GAP-21, M2-L7); the api
+ * re-checks it; [backend] must too,
  * and revoking must also end that relative's sessions for this patient.
  */
 export function FamilyAccessCard({ patient }: { patient: Patient }) {
   const links = useQuery(() => api.links(patient.id), [patient.id])
   const consents = useQuery(() => api.consents(patient.id), [patient.id])
-  const manage = can(useMe(), 'link:manage', patient)
+  const manage = can(useMe(), 'link:record', patient)
   const shown = links.data?.filter((l) => l.status !== 'revoked' && l.status !== 'expired') ?? []
 
   // Latest decision per kind.
