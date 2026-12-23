@@ -16,7 +16,9 @@ import { staffUsers } from './schema'
 export type ChallengeState = { staffId: string; expiresAt: string }
 
 // Keyed by the token's peppered hash, so a Valkey dump does not hand out live challenges.
-const challengeKey = (tokenHash: string) => `auth:mfa-challenge:${tokenHash}`
+export const challengeKey = (tokenHash: string) => `auth:mfa-challenge:${tokenHash}`
+/** Wrong TOTP codes counted per challenge (FR-1001, OQ-077). */
+export const attemptsKey = (tokenHash: string) => `auth:mfa-attempts:${tokenHash}`
 
 // Wrong password, unknown username and non-active account must be indistinguishable (FR-1001, SEC-09).
 const loginFailed = () => new UnauthorizedException({ code: 'AUTH_REQUIRED', message: 'Invalid username or password' })

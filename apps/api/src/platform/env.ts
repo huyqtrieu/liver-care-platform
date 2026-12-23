@@ -31,6 +31,8 @@ const envSchema = z
     TOKEN_HASH_PEPPER: key32,
     // MFA challenge between password and TOTP (FR-1001): SRS 6.8 "5 phút — đề xuất cần duyệt", hence configurable.
     MFA_CHALLENGE_TTL_SEC: z.coerce.number().int().min(60).max(900).default(300),
+    // Wrong TOTP codes allowed per challenge; one more voids it → 429 (FR-1001). Interim 5 (user 2026-12-23), OQ-077 open.
+    MFA_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
   })
   .refine((e) => e.NODE_ENV !== 'production' || e.REDIS_URL.startsWith('rediss://'), {
     path: ['REDIS_URL'],
