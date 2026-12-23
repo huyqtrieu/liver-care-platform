@@ -33,7 +33,7 @@ const pendingKey = (documentId: string) => `labs:upload:${documentId}`
 const invalid = (path: string, code: string, message: string) =>
   new HttpException({ code: 'VALIDATION_FAILED', message, details: [{ path, code, message }] }, HttpStatus.BAD_REQUEST)
 
-const toDocument = (r: Row): MedicalDocument => ({
+export const toDocument = (r: Row): MedicalDocument => ({
   id: r.id,
   patientId: r.patientId,
   kind: r.kind as MedicalDocument['kind'],
