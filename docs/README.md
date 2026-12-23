@@ -31,13 +31,13 @@ docs/
 | [M2-BRD](./01-requirements/milestones/M2-BRD.md) | BRD milestone M2 — Xác thực & phân quyền (FR-1001…FR-1009): tiêu chí thoát, phạm vi, GAP/OQ/HZ liên quan (HZ-55, HZ-57…HZ-60), lát tính năng cho workflow brd-to-pr | 1.4 | Chờ phê duyệt |
 | [ARCHITECTURE](./02-architecture/ARCHITECTURE.md) | Kiến trúc phần mềm mức cao (HLD): C4 L1/L2, luồng dữ liệu, ADR, rủi ro | 1.35 | Chờ phê duyệt |
 | [DEPLOYMENT](./02-architecture/DEPLOYMENT.md) | Kiến trúc triển khai: phương án A/B/C, sizing, TCO, bàn giao vận hành, bảo mật hạ tầng | 1.11 | Chờ phê duyệt |
-| [TECH-STACK](./02-architecture/TECH-STACK.md) | Stack kỹ thuật đã chốt (tóm tắt từ nghiên cứu) | 1.21 | Khuyến nghị đã chốt kỹ thuật, chờ hội đồng xác nhận (OQ-007) |
+| [TECH-STACK](./02-architecture/TECH-STACK.md) | Stack kỹ thuật đã chốt (tóm tắt từ nghiên cứu) | 1.22 | Khuyến nghị đã chốt kỹ thuật, chờ hội đồng xác nhận (OQ-007) |
 | [M3-BRD](./01-requirements/milestones/M3-BRD.md) | BRD milestone M3 — Upload + AI chuỗi cổng + nhập tay (FR-401…FR-409, FR-1101…FR-1105, FR-1604): tiêu chí thoát, phạm vi, GAP/OQ/HZ liên quan (HZ-61, HZ-62), 23 task cho workflow brd-to-pr, 11 wave | 1.1 | Chờ phê duyệt |
 | [M4-BRD](./01-requirements/milestones/M4-BRD.md) | BRD milestone M4 — Video LiveKit P1 self-host trong nước (FR-1301…FR-1304) và lịch hẹn (FR-601, FR-602): tiêu chí thoát, phạm vi, GAP-34…GAP-36, OQ-090…OQ-093, HZ-63…HZ-66, sổ mâu thuẫn C-01…C-20, task L1…L15 cho workflow brd-to-pr | 1.0 | Chờ phê duyệt |
 | [Sơ đồ kiến trúc](./02-architecture/diagrams/diagrams-summary.md) | 4 sơ đồ (ngữ cảnh, container, triển khai cloud, on-prem) + bảng đối chiếu | — | Đã finalize 2026-12-22 |
 | [TEST-STRATEGY](./04-quality/TEST-STRATEGY.md) | Chiến lược kiểm thử: cấp kiểm thử, cổng CI, dữ liệu tổng hợp, UAT + ký duyệt lâm sàng | 1.6 | Bản nháp |
-| [HAZARD-LOG](./04-quality/HAZARD-LOG.md) | Nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129) | 1.49 | Khung ban đầu, chờ khoa |
-| [PROTOTYPE-GAPS](./04-quality/PROTOTYPE-GAPS.md) | Sai lệch prototype ↔ đặc tả V1 (`GAP-xx`) | 1.28 | Đang cập nhật |
+| [HAZARD-LOG](./04-quality/HAZARD-LOG.md) | Nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129) | 1.50 | Khung ban đầu, chờ khoa |
+| [PROTOTYPE-GAPS](./04-quality/PROTOTYPE-GAPS.md) | Sai lệch prototype ↔ đặc tả V1 (`GAP-xx`) | 1.29 | Đang cập nhật |
 | [OPEN-QUESTIONS](./decisions/OPEN-QUESTIONS.md) | Sổ câu hỏi mở duy nhất (`OQ-xxx`) | 1.21 | Đang cập nhật |
 
 ## Thứ tự đọc theo vai trò

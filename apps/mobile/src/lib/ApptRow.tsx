@@ -54,7 +54,6 @@ export function ApptRow({
   joinHref,
   vn,
   join,
-  onJoin,
 }: {
   a: Appointment
   title?: string
@@ -73,7 +72,6 @@ export function ApptRow({
   /** API rows (M4-L9): Vietnam time, and the join button from `caregiverJoinButton` by server time instead of `canJoin`. */
   vn?: { now: number }
   join?: JoinButton
-  onJoin?: () => void
 }) {
   const showJoin = join ? join.show : canJoin(a)
   const early = join
@@ -141,8 +139,7 @@ export function ApptRow({
             marginTop={4}
             onPress={(e?: { stopPropagation?: () => void }) => {
               e?.stopPropagation?.()
-              if (onJoin) onJoin()
-              else router.push(joinHref ?? `/video-call/${a.id}`)
+              router.push(joinHref ?? `/video-call/${a.id}`)
             }}
           >
             Vào phòng khám trực tuyến

@@ -22,3 +22,17 @@ export const tokenStore = {
     if (Platform.OS !== 'web') await SecureStore.deleteItemAsync(KEY).catch(() => undefined)
   },
 }
+
+const DEVICE_KEY = 'lc.videoDevice'
+
+/**
+ * One id per app install for the video token (D-04), kept in the secure store so this phone and another device of the
+ * same account do not kick each other. Native only: `crypto.randomUUID` is shimmed by LiveKit's `registerGlobals`.
+ */
+export async function videoDeviceId(): Promise<string> {
+  const known = await SecureStore.getItemAsync(DEVICE_KEY).catch(() => null)
+  if (known) return known
+  const id = crypto.randomUUID()
+  await SecureStore.setItemAsync(DEVICE_KEY, id)
+  return id
+}

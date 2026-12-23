@@ -29,7 +29,7 @@ import { Text, XStack, YStack } from 'tamagui'
 import { ApptRow } from '@/lib/ApptRow'
 import { serverClockOffset } from '@/lib/api/client'
 import { REAL_API } from '@/lib/api/mode'
-import { firstRecordAppointments, ROOM_NOT_READY } from '@/lib/caregiverAppointments'
+import { firstRecordAppointments } from '@/lib/caregiverAppointments'
 import { Page } from '@/lib/Page'
 import { useCan, usePid } from '@/lib/session'
 import { nextDose, useDoses } from '@/lib/useDoses'
@@ -78,7 +78,6 @@ export default function Today() {
     (): Promise<Appointment[]> => (REAL_API ? firstRecordAppointments() : api.appointments(pid)),
     [pid],
   )
-  const [roomNote, setRoomNote] = useState(false)
   // The tab stays mounted: a stool report or a confirmed visit must show when the family comes back to it.
   useFocusEffect(
     useCallback(() => {
@@ -311,13 +310,11 @@ export default function Today() {
       {/* 2. Next appointment, in the same row form as Lịch hẹn; a video visit can be joined from here. */}
       {upcoming && (
         <Surface overflow="hidden">
-          {roomNote && <Notice tone="info" text={ROOM_NOT_READY} onClose={() => setRoomNote(false)} />}
           <ApptRow
             a={upcoming}
             first
             vn={REAL_API ? { now: Date.now() + (serverClockOffset() ?? 0) } : undefined}
             join={join}
-            onJoin={REAL_API ? () => setRoomNote(true) : undefined}
           />
         </Surface>
       )}
@@ -376,7 +373,10 @@ export default function Today() {
               size="sm"
               alignSelf="flex-start"
               iconAfter={<Icon as={ChevronRight} size={16} color="$brand" />}
-              onPress={() => (setQ(''), router.push(hit.href))}
+              onPress={() => {
+                setQ('')
+                router.push(hit.href)
+              }}
             >
               Mở mục phù hợp
             </Btn>

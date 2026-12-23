@@ -35,7 +35,7 @@ import { bookAppointment, patientAppointments, transitionAppointment } from '@/l
 import { ApiError, serverClockOffset } from '@/lib/api/client'
 import { REAL_API } from '@/lib/api/mode'
 import { myRecords } from '@/lib/api/records'
-import { type ApiRow, asRow, ROOM_NOT_READY } from '@/lib/caregiverAppointments'
+import { type ApiRow, asRow } from '@/lib/caregiverAppointments'
 import { Page } from '@/lib/Page'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { useCan, usePid } from '@/lib/session'
@@ -340,7 +340,6 @@ function RealAppointments() {
       first={i === 0}
       vn={{ now: serverNow }}
       join={caregiverJoinButton(a, offset, now)}
-      onJoin={() => setNotice({ text: ROOM_NOT_READY, tone: 'info' })}
       actions={
         <>
           {a.status === 'huy' && (

@@ -1,5 +1,5 @@
 import type { PatientAppointment } from '@liver-care/contracts'
-import { type Appointment, videoDeniedMessage } from '@liver-care/core'
+import type { Appointment } from '@liver-care/core'
 import { patientAppointments } from './api/appointments'
 import { myRecords } from './api/records'
 
@@ -20,7 +20,3 @@ export async function firstRecordAppointments(): Promise<Appointment[]> {
   const [r] = (await myRecords()).data
   return r ? (await patientAppointments(r.patientId)).data.map(asRow) : []
 }
-
-// The app room is M4-L11; until then "Vào phòng" says so with the way to be seen anyway (HZ-63).
-const fallback = videoDeniedMessage(null)
-export const ROOM_NOT_READY = `Phòng khám video trên app chưa mở ở bản này. ${fallback.fallback} Số khoa: ${fallback.phone}.`

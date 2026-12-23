@@ -233,6 +233,10 @@ docker compose --profile video stop livekit
 - Webhook về API: mặc định `http://host.docker.internal:3200/v1/video/livekit-webhook` (API chạy trên máy); với
   profile `app` đặt `LIVEKIT_WEBHOOK_URL=http://api:3200/v1/video/livekit-webhook`. Route webhook làm ở M4-L7b.
 - TURN/TLS (cần chứng chỉ) và kiểm ép relay thuộc staging (OQ-028, M4-L15).
+- App người chăm sóc (M4-L11): phòng gọi dùng `@livekit/react-native`, chỉ chạy trên dev build local (D-14, không EAS,
+  không Expo Go): `cd apps/mobile && EXPO_PUBLIC_API_BASE_URL=http://<IP LAN>:13200 npx expo run:android` (hoặc
+  `run:ios`); `ios/`, `android/` sinh bằng prebuild, không commit. Bundle id/package `dev.livercare.mobile` là id dev
+  tạm; id chính thức theo tài khoản store của BV. Expo web hiện màn dự phòng (khám trực tiếp / gọi khoa).
 
 Data is an in-memory mock with simulated network latency (`packages/core/src/api.ts`). It resets on reload.
 In development, the "Giả lập mất mạng" button makes the next write fail, so the optimistic rollback can be seen.

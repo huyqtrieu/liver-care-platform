@@ -1,0 +1,203 @@
+import {
+  AudioSession,
+  LiveKitRoom,
+  registerGlobals,
+  useConnectionState,
+  useLocalParticipant,
+  useParticipants,
+  useTracks,
+  VideoTrack,
+} from '@livekit/react-native'
+import type { VideoToken } from '@liver-care/contracts'
+import { doctorWait, isStaffParticipant, roomParticipant } from '@liver-care/core'
+import { Body, Btn, Caption, Heading, Notice, Surface } from '@liver-care/ui'
+import { ConnectionState, Track } from 'livekit-client'
+import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Linking } from 'react-native'
+import { ScrollView, Text, XStack, YStack } from 'tamagui'
+import { Fallback, leaveRoom } from './RoomParts'
+
+// WebRTC globals (and crypto.randomUUID for the install id) before any LiveKit use; native dev build only (D-14).
+registerGlobals()
+
+export const ROOM_SUPPORTED = true
+
+/** LiveKit room in the native dev build (M4-L11). Not recorded: no egress is started from the app or the API. */
+export function RoomStage({ token, onDropped }: { token: VideoToken; onDropped: (title: string) => void }) {
+  const leaving = useRef(false)
+  const [mediaBlocked, setMediaBlocked] = useState(false)
+
+  useEffect(() => {
+    void AudioSession.startAudioSession()
+    return () => {
+      void AudioSession.stopAudioSession()
+    }
+  }, [])
+
+  const drop = (title: string) => () => {
+    if (!leaving.current) onDropped(title)
+  }
+  const leave = () => {
+    leaving.current = true
+    leaveRoom()
+  }
+
+  return (
+    <LiveKitRoom
+      serverUrl={token.url}
+      token={token.token}
+      connect
+      audio
+      video
+      onError={drop('Không kết nối được phòng khám video')}
+      onDisconnected={drop('Mất kết nối phòng khám video')}
+      onMediaDeviceFailure={() => setMediaBlocked(true)}
+    >
+      <Stage mediaBlocked={mediaBlocked} onLeave={leave} />
+    </LiveKitRoom>
+  )
+}
+
+const mmss = (ms: number) => {
+  const s = Math.floor(ms / 1000)
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+}
+
+function Stage({ mediaBlocked, onLeave }: { mediaBlocked: boolean; onLeave: () => void }) {
+  const cameras = useTracks([Track.Source.Camera])
+  const state = useConnectionState()
+  const people = useParticipants()
+  const { localParticipant, isMicrophoneEnabled, isCameraEnabled } = useLocalParticipant()
+  const remote = cameras.filter((t) => !t.participant.isLocal)
+  const own = cameras.find((t) => t.participant.isLocal)
+  const connected = state === ConnectionState.Connected
+  const staffIn = people.some((p) => !p.isLocal && isStaffParticipant(p.attributes))
+
+  // D-30: the wait counts from joining, or from the moment the last staff member left.
+  const [aloneSince, setAloneSince] = useState<number>()
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    if (!connected || staffIn) setAloneSince(undefined)
+    else setAloneSince((t) => t ?? Date.now())
+  }, [connected, staffIn])
+  useEffect(() => {
+    if (aloneSince === undefined) return
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [aloneSince])
+  const wait = aloneSince === undefined ? undefined : doctorWait({ aloneSince, now, staffIn })
+  const fallbackDue = wait?.state === 'waiting' && wait.showFallback
+
+  return (
+    <ScrollView flex={1} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
+      {mediaBlocked && (
+        <Notice
+          tone="caution"
+          text="App chưa được phép dùng camera hoặc micro. Mở Cài đặt của điện thoại, chọn Ghép Gan, cho phép Camera và Micro, rồi vào lại phòng."
+          action={{ label: 'Mở Cài đặt', onPress: () => void Linking.openSettings() }}
+        />
+      )}
+      <YStack
+        height={360}
+        borderRadius={24}
+        overflow="hidden"
+        backgroundColor="rgba(255,255,255,0.06)"
+        alignItems="center"
+        justifyContent="center"
+      >
+        {remote.length ? (
+          <YStack position="absolute" top={0} right={0} bottom={0} left={0} gap={4}>
+            {remote.map((t) => (
+              <VideoTrack key={t.publication.trackSid} trackRef={t} style={{ flex: 1 }} objectFit="cover" zOrder={0} />
+            ))}
+          </YStack>
+        ) : (
+          <YStack gap={8} padding={24} alignItems="center">
+            <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$surface" textAlign="center">
+              {!connected
+                ? 'Đang kết nối phòng khám video…'
+                : staffIn
+                  ? 'Bác sĩ đã vào phòng, chưa bật camera'
+                  : 'Bác sĩ chưa vào phòng'}
+            </Text>
+            {wait?.state === 'waiting' && (
+              <Text fontFamily="$body" fontSize="$5" color="$lineStrong">
+                {mmss(wait.waitedMs)}
+              </Text>
+            )}
+            {connected && !staffIn && (
+              <Caption color="$lineStrong" textAlign="center">
+                Giữ máy. Chuẩn bị sổ khám, danh sách thuốc và ảnh kết quả gần nhất.
+              </Caption>
+            )}
+          </YStack>
+        )}
+        {own && (
+          <YStack
+            position="absolute"
+            right={12}
+            bottom={12}
+            width={96}
+            height={128}
+            borderRadius={16}
+            overflow="hidden"
+            aria-label="Hình của bạn"
+          >
+            <VideoTrack trackRef={own} style={{ flex: 1 }} objectFit="cover" mirror zOrder={1} />
+          </YStack>
+        )}
+      </YStack>
+
+      {(mediaBlocked || fallbackDue) && (
+        <Surface padding={16} gap={8}>
+          {fallbackDue && <Heading>Bác sĩ vẫn chưa vào phòng</Heading>}
+          <Fallback />
+        </Surface>
+      )}
+
+      <XStack gap={8} justifyContent="center" flexWrap="wrap">
+        <Btn
+          tone="secondary"
+          size="sm"
+          icon={isMicrophoneEnabled ? Mic : MicOff}
+          aria-pressed={!isMicrophoneEnabled}
+          onPress={() => void localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled)}
+        >
+          {isMicrophoneEnabled ? 'Tắt micro' : 'Bật micro'}
+        </Btn>
+        <Btn
+          tone="secondary"
+          size="sm"
+          icon={isCameraEnabled ? Video : VideoOff}
+          aria-pressed={!isCameraEnabled}
+          onPress={() => void localParticipant.setCameraEnabled(!isCameraEnabled)}
+        >
+          {isCameraEnabled ? 'Tắt camera' : 'Bật camera'}
+        </Btn>
+        <Btn tone="danger" size="sm" icon={PhoneOff} onPress={onLeave}>
+          Rời phòng
+        </Btn>
+      </XStack>
+
+      {/* D-21, D-35: everyone in the room, with the role and access basis the server signed into the token. */}
+      <Surface padding={16} gap={10}>
+        <Heading>Người trong phòng ({people.length})</Heading>
+        {people.map((p) => {
+          const r = roomParticipant(p.name, p.attributes)
+          return (
+            <YStack key={p.identity} gap={2}>
+              <Body strong>
+                {r.name}
+                {p.isLocal ? ' (bạn)' : ''}
+              </Body>
+              <Caption>
+                {r.role} · {r.basis}
+              </Caption>
+            </YStack>
+          )
+        })}
+      </Surface>
+    </ScrollView>
+  )
+}
