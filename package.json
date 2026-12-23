@@ -16,7 +16,7 @@
     "contracts:dev": "pnpm --filter @liver-care/contracts dev",
     "contracts:openapi": "pnpm --filter @liver-care/contracts openapi",
     "test": "pnpm -r --if-present test",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm --filter @liver-care/contracts --filter @liver-care/core build && pnpm -r typecheck",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down",
     "lint": "biome check",

@@ -39,6 +39,8 @@ const envSchema = z
     OUTBOX_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
     PROCESSED_EVENTS_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
     DLQ_RETENTION_DAYS: z.coerce.number().int().min(1).default(14),
+    // NFR-060: pino level; `silent` for tests.
+    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })
   .refine((e) => e.NODE_ENV !== 'production' || e.REDIS_URL.startsWith('rediss://'), {
     path: ['REDIS_URL'],

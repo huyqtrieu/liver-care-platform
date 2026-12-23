@@ -1,8 +1,10 @@
 import { type INestApplication, RequestMethod } from '@nestjs/common'
+import { Logger } from 'nestjs-pino'
 import { ENV, type Env } from './platform/env'
 
-/** HTTP setup shared by main.ts and tests (TL-12): `/v1` prefix (except `/health`), CORS, shutdown hooks. */
+/** HTTP setup shared by main.ts and tests (TL-12): JSON logger, `/v1` prefix (except `/health`), CORS, shutdown hooks. */
 export function configureApp<T extends INestApplication>(app: T): T {
+  app.useLogger(app.get(Logger))
   const env = app.get<Env>(ENV)
   app.setGlobalPrefix('v1', { exclude: [{ path: 'health', method: RequestMethod.GET }] })
   // CORS_ORIGIN: comma list of allowed origins; unset = no cross-origin access in production.

@@ -1134,6 +1134,15 @@
             "required": false,
             "name": "x-activity",
             "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$"
+            },
+            "required": false,
+            "name": "x-request-id",
+            "in": "header"
           }
         ],
         "responses": {
@@ -1544,6 +1553,15 @@
             },
             "required": false,
             "name": "x-activity",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$"
+            },
+            "required": false,
+            "name": "x-request-id",
             "in": "header"
           }
         ],
@@ -2989,6 +3007,15 @@
             "required": false,
             "name": "x-activity",
             "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$"
+            },
+            "required": false,
+            "name": "x-request-id",
+            "in": "header"
           }
         ],
         "responses": {
@@ -3151,6 +3178,15 @@
             },
             "required": false,
             "name": "x-activity",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$"
+            },
+            "required": false,
+            "name": "x-request-id",
             "in": "header"
           }
         ],

@@ -7,3 +7,6 @@ import { z } from 'zod'
 export const idSchema = z.uuid()
 export const patientIdSchema = idSchema
 export type PatientId = z.infer<typeof patientIdSchema>
+
+/** NFR-060: a client trace id the API keeps and echoes in `X-Request-ID`; anything else is replaced by a server UUID. */
+export const requestIdSchema = z.string().regex(/^[A-Za-z0-9._-]{1,64}$/)

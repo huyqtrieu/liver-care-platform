@@ -1,14 +1,17 @@
 import { Global, Inject, Module, type OnApplicationShutdown } from '@nestjs/common'
 import type Redis from 'ioredis'
+import { LoggerModule } from 'nestjs-pino'
 import { AUDIT, createAudit } from './audit'
 import { FIELD_CRYPTO, fieldCrypto } from './crypto'
 import { createDb, DB, type Db } from './db'
 import { ENV, type Env, parseEnv } from './env'
+import { loggerParams } from './logging'
 import { closeRedis, createRedis, REDIS } from './redis'
 
-/** Shared infra for every module: validated env, Drizzle handle, Valkey client, field crypto, audit writer. Bad env throws at boot (ARC-09). */
+/** Shared infra for every module: validated env, Drizzle handle, Valkey client, field crypto, audit writer, JSON logger. Bad env throws at boot (ARC-09). */
 @Global()
 @Module({
+  imports: [LoggerModule.forRootAsync({ inject: [ENV], useFactory: loggerParams })],
   providers: [
     { provide: ENV, useFactory: () => parseEnv(process.env) },
     { provide: DB, inject: [ENV], useFactory: (env: Env) => createDb(env.DATABASE_URL) },
