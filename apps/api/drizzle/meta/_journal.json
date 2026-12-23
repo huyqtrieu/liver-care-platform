@@ -15,6 +15,20 @@
       "when": 1797994837937,
       "tag": "0001_access",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797995051572,
+      "tag": "0002_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797995051966,
+      "tag": "0003_audit_append_only",
+      "breakpoints": true
     }
   ]
 }
