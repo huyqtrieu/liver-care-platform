@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.14 — spike S2: backend PostgreSQL của BullMQ (2026-12-23) |
+| Phiên bản | 1.15 — đóng M1: kết luận spike S1 vào ADR-015 (2026-12-23) |
 | Ngày | 2026-12-23 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -40,6 +40,7 @@
 | 1.12 | 2026-12-22 | Nhóm kiến trúc | Áp dụng review kiến trúc CP1 đa vai trò (2026-12-22): **ADR-017 viết lại** — ngoại lệ "lệnh an toàn đồng bộ" (người dùng quyết 2026-12-22: `DangerAlert` tạo cùng transaction với `SymptomReport` qua `alerts.raise(tx)`, chỉ thông báo đi `alert.raised.v1`; đề xuất, chờ CSO + khoa), hạ tầng `apps/api/src/platform/` (`db`, `outbox.publish(tx)`, `audit.record(tx)`; audit `denied` ghi transaction riêng), view SQL chỉ đọc do module sở hữu công bố + `access.scopeFilter(me)` + `Me` đọc từ DB, bảng sở hữu module ↔ bảng (§5.1 khớp), bảng chế độ nhất quán theo FR, ngữ nghĩa giao event (`aggregateVersion`, `processed_events`, `jobId` `<consumer>__<eventId>`, `publishedAt` sau enqueue, `FOR UPDATE SKIP LOCKED`, kiểm lại đồng ý/grant lúc chạy, audit actor `system`, validate schema hai đầu, entrypoint worker), phân loại dữ liệu queue = dữ liệu cá nhân liên quan sức khỏe, event export qua `@liver-care/contracts/events`, trạng thái "Chốt hướng"; ARC-03/05/08/11, luồng (a)(b)(f)(h)(i)(j), mục 7 (Valkey AUTH/TLS, guard fail-closed `@RequirePerm`, filter không log params, refresh opaque lưu hash, rủi ro chấp nhận idle, TOTP/lockout → OQ-077/OQ-078), ADR-003 sửa lập luận drizzle-zod, ADR-008/012 khớp; RK-13…RK-17 (HZ-48…HZ-53, OQ-077…OQ-082); tham chiếu BRD/SRS 2.9, DEPLOYMENT 1.6, TECH-STACK 1.7. |
 | 1.13 | 2026-12-22 | Nhóm kiến trúc | Áp dụng code review M1 (2026-12-22): ADR-010 thêm mã `BAD_REQUEST` (4xx khác — 413/415…), 17 mã; khớp SRS 2.10. |
 | 1.14 | 2026-12-23 | Nhóm kiến trúc | M1-L15 (spike S2): ADR-008 ghi kết quả spike BullMQ 6.9.0 trên Valkey 8 và PostgreSQL 18 (mục 10.2 mới: phiên bản, kịch bản restart broker/worker, số đo, runbook chuyển thủ công) và **đề xuất kết luận** giữ BullMQ — Valkey là backend chính, backend PostgreSQL của BullMQ là đích chuyển thủ công; chờ Nhóm dự án chấp nhận (OQ-010, gate G-S2). |
+| 1.15 | 2026-12-23 | Nhóm kiến trúc | M1-L16b: ADR-015 ghi kết luận spike S1 — **chờ spec** API OCR của BV (OQ-009/OQ-023); M1 có `apps/ai-extractor` với port `OcrProvider` + `MockOcrAdapter` và schema kết quả trích xuất trong contracts (M1-L14); đề xuất giao thức gọi (OQ-008) ghi ở sổ OQ. |
 
 ### 0.2 Quy ước ID
 
@@ -608,6 +609,7 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
 - **Phương án khác:** module trong tiến trình worker (đơn giản hơn nhưng trộn quy tắc mạng tới BV vào worker); gọi trực tiếp từ web (vi phạm ARC-02).
 - **Hệ quả:** thêm một container + quy tắc mạng riêng; hợp đồng API/SLA phụ thuộc CNTT BV (OQ-009, OQ-023); VPN sự cố → AI tạm ngừng, nhập tay; dev/CI chạy được bằng `MockOcrAdapter` khi chưa có hợp đồng API OCR.
 - **Trạng thái:** Chốt 2026-12-22 (vị trí/pattern); hợp đồng API OCR còn mở (OQ-009/OQ-023).
+- **Kết luận spike S1 (M1-L14/L16b, 2026-12-23): chờ spec.** CNTT BV chưa cấp spec API OCR nên không có `BvOcrAdapter`; M1 có `apps/ai-extractor` (port `OcrProvider`, `MockOcrAdapter` với phiếu tổng hợp, không gọi mạng, không ngưỡng độ tin cậy) và `extractionResultSchema` trong `@liver-care/contracts` (giá trị + đơn vị như trên phiếu + `sourceText` + độ tin cậy; thiếu → `null`; không trường chẩn đoán). Phần đầu ra FR-402 còn lại (`findings`, `identity`, `sheetDate`, `quality`, dải tham chiếu/cờ) và spike với server OCR thật đề xuất dời M3 — chờ CNTT BV. Giao thức gọi: đề xuất HTTP nội bộ (OQ-008).
 
 #### ADR-016 — Quản trị OTA (EAS Update)
 
