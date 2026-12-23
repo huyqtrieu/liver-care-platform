@@ -61,8 +61,10 @@ const envSchema = z
     BREAK_GLASS_DAILY_LIMIT: z.coerce.number().int().min(0).default(0),
     // FR-1007: an unreviewed grant older than this shows as overdue (72 h — SRS proposal, OQ-045).
     BREAK_GLASS_REVIEW_HOURS: z.coerce.number().int().min(1).default(72),
-    // FR-1005 (M2-L8b): SMS provider. Vendor + brandname open (OQ-006), so only `fake` (sends nothing) exists.
-    SMS_PROVIDER: z.enum(['fake']).default('fake'),
+    // FR-1005 (M2-L8b): SMS provider. Vendor + brandname open (OQ-006): `fake` keeps messages in memory and sends
+    // nothing; `http` posts `{ to, text }` JSON to SMS_HTTP_URL (the dev sink of the test stack until a vendor exists).
+    SMS_PROVIDER: z.enum(['fake', 'http']).default('fake'),
+    SMS_HTTP_URL: z.url().optional(),
     // FR-1004 (M2-L14): base of the activation link sent by SMS (`<WEB_PUBLIC_URL>/activate/<token>`).
     WEB_PUBLIC_URL: z.url().default('http://localhost:3100'),
     // FR-1004: pledge version an activation must sign; bump when the department changes the pledge text.
@@ -75,6 +77,10 @@ const envSchema = z
   .refine((e) => e.NODE_ENV !== 'production' || e.REDIS_URL.startsWith('rediss://'), {
     path: ['REDIS_URL'],
     message: 'must use rediss:// (TLS) in production',
+  })
+  .refine((e) => e.SMS_PROVIDER !== 'http' || e.SMS_HTTP_URL !== undefined, {
+    path: ['SMS_HTTP_URL'],
+    message: 'required when SMS_PROVIDER=http',
   })
   .superRefine((e, ctx) => {
     // Runs even when a key failed above; then that value is still a string and is already reported.

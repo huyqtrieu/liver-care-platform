@@ -48,13 +48,13 @@ Rủi ro cao làm sớm: S1, S2 (spike) chạy song song từ đầu M1. Thiết
 - [x] OQ-062 Vitest cho `apps/api` (đóng 2026-12-22).
 - [x] OQ-064 `apps/ai-extractor` độc lập + adapter (đóng 2026-12-22).
 - [ ] OQ-076 MoSCoW: `docs/01-requirements/MOSCOW-PROPOSAL.md` (93 → 75 Must; duyệt kỹ FR-502/FR-1203) chờ PO + khoa.
-- [ ] Gửi CNTT BV yêu cầu spec API OCR (OQ-009/OQ-023); đề cử CSO (OQ-003); chọn vendor SMS (OQ-006, trước M2).
+- [ ] Gửi CNTT BV yêu cầu spec API OCR (OQ-009/OQ-023); chọn vendor SMS (OQ-006, trước M2).
 
 ### M1 — Nền móng (task chi tiết: `tasks/todo.md`)
 
 ✅ T1 guard/envelope · ✅ T2 build core · ✅ T3 contracts M1 · ✅ E1 khung module + event envelope · ✅ F1 nền api ·
 ✅ T4a identity/access · ✅ T4b patients + view phạm vi · ✅ T5 audit · ✅ T6a login · ✅ T6b TOTP/token · ✅ T7 idle ·
-✅ T8 `/v1/patients` + IDOR · ✅ T9 outbox + event bus tối thiểu (chưa merge — chờ CSO, OQ-003) · ✅ S1 ai-extractor (ADR-015: chờ spec) ·
+✅ T8 `/v1/patients` + IDOR · ✅ T9 outbox + event bus tối thiểu (chưa merge — chờ khoa, OQ-003) · ✅ S1 ai-extractor (ADR-015: chờ spec) ·
 ✅ S2 spike BullMQ PG (ARCHITECTURE 10.2). Theo lát M1-BRD §6: L1a…L17, L16a, L16b (2026-12-23). Chờ người duyệt CP4
 (`tasks/todo.md`): giá trị tạm OQ-077/OQ-080/OQ-083, HZ-54, logic phạm vi SRS 6.7, lockout dời M2.
 Thoát M1 (BRD 13.2): build contracts sạch, `openapi.json` commit, migration chạy trên Docker Compose local, kết luận
@@ -101,7 +101,7 @@ pentest, quy trình OCR + đồng ý `aiReading`, đánh giá xuyên biên giớ
 
 ### M7 — UAT + ký duyệt lâm sàng
 
-UAT 5 vai trò theo TEST-STRATEGY; bộ ca lâm sàng độc lập do khoa ký (cổng CI chuyển sang chặn); hazard log CSO ký.
+UAT 5 vai trò theo TEST-STRATEGY; bộ ca lâm sàng độc lập do khoa ký (cổng CI chuyển sang chặn); hazard log khoa ký.
 
 ### M8 — Thí điểm dữ liệu thật
 
@@ -122,23 +122,23 @@ Go/no-go BGĐ + khoa; helpdesk + bên nhận bàn giao vận hành sẵn sàng.
 
 ## Rủi ro và giảm thiểu
 
-| Rủi ro                                                            | Ảnh hưởng         | Giảm thiểu                                                                                                            |
-| ----------------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------- |
-| CNTT BV chưa cấp spec OCR                                         | Cao               | S1 chạy với `MockOcrAdapter` theo spec giả định; spike thật dời M3; FR-408 nhập tay là dự phòng                       |
-| Vendor SMS/brandname trễ                                          | Cao (chặn M2 OTP) | Chọn vendor ở Sprint 0; M2 làm auth nhân viên trước, OTP sau; mock SMS trong dev                                      |
-| BullMQ trên PG không đạt                                          | Trung bình        | S2 sớm; phương án pg-boss (ADR-008)                                                                                   |
-| Logic lâm sàng lệch giữa core và api                              | Cao (an toàn BN)  | T2 dùng chung `@liver-care/core`, không chép công thức sang api                                                       |
-| Chưa bật CI; commit chưa push thì chỉ có trên máy dev             | Trung bình        | Kiểm tra local trước commit; chủ repo push lên `origin` định kỳ (OQ-060)                                              |
-| MoSCoW chưa duyệt → phạm vi M2–M5 trôi                            | Trung bình        | M1 không phụ thuộc OQ-076; tách task M2 chỉ sau khi duyệt                                                             |
-| Ranh giới module bị vi phạm dần (import chéo, join bảng chéo)     | Trung bình        | Test kiến trúc E1 chạy trong `pnpm test`; review PR                                                                   |
-| Nhất quán sau giữa module gây hiển thị lệch                       | Trung bình        | Việc cần đúng ngay (triage, quyền, audit) làm đồng bộ (ADR-017 §5); UI hiển thị "đang xử lý"                          |
-| Một dev (bus factor 1) so với kế hoạch 7+ vai trò (RA-08)         | Cao               | Đưa vào OQ-001 cho BGĐ/nhà thầu; tài liệu + test giữ đủ để người mới tiếp nhận                                        |
-| Đường cảnh báo Nguy hiểm bị ảnh hưởng bởi event bus (HZ-48…HZ-53) | Cao (an toàn BN)  | `DangerAlert` tạo đồng bộ; bộ quét `escalateAt` là nguồn chuẩn; dead-man switch worker (OQ-081, trước M5); chờ CSO ký |
-| Node local < sàn engines (26.14 < 26.15)                          | Thấp              | `nvm use` (.nvmrc = 24)                                                                                               |
+| Rủi ro                                                            | Ảnh hưởng         | Giảm thiểu                                                                                                             |
+| ----------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| CNTT BV chưa cấp spec OCR                                         | Cao               | S1 chạy với `MockOcrAdapter` theo spec giả định; spike thật dời M3; FR-408 nhập tay là dự phòng                        |
+| Vendor SMS/brandname trễ                                          | Cao (chặn M2 OTP) | Chọn vendor ở Sprint 0; M2 làm auth nhân viên trước, OTP sau; mock SMS trong dev                                       |
+| BullMQ trên PG không đạt                                          | Trung bình        | S2 sớm; phương án pg-boss (ADR-008)                                                                                    |
+| Logic lâm sàng lệch giữa core và api                              | Cao (an toàn BN)  | T2 dùng chung `@liver-care/core`, không chép công thức sang api                                                        |
+| Chưa bật CI; commit chưa push thì chỉ có trên máy dev             | Trung bình        | Kiểm tra local trước commit; chủ repo push lên `origin` định kỳ (OQ-060)                                               |
+| MoSCoW chưa duyệt → phạm vi M2–M5 trôi                            | Trung bình        | M1 không phụ thuộc OQ-076; tách task M2 chỉ sau khi duyệt                                                              |
+| Ranh giới module bị vi phạm dần (import chéo, join bảng chéo)     | Trung bình        | Test kiến trúc E1 chạy trong `pnpm test`; review PR                                                                    |
+| Nhất quán sau giữa module gây hiển thị lệch                       | Trung bình        | Việc cần đúng ngay (triage, quyền, audit) làm đồng bộ (ADR-017 §5); UI hiển thị "đang xử lý"                           |
+| Một dev (bus factor 1) so với kế hoạch 7+ vai trò (RA-08)         | Cao               | Đưa vào OQ-001 cho BGĐ/nhà thầu; tài liệu + test giữ đủ để người mới tiếp nhận                                         |
+| Đường cảnh báo Nguy hiểm bị ảnh hưởng bởi event bus (HZ-48…HZ-53) | Cao (an toàn BN)  | `DangerAlert` tạo đồng bộ; bộ quét `escalateAt` là nguồn chuẩn; dead-man switch worker (OQ-081, trước M5); chờ khoa ký |
+| Node local < sàn engines (26.14 < 26.15)                          | Thấp              | `nvm use` (.nvmrc = 24)                                                                                                |
 
 ## Câu hỏi mở chặn kế hoạch
 
 OQ-001/002/005 (đội, nhịp sprint, ngày), OQ-061 (store), OQ-076 (MoSCoW), OQ-009/023 (spec OCR), OQ-006 (SMS),
-OQ-003 (CSO), OQ-012 (phương án hạ tầng → staging), OQ-032 (T + lịch trực, trước M5), OQ-013 (cấp độ ATTT, trước M2),
+OQ-012 (phương án hạ tầng → staging), OQ-032 (T + lịch trực, trước M5), OQ-013 (cấp độ ATTT, trước M2),
 OQ-077 (giới hạn thử TOTP, trước T6b), OQ-078 (lockout vs nhân viên trực), OQ-083 (403/404 ngoài phạm vi, trước T8),
 OQ-079/080/081/082 (độ trễ cảnh báo, thời hạn lưu queue, dead-man switch, đối soát PITR).

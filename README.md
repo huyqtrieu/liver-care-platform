@@ -31,7 +31,7 @@ Feature map: `FEATURES.md`. Tài liệu yêu cầu chuẩn hóa (BRD chuẩn BAB
 - `docs/02-architecture/ARCHITECTURE.md` — kiến trúc mức cao **HLD phần mềm** (C4 L1/L2, luồng dữ liệu, ADR, rủi ro)
 - `docs/02-architecture/DEPLOYMENT.md` — **kiến trúc triển khai** (Phương án A/B/C, capacity/TCO, bàn giao vận hành, bảo mật hạ tầng)
 - `docs/04-quality/TEST-STRATEGY.md` — chiến lược kiểm thử (cấp kiểm thử, cổng CI, dữ liệu tổng hợp, UAT + ký duyệt lâm sàng)
-- `docs/04-quality/HAZARD-LOG.md` — nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129), Clinical Safety Officer do khoa cử
+- `docs/04-quality/HAZARD-LOG.md` — nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129), Trưởng khoa ký duyệt
 - `docs/decisions/OPEN-QUESTIONS.md` — sổ câu hỏi mở duy nhất (OQ-001…), mọi tài liệu khác chỉ trỏ tới mã OQ
 - `docs/04-quality/PROTOTYPE-GAPS.md` — sai lệch prototype ↔ đặc tả V1 (GAP-xx)
 
@@ -96,6 +96,11 @@ Web http://localhost:13100, API http://localhost:13200 (override with `STACK_WEB
 `bs.an`, `dd.binh` (team A), `bs.cuong` (team B), `tk.hoa` (head) or `qt.khoa` (admin) with password `Demo@2026` and
 the code from `pnpm stack:totp`; `bs.lam` is locked. The session cookies are `Secure`: use Chrome or Firefox, which
 accept them on `localhost`. The demo password is set only when `SEED_DEMO_PASSWORD` is given to the seed (this stack).
+
+SMS (OTP codes, staff activation links) goes to a dev sink, not a phone, until the vendor is chosen (OQ-006): open
+http://localhost:13300 (or `curl localhost:13300/messages`). Caregivers sign in with `0900000401`…`0900000408`
+(`0900000405` is active). Outside the stack: `node infra/sms-sink.mjs` and `SMS_PROVIDER=http`,
+`SMS_HTTP_URL=http://localhost:8080/` in `apps/api/.env`.
 
 ## Docker images
 

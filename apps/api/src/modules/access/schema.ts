@@ -127,7 +127,7 @@ export const consents = pgTable(
  * Published read-only view (ADR-017 §3, G3): which staff may see which patient, by care team or by an unrevoked
  * break-glass grant. `validUntil` is null for team rows; callers keep rows where `validUntil` is null or later than
  * their `now`, so list and detail decide with the same instant. Role and account status are not considered here
- * (`access.scopeFilter(me)` checks them, M1-L9). Scope logic SRS 6.7: proposal, pending Tech lead + CSO review.
+ * (`access.scopeFilter(me)` checks them, M1-L9). Scope logic SRS 6.7: proposal, pending Tech lead review.
  */
 export const accessPatientScopeV = pgView('access_patient_scope_v', {
   staffId: uuid().notNull(),

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { idSchema, patientIdSchema } from '../common/ids'
 
 /**
- * M2-L11 (HZ-58, beyond SRS — owner decision 2026-12-22, pending PO + CSO): care teams by how many active clinical
+ * M2-L11 (HZ-58, beyond SRS — owner decision 2026-12-22, pending PO): care teams by how many active clinical
  * staff (nurse/doctor) they still have. Counts only: admin may read it (`report:view`).
  */
 export const teamCoverageSchema = z.object({

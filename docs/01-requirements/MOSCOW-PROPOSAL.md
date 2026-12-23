@@ -174,6 +174,5 @@ Hạ 18 FR: FR-107, FR-108, FR-208, FR-502, FR-506, FR-602, FR-603, FR-702, FR-8
 |---|---|---|---|---|---|
 | Product Owner (PO) | | | | | |
 | Trưởng khoa Gan mật tụy & Ghép gan | | | | | |
-| Clinical Safety Officer (CSO) | | | | | |
 
 Sau khi ký: đóng OQ-076, cập nhật SRS 3.2 + BRD 6.0, ghi vào lịch sử chỉnh sửa hai tài liệu.

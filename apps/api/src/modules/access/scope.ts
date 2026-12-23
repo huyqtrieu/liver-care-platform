@@ -8,7 +8,7 @@ export type ScopeSubject = Pick<Me, 'id' | 'role' | 'status'>
  * WHERE condition: `patientId` is one `me` may read at `now` — the SQL twin of `can(me, 'record:read', p, now)`
  * (SRS 6.7; HZ-54: keep both in step, the test in test/int/access-scope.test.mjs compares them). Take `now` from the
  * DB once per request so list and detail decide with the same instant. Other patient-scoped perms also need
- * `hasPerm(me, perm)`. Scope logic: proposal, pending Tech lead + CSO review.
+ * `hasPerm(me, perm)`. Scope logic: proposal, pending Tech lead review.
  */
 export function scopeFilter(me: ScopeSubject, now: Date, patientId: AnyColumn | SQL): SQL {
   if (me.status !== 'active') return sql`false`

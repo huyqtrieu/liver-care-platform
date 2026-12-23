@@ -31,4 +31,4 @@ Nguồn: [M2-BRD](../docs/01-requirements/milestones/M2-BRD.md) mục 6 "L15a"; 
 
 ## Out of Scope (Deferred)
 
-Hạn duyệt và người duyệt thay khi head vắng (đề xuất, chờ khoa + CSO); đổi vai trò, khóa, deactivate (L15b).
+Hạn duyệt và người duyệt thay khi head vắng (đề xuất, chờ khoa); đổi vai trò, khóa, deactivate (L15b).

@@ -18,6 +18,9 @@ x-api-env: &api-env
   TOKEN_HASH_PEPPER: ZGV2LW9ubHktdG9rZW4tcGVwcGVyLW5vdC1wcm9kISE= # "dev-only-token-pepper-not-prod!!"
   # Expo web of apps/mobile (M2-L5) calls the API directly: the dev servers on 8081/8082 (real-API build) only.
   CORS_ORIGIN: http://localhost:8081,http://localhost:8082
+  # FR-1005/FR-1004: OTPs and invite links go to the dev SMS sink below (vendor open — OQ-006).
+  SMS_PROVIDER: http
+  SMS_HTTP_URL: http://sms-sink:8080/
 
 services:
   # Same images, init scripts and health checks as docker-compose.yml; no host ports (only the app talks to them).
@@ -44,6 +47,15 @@ services:
     command: ["sh", "-c", "pnpm exec drizzle-kit migrate && node dist/db/seed.js"]
     depends_on:
       postgres: { condition: service_healthy }
+
+  # Dev SMS sink (OQ-006 open): the api posts every SMS here; http://localhost:13300 lists the last 50 (OTP codes and
+  # activation links of synthetic accounts). Nothing leaves the machine.
+  sms-sink:
+    image: node:24-bookworm-slim
+    volumes: ["./infra/sms-sink.mjs:/sink.mjs:ro"]
+    command: ["node", "/sink.mjs"]
+    ports: ["127.0.0.1:${STACK_SMS_PORT:-13300}:8080"]
+    restart: unless-stopped
 
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile }

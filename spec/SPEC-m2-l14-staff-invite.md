@@ -25,7 +25,7 @@ Nguồn: [M2-BRD](../docs/01-requirements/milestones/M2-BRD.md) mục 6 "L14"; S
 
 ## Quyết định tạm
 
-- Lời mời vai trò `head` cũng chờ duyệt (head thấy mọi hồ sơ; bỏ duyệt là đường lách dễ nhất) — đề xuất, chờ PO + CSO.
+- Lời mời vai trò `head` cũng chờ duyệt (head thấy mọi hồ sơ; bỏ duyệt là đường lách dễ nhất) — đề xuất, chờ PO.
 - Gán nhóm không nằm trong lời mời: đề nghị gán nhóm có duyệt ở L15a (cross-module qua sự kiện).
 
 ## Success Criteria
@@ -37,5 +37,5 @@ Nguồn: [M2-BRD](../docs/01-requirements/milestones/M2-BRD.md) mục 6 "L14"; S
 
 ## Out of Scope (Deferred)
 
-Gán nhóm và reset MFA có duyệt (L15a); gửi lại lời mời; hạn duyệt và người duyệt thay khi head vắng (chờ khoa + CSO);
+Gán nhóm và reset MFA có duyệt (L15a); gửi lại lời mời; hạn duyệt và người duyệt thay khi head vắng (chờ khoa);
 mã QR.

@@ -41,7 +41,7 @@ registry.registerPath({
   description:
     'FR-901 (M2-L15b): admin (`user:manage`) đổi trực tiếp, có hiệu lực ở request kế tiếp, ghi audit `admin.staffRoleChange`. ' +
     'Không tự đổi vai trò của mình; hệ thống luôn còn ít nhất một admin hoạt động. Rủi ro lách phê duyệt hai người (nâng ' +
-    'một tài khoản lên head) — SRS deviation, đề xuất chờ PO + CSO + khoa (HZ-58).',
+    'một tài khoản lên head) — SRS deviation, đề xuất chờ PO + khoa (HZ-58).',
   tags: ['Staff'],
   security: bearerAuth,
   request: {

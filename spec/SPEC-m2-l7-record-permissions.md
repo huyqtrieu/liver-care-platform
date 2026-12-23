@@ -1,7 +1,7 @@
 # Spec: M2-L7 — Tách quyền ghi nhận liên kết/đồng ý (GAP-21) — V1
 
-Status: implemented trước khi BA cập nhật SRS 6.7 (quyết định chủ dự án, 2026-12-23). Thay đổi SRS dưới đây là **đề
-xuất, chờ BA**; pháp chế xác nhận phạm vi; ký duyệt CSO + khoa chờ (gate trước UAT M7).
+Status: implemented (2026-12-23). Thay đổi SRS dưới đây đã đưa vào SRS 2.13 (chủ dự án duyệt thay BA, 2026-12-24);
+pháp chế xác nhận phạm vi: chờ.
 
 Nguồn: [M2-BRD](../docs/01-requirements/milestones/M2-BRD.md) mục 6 "L7"; SRS 6.7, FR-1006, FR-1007, NFR-072; GAP-21.
 
@@ -15,7 +15,7 @@ Nguồn: [M2-BRD](../docs/01-requirements/milestones/M2-BRD.md) mục 6 "L7"; SR
 - Web: `FamilyAccessCard` dùng `link:record`; trang "Vai trò và quyền" có nhãn và ghi chú cho hai quyền mới.
 - API: endpoint đồng ý của người chăm sóc (M2-L17) vẫn cần `consent:manage` — nhân viên bị chặn ngay ở guard.
 
-## Đề xuất sửa SRS 6.7 (chờ BA)
+## Sửa SRS 6.7 (đã áp dụng ở SRS 2.13)
 
 | Quyền                  | caregiver | nurse | doctor | head | admin | Ghi chú                                                                                         |
 | ---------------------- | --------- | ----- | ------ | ---- | ----- | ----------------------------------------------------------------------------------------------- |
@@ -24,7 +24,7 @@ Nguồn: [M2-BRD](../docs/01-requirements/milestones/M2-BRD.md) mục 6 "L7"; SR
 | `link:record` (mới)    | —         | ✓     | ✓      | ✓    | —     | Nhân viên ghi nhận quyết định, đối chiếu giấy tờ (`verifiedBy`, NFR-072); không qua break-glass |
 | `consent:record` (mới) | —         | ✓     | ✓      | ✓    | —     | Ghi nhận đồng ý trên giấy (căn cứ `staff`); không qua break-glass                               |
 
-Hệ quả cần BA sửa cùng: SRS 6.7 / FR-906 và BRD 13.2 nói "33 quyền" → 35; FR-1007 "grant không gồm
+Đã sửa cùng (SRS 2.13, BRD 2.11): SRS 6.7 / FR-906 và BRD 13.2 nói "33 quyền" → 35; FR-1007 "grant không gồm
 `consent:manage`/`link:manage`" → thêm hai quyền ghi nhận.
 
 ## Success Criteria

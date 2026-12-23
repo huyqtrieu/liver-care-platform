@@ -153,7 +153,7 @@ export async function POST(req: Request) {
 - Màn dữ liệu (danh sách/chi tiết người bệnh…) gọi API thật — từng lát cắt theo GAP-28 (trừ khi chọn khác ở OQ 1).
 - Kích hoạt tài khoản (`app/activate`) — L14. Mobile — L5.
 - Kho single-flight dùng chung nhiều tiến trình — khi chạy nhiều bản web.
-- CSRF token riêng: `SameSite=Strict` + route BFF chỉ nhận JSON là đủ cho V1 (ghi lại để Tech lead/CSO xem).
+- CSRF token riêng: `SameSite=Strict` + route BFF chỉ nhận JSON là đủ cho V1 (ghi lại để Tech lead xem).
 
 ## Open Questions
 
@@ -162,5 +162,5 @@ export async function POST(req: Request) {
    nối API" ở Shell; màn chuyển dần theo GAP-28.
 2. ~~Bản Vercel demo~~ — **chốt** (chủ dự án 2026-12-23): build production có `NEXT_PUBLIC_DEMO=1` chỉ được khi
    `VERCEL_ENV=preview`.
-3. CSRF ngoài `SameSite=Strict` — đề xuất không làm ở L4, chờ Tech lead + CSO.
-4. Ký duyệt: single-flight là biện pháp HZ-60 → ghi "ký duyệt CSO + khoa chờ" như BRD.
+3. CSRF ngoài `SameSite=Strict` — đề xuất không làm ở L4, chờ Tech lead.
+4. Ký duyệt: single-flight là biện pháp HZ-60 → ghi "chờ khoa ký duyệt" như BRD.
