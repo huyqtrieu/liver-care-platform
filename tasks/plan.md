@@ -43,7 +43,7 @@ Rủi ro cao làm sớm: S1, S2 (spike) chạy song song từ đầu M1. Thiết
 
 ### Sprint 0 — quyết định chặn M1 (không phải code)
 
-- [~] OQ-060 repo có remote GitHub `origin` (chủ repo quản lý, agent không push); còn chốt remote dài hạn + bật CI. Chủ: pháp chế + CNTT BV.
+- [~] OQ-060 repo có remote GitHub `origin` (chủ repo quản lý và tự push `main`; agent được push nhánh và `develop`, từ 2026-12-24); còn chốt remote dài hạn + bật CI. Chủ: pháp chế + CNTT BV.
 - [ ] OQ-061 bundle ID, tài khoản store, D-U-N-S đứng tên BV — chưa có thông tin. Chủ: BV.
 - [x] OQ-062 Vitest cho `apps/api` (đóng 2026-12-22).
 - [x] OQ-064 `apps/ai-extractor` độc lập + adapter (đóng 2026-12-22).

@@ -2,9 +2,9 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.2 |
+| Phiên bản | 1.3 |
 | Ngày | 2026-12-24 |
-| Nguồn | [BRD](../BRD.md) 2.10 mục 13.2, [MOSCOW-PROPOSAL](../MOSCOW-PROPOSAL.md) (2026-12-22, đề xuất — chờ OQ-076), [SRS](../SRS.md) 2.12 (bảng thuộc tính còn ghi 2.11; mục 3.2.6, 3.2.13, 3.2.14 bảng mã lỗi FR-1404, 3.2.19 FR-1704, 4 mô hình dữ liệu `Appointment`, 4.1a, Phụ lục 6.7, 6.8), `tasks/plan.md` (mục M4, M5, "Nghiệp vụ lõi"), `spec/capability-map-m4.md` (đã duyệt 2026-12-23), `tasks/plan-m4.md` (mục 2, mục 3 sổ C-01…C-11), [M1-BRD](./M1-BRD.md) 1.0, [M2-BRD](./M2-BRD.md) 1.2, OPEN-QUESTIONS 1.18, TECH-STACK 1.14 (mục 6.3), DEPLOYMENT 1.9 (giống nhau ở base và nhánh M2). Tài liệu đã đổi trên nhánh M2 đang làm: PROTOTYPE-GAPS 1.10 ở base `55fd00b` → 1.14, HAZARD-LOG 1.17 → 1.22, ARCHITECTURE 1.26 → 1.31 (ADR-005, ADR-010, ADR-011, ADR-017, luồng (e), RK-11) tại `5629ff3` (M2-L7, commit mới nhất ở checkout `liver-care-platform`, nhánh `feat/m2-l7-record-permissions`; M2-L5 là `91fba21`, M2-L17 là `6a46e32`). Số liệu đọc ngày 2026-12-23 sau `5629ff3`, đọc lại khi ghi tài liệu này (mục 8) |
+| Nguồn | [BRD](../BRD.md) 2.10 mục 13.2, [MOSCOW-PROPOSAL](../MOSCOW-PROPOSAL.md) (2026-12-22, đề xuất — chờ OQ-076), [SRS](../SRS.md) 2.12 (bảng thuộc tính còn ghi 2.11; mục 3.2.6, 3.2.13, 3.2.14 bảng mã lỗi FR-1404, 3.2.19 FR-1704, 4 mô hình dữ liệu `Appointment`, 4.1a, Phụ lục 6.7, 6.8), `tasks/plan.md` (mục M4, M5, "Nghiệp vụ lõi"), `spec/capability-map-m4.md` (đã gỡ 2026-12-24, xem `git show c921e12:spec/capability-map-m4.md`) (đã duyệt 2026-12-23), `tasks/plan-m4.md` (đã gỡ, xem `git show c921e12:tasks/plan-m4.md`; mục 2, mục 3 sổ C-01…C-11), [M1-BRD](./M1-BRD.md) 1.0, [M2-BRD](./M2-BRD.md) 1.2, OPEN-QUESTIONS 1.18, TECH-STACK 1.14 (mục 6.3), DEPLOYMENT 1.9 (giống nhau ở base và nhánh M2). Tài liệu đã đổi trên nhánh M2 đang làm: PROTOTYPE-GAPS 1.10 ở base `55fd00b` → 1.14, HAZARD-LOG 1.17 → 1.22, ARCHITECTURE 1.26 → 1.31 (ADR-005, ADR-010, ADR-011, ADR-017, luồng (e), RK-11) tại `5629ff3` (M2-L7, commit mới nhất ở checkout `liver-care-platform`, nhánh `feat/m2-l7-record-permissions`; M2-L5 là `91fba21`, M2-L17 là `6a46e32`). Số liệu đọc ngày 2026-12-23 sau `5629ff3`, đọc lại khi ghi tài liệu này (mục 8) |
 | Phụ thuộc milestone | M2 (xong toàn bộ — danh sách tối thiểu ở mục 8). Chưa có ở base `55fd00b`: M2-L5 (commit `91fba21`, chưa merge; đã nối đăng nhập OTP thật của người chăm sóc vào app mobile — phụ thuộc D-34 đã thỏa trên nhánh M2, còn chờ merge), M2-L17 (commit `6a46e32`, chưa merge). M2-L4, M2-L8a, M2-L8c có ở `55fd00b` nhưng chưa vào `main`. M1 (outbox, audit, guard, `scopeFilter`) |
 | Trạng thái | Chờ phê duyệt |
 
@@ -15,6 +15,7 @@
 | 1.0 | 2026-12-23 | Nhóm phân tích nghiệp vụ (workflow Muster milestone-brd) | Tạo mới sau ba vòng review chéo (truy vết, an toàn lâm sàng, task) và gate approve-brd. Phạm vi M4 theo BRD 13.2 (FR-1301…FR-1304) cộng lịch hẹn FR-601/FR-602 theo quyết định người dùng 2026-12-23; E2EE (FR-1303) code sau cờ mặc định tắt, OQ-029 mở (SRS deviation, GAP-34). Vòng 1 (brd-review-r1: 2 Critical, 15 Important) và 8 quyết định chủ dự án: FR-602 chặn thoát; FR-603/FR-1301 không đóng ở M4; HZ-51 trong video là tồn dư + OQ-093; vào phòng qua break-glass/`head`/`onCall` có hiện căn cứ truy cập; audit vào/rời phòng; đầu phòng hiện họ tên + ngày sinh; `SCOPE_DENIED` + `otherDevice`; sửa DEPLOYMENT dòng M4 (C-18). Vòng 2 (brd-review-r2: 1 Critical, 4 Important) và 3 quyết định chủ dự án: webhook L7b có chữ ký là SRS deviation FR-1006 (C-20); tách L7 thành L7a/L7b/L7c, facade `removeParticipant(patientId, accountId)`; quy tắc gộp sổ dùng chung khi task song song; break-glass hết hạn giữa cuộc gọi và căn cứ truy cập cũ gộp vào OQ-093, OQ-092. Vòng 3 (brd-review-r3: duyệt kèm 15 sửa khi viết, đã áp dụng khi ghi). Khi ghi: HZ-NEW-1…4 thành HZ-63…HZ-66; OQ-090…OQ-093, GAP-34…GAP-36 vào sổ; sửa ARCHITECTURE (C-01), DEPLOYMENT (C-18), TECH-STACK (C-19), M2-BRD (D-34), `tasks/plan.md` (mục 9). Chỉ tài liệu; code bắt đầu sau khi M2 xong. |
 | 1.1 | 2026-12-24 | Nhóm phát triển (M4-L15) | Thêm mục 11: kết quả kiểm thoát M4 — (a), (b) đạt; (c) đạt phần web trên local kèm ép relay, phần app trên máy thật chưa kiểm; không ghi hình, chặn LiveKit Cloud, lộ trình FR-1304 khớp. FR-1304 đóng; FR-1301, FR-1303, FR-603 chưa đóng. Phát hiện mới ghi ở OQ-094…OQ-096. Ký duyệt chờ CSO + khoa. |
 | 1.2 | 2026-12-24 | Nhóm phát triển | Rebase M4 lên M3 (M3.17): hazard M4 đánh lại HZ-63…HZ-66 (M3 dùng HZ-61, HZ-62); migration M4 thành 0015–0017; số test tích hợp sau rebase ở mục 11. OQ-003 đã đóng (chủ dự án 2026-12-24, bỏ vai trò CSO riêng): mọi chỗ "CSO" hoặc "CSO + khoa" trong tài liệu này đọc là khoa (Trưởng khoa hoặc người được ủy quyền); câu chữ lịch sử giữ nguyên. |
+| 1.3 | 2026-12-24 | Nhóm phát triển | Trỏ tài liệu nguồn đã gỡ về lịch sử Git; không đổi nội dung. |
 
 ## Thuật ngữ
 
@@ -400,7 +401,7 @@ Rủi ro:
 
 Kiểm tra bắt buộc mỗi task: `pnpm typecheck && pnpm test && pnpm lint`.
 
-## 10. Sổ mâu thuẫn nguồn (`tasks/plan-m4.md` mục 3)
+## 10. Sổ mâu thuẫn nguồn (chép từ `tasks/plan-m4.md` mục 3, file đã gỡ)
 
 | ID | Mâu thuẫn | Nguồn | Xử lý trong BRD này |
 |---|---|---|---|

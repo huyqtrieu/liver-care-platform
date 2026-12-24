@@ -2,8 +2,8 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.1 |
-| Nguồn | BRD 2.10 mục 13.2, MOSCOW-PROPOSAL (2026-12-22, đề xuất — chờ OQ-076), SRS 2.11 (FR-401…FR-409, FR-1101…FR-1105, FR-1604, mục 4.1c–d, Phụ lục 6.1–6.2, 6.7, 6.8, NFR-005, NFR-007, NFR-071), `tasks/plan.md` mục M3, `spec/capability-map-m3.md`, PROTOTYPE-GAPS 1.10, OPEN-QUESTIONS 1.18, HAZARD-LOG 1.17, ARCHITECTURE (ADR-006, ADR-008, ADR-014, ADR-015, ADR-017 mục 4 và 7), TECH-STACK |
+| Phiên bản | 1.2 |
+| Nguồn | BRD 2.10 mục 13.2, MOSCOW-PROPOSAL (2026-12-22, đề xuất — chờ OQ-076), SRS 2.11 (FR-401…FR-409, FR-1101…FR-1105, FR-1604, mục 4.1c–d, Phụ lục 6.1–6.2, 6.7, 6.8, NFR-005, NFR-007, NFR-071), `tasks/plan.md` mục M3, `spec/capability-map-m3.md` (đã gỡ 2026-12-24, xem `git show c921e12:spec/capability-map-m3.md`), PROTOTYPE-GAPS 1.10, OPEN-QUESTIONS 1.18, HAZARD-LOG 1.17, ARCHITECTURE (ADR-006, ADR-008, ADR-014, ADR-015, ADR-017 mục 4 và 7), TECH-STACK |
 | Phụ thuộc milestone | M1 (M1-BRD), M2 (M2-BRD 1.2) |
 | Trạng thái | Đã thực hiện trên nhánh (chưa merge) — chờ duyệt kết quả M3.17 |
 
@@ -13,6 +13,7 @@
 |---|---|---|---|
 | 1.0 | 2026-12-23 | Nhóm phân tích nghiệp vụ (workflow Muster milestone-brd) | Tạo mới (workflow Muster milestone-brd) từ capability map M3 sau ba vòng review chéo (truy vết, an toàn lâm sàng, task) và ba gate của chủ dự án (huyqtrieu, 2026-12-23): vòng 1 Q1–Q8, vòng 2 O1–O3, vòng 3 duyệt kèm sửa D3 (env AI và `GET /health` của `ai-extractor` chuyển sang M3.8a/M3.6) và D26 (cách đếm hồ sơ cùng người chăm sóc). Hazard mới HZ-61, HZ-62 ghi vào HAZARD-LOG; miễn tạm cổng CSO ghi vào OQ-003. |
 | 1.1 | 2026-12-24 | Nhóm phát triển | M3.17: thêm mục 10 (kết quả thực hiện, lệch so với BRD, việc còn chờ). Theo quyết định chủ dự án 2026-12-24 (OQ-003 đóng, không có vai trò cán bộ an toàn lâm sàng riêng), các chỗ ghi "CSO" ở mục 4, 5, 6, 7, 9 đổi thành "khoa"; miễn tạm D24 giữ nguyên, chờ Trưởng khoa xác nhận. |
+| 1.2 | 2026-12-24 | Nhóm phát triển | Trỏ tài liệu nguồn đã gỡ về lịch sử Git; không đổi nội dung. |
 
 ## Thuật ngữ
 

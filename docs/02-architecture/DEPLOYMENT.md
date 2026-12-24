@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc triển khai — Liver Care Platform |
-| Phiên bản | 1.14 |
+| Phiên bản | 1.15 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -40,6 +40,7 @@
 | 1.12 | 2026-12-24 | Nhóm kiến trúc | Sửa lỗi sau audit: mục 10.1 thêm quy tắc tự xóa `uploads/` sau 1 ngày và quyền bucket mà CopyObject cần (AF-03); runbook #5 và #19 ghi `ops:replay` xóa job đã lỗi để phát lại được, và cách xử lý tài liệu kẹt `ai: reading` (AF-07). |
 | 1.13 | 2026-12-24 | Nhóm kiến trúc | Mục 9.6 thêm quy tắc access log của nginx/WAF không ghi query string: `GET /v1/patients?q=` chứa tên người bệnh (AF-04) |
 | 1.14 | 2026-12-24 | Nhóm kiến trúc | Audit code M4, mục LiveKit self-host: bắt buộc `room.auto_create: false`; production từ chối secret LiveKit của môi trường dev và URL công khai không TLS (HZ-64, NFR-016) |
+| 1.15 | 2026-12-24 | Nhóm kiến trúc | Mục 9.5: agent được push nhánh và `develop`, chủ repo tự push `main` (quyết định chủ dự án). |
 
 ### 0.2 Quy ước ID
 
@@ -457,7 +458,7 @@ Ma trận kỹ năng (9.1) được BV tự đánh giá và đạt mức yêu c�
 
 ### 9.5 Vận hành phần mềm — CI/CD, migration, rollback, môi trường dev (chuyển nguyên vẹn từ ARCHITECTURE.md bản 1.4 mục 9.4 — NFR-062, NFR-063)
 
-- **Giai đoạn đầu (OQ-060; người dùng quyết 2026-12-22):** repo có remote GitHub `origin` do chủ repo cấu hình — giữ remote; chủ repo tự kiểm tra repo ở chế độ private và tự push (agent không push); chạy `pnpm typecheck && pnpm test && pnpm lint` trước mỗi commit; còn mở: remote đích dài hạn (GitHub vs Git nội địa) và bật CI. Xử lý nếu mất máy (đề xuất): backup định kỳ repo (`git bundle`) ra ổ của BV/nhà thầu.
+- **Giai đoạn đầu (OQ-060; người dùng quyết 2026-12-22):** repo có remote GitHub `origin` do chủ repo cấu hình — giữ remote; chủ repo tự kiểm tra repo ở chế độ private và tự push `main` (agent được push nhánh và `develop`, từ 2026-12-24); chạy `pnpm typecheck && pnpm test && pnpm lint` trước mỗi commit; còn mở: remote đích dài hạn (GitHub vs Git nội địa) và bật CI. Xử lý nếu mất máy (đề xuất): backup định kỳ repo (`git bundle`) ra ổ của BV/nhà thầu.
 - **CI provider (đề xuất, khi có remote):** **GitHub Actions** — workflow giữ sẵn ở [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) (gốc repo; chưa chạy). Đích: install → `contracts:build` + build `packages/core` (tsup → `dist/`, để `apps/api` import hàm thuần) → typecheck → lint → `pnpm test` (packages: `node --test`; `apps/api`: Vitest — OQ-062; contract test — đích NFR-063) → diff `openapi.json` → build image. Danh sách cổng CI chuẩn: TEST-STRATEGY mục 11. CI chỉ dùng **dữ liệu tổng hợp**, không có PHI hay secret production; image registry và runner deploy đặt nội địa (đề xuất — CNTT BV chốt).
 - **Security gates (đề xuất):** SCA (lỗ hổng dependency) + secret scanning chặn merge; SAST; quét image container; pentest độc lập trước go-live (checklist mục 8.5).
 - **Fallback queue FR-1205:** là **chuyển đổi thủ công theo runbook** (mục 9.2, ADR-008), diễn tập trên staging — không phải gate tự động trong CI; spike xác minh BullMQ backend PostgreSQL ở M1.
