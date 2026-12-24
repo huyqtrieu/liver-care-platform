@@ -8,10 +8,12 @@ import {
   activationParamsSchema,
   staffApprovalListSchema,
   staffApprovalParamsSchema,
+  staffApproveResultSchema,
   staffInviteBodySchema,
   staffInviteResultSchema,
   staffListSchema,
   staffRequestResultSchema,
+  staffResendLinkResultSchema,
   staffTeamsBodySchema,
 } from './staff-invite.schema'
 
@@ -26,7 +28,8 @@ registry.registerPath({
   description:
     'FR-1004, FR-901 (M2-L14): admin (`user:manage`) mời. Vai trò nurse, doctor, head chờ head phê duyệt ' +
     '(`staff:approve`) rồi mới gửi liên kết; admin gửi ngay. Liên kết dùng 1 lần, hạn 72 giờ, gửi qua SMS. Gán nhóm sau ' +
-    'khi kích hoạt (M2-L15a). Ghi audit `admin.staffInvite`.',
+    'khi kích hoạt (M2-L15a). Ghi audit `admin.staffInvite`. SMS lỗi: vẫn 201, `status: sendFailed`, gửi lại bằng ' +
+    '`POST /staff/{id}/resend-link`.',
   tags: ['Staff'],
   security: bearerAuth,
   request: { headers: activityHeaderSchema, body: json(staffInviteBodySchema) },
@@ -53,9 +56,19 @@ registry.registerPath({
   },
 })
 
-for (const [verb, summary, effect] of [
-  ['approve', 'Duyệt đề nghị', 'lời mời được gửi'],
-  ['reject', 'Từ chối đề nghị', 'tài khoản được mời chuyển `deactivated`'],
+for (const [verb, summary, effect, ok] of [
+  [
+    'approve',
+    'Duyệt đề nghị',
+    'liên kết được gửi qua SMS',
+    { 200: { description: 'Đã duyệt, kèm kết quả gửi liên kết.', ...json(staffApproveResultSchema) } },
+  ],
+  [
+    'reject',
+    'Từ chối đề nghị',
+    'tài khoản được mời chuyển `deactivated`',
+    { 204: { description: 'Đã ghi quyết định.' } },
+  ],
 ] as const)
   registry.registerPath({
     method: 'post',
@@ -66,7 +79,7 @@ for (const [verb, summary, effect] of [
     security: bearerAuth,
     request: { params: staffApprovalParamsSchema, headers: activityHeaderSchema },
     responses: {
-      204: { description: 'Đã ghi quyết định.' },
+      ...ok,
       401: unauth,
       403: err('Không có `staff:approve`, hoặc tự duyệt đề nghị của mình (SCOPE_DENIED).'),
       404: err('Không có đề nghị (NOT_FOUND).'),
@@ -160,3 +173,22 @@ request(
   'FR-901 (M2-L15a): admin (`user:manage`) đề nghị; khi head duyệt, mọi phiên của người đó kết thúc, khóa TOTP bị xóa và ' +
     'liên kết đặt lại mật khẩu + TOTP được gửi qua SMS (72 giờ, dùng một lần).',
 )
+
+registry.registerPath({
+  method: 'post',
+  path: '/staff/{id}/resend-link',
+  summary: 'Gửi lại liên kết kích hoạt hoặc đặt lại xác thực 2 bước',
+  description:
+    'FR-1004 (AF-06, đề xuất, chờ PO): admin (`user:manage`) gửi lại liên kết đã từng được gửi và chưa dùng, kể cả đã hết ' +
+    'hạn. Liên kết mới có hạn 72 giờ, liên kết cũ hết tác dụng, số lần nhập mã đếm lại. Ghi audit `admin.staffResendLink`.',
+  tags: ['Staff'],
+  security: bearerAuth,
+  request: { params: staffParamsSchema, headers: activityHeaderSchema },
+  responses: {
+    200: { description: 'Đã cấp liên kết mới, kèm kết quả gửi SMS.', ...json(staffResendLinkResultSchema) },
+    401: unauth,
+    403: err('Không có `user:manage`, hoặc gửi cho chính mình (SCOPE_DENIED).'),
+    404: err('Không có nhân viên (NOT_FOUND).'),
+    409: err('Không có liên kết để gửi lại: chưa duyệt, đã dùng hoặc tài khoản bị khóa, ngừng (INVALID_TRANSITION).'),
+  },
+})

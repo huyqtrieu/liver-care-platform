@@ -1,6 +1,6 @@
 'use client'
 
-import type { AppointmentMode, VisitKindValue } from '@liver-care/contracts'
+import type { AppointmentMode, PatientSummary, VisitKindValue } from '@liver-care/contracts'
 import { appointmentWriteError, hasPerm, visitKindLabel, vnDateKey, vnInstant } from '@liver-care/core'
 import {
   Btn,
@@ -21,9 +21,8 @@ import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { createAppointment, patientAppointments } from '@/lib/client/appointments'
 import { BffError } from '@/lib/client/fetch'
-import { apiPatients } from '@/lib/client/patients'
 import { AppointmentRow } from '../appointments/AppointmentRow'
-import { SelectField } from './SelectField'
+import { RecordPicker } from './RecordPicker'
 
 /**
  * Treatment-tab appointments on the real API (M4-L8; FR-601; GAP-35; HZ-66): a booking from the record is created
@@ -37,27 +36,16 @@ const dayLabel = (key: string) =>
   `${WEEKDAY[new Date(`${key}T00:00:00Z`).getUTCDay()]} ${key.slice(8, 10)}/${key.slice(5, 7)}`
 
 export function RealFollowUp() {
-  const patients = useQuery(apiPatients, [])
-  const [patientId, setPatientId] = useState<string>()
+  const [patient, setPatient] = useState<PatientSummary>()
 
   return (
     <YStack gap={12}>
       <SectionHead title="Lịch hẹn trên hệ thống" />
       <Surface padding={16} gap={12}>
         <Caption>Hồ sơ trên màn này còn là dữ liệu mẫu. Chọn hồ sơ trên hệ thống để xem và đặt lịch hẹn thật.</Caption>
-        {patients.error && !patients.data ? (
-          <Notice text="Không tải được danh sách hồ sơ. Thử lại." onRetry={patients.reload} />
-        ) : patients.loading && !patients.data ? (
-          <SkeletonList rows={2} label="Đang tải hồ sơ" />
-        ) : (
-          <SelectField label="Hồ sơ trên hệ thống" placeholder="Chọn hồ sơ…" value={patientId} onChange={setPatientId}>
-            {patients.data?.data.map((p) => (
-              <option key={p.id} value={p.id}>{`${p.name} · ${p.code}`}</option>
-            ))}
-          </SelectField>
-        )}
+        <RecordPicker selected={patient} onSelect={setPatient} />
       </Surface>
-      {patientId && <PatientAppointments key={patientId} patientId={patientId} />}
+      {patient && <PatientAppointments key={patient.id} patientId={patient.id} />}
     </YStack>
   )
 }

@@ -31,6 +31,9 @@ export class ApiError extends Error {
 
 type Init = { method?: string; body?: unknown; kind?: RequestKind; headers?: Record<string, string> }
 
+// React Native sets no request timeout: without one a dead connection keeps the screen waiting for ever.
+const TIMEOUT_MS = 15_000
+
 let offsetMs: number | null = null
 /** Server time − device time from the last response's `Date` header (D-31); `null` until one is read. */
 export const serverClockOffset = () => offsetMs
@@ -51,6 +54,7 @@ async function raw(
       ...headers,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   })
   offsetMs = clockOffsetMs(res.headers.get('date')) ?? offsetMs
   const text = await res.text()
@@ -85,12 +89,18 @@ export const whenIdle = (f: () => void) => {
   onIdle = f
 }
 
+// An unreadable store (phone still locked) is not a signed-out person: fail this call, keep the session.
+const storedTokens = () =>
+  tokenStore.get().catch(() => {
+    throw new ApiError(0, { code: 'SERVICE_UNAVAILABLE' })
+  })
+
 /**
  * Authenticated call. `kind`: what the person did is `interactive` (default); polling and prefetch pass `polling` /
  * `background` (`X-Activity: passive`, FR-1009). An expired access token is refreshed once, shared, then retried.
  */
 export async function api<T>(path: string, init: Init = {}): Promise<T> {
-  const tokens = await tokenStore.get()
+  const tokens = await storedTokens()
   if (!tokens) {
     onEnded?.()
     throw new ApiError(401, { code: 'AUTH_REQUIRED' })
@@ -113,9 +123,6 @@ export async function api<T>(path: string, init: Init = {}): Promise<T> {
   }
 }
 
-/** Background helper (polling, prefetch): never counts as the person's activity. */
-export const apiBackground = <T>(path: string) => api<T>(path, { kind: 'polling' })
-
 /** Sign-in steps: no session yet; 401 is a wrong answer here, not an ended session. */
 export const publicApi = async <T>(path: string, init: Init = {}): Promise<T> => {
   try {
@@ -128,7 +135,7 @@ export const publicApi = async <T>(path: string, init: Init = {}): Promise<T> =>
 
 /** Reauth (FR-1009) presents the session's own access token, expired or not; no refresh in between. */
 export const withAccessToken = async <T>(path: string, init: Init): Promise<T> => {
-  const tokens = await tokenStore.get()
+  const tokens = await storedTokens()
   if (!tokens) throw new ApiError(401, { code: 'AUTH_REQUIRED' })
   try {
     return unwrap<T>(await raw(path, init, tokens.accessToken))

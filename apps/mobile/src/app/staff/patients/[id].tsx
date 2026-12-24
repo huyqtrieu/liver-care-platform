@@ -54,9 +54,9 @@ import {
   usePoll,
   useQuery,
 } from '@liver-care/ui'
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { MessageCircle, Phone, ScanLine, ShieldAlert } from 'lucide-react-native'
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { Linking } from 'react-native'
 import { Input, ScrollView, Text, XStack, YStack } from 'tamagui'
 import { ListRow } from '@/lib/ListRow'
@@ -64,6 +64,7 @@ import { Page } from '@/lib/Page'
 import { PageThumb, PageViewer, viewable } from '@/lib/ScanFlow'
 import { ScoreChip } from '@/lib/ScoreChip'
 import { ScreenHeader } from '@/lib/ScreenHeader'
+import { useOnReturn } from '@/lib/useOnReturn'
 import { isChild } from '@/lib/who'
 
 const moreLabs: LabKey[] = ['creatinine', 'sodium', 'ggt', 'ast', 'alt', 'plt', 'hb']
@@ -141,7 +142,7 @@ function ReviewCard({
   const [error, setError] = useState<string>()
   const parsed = values.map(parseDecimal)
   const at = fmt.parseDay(date)
-  const dateError = date.trim() && !at ? 'Nhập ngày theo dạng ngày/tháng/năm, không sau hôm nay.' : undefined
+  const dateError = date.trim() && !at ? 'Nhập đủ ngày, tháng, năm (ví dụ 05/12/2026), không sau hôm nay.' : undefined
   const invalid = labs.some((_, i) => keep[i] && parsed[i] === undefined)
   const lowCount = labs.filter((l) => l.confidence < 0.8).length
   const kept = labs.flatMap((l, i) => (keep[i] ? [{ ...l, value: parsed[i]! }] : []))
@@ -222,7 +223,7 @@ function ReviewCard({
           <TextField
             label="Ngày trên phiếu"
             value={date}
-            onChangeText={setDate}
+            onChangeText={(v) => setDate(fmt.typeDay(v))}
             inputMode="numeric"
             placeholder="ngày/tháng/năm"
             error={dateError}
@@ -454,7 +455,7 @@ export default function PatientDetail() {
   const noteOpt = useOptimistic(notes.data, notes.setData as (n: NonNullable<typeof notes.data>) => void)
   const [tab, setTab] = useState<Tab>('tongQuan')
   // Back from the scan screen: show the new upload; poll while the reader is still working.
-  useFocusEffect(useCallback(() => docs.reload(), [docs.reload]))
+  useOnReturn(docs.reload)
   const reading = docs.data?.some((d) => d.ai === 'reading')
   usePoll(docs.refresh, 2000, !!reading)
   const [noteKind, setNoteKind] = useState<NoteKind>('khamLamSang')
@@ -778,7 +779,7 @@ export default function PatientDetail() {
                   <IconButton
                     icon={MessageCircle}
                     label={`Nhắn ${self ? 'người bệnh' : 'gia đình'}`}
-                    onPress={() => router.push(`/staff/messages/${p.id}`)}
+                    onPress={() => router.push(`/staff/messages/${p.id}`, { withAnchor: true })}
                   />
                   <IconButton
                     icon={Phone}

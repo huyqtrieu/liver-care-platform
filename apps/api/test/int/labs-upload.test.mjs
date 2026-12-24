@@ -4,7 +4,7 @@ import '../env.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
-import { afterAll, beforeAll, describe, inject, test } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, inject, test, vi } from 'vitest'
 
 const require = createRequire(import.meta.url)
 require('reflect-metadata')
@@ -22,6 +22,7 @@ let app
 let url
 let db
 let storage
+let audit
 let admin
 let tokenService
 let teamA
@@ -93,6 +94,16 @@ const rowsOf = (id) => q('SELECT scan_status, ai, patient_id FROM medical_docume
 const eventsOf = (id) =>
   q("SELECT envelope FROM outbox WHERE type = 'document.uploaded.v1' AND envelope->'payload'->>'documentId' = $1", [id])
 
+const storedKey = async (id) => (await q('SELECT object_key FROM medical_documents WHERE id = $1', [id]))[0].object_key
+/** Every object kept for one document, whatever row points to it. */
+const copiesOf = async (id) => {
+  const { Contents = [] } = await admin.send(
+    new ListObjectsV2Command({ Bucket: bucket, Prefix: `documents/${patientA}/${id}/` }),
+  )
+  return Contents.map(({ Key }) => Key)
+}
+const bytesOf = async (key) => new Uint8Array(Buffer.concat(await (await storage.stream(key)).toArray()))
+
 /** upload-url → POST to storage → URL response, with the file in the bucket. */
 const uploaded = async (token, bytes = PNG, over = {}) => {
   const res = await askUrl(token, over)
@@ -107,6 +118,7 @@ beforeAll(async () => {
   const { AppModule } = require('../../dist/app.module.js')
   const { configureApp } = require('../../dist/app.setup.js')
   const { DB } = require('../../dist/platform/db.js')
+  const { AUDIT } = require('../../dist/platform/audit.js')
   const { STORAGE } = require('../../dist/platform/storage.js')
   const { TokenService } = require('../../dist/modules/identity/index.js')
   app = configureApp(await NestFactory.create(AppModule, { logger: false }))
@@ -114,6 +126,7 @@ beforeAll(async () => {
   url = await app.getUrl()
   db = app.get(DB)
   storage = app.get(STORAGE)
+  audit = app.get(AUDIT)
   tokenService = app.get(TokenService)
   admin = new S3Client({
     endpoint: process.env.S3_ENDPOINT,
@@ -148,7 +161,7 @@ describe('roles (SRS 6.7 document:upload)', () => {
       assert.equal(res.status, 201, JSON.stringify(res.body))
       const up = uploadUrlResponseSchema.parse(res.body)
       // Server-made key bound to patient + document; policy pins type, size range and 60 s (SRS 6.8).
-      assert.equal(up.fields.key, `documents/${patientA}/${up.documentId}`)
+      assert.equal(up.fields.key, `uploads/${patientA}/${up.documentId}`)
       assert.equal(up.fields['Content-Type'], 'image/png')
       const policy = JSON.parse(Buffer.from(up.fields.Policy, 'base64').toString('utf8'))
       assert.deepEqual(
@@ -284,5 +297,93 @@ describe('complete', () => {
     big.set(PNG)
     assert.equal(await postFile(res.body, big), 400)
     assert.equal((await complete(token, res.body.documentId)).status, 400)
+  })
+})
+
+describe('stored file is out of reach of the upload form (AF-03, HZ-61)', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  test('posting the form again after complete does not change the stored bytes', async () => {
+    const token = await staff('nurse', teamA)
+    const up = await uploaded(token)
+    assert.equal((await complete(token, up.documentId)).status, 201)
+    assert.equal(await postFile(up, PDF), 204)
+    const key = await storedKey(up.documentId)
+    assert.deepEqual(await bytesOf(key), PNG)
+    assert.equal((await storage.head(key)).contentType, 'image/png')
+    // A replay answers from the row and never picks the new file up.
+    assert.equal((await complete(token, up.documentId)).status, 201)
+    assert.equal(await storedKey(up.documentId), key)
+    assert.deepEqual(await copiesOf(up.documentId), [key])
+  })
+
+  test('two parallel completes: one document, one event, one object, and the row points to it', async () => {
+    const token = await staff('nurse', teamA)
+    const up = await uploaded(token)
+    // Both requests reach the magic-byte check before either inserts, so the insert conflict always happens.
+    const readHead = storage.readHead
+    let arrived = 0
+    let open
+    const both = new Promise((resolve) => {
+      open = resolve
+    })
+    vi.spyOn(storage, 'readHead').mockImplementation(async (...args) => {
+      if (++arrived === 2) open()
+      await both
+      return readHead(...args)
+    })
+    const [a, b] = await Promise.all([complete(token, up.documentId), complete(token, up.documentId)])
+    assert.deepEqual([a.status, b.status], [201, 201])
+    assert.deepEqual(a.body, b.body)
+    assert.equal((await eventsOf(up.documentId)).length, 1)
+    assert.deepEqual(await copiesOf(up.documentId), [await storedKey(up.documentId)])
+    assert.equal(await storage.head(up.fields.key), null)
+  })
+
+  test('a complete that finds the upload already moved by a parallel one answers with its document', async () => {
+    const token = await staff('nurse', teamA)
+    const up = await uploaded(token)
+    const copy = storage.copy
+    let first
+    vi.spyOn(storage, 'copy').mockImplementationOnce(async (...args) => {
+      first = await complete(token, up.documentId)
+      return copy(...args)
+    })
+    const late = await complete(token, up.documentId)
+    assert.equal(first.status, 201)
+    assert.deepEqual(late, first)
+    assert.deepEqual(await copiesOf(up.documentId), [await storedKey(up.documentId)])
+  })
+
+  test('wrong type leaves neither the upload nor a copy', async () => {
+    const token = await staff('nurse', teamA)
+    const up = await uploaded(token, PDF)
+    assert.equal((await complete(token, up.documentId)).status, 400)
+    assert.equal(await storage.head(up.fields.key), null)
+    assert.deepEqual(await copiesOf(up.documentId), [])
+  })
+
+  test('a rolled-back complete leaves no copy and can be retried', async () => {
+    const token = await staff('nurse', teamA)
+    const up = await uploaded(token)
+    vi.spyOn(audit, 'record').mockRejectedValueOnce(new Error('synthetic'))
+    assert.equal((await complete(token, up.documentId)).status, 500)
+    assert.deepEqual(await rowsOf(up.documentId), [])
+    assert.deepEqual(await copiesOf(up.documentId), [])
+    assert.equal((await complete(token, up.documentId)).status, 201)
+    assert.deepEqual(await copiesOf(up.documentId), [await storedKey(up.documentId)])
+  })
+
+  test('a commit whose answer is lost keeps the object the row points to', async () => {
+    const token = await staff('nurse', teamA)
+    const up = await uploaded(token)
+    const transaction = db.transaction.bind(db)
+    vi.spyOn(db, 'transaction').mockImplementationOnce(async (run) => {
+      await transaction(run)
+      throw new Error('synthetic')
+    })
+    assert.equal((await complete(token, up.documentId)).status, 500)
+    assert.deepEqual(await copiesOf(up.documentId), [await storedKey(up.documentId)])
+    assert.equal((await complete(token, up.documentId)).status, 201)
   })
 })

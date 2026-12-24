@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { check, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { inList } from '../../platform/sql'
 
 // SRS 4 `AuditEvent`, FR-904, FR-1008, NFR-012 (M1-L3). Append-only: liver_care_app has no UPDATE/DELETE (migration).
 // Hash chain (prevHash/hash) is a proposal, not in M1. No FKs: audit rows must outlive what they describe.
@@ -7,8 +8,6 @@ export const AUDIT_CATEGORIES = ['auth', 'view', 'edit', 'document', 'export', '
 export const AUDIT_OUTCOMES = ['ok', 'denied'] as const
 // `system` = worker/consumer, named in actorName (ADR-017 §8).
 export const AUDIT_ACTOR_KINDS = ['staff', 'patientUser', 'system'] as const
-
-const inList = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(', '))
 
 export const auditEvents = pgTable(
   'audit_events',

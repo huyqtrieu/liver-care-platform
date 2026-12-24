@@ -223,6 +223,14 @@ test('review: head records it once (then 409); admin and nurse → 403; the note
   assert.deepEqual(audit, [{ actor_id: head.id, reason: null, detail: null }])
 })
 
+test('review: 40 parallel reviews on a pool of 10 all answer', async () => {
+  const doc = await staff('doctor', teamA)
+  const p = await patient(teamB)
+  const ids = await Promise.all(Array.from({ length: 40 }, () => oldGrant(doc.id, p.id, 80)))
+  const done = await Promise.all(ids.map((id) => call('POST', `/access-grants/${id}/review`, head.token, {})))
+  assert.deepEqual([...new Set(done.map((r) => r.status))], [200])
+})
+
 test('FR-1006: admin still cannot open a clinical record', async () => {
   const p = await patient(teamB)
   const res = await call('GET', `/patients/${p.id}`, admin.token)

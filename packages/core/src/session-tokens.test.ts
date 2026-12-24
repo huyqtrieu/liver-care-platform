@@ -126,6 +126,24 @@ test('refresh network failure: not SessionEnded, and the next request may refres
   assert.equal(r.reply.status, 200)
 })
 
+test('refresh 503: concurrent requests share the failure, the next request refreshes again at once (AF-11)', async () => {
+  let down = true
+  const api = fakeApi()
+  let calls = 0
+  const refresh = async (rt: string): Promise<ApiReply> => {
+    calls++
+    return down ? { status: 503, body: { code: 'SERVICE_UNAVAILABLE' } } : api.refresh(rt)
+  }
+  const s = createSessionTokens({ refresh, now: () => 0 })
+  const runs = await Promise.allSettled([s.run(tokens(1), api.call), s.run(tokens(1), api.call)])
+  assert.ok(runs.every((r) => r.status === 'rejected' && !(r.reason instanceof SessionEnded)))
+  assert.equal(calls, 1)
+  down = false
+  const r = await s.run(tokens(1), api.call)
+  assert.equal(r.refreshed?.refreshToken, 'r2')
+  assert.equal(calls, 2)
+})
+
 test('still accessExpired after the refresh → the 401 goes back to the caller, no second refresh', async () => {
   const api = fakeApi()
   const s = createSessionTokens({ refresh: api.refresh })

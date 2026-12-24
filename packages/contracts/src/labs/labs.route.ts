@@ -21,6 +21,7 @@ import {
   labResultParamsSchema,
   labResultSchema,
   manualLabEntryBodySchema,
+  pendingLabResultListSchema,
   pendingLabResultQuerySchema,
   reviewDecisionBodySchema,
 } from './lab-result.schema'
@@ -238,7 +239,7 @@ registry.registerPath({
   security: bearerAuth,
   request: { headers, query: pendingLabResultQuerySchema },
   responses: {
-    200: json('Một trang giá trị chờ duyệt.', labResultListSchema),
+    200: json('Một trang giá trị chờ duyệt.', pendingLabResultListSchema),
     400: E400,
     401: E401,
     403: err('Vai trò không được duyệt (SCOPE_DENIED).'),

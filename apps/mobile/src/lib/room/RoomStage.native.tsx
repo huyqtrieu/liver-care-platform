@@ -12,6 +12,7 @@ import {
 import type { VideoToken } from '@liver-care/contracts'
 import { doctorWait, isStaffParticipant, roomParticipant, VIDEO_E2EE_LABEL } from '@liver-care/core'
 import { Body, Btn, Caption, Heading, Notice, Num, Pill, Surface } from '@liver-care/ui'
+import { useKeepAwake } from 'expo-keep-awake'
 import { ConnectionState, Room, Track } from 'livekit-client'
 import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
@@ -64,6 +65,8 @@ function EncryptedCall({ sharedKey, ...props }: StageProps & { sharedKey: string
 function Call({ token, onDropped, room, connect = true }: StageProps & { room?: Room; connect?: boolean }) {
   const leaving = useRef(false)
   const [mediaBlocked, setMediaBlocked] = useState(false)
+  // A long consultation has no touches: without this the phone locks and the call drops.
+  useKeepAwake()
 
   useEffect(() => {
     void AudioSession.startAudioSession()
@@ -88,12 +91,21 @@ function Call({ token, onDropped, room, connect = true }: StageProps & { room?: 
       connect={connect}
       audio
       video
-      onError={drop('Không kết nối được phòng khám video')}
+      // Refused camera or micro: WebRTC on React Native rejects with a MediaStreamError, which is no `Error`, so LiveKit
+      // reports it here and never through onMediaDeviceFailure. The family stays in the room and can still listen.
+      onError={(e: unknown) =>
+        e instanceof Error ? drop('Không kết nối được phòng khám video')() : setMediaBlocked(true)
+      }
       onEncryptionError={drop('Lỗi mã hóa phòng khám video')}
       onDisconnected={drop('Mất kết nối phòng khám video')}
       onMediaDeviceFailure={() => setMediaBlocked(true)}
     >
-      <Stage mediaBlocked={mediaBlocked} encrypted={!!token.e2ee} onLeave={leave} />
+      <Stage
+        mediaBlocked={mediaBlocked}
+        encrypted={!!token.e2ee}
+        onLeave={leave}
+        onBlocked={() => setMediaBlocked(true)}
+      />
     </LiveKitRoom>
   )
 }
@@ -107,10 +119,12 @@ function Stage({
   mediaBlocked,
   encrypted,
   onLeave,
+  onBlocked,
 }: {
   mediaBlocked: boolean
   encrypted: boolean
   onLeave: () => void
+  onBlocked: () => void
 }) {
   const cameras = useTracks([Track.Source.Camera])
   const state = useConnectionState()
@@ -215,7 +229,7 @@ function Stage({
           size="sm"
           icon={isMicrophoneEnabled ? Mic : MicOff}
           aria-pressed={!isMicrophoneEnabled}
-          onPress={() => void localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled)}
+          onPress={() => void localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled).catch(onBlocked)}
         >
           {isMicrophoneEnabled ? 'Tắt micro' : 'Bật micro'}
         </Btn>
@@ -224,7 +238,7 @@ function Stage({
           size="sm"
           icon={isCameraEnabled ? Video : VideoOff}
           aria-pressed={!isCameraEnabled}
-          onPress={() => void localParticipant.setCameraEnabled(!isCameraEnabled)}
+          onPress={() => void localParticipant.setCameraEnabled(!isCameraEnabled).catch(onBlocked)}
         >
           {isCameraEnabled ? 'Tắt camera' : 'Bật camera'}
         </Btn>

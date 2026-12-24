@@ -1,7 +1,7 @@
 import { and, count, eq, gt, min } from 'drizzle-orm'
 import { z } from 'zod'
 import { AUDIT_ACTOR_KINDS, AUDIT_CATEGORIES, AUDIT_OUTCOMES, auditEvents } from '../modules/audit/schema'
-import type { Db } from './db'
+import type { Db, Tx } from './db'
 
 // Identifier-like names only, so a phone number, a lab value or a sentence cannot pass as a "field" (NFR-012).
 const fieldName = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_.]{0,63}$/)
@@ -27,8 +27,6 @@ const auditEntrySchema = z.object({
   correlationId: z.string().min(1).max(128).optional(),
 })
 export type AuditEntry = z.input<typeof auditEntrySchema>
-
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 export type Audit = {
   /** `ok` joins the caller's transaction and rolls back with it; `denied` commits on its own so a rollback keeps it. */

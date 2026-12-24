@@ -13,9 +13,9 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { inList } from '../../platform/sql'
 import { patients } from '../patients/schema'
 
-const inList = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(', '))
 const SCAN = ['pending', 'clean', 'infected', 'failed'] as const
 const AI = ['none', 'reading', 'extracted', 'approved', 'rejected', 'failed'] as const
 
@@ -42,6 +42,8 @@ export const medicalDocuments = pgTable(
     idempotencyKey: uuid().notNull(),
     scanStatus: text().notNull().default('pending'),
     ai: text().notNull().default('none'),
+    // When the current or last read began: a document left in `reading` is failed by its age (HZ-62).
+    aiStartedAt: timestamp({ withTimezone: true }),
     version: integer().notNull().default(1),
     uploadedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

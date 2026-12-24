@@ -8,6 +8,7 @@ import type {
   UploadMime,
   UploadUrlResponse,
 } from '@liver-care/contracts'
+import { uploadFormParts } from '@liver-care/core'
 import { bff } from './fetch'
 
 /** FR-401, FR-1101..1104 (M3.12) through the BFF. */
@@ -34,8 +35,7 @@ export async function uploadDocument(patientId: string, kind: DocKind, file: Fil
     body: { patientId, kind, mime: file.type as UploadMime, size: file.size },
   })
   const form = new FormData()
-  for (const [k, v] of Object.entries(slot.fields)) form.append(k, v)
-  form.append('file', file)
+  for (const [k, v] of uploadFormParts(slot.fields, file)) form.append(k, v)
   const put = await fetch(slot.uploadUrl, { method: 'POST', body: form }).catch(() => null)
   if (!put?.ok) throw new StorageUploadError('STORAGE_REJECTED')
   return bff<MedicalDocument>(`/api/v1/documents/${slot.documentId}/complete`, {

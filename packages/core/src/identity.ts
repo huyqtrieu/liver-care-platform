@@ -11,7 +11,7 @@ export interface IdentityCheck {
   name: IdMatch
   dob: IdMatch
   code: IdMatch
-  /** A code was printed but not in our GN-/GH- format (another lab's PID). */
+  /** A code was printed that is neither this record's nor in our formats (another lab's PID). */
   codeOutside: boolean
   blocked: boolean
   needsTick: boolean
@@ -26,6 +26,9 @@ export function normName(s: string, sheetHasDiacritics: boolean): string {
 }
 
 const OUR_CODE = /^G[NH]-\d{4}$/
+/** GN-/GH- codes, or server-made ones (FR-109): prefix + at least 6 digits. An empty prefix would claim any lab's PID. */
+const isOurCode = (code: string, prefix: string) =>
+  OUR_CODE.test(code) || (prefix !== '' && code.startsWith(prefix) && /^\d{6,}$/.test(code.slice(prefix.length)))
 const hasNonAscii = (s: string) => [...s].some((c) => c.charCodeAt(0) > 0x7f)
 // Infant sheets often print the mother's name instead: "CON BÀ NGUYỄN THỊ HẠNH".
 const PARENT = /^con (?:bà|chị|của|ba|chi|cua) (.+)$/
@@ -40,6 +43,7 @@ export function parentMatches(sheetName: string, caregiverName: string): boolean
 export function identityCheck(
   p: Pick<Patient, 'name' | 'dob' | 'code' | 'caregiver'>,
   r?: ReadIdentity,
+  codePrefix = 'HS-',
 ): IdentityCheck {
   let name: IdMatch = 'unsure'
   let nameVia: IdentityCheck['nameVia'] = null
@@ -57,7 +61,8 @@ export function identityCheck(
   let code: IdMatch = 'unsure'
   let codeOutside = false
   const c = r?.code?.trim().toUpperCase()
-  if (c && OUR_CODE.test(c)) code = c === p.code ? 'match' : 'mismatch'
+  if (c && c === p.code.trim().toUpperCase()) code = 'match'
+  else if (c && isOurCode(c, codePrefix.toUpperCase())) code = 'mismatch'
   else if (c) codeOutside = true
 
   const blocked = name === 'mismatch' || dob === 'mismatch' || code === 'mismatch'

@@ -65,6 +65,8 @@ export function createSessionTokens({ refresh, graceMs = 10_000, now = Date.now 
       promise: refresh(refreshToken).then(
         (reply) => {
           flight.settledAt = now()
+          // Outage (e.g. 503): forget it like a network failure, or every request within grace gets the stale error.
+          if (reply.status !== 200 && reply.status !== 401) flights.delete(refreshToken)
           const end = reply.status === 401 ? (ended(reply) ?? 'invalid') : undefined
           if (end) throw new SessionEnded(end)
           return authTokensSchema.parse(reply.body)

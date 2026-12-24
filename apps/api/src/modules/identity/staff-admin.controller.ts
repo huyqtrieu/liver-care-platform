@@ -1,15 +1,19 @@
 import {
   type StaffApprovalList,
+  type StaffApproveResult,
   type StaffInviteResult,
   type StaffList,
   type StaffRequestResult,
+  type StaffResendLinkResult,
   staffApprovalListSchema,
   staffApprovalParamsSchema,
+  staffApproveResultSchema,
   staffInviteBodySchema,
   staffInviteResultSchema,
   staffListSchema,
   staffParamsSchema,
   staffRequestResultSchema,
+  staffResendLinkResultSchema,
   staffRoleBodySchema,
   staffStatusBodySchema,
   staffTeamsBodySchema,
@@ -104,6 +108,15 @@ export class StaffAdminController {
     return this.invites.invite(user, body)
   }
 
+  /** POST /v1/staff/:id/resend-link (FR-1004, AF-06): a new link for an invite or MFA reset that was already sent. */
+  @RequirePerm('user:manage')
+  @Post(':id/resend-link')
+  @HttpCode(200)
+  @ZodSerializerDto(staffResendLinkResultSchema)
+  resendLink(@Param() { id }: StaffParams, @Req() { user }: AuthedRequest): Promise<StaffResendLinkResult> {
+    return this.invites.resendLink(user, id)
+  }
+
   /** GET /v1/staff/approvals (FR-901): what waits for a head. */
   @RequirePerm('staff:approve')
   @Get('approvals')
@@ -114,15 +127,16 @@ export class StaffAdminController {
 
   @RequirePerm('staff:approve')
   @Post('approvals/:id/approve')
-  @HttpCode(204)
-  approve(@Param() { id }: ApprovalParams, @Req() { user }: AuthedRequest) {
+  @HttpCode(200)
+  @ZodSerializerDto(staffApproveResultSchema)
+  approve(@Param() { id }: ApprovalParams, @Req() { user }: AuthedRequest): Promise<StaffApproveResult> {
     return this.approval.decide(user, id, true)
   }
 
   @RequirePerm('staff:approve')
   @Post('approvals/:id/reject')
   @HttpCode(204)
-  reject(@Param() { id }: ApprovalParams, @Req() { user }: AuthedRequest) {
-    return this.approval.decide(user, id, false)
+  async reject(@Param() { id }: ApprovalParams, @Req() { user }: AuthedRequest): Promise<void> {
+    await this.approval.decide(user, id, false)
   }
 }

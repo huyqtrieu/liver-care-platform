@@ -1,8 +1,9 @@
 import { authPolicy, type Me } from '@liver-care/core'
-import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common'
 import { eq, sql } from 'drizzle-orm'
 import type Redis from 'ioredis'
-import { AUDIT, type Audit } from '../../platform/audit'
+import { notFound } from '../../common/errors'
+import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
@@ -102,7 +103,7 @@ export class LockoutService {
   }
 
   /** Admin unlock (FR-1003): clears the automatic and hard lock and the 24 h history, audited with the reason. */
-  async unlock(me: Pick<Me, 'id' | 'name' | 'role'>, staffId: string, reason: string): Promise<void> {
+  async unlock(me: Pick<Me, 'id' | 'kind' | 'name' | 'role'>, staffId: string, reason: string): Promise<void> {
     // Nobody changes their own account state (canManageUser, SRS 6.7).
     if (me.id === staffId) throw new ForbiddenException({ code: 'SCOPE_DENIED', message: 'Not allowed on yourself' })
     const now = clock.now()
@@ -112,9 +113,9 @@ export class LockoutService {
         .set({ lockedUntil: null, lockNeedsAdmin: false, updatedAt: now })
         .where(eq(staffUsers.id, staffId))
         .returning({ id: staffUsers.id })
-      if (!unlocked.length) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Not found' })
+      if (!unlocked.length) throw notFound()
       await this.audit.record(tx, {
-        actor: { kind: 'staff', id: me.id, name: me.name, role: me.role },
+        actor: actorOf(me),
         category: 'admin',
         action: 'admin.staffUnlock',
         outcome: 'ok',

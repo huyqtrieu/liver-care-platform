@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { afterAll, beforeAll, inject, test } from 'vitest'
+import { blockedOnAudit } from './blocked-on-audit.mjs'
 
 const require = createRequire(import.meta.url)
 require('reflect-metadata')
@@ -141,3 +142,30 @@ test('L11 regression: deactivating the last doctor of a team puts its patients i
     [p.id],
   )
 })
+
+for (const [path, change] of [
+  ['status', (by, target) => call('POST', `/staff/${target.id}/status`, by.token, { status: 'locked', reason: 'Thử' })],
+  ['role', (by, target) => call('PATCH', `/staff/${target.id}/role`, by.token, { role: 'nurse' })],
+])
+  test(`two admins change each other's ${path} at the same time: one succeeds, the last active admin stays (AF-09)`, async () => {
+    // The database is shared by all files: only the two admins of this test may be active meanwhile.
+    const others = await q(
+      "UPDATE staff_users SET status = 'locked' WHERE role = 'admin' AND status = 'active' RETURNING id",
+    )
+    try {
+      const [a, b] = [await staff('admin'), await staff('admin')]
+      const results = await blockedOnAudit(db, 2, () => [change(a, b), change(b, a)])
+      assert.deepEqual(results.map((r) => r.status).sort(), [204, 400])
+      assert.deepEqual(
+        envelope(results.find((r) => r.status === 400)).details.map((d) => `${d.path}:${d.code}`),
+        [`${path}:lastAdmin`],
+      )
+      const [{ n }] = await q(
+        "SELECT count(*)::int AS n FROM staff_users WHERE role = 'admin' AND status = 'active' AND id = ANY($1)",
+        [[a.id, b.id]],
+      )
+      assert.equal(n, 1)
+    } finally {
+      await q("UPDATE staff_users SET status = 'active' WHERE id = ANY($1)", [others.map((o) => o.id)])
+    }
+  })

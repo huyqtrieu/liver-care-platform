@@ -117,6 +117,16 @@ describe('reads, GET and delete', () => {
     assert.equal(total, 1000)
   })
 
+  test('copy keeps bytes and Content-Type; a missing source answers false and creates nothing', async () => {
+    const to = `documents/${randomUUID()}`
+    assert.equal(await storage.copy(key, to), true)
+    assert.deepEqual(await storage.head(to), { size: 1000, contentType: 'image/png' })
+    assert.deepEqual(await storage.readHead(to, 8), PNG)
+    const none = `documents/${randomUUID()}`
+    assert.equal(await storage.copy(`uploads/${randomUUID()}`, none), false)
+    assert.equal(await storage.head(none), null)
+  })
+
   test('remove deletes the object', async () => {
     await storage.remove(key)
     assert.equal(await storage.head(key), null)

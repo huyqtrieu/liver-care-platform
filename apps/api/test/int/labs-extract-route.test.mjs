@@ -248,6 +248,8 @@ describe('gate chain in order (FR-407, exit criterion b)', () => {
       const doc = medicalDocumentSchema.parse(res.body)
       assert.equal(doc.ai, 'reading')
       assert.equal(doc.version, 2)
+      const [{ at }] = await q('SELECT ai_started_at AS at FROM medical_documents WHERE id = $1', [id])
+      assert.ok(at && Math.abs(Date.now() - at.getTime()) < 60_000, 'the reading start is recorded (AF-07)')
       const events = await requestedEvents(id)
       assert.equal(events.length, 1)
       const { envelope } = events[0]

@@ -23,14 +23,15 @@ import {
   videoTokenExpiry,
   videoWindow,
 } from '@liver-care/core'
-import { HttpException, HttpStatus, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common'
+import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
 import { and, asc, count, eq, gte, lt, type SQL, sql } from 'drizzle-orm'
 import { AccessToken, WebhookReceiver } from 'livekit-server-sdk'
 import type { z } from 'zod'
+import { invalid, notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
-import { DB, type Db } from '../../platform/db'
+import { DB, type Db, type Tx } from '../../platform/db'
 import { ENV, type Env, livekitConfig } from '../../platform/env'
 import { publish } from '../../platform/outbox'
 import { scopeFilter } from '../access'
@@ -44,7 +45,6 @@ type Row = typeof appointments.$inferSelect
 type Query = z.output<typeof appointmentListQuerySchema>
 type CreateBody = z.output<typeof appointmentCreateBodySchema>
 type TransitionBody = z.output<typeof appointmentTransitionBodySchema>
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 const toAppointment = (r: Row): AppointmentResult => ({
   id: r.id,
@@ -68,8 +68,6 @@ const filters = ({ status, from, to }: Query): SQL[] => [
 ]
 
 // OQ-083 interim (D-07): out of scope looks exactly like missing, so an appointment's existence never leaks.
-const notFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'Not found' })
-
 // D-08 mapping of the state machine's refusals (packages/core appointment-status.ts).
 const refusal = (denial: TransitionDenial): HttpException => {
   switch (denial) {
@@ -77,14 +75,7 @@ const refusal = (denial: TransitionDenial): HttpException => {
     case 'beforeAppointment':
       return new HttpException({ code: 'INVALID_TRANSITION', message: 'Transition not allowed' }, HttpStatus.CONFLICT)
     case 'reasonRequired':
-      return new HttpException(
-        {
-          code: 'VALIDATION_FAILED',
-          message: 'A cancel reason is required',
-          details: [{ path: 'reason', code: 'required', message: 'A cancel reason is required' }],
-        },
-        HttpStatus.BAD_REQUEST,
-      )
+      return invalid('reason', 'required', 'A cancel reason is required')
     default:
       return new HttpException({ code: 'SCOPE_DENIED', message: 'Forbidden' }, HttpStatus.FORBIDDEN)
   }
@@ -166,16 +157,19 @@ export class AppointmentsService {
    * core state machine decides. Audit + `appointment.statusChanged.v1` in the same transaction (HZ-37, HZ-66).
    */
   async transition(me: Me, now: Date, id: string, body: TransitionBody): Promise<AppointmentResult> {
-    const result = await this.db.transaction(async (tx) => {
+    // Perms and denied audits stay outside the transaction: they use the pool, and a refusal must not roll its audit back.
+    const [found] = await this.db
+      .select({ patientId: appointments.patientId })
+      .from(appointments)
+      .where(eq(appointments.id, id))
+    if (!found) {
+      await this.record(me, 'appointment.transition', 'denied', { targetId: id })
+      throw notFound()
+    }
+    const about = { patientId: found.patientId, targetId: id }
+    const perms = await this.permsOn(me, now, found.patientId, 'appointment.transition', about)
+    const outcome = await this.db.transaction(async (tx) => {
       const [row] = await tx.select().from(appointments).where(eq(appointments.id, id)).for('update')
-      if (!row) {
-        await this.record(me, 'appointment.transition', 'denied', { targetId: id })
-        throw notFound()
-      }
-      const perms = await this.permsOn(me, now, row.patientId, 'appointment.transition', {
-        patientId: row.patientId,
-        targetId: id,
-      })
       if (row.version !== body.version)
         throw new HttpException(
           { code: 'VERSION_CONFLICT', message: 'The appointment changed since it was read' },
@@ -192,16 +186,7 @@ export class AppointmentsService {
         reason: body.reason,
         rules: this.rules(),
       })
-      if (!decision.ok) {
-        await this.record(
-          me,
-          'appointment.transition',
-          'denied',
-          { patientId: row.patientId, targetId: id },
-          move(from, body.to, decision.denial),
-        )
-        throw refusal(decision.denial)
-      }
+      if (!decision.ok) return { from, denial: decision.denial }
       const cancel = body.to === 'huy' ? { cancelledBy: me.id, cancelReason: body.reason ?? null } : {}
       const [updated] = await tx
         .update(appointments)
@@ -212,8 +197,14 @@ export class AppointmentsService {
       // D-18 destroy step: an ended appointment keeps no E2EE room key.
       if (body.to === 'huy' || body.to === 'hoanTat')
         await tx.delete(videoE2eeKeys).where(eq(videoE2eeKeys.appointmentId, id))
-      return toAppointment(updated)
+      return { result: toAppointment(updated) }
     })
+    if (outcome.denial) {
+      const reason = move(outcome.from, body.to, outcome.denial)
+      await this.record(me, 'appointment.transition', 'denied', about, reason)
+      throw refusal(outcome.denial)
+    }
+    const { result } = outcome
     if (result.mode === 'video' && (result.status === 'huy' || result.status === 'hoanTat'))
       await this.closeRoom(me, result.id)
     return result

@@ -8,7 +8,7 @@ import {
   PRESIGNED_URL_TTL_SECONDS,
 } from '@liver-care/contracts'
 import { documentUploadedEvent, labExtractRequestedEvent } from '@liver-care/contracts/events'
-import { can, type Me, type Perm } from '@liver-care/core'
+import { type Me, type Perm } from '@liver-care/core'
 import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm'
 import type Redis from 'ioredis'
@@ -21,10 +21,10 @@ import { publish } from '../../platform/outbox'
 import { REDIS } from '../../platform/redis'
 import { STORAGE, type Storage } from '../../platform/storage'
 import { hasValidConsent, scopeFilter } from '../access'
-import { patientTeamId } from '../patients'
 import { EXTRACT_REQUEST_ACTION, takeExtractSlot } from './extract-limit'
 import { reviewIdentity } from './identity-review'
 import { documentExtractions, extractedValues, medicalDocuments } from './schema'
+import { assertCan } from './scope'
 import { toDocument } from './uploads.service'
 import { applyAiReadingWithdrawal } from './withdrawal'
 
@@ -192,7 +192,7 @@ export class DocumentsService {
       return await this.db.transaction(async (tx) => {
         const [row] = await tx
           .update(medicalDocuments)
-          .set({ ai: 'reading', version: sql`${medicalDocuments.version} + 1` })
+          .set({ ai: 'reading', aiStartedAt: now, version: sql`${medicalDocuments.version} + 1` })
           .where(
             and(
               eq(medicalDocuments.id, documentId),
@@ -265,7 +265,15 @@ export class DocumentsService {
       : []
     // The verdict approval will apply (HZ-18, D26), so the review screen shows it before anyone decides (M3.13).
     const identityCheck = read
-      ? await reviewIdentity(this.db, this.crypto, me, now, doc.patientId, read.identity ?? null)
+      ? await reviewIdentity(
+          this.db,
+          this.crypto,
+          me,
+          now,
+          doc.patientId,
+          read.identity ?? null,
+          this.env.PATIENT_CODE_PREFIX,
+        )
       : null
     await this.audit.record(this.db, {
       actor: actorOf(me),
@@ -303,7 +311,7 @@ export class DocumentsService {
     }
   }
 
-  private async assertCan(
+  private assertCan(
     me: Me,
     now: Date,
     patientId: string | undefined,
@@ -311,16 +319,7 @@ export class DocumentsService {
     targetId?: string,
     perm: Perm = 'record:read',
   ): Promise<void> {
-    const teamId = patientId ? await patientTeamId(this.db, patientId) : undefined
-    if (patientId && teamId && can(me, perm, { id: patientId, teamId }, now)) return
-    await this.audit.record(this.db, {
-      actor: actorOf(me),
-      category: perm === 'record:read' ? 'view' : 'document',
-      action,
-      outcome: 'denied',
-      patientId: teamId ? patientId : undefined,
-      targetId,
-    })
-    throw new ForbiddenException({ code: 'SCOPE_DENIED', message: 'Out of scope' })
+    const category = perm === 'record:read' ? 'view' : 'document'
+    return assertCan(this.db, this.audit, me, now, perm, { category, action, patientId, targetId })
   }
 }

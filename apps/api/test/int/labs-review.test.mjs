@@ -45,7 +45,7 @@ const codeOf = (res) => errorEnvelopeSchema.parse(res.body).code
 const uniq = () => randomUUID().slice(0, 8)
 
 const DOB = '2024-01-01'
-const insertPatient = async (team, { name = `Bé ${uniq()}`, dob = DOB, contact } = {}) => {
+const insertPatient = async (team, { name = `Bé ${uniq()}`, dob = DOB, contact, code = `T-${randomUUID()}` } = {}) => {
   const id = randomUUID()
   const enc = contact
     ? crypto.encrypt(
@@ -55,7 +55,7 @@ const insertPatient = async (team, { name = `Bé ${uniq()}`, dob = DOB, contact 
     : null
   await q(
     "INSERT INTO patients (id, code, name, dob, sex, diagnosis, team_id, emergency_contact_enc) VALUES ($1, $2, $3, $4, 'nu', 'Teo đường mật', $5, $6)",
-    [id, `T-${randomUUID()}`, name, dob, team, enc],
+    [id, code, name, dob, team, enc],
   )
   return { id, name, dob }
 }
@@ -145,6 +145,7 @@ const refused = async (doc, body, token = doctor.token) => {
 beforeAll(async () => {
   process.env.DATABASE_URL = inject('databaseUrl')
   process.env.AI_EXTRACTOR_URL = ''
+  process.env.PATIENT_CODE_PREFIX = 'ND2-' // not the default: proves the env value reaches identityCheck (AF-02)
   const { AppModule } = require('../../dist/app.module.js')
   const { configureApp } = require('../../dist/app.setup.js')
   const { DB } = require('../../dist/platform/db.js')
@@ -317,6 +318,18 @@ describe('identity check (HZ-18, D21)', () => {
       [p.id],
     )
     assert.equal(denied[0].n, 3)
+  })
+
+  test('server-made codes (AF-02): another record’s code → 409; this record’s code → approved without a tick', async () => {
+    const p = await insertPatient(teamA, { code: 'ND2-900001' })
+    const other = await sheet(p.id, { name: p.name, code: 'ND2-900002' })
+    const wrong = (await extraction(doctor.token, other.id)).identityCheck
+    assert.deepEqual([wrong.code, wrong.codeOutside, wrong.blocked], ['mismatch', false, true])
+    await refused(other, approveBili(other, { identityConfirmed: true }))
+    const own = await sheet(p.id, { name: p.name, code: 'nd2-900001' })
+    const right = (await extraction(doctor.token, own.id)).identityCheck
+    assert.deepEqual([right.code, right.blocked, right.needsTick], ['match', false, false])
+    assert.equal((await decide(doctor.token, own.id, approveBili(own))).status, 200)
   })
 
   test('name only (DOB/code not printed) → needs the identity tick', async () => {

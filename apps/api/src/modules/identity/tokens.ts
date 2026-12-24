@@ -7,7 +7,7 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { AUDIT, type Audit } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
-import { DB, type Db } from '../../platform/db'
+import { DB, type Db, type Tx } from '../../platform/db'
 import { patientRefreshTokens, patientSessions, patientUsers, refreshTokens, staffSessions, staffUsers } from './schema'
 import { IDLE_MS, isIdle } from './session'
 
@@ -17,7 +17,6 @@ const SESSION_MAX_MS = authPolicy.staffMaxHours * 3_600_000
 // Caregiver refresh token lifetime (FR-1002: 30 days); each rotation starts a new 30 days.
 const PATIENT_REFRESH_MS = authPolicy.patientRefreshDays * 86_400_000
 
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 type Session = typeof staffSessions.$inferSelect
 type PatientSession = typeof patientSessions.$inferSelect
 

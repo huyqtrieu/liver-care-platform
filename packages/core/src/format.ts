@@ -30,6 +30,12 @@ export function time(iso: string): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+/** "24/12 09:05", or "24/12 09:05:07" for log rows. */
+export function stamp(iso: string, seconds = false): string {
+  const d = new Date(iso)
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${time(iso)}${seconds ? `:${pad(d.getSeconds())}` : ''}`
+}
+
 const VN_DAY = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Ho_Chi_Minh',
   year: 'numeric',
@@ -106,6 +112,17 @@ export function parseDay(s: string, now = new Date()): string | undefined {
     d.getDate() === Number(m[1]) && d.getMonth() === Number(m[2]) - 1 && d.getTime() <= now.getTime() + 86400_000
   return valid ? d.toISOString() : undefined
 }
+
+/**
+ * Text of a d/m/yyyy field while it is typed: phone number pads have no "/", so it goes in as the digits come.
+ * A slash waits for the next digit, so deleting never gets stuck; slashes typed on a keyboard stay ("1/2/2026").
+ */
+export const typeDay = (s: string): string =>
+  s
+    .replace(/[^\d/]/g, '')
+    .replace(/^(\d{2})(\d)/, '$1/$2')
+    .replace(/^(\d{1,2}\/\d{2})(\d)/, '$1/$2')
+    .slice(0, 10)
 
 /** '0903 412 118' → '0903 ••• 118': enough to recognise the number, not to copy it. */
 export function maskPhone(phone: string): string {

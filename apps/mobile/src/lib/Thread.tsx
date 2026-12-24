@@ -14,7 +14,6 @@ import {
 } from '@liver-care/ui'
 import { AlertCircle, ImageIcon, Paperclip, SendHorizontal } from 'lucide-react-native'
 import { type ReactNode, useRef, useState } from 'react'
-import { KeyboardAvoidingView, Platform } from 'react-native'
 import { Input, XStack, YStack } from 'tamagui'
 import { Page } from './Page'
 import { pickPhotos } from './pickPhotos'
@@ -79,194 +78,192 @@ export function Thread({ patientId, header, emptyBody }: { patientId: string; he
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Page
-        keyboardInsets={false}
-        footer={
-          canSend && (
-            <YStack paddingHorizontal={16} paddingTop={8} paddingBottom={8} gap={8}>
-              {/* Dev-only: lets a tester see the failed-send state. Kept out of the conversation. */}
-              {__DEV__ && (
-                <Caption
-                  {...tap(simulateFailureOnce)}
-                  alignSelf="flex-end"
-                  color="$inkSubtle"
-                  textDecorationLine="underline"
-                >
-                  Giả lập lỗi gửi
-                </Caption>
-              )}
-              {photos > 0 && (
-                <XStack
-                  alignSelf="flex-start"
-                  alignItems="center"
-                  gap={8}
-                  paddingLeft={12}
-                  paddingRight={4}
-                  paddingVertical={4}
-                  borderRadius={9999}
-                  backgroundColor="$surface"
-                  boxShadow={elevation.chip}
-                >
-                  <Icon as={ImageIcon} size={16} color="$brand" />
-                  <Caption>Đính kèm {photos} ảnh</Caption>
-                  <Btn tone="quiet" size="sm" onPress={() => setPhotos(0)}>
-                    Bỏ ảnh
-                  </Btn>
-                </XStack>
-              )}
-              {/* Composer pill after the reference: attach, type, send. */}
+    <Page
+      keyboardInsets={false}
+      footer={
+        canSend && (
+          <YStack paddingHorizontal={16} paddingTop={8} paddingBottom={8} gap={8}>
+            {/* Dev-only: lets a tester see the failed-send state. Kept out of the conversation. */}
+            {__DEV__ && (
+              <Caption
+                {...tap(simulateFailureOnce)}
+                alignSelf="flex-end"
+                color="$inkSubtle"
+                textDecorationLine="underline"
+              >
+                Giả lập lỗi gửi
+              </Caption>
+            )}
+            {photos > 0 && (
               <XStack
-                gap={8}
+                alignSelf="flex-start"
                 alignItems="center"
-                minHeight={56}
-                paddingLeft={8}
-                // optical: 6 leaves the 44px send button evenly inset in the 56px pill
-                paddingRight={6}
+                gap={8}
+                paddingLeft={12}
+                paddingRight={4}
+                paddingVertical={4}
                 borderRadius={9999}
                 backgroundColor="$surface"
-                boxShadow={elevation.raised}
+                boxShadow={elevation.chip}
               >
-                <YStack
-                  {...tap(async () => setPhotos(await pickPhotos()))}
-                  aria-label="Đính kèm ảnh"
-                  width={{ default: 40, touchable: 44 }}
-                  height={{ default: 40, touchable: 44 }}
-                  borderRadius={9999}
-                  alignItems="center"
-                  justifyContent="center"
-                  backgroundColor={{ default: 'transparent', press: '$surfaceMuted' }}
-                >
-                  <Icon as={Paperclip} size={20} color="$inkSubtle" />
-                </YStack>
-                <Input
-                  flex={1}
-                  value={text}
-                  onChangeText={setText}
-                  onSubmitEditing={submit}
-                  placeholder="Nhập tin nhắn"
-                  placeholderTextColor="$inkSubtle"
-                  aria-label="Nội dung tin nhắn"
-                  minHeight={44}
-                  fontFamily="$body"
-                  fontSize="$2"
-                  borderWidth={0}
-                  paddingHorizontal={0}
-                  backgroundColor="transparent"
-                  outlineWidth={0}
-                />
-                <YStack
-                  {...tap(submit)}
-                  aria-label="Gửi tin nhắn"
-                  aria-disabled={!text.trim() && !photos}
-                  width={44}
-                  height={44}
-                  borderRadius={9999}
-                  alignItems="center"
-                  justifyContent="center"
-                  backgroundColor={
-                    !text.trim() && !photos ? '$surfaceMuted' : { default: '$brand', press: '$brandPress' }
-                  }
-                  boxShadow={!text.trim() && !photos ? undefined : elevation.lift}
-                >
-                  {/* optical: the send glyph points up-right, so its centre of mass sits low-left; nudge it */}
-                  <YStack marginLeft={-2} marginTop={2}>
-                    <Icon as={SendHorizontal} size={20} color={!text.trim() && !photos ? '$inkSubtle' : '$surface'} />
-                  </YStack>
-                </YStack>
+                <Icon as={ImageIcon} size={16} color="$brand" />
+                <Caption>Đính kèm {photos} ảnh</Caption>
+                <Btn tone="quiet" size="sm" onPress={() => setPhotos(0)}>
+                  Bỏ ảnh
+                </Btn>
               </XStack>
-            </YStack>
-          )
-        }
-      >
-        {header}
-
-        {q.loading && !q.data ? (
-          <YStack gap={12}>
-            <Skeleton width="70%" height={56} borderRadius={16} />
-            <Skeleton width="60%" height={72} borderRadius={16} alignSelf="flex-end" />
-          </YStack>
-        ) : !q.data?.length ? (
-          <EmptyState title="Chưa có tin nhắn" body={emptyBody} />
-        ) : (
-          <YStack gap={8}>
-            {q.data.map((m, i) => {
-              // Same side is not enough: a second relative (or a colleague) writes on this side too.
-              const mine = m.from === side && (m.senderId ? m.senderId === me?.id : m.author === me?.name)
-              // A run of messages from one person reads as one block: name on the first, avatar and time on the last.
-              const prev = q.data![i - 1]
-              const next = q.data![i + 1]
-              const first = !prev || prev.author !== m.author || prev.from !== m.from
-              const last = !next || next.author !== m.author || next.from !== m.from
-              return (
-                // Avatar only for the other side (you know who you are); it sits on the bubble, not on the time line.
-                <YStack
-                  key={m.id}
-                  gap={4}
-                  marginTop={first && i > 0 ? 12 : 0}
-                  alignSelf={mine ? 'flex-end' : 'flex-start'}
-                  maxWidth="85%"
-                  alignItems={mine ? 'flex-end' : 'flex-start'}
-                >
-                  {!mine && first && (
-                    <Caption fontWeight="600" paddingLeft={38}>
-                      {m.author}
-                    </Caption>
-                  )}
-                  <XStack gap={8} alignItems="flex-end">
-                    {!mine && (last ? <Avatar name={m.author} size={30} /> : <YStack width={30} />)}
-                    <YStack
-                      flexShrink={1}
-                      paddingHorizontal={16}
-                      paddingVertical={12}
-                      gap={12}
-                      borderRadius={16}
-                      borderBottomLeftRadius={mine ? 16 : 4}
-                      borderBottomRightRadius={mine ? 4 : 16}
-                      backgroundColor={m.failed ? '$surface' : mine ? '$brand' : '$surface'}
-                      borderWidth={m.failed ? 1 : 0}
-                      borderColor="$danger"
-                      boxShadow={mine ? undefined : elevation.chip}
-                      opacity={m.pending ? 0.7 : 1}
-                    >
-                      <Body color={mine && !m.failed ? '$surface' : '$ink'}>{m.text}</Body>
-                      {m.photos ? (
-                        // Not a button: the mock keeps only the count, so there is nothing to open yet.
-                        <XStack
-                          alignItems="center"
-                          gap={12}
-                          padding={12}
-                          borderRadius={12}
-                          backgroundColor={mine ? '$surface' : '$surfaceMuted'}
-                        >
-                          <IconBadge icon={ImageIcon} tint="neutral" size={36} />
-                          <YStack flex={1}>
-                            <Body small strong>
-                              {m.photos} ảnh đính kèm
-                            </Body>
-                          </YStack>
-                        </XStack>
-                      ) : null}
-                    </YStack>
-                  </XStack>
-                  {m.failed ? (
-                    // Failure reads as an error (red, icon), the resend is the one action next to it.
-                    <XStack gap={8} alignItems="center">
-                      <Icon as={AlertCircle} size={14} color="$danger" />
-                      <Caption color="$danger">Chưa gửi được</Caption>
-                      <Btn tone="quiet" size="sm" onPress={() => send(m)}>
-                        Gửi lại
-                      </Btn>
-                    </XStack>
-                  ) : m.pending || last ? (
-                    <Caption paddingLeft={mine ? 0 : 38}>{m.pending ? 'Đang gửi…' : fmt.ago(m.at)}</Caption>
-                  ) : null}
+            )}
+            {/* Composer pill after the reference: attach, type, send. */}
+            <XStack
+              gap={8}
+              alignItems="center"
+              minHeight={56}
+              paddingLeft={8}
+              // optical: 6 leaves the 44px send button evenly inset in the 56px pill
+              paddingRight={6}
+              borderRadius={9999}
+              backgroundColor="$surface"
+              boxShadow={elevation.raised}
+            >
+              <YStack
+                {...tap(async () => setPhotos(await pickPhotos()))}
+                aria-label="Đính kèm ảnh"
+                width={{ default: 40, touchable: 44 }}
+                height={{ default: 40, touchable: 44 }}
+                borderRadius={9999}
+                alignItems="center"
+                justifyContent="center"
+                backgroundColor={{ default: 'transparent', press: '$surfaceMuted' }}
+              >
+                <Icon as={Paperclip} size={20} color="$inkSubtle" />
+              </YStack>
+              <Input
+                flex={1}
+                value={text}
+                onChangeText={setText}
+                onSubmitEditing={submit}
+                placeholder="Nhập tin nhắn"
+                placeholderTextColor="$inkSubtle"
+                aria-label="Nội dung tin nhắn"
+                minHeight={44}
+                fontFamily="$body"
+                fontSize="$2"
+                borderWidth={0}
+                paddingHorizontal={0}
+                backgroundColor="transparent"
+                outlineWidth={0}
+              />
+              <YStack
+                {...tap(submit)}
+                aria-label="Gửi tin nhắn"
+                aria-disabled={!text.trim() && !photos}
+                width={44}
+                height={44}
+                borderRadius={9999}
+                alignItems="center"
+                justifyContent="center"
+                backgroundColor={
+                  !text.trim() && !photos ? '$surfaceMuted' : { default: '$brand', press: '$brandPress' }
+                }
+                boxShadow={!text.trim() && !photos ? undefined : elevation.lift}
+              >
+                {/* optical: the send glyph points up-right, so its centre of mass sits low-left; nudge it */}
+                <YStack marginLeft={-2} marginTop={2}>
+                  <Icon as={SendHorizontal} size={20} color={!text.trim() && !photos ? '$inkSubtle' : '$surface'} />
                 </YStack>
-              )
-            })}
+              </YStack>
+            </XStack>
           </YStack>
-        )}
-      </Page>
-    </KeyboardAvoidingView>
+        )
+      }
+    >
+      {header}
+
+      {q.loading && !q.data ? (
+        <YStack gap={12}>
+          <Skeleton width="70%" height={56} borderRadius={16} />
+          <Skeleton width="60%" height={72} borderRadius={16} alignSelf="flex-end" />
+        </YStack>
+      ) : !q.data?.length ? (
+        <EmptyState title="Chưa có tin nhắn" body={emptyBody} />
+      ) : (
+        <YStack gap={8}>
+          {q.data.map((m, i) => {
+            // Same side is not enough: a second relative (or a colleague) writes on this side too.
+            const mine = m.from === side && (m.senderId ? m.senderId === me?.id : m.author === me?.name)
+            // A run of messages from one person reads as one block: name on the first, avatar and time on the last.
+            const prev = q.data![i - 1]
+            const next = q.data![i + 1]
+            const first = !prev || prev.author !== m.author || prev.from !== m.from
+            const last = !next || next.author !== m.author || next.from !== m.from
+            return (
+              // Avatar only for the other side (you know who you are); it sits on the bubble, not on the time line.
+              <YStack
+                key={m.id}
+                gap={4}
+                marginTop={first && i > 0 ? 12 : 0}
+                alignSelf={mine ? 'flex-end' : 'flex-start'}
+                maxWidth="85%"
+                alignItems={mine ? 'flex-end' : 'flex-start'}
+              >
+                {!mine && first && (
+                  <Caption fontWeight="600" paddingLeft={38}>
+                    {m.author}
+                  </Caption>
+                )}
+                <XStack gap={8} alignItems="flex-end">
+                  {!mine && (last ? <Avatar name={m.author} size={30} /> : <YStack width={30} />)}
+                  <YStack
+                    flexShrink={1}
+                    paddingHorizontal={16}
+                    paddingVertical={12}
+                    gap={12}
+                    borderRadius={16}
+                    borderBottomLeftRadius={mine ? 16 : 4}
+                    borderBottomRightRadius={mine ? 4 : 16}
+                    backgroundColor={m.failed ? '$surface' : mine ? '$brand' : '$surface'}
+                    borderWidth={m.failed ? 1 : 0}
+                    borderColor="$danger"
+                    boxShadow={mine ? undefined : elevation.chip}
+                    opacity={m.pending ? 0.7 : 1}
+                  >
+                    <Body color={mine && !m.failed ? '$surface' : '$ink'}>{m.text}</Body>
+                    {m.photos ? (
+                      // Not a button: the mock keeps only the count, so there is nothing to open yet.
+                      <XStack
+                        alignItems="center"
+                        gap={12}
+                        padding={12}
+                        borderRadius={12}
+                        backgroundColor={mine ? '$surface' : '$surfaceMuted'}
+                      >
+                        <IconBadge icon={ImageIcon} tint="neutral" size={36} />
+                        <YStack flex={1}>
+                          <Body small strong>
+                            {m.photos} ảnh đính kèm
+                          </Body>
+                        </YStack>
+                      </XStack>
+                    ) : null}
+                  </YStack>
+                </XStack>
+                {m.failed ? (
+                  // Failure reads as an error (red, icon), the resend is the one action next to it.
+                  <XStack gap={8} alignItems="center">
+                    <Icon as={AlertCircle} size={14} color="$danger" />
+                    <Caption color="$danger">Chưa gửi được</Caption>
+                    <Btn tone="quiet" size="sm" onPress={() => send(m)}>
+                      Gửi lại
+                    </Btn>
+                  </XStack>
+                ) : m.pending || last ? (
+                  <Caption paddingLeft={mine ? 0 : 38}>{m.pending ? 'Đang gửi…' : fmt.ago(m.at)}</Caption>
+                ) : null}
+              </YStack>
+            )
+          })}
+        </YStack>
+      )}
+    </Page>
   )
 }

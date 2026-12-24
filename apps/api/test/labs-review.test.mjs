@@ -75,3 +75,14 @@ test('MELD-group creatinine needs dialysis (HZ-20); PELD group does not ask', ()
   assert.equal(reviewEntries(body({ ...d, dialysis: false }), VALUES, ADULT)[0].dialysis, false)
   assert.equal(reviewEntries(body({ ...d, dialysis: true }), VALUES, CHILD)[0].dialysis, null)
 })
+
+test('a sample date in the future or before birth → 400 at sampledAt, not at a decision (AF-05)', () => {
+  const approve = { valueId: 'v-bili', action: 'approve', unit: 'mg/dL' }
+  for (const [sampledAt, code] of [
+    ['2999-01-01', 'future'],
+    ['1990-01-01', 'beforeBirth'],
+  ]) {
+    const err = failure(() => reviewEntries({ ...body(approve), sampledAt }, VALUES, CHILD))
+    assert.deepEqual([err.status, err.details[0].path, err.details[0].code], [400, 'sampledAt', code])
+  }
+})

@@ -1,10 +1,8 @@
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import type { Audit } from '../../platform/audit'
-import type { Db } from '../../platform/db'
+import type { Tx } from '../../platform/db'
 import { hasValidConsent } from '../access'
 import { documentExtractions, extractedValues, medicalDocuments } from './schema'
-
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 export const AI_WITHDRAWAL_ACTOR = 'labs.aiReadingWithdrawal'
 

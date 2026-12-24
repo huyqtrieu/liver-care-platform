@@ -106,6 +106,34 @@ test('list: only in-scope patients, totalItems counts the scope, pages are contr
   assert.deepEqual(Object.keys(page2.data[0]).sort(), Object.keys(patientListSchema.shape.data.element.shape).sort())
 })
 
+test('list: q finds the 101st record by name or code, inside the scope only (AF-04)', async () => {
+  const [{ team_id: teamA }] = await q('SELECT team_id FROM patients WHERE id = $1', [p.A1.id])
+  const tag = randomUUID().slice(0, 8)
+  await q(
+    `INSERT INTO patients (code, name, dob, sex, diagnosis, team_id)
+     SELECT 'Q-' || $1 || '-' || lpad(i::text, 3, '0'), CASE i WHEN 101 THEN 'Đặng Tổng 100% Hợp_' || $1 ELSE 'Bé Tổng Hợp' END,
+            '2024-01-01', 'nu', 'Teo đường mật', $2 FROM generate_series(1, 101) i`,
+    [tag, teamA],
+  )
+  const find = async (term, who) => {
+    const res = await get(`/v1/patients?pageSize=100&q=${encodeURIComponent(term)}`, who)
+    assert.equal(res.status, 200, JSON.stringify(res.body))
+    return patientListSchema.parse(res.body)
+  }
+  const last = `Q-${tag}-101`
+  assert.ok(!codes(await find('Bé Tổng Hợp', 'nurseA')).includes(last))
+  assert.deepEqual(codes(await find(`đặng tổng 100% hợp_${tag}`, 'nurseA')), [last])
+  assert.deepEqual(codes(await find(` q-${tag}-101 `, 'nurseA')), [last])
+  assert.equal((await find(`Q-${tag}`, 'nurseA')).pagination.totalItems, 101)
+  // `%`, `_` and `\\` are plain characters, not wildcards.
+  for (const term of [`Q_${tag}`, `Q%${tag}`, `Q-${tag}\\`])
+    assert.equal((await find(term, 'nurseA')).data.length, 0, term)
+  const outside = await find(`Hợp_${tag}`, 'doctorB')
+  assert.deepEqual([outside.data.length, outside.pagination.totalItems], [0, 0])
+  for (const bad of ['', '%20', 'x'.repeat(101)])
+    assert.equal((await get(`/v1/patients?q=${bad}`, 'nurseA')).status, 400, bad)
+})
+
 test('detail out of scope → 404 NOT_FOUND, indistinguishable from a missing id, audited denied (OQ-083 interim)', async () => {
   const outOfScope = await get(`/v1/patients/${p.B1.id}`, 'nurseA')
   const missing = await get(`/v1/patients/${randomUUID()}`, 'nurseA')

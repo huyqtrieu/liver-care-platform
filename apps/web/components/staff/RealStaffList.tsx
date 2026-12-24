@@ -22,7 +22,7 @@ import { useState } from 'react'
 import { YStack } from 'tamagui'
 import { PageHead, Shell } from '@/components/Shell'
 import { BffError } from '@/lib/client/fetch'
-import { requestMfaReset, staffList } from '@/lib/client/staff'
+import { requestMfaReset, resendLink, staffList } from '@/lib/client/staff'
 import { RealStaffApprovals } from './RealStaffApprovals'
 import { StaffActions } from './StaffActions'
 
@@ -30,7 +30,8 @@ export type Staff = StaffList['data'][number]
 
 /**
  * /admin/staff on the real API (M2-L15a/b): every account with role, status, 2FA and teams; the head's approval box on
- * top. Row actions: requests the head approves (MFA reset, FR-901) and the admin's direct changes (M2-L15b).
+ * top. Row actions: requests the head approves (MFA reset, FR-901), the admin's direct changes (M2-L15b) and sending
+ * an unused link again (AF-06).
  */
 export function RealStaffList() {
   const me = useMe()
@@ -128,6 +129,7 @@ export function RealStaffList() {
                 manage && s.id !== me?.id ? (
                   <YStack gap={10}>
                     <StaffActions staff={s} onDone={list.reload} />
+                    <ResendLink staff={s} />
                     <MfaReset staff={s} />
                   </YStack>
                 ) : (
@@ -168,6 +170,40 @@ function MfaReset({ staff: s }: { staff: Staff }) {
         Đề nghị đặt lại xác thực 2 bước
       </Btn>
       <Caption>Khi trưởng khoa duyệt, mọi phiên của người này kết thúc và liên kết cài lại được gửi qua SMS.</Caption>
+    </YStack>
+  )
+}
+
+/** FR-1004 (AF-06): sends the activation or 2FA link again. The list does not say if one was sent: 409 answers that. */
+function ResendLink({ staff: s }: { staff: Staff }) {
+  const [state, setState] = useState<{ busy?: boolean; done?: boolean; error?: string }>({})
+  if (s.status !== 'invited' && (s.status !== 'active' || s.mfa)) return null
+  const send = async () => {
+    setState({ busy: true })
+    try {
+      const { link } = await resendLink(s.id)
+      setState(
+        link === 'sent'
+          ? { done: true }
+          : { error: 'Đã tạo link mới nhưng chưa gửi được SMS. Link cũ không còn dùng được. Thử gửi lại sau ít phút.' },
+      )
+    } catch (e) {
+      setState({
+        error:
+          e instanceof BffError && e.status === 409
+            ? 'Chưa có link để gửi lại: đề nghị còn chờ trưởng khoa duyệt, hoặc link đã được dùng.'
+            : 'Không gửi lại được link. Thử lại.',
+      })
+    }
+  }
+  if (state.done) return <Caption role="status">Đã gửi link mới qua SMS, có hạn 72 giờ.</Caption>
+  return (
+    <YStack gap={6}>
+      {state.error && <Notice text={state.error} onClose={() => setState({})} />}
+      <Btn size="sm" tone="secondary" alignSelf="flex-start" onPress={send} disabled={state.busy}>
+        Gửi lại link
+      </Btn>
+      <Caption>Link mới gửi qua SMS tới số đã đăng ký. Link cũ không còn dùng được.</Caption>
     </YStack>
   )
 }

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { afterAll, beforeAll, inject, test } from 'vitest'
+import { blockedOnAudit } from './blocked-on-audit.mjs'
 
 const require = createRequire(import.meta.url)
 require('reflect-metadata')
@@ -126,7 +127,8 @@ test('teams: nothing changes until the head approves; then the access consumer a
 
   const request = await pendingFor(head.token, doc.id, 'teams')
   assert.deepEqual(request.teams, [{ id: teamB, name: 'Nhóm L15a B' }])
-  assert.equal((await call('POST', `/staff/approvals/${request.id}/approve`, head.token)).status, 204)
+  const approved = await call('POST', `/staff/approvals/${request.id}/approve`, head.token)
+  assert.deepEqual([approved.status, approved.body], [200, { link: 'none' }])
   assert.deepEqual(await teamsOf(doc.id), [teamA], 'applied by the consumer, not by identity')
   const event = await deliverTeams(doc.id)
   assert.deepEqual(event.payload, { staffId: doc.id, teamIds: [teamB] })
@@ -190,7 +192,8 @@ test('MFA reset: after approval the sessions end, TOTP is gone, a link sets pass
   assert.equal((await call('POST', `/staff/${doc.id}/mfa-reset`, admin.token)).status, 202)
   assert.equal((await call('GET', '/me', doc.token)).status, 200, 'no effect before approval')
   const r = await pendingFor(head.token, doc.id, 'mfaReset')
-  assert.equal((await call('POST', `/staff/approvals/${r.id}/approve`, head.token)).status, 204)
+  const approved = await call('POST', `/staff/approvals/${r.id}/approve`, head.token)
+  assert.deepEqual([approved.status, approved.body], [200, { link: 'sent' }])
   assert.equal((await call('GET', '/me', doc.token)).status, 401, 'sessions ended')
   assert.deepEqual(await q('SELECT mfa, totp_secret_enc, status FROM staff_users WHERE id = $1', [doc.id]), [
     { mfa: false, totp_secret_enc: null, status: 'active' },
@@ -223,3 +226,15 @@ test('nobody decides a request about themselves; nobody asks for their own MFA r
   assert.equal((await call('POST', `/staff/approvals/${r.id}/reject`, head2.token)).status, 204)
   assert.equal((await call('POST', `/staff/${admin.id}/mfa-reset`, admin.token)).status, 403)
 })
+
+for (const [kind, request] of [
+  ['teams', (id) => call('POST', `/staff/${id}/teams`, admin.token, { teamIds: [teamA] })],
+  ['mfaReset', (id) => call('POST', `/staff/${id}/mfa-reset`, admin.token)],
+])
+  test(`two ${kind} requests for one person at the same time: one 202, one 409, one row waiting (AF-09)`, async () => {
+    const doc = await staff('doctor')
+    const results = await blockedOnAudit(db, 2, () => [request(doc.id), request(doc.id)])
+    assert.deepEqual(results.map((r) => r.status).sort(), [202, 409])
+    assert.equal(envelope(results.find((r) => r.status === 409)).code, 'INVALID_TRANSITION')
+    assert.equal((await q('SELECT 1 FROM staff_approvals WHERE staff_id = $1 AND kind = $2', [doc.id, kind])).length, 1)
+  })

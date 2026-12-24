@@ -6,13 +6,15 @@ import type {
   labResultListQuerySchema,
   ManualLabEntryBody,
   MedicalDocument,
+  PendingLabResult,
+  PendingLabResultList,
   pendingLabResultQuerySchema,
   ReviewDecisionBody,
 } from '@liver-care/contracts'
 import { labApprovedEvent } from '@liver-care/contracts/events'
 import {
-  can,
   dialysisAsked,
+  fmt,
   LAB_PLAUSIBLE_RANGES,
   type LabKey,
   type LabPlausibleRange,
@@ -24,31 +26,30 @@ import {
 import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { z } from 'zod'
+import { invalid } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
+import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
-import { DB, type Db } from '../../platform/db'
+import { DB, type Db, type Tx } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
 import { publish } from '../../platform/outbox'
 import { hasValidConsent, scopeFilter } from '../access'
-import { patientCards, patientTeamId } from '../patients'
+import { patientCards } from '../patients'
 import { reviewIdentity } from './identity-review'
 import { documentExtractions, extractedValues, labResults, medicalDocuments } from './schema'
+import { assertCan, auditDenied, outOfScope } from './scope'
 import { toDocument } from './uploads.service'
 import { applyAiReadingWithdrawal } from './withdrawal'
 
 type Row = typeof labResults.$inferSelect
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 type Query = z.output<typeof labResultListQuerySchema>
 type Page = z.output<typeof pendingLabResultQuerySchema>
 type Ranges = Readonly<Partial<Record<LabKey, LabPlausibleRange>>>
 
 const isLabKey = (code: string): code is LabKey => (labKeys as readonly string[]).includes(code)
-const outOfScope = () => new ForbiddenException({ code: 'SCOPE_DENIED', message: 'Out of scope' })
+const categoryOf = (perm: Perm) => (perm === 'record:read' ? 'view' : 'edit')
 const conflict = (code: 'INVALID_TRANSITION' | 'VERSION_CONFLICT', message: string) =>
   new HttpException({ code, message }, HttpStatus.CONFLICT)
-const invalid = (path: string, code: string, message: string) =>
-  new HttpException({ code: 'VALIDATION_FAILED', message, details: [{ path, code, message }] }, HttpStatus.BAD_REQUEST)
-
 export const toLabResult = (r: Row): LabResult => ({
   id: r.id,
   patientId: r.patientId,
@@ -74,7 +75,10 @@ export function normalizeEntry(
   body: ManualLabEntryBody,
   dob: string,
   ranges: Ranges = LAB_PLAUSIBLE_RANGES,
+  now = clock.now(),
 ): { value: number; unit: LabResult['unit']; dialysis: boolean | null } {
+  if (body.sampledAt > fmt.vnDay(now)) throw invalid('sampledAt', 'future', 'Ngày lấy mẫu sau hôm nay')
+  if (body.sampledAt < dob) throw invalid('sampledAt', 'beforeBirth', 'Ngày lấy mẫu trước ngày sinh')
   if (!isLabKey(body.code)) throw invalid('code', 'code', 'Chỉ số không có trong danh mục')
   const n = normalizeLabValue(body.code, body.value, body.unit, ranges)
   if (!n.ok)
@@ -134,7 +138,12 @@ export function reviewEntries(
         err instanceof HttpException ? (err.getResponse() as { details?: { path: string; code: string }[] }) : {}
       const detail = res.details?.[0]
       if (!detail) throw err
-      throw invalid(`${at}.${detail.path}`, detail.code, (err as HttpException).message)
+      // One sample date for the whole review, so its error is not tied to a decision.
+      throw invalid(
+        detail.path === 'sampledAt' ? detail.path : `${at}.${detail.path}`,
+        detail.code,
+        (err as HttpException).message,
+      )
     }
   })
   return entries
@@ -332,7 +341,15 @@ export class LabResultsService {
     if (!card) throw outOfScope()
     const entries = reviewEntries(body, values, card.dob)
     if (entries.length) {
-      const identity = await reviewIdentity(this.db, this.crypto, me, now, doc.patientId, read?.identity ?? null)
+      const identity = await reviewIdentity(
+        this.db,
+        this.crypto,
+        me,
+        now,
+        doc.patientId,
+        read?.identity ?? null,
+        this.env.PATIENT_CODE_PREFIX,
+      )
       if (identity.blocked) {
         await this.audit.record(this.db, {
           actor: actorOf(me),
@@ -427,7 +444,7 @@ export class LabResultsService {
   }
 
   /** D23: pending manual entries across every patient in the caller's scope, oldest first (the review queue). */
-  async pending(me: Me, now: Date, { page, pageSize }: Page): Promise<LabResultList> {
+  async pending(me: Me, now: Date, { page, pageSize }: Page): Promise<PendingLabResultList> {
     const where = and(
       eq(labResults.status, 'pending'),
       eq(labResults.source, 'manual'),
@@ -441,6 +458,7 @@ export class LabResultsService {
       .orderBy(asc(labResults.createdAt), asc(labResults.id))
       .limit(pageSize)
       .offset((page - 1) * pageSize)
+    const cards = await patientCards(this.db, [...new Set(rows.map((r) => r.patientId))])
     await this.audit.record(this.db, {
       actor: actorOf(me),
       category: 'view',
@@ -449,12 +467,12 @@ export class LabResultsService {
       detail: { count: rows.length },
     })
     return {
-      data: rows.map(toLabResult),
+      data: rows.map((r) => ({ ...toLabResult(r), patient: cards.get(r.patientId) as PendingLabResult['patient'] })),
       pagination: { page, pageSize, totalItems: total, totalPages: Math.ceil(total / pageSize) },
     }
   }
 
-  private async assertCan(
+  private assertCan(
     me: Me,
     now: Date,
     patientId: string,
@@ -462,20 +480,10 @@ export class LabResultsService {
     action: string,
     targetId?: string,
   ): Promise<void> {
-    const teamId = await patientTeamId(this.db, patientId)
-    if (teamId && can(me, perm, { id: patientId, teamId }, now)) return
-    await this.denied(me, perm, action, teamId ? patientId : undefined, targetId)
-    throw outOfScope()
+    return assertCan(this.db, this.audit, me, now, perm, { category: categoryOf(perm), action, patientId, targetId })
   }
 
   private denied(me: Me, perm: Perm, action: string, patientId?: string, targetId?: string): Promise<void> {
-    return this.audit.record(this.db, {
-      actor: actorOf(me),
-      category: perm === 'record:read' ? 'view' : 'edit',
-      action,
-      outcome: 'denied',
-      patientId,
-      targetId,
-    })
+    return auditDenied(this.db, this.audit, me, { category: categoryOf(perm), action, patientId, targetId })
   }
 }
