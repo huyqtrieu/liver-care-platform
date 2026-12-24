@@ -16,7 +16,7 @@ Liver-transplant outpatient follow-up platform (Bệnh viện Nhi Đồng 2). pn
 
 ## Rules
 
-- Repo has a GitHub remote `origin` set up by the owner; agents never push. GitHub Actions CI runs on PRs and on `main` (OQ-060 still open), but
+- Repo has a GitHub remote `origin` set up by the owner; agents may push feature branches and `develop`, never `main` (the owner does) and never with force. GitHub Actions CI runs on PRs and on `main` and `develop` (OQ-060 still open), but
   still run checks locally before every commit:
   `pnpm typecheck && pnpm test && pnpm lint`.
 - Commits and PRs carry only the human author: no AI `Co-Authored-By` trailer, no "Generated with …" line, no AI
@@ -34,7 +34,9 @@ Liver-transplant outpatient follow-up platform (Bệnh viện Nhi Đồng 2). pn
 - Local only, never commit (all gitignored): `client-docs/`, `.env*`, `.mcp.json` (copy `.mcp.example.json`),
   `reports/` (design-review PDF/HTML), agent tooling (`.agents/`, `.claude/agents/`, `.claude/skills/`,
   `.claude/settings.local.json`, `.dsh/`, `skills-lock.json`), `.archify/`, `.venv/`. Superseded docs are deleted,
-  not archived: git history keeps them (old research: `git show 7f3a3bd:docs/archive/<file>`).
+  not archived: git history keeps them (old research: `git show 7f3a3bd:docs/archive/<file>`; M2/M4 specs and the
+  2026-12-24 audit: `git show c921e12:spec/<file>`). Delete a `spec/` file once implemented, after moving its open
+  decisions to OPEN-QUESTIONS.
 - CodeGraph index (`.codegraph/`, local, gitignored except its `.gitignore`; exclusions in `codegraph.json`): query it before grep/reading files.
   lefthook runs `codegraph sync` after pull, rebase, checkout and commit; uncommitted edits sync on the next of those
   (or run `codegraph sync`). New clone: `codegraph init -y`.

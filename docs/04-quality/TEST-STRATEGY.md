@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.6 |
+| Phiên bản | 1.7 |
 | Trạng thái | Bản nháp — chờ PM, QA Lead đề xuất; Trưởng khoa + CNTT BV phê duyệt |
 | Tham chiếu | BRD 2.7, SRS 2.7 (mục 3.2, 3.3, 3.5, 5.1, 5.2, Phụ lục 6.1–6.8), ARCHITECTURE 1.8, DEPLOYMENT 1.3, TECH-STACK 1.3, `docs/04-quality/HAZARD-LOG.md` 1.1, `docs/04-quality/PROTOTYPE-GAPS.md`; CI `.github/workflows/ci.yml`; hạ tầng local `docker-compose.yml` |
 | Khung tham khảo | ISO/IEC/IEEE 29119-3 (cấu trúc tài liệu kiểm thử), OWASP ASVS / MASVS (bảo mật), WCAG 2.2 AA (truy cập) |
@@ -18,6 +18,7 @@
 | 1.3 | 2026-12-22 | Quyết định người dùng 2026-12-22: runner `apps/api` = **Vitest** (OQ-062 đóng); giai đoạn đầu repo local — các cổng mục 11 chạy local trước mỗi commit, workflow CI giữ sẵn chưa chạy (OQ-060 quyết định tạm); `apps/ai-extractor` test bằng `MockOcrAdapter` (OQ-064). |
 | 1.2 | 2026-12-22 | Trỏ backlog M1 `tasks/plan.md` (mục 1 #6) là nơi theo dõi việc theo sprint. |
 | 1.6 | 2026-12-24 | Bỏ vai trò cán bộ an toàn lâm sàng riêng (quyết định chủ dự án 2026-12-24; OQ-003 đóng): ký duyệt an toàn lâm sàng do khoa — Trưởng khoa hoặc người được ủy quyền. Không đổi yêu cầu khác. |
+| 1.7 | 2026-12-24 | CI chạy thêm khi push `develop` (mục 5, mục 11). Cổng không đổi. |
 
 ## 1. Mục tiêu và nguyên tắc
 
@@ -86,7 +87,7 @@ Ca bắt buộc có ở mức contract/tích hợp (từ audit R1):
 | Môi trường | Mục đích | Dữ liệu | Ghi chú |
 |---|---|---|---|
 | Local | Dev chạy unit/tích hợp | Tổng hợp | `docker-compose.yml` ở gốc repo (NFR-062, DP-06): postgres:18, valkey 8 (AOF, `noeviction`), MinIO, ClamAV, LiveKit dev (profile `video`); `pnpm infra:up` / `pnpm infra:down`; chỉ bind 127.0.0.1; mật khẩu trong tệp chỉ dùng cho dev. ClamAV cần Internet lần đầu để tải chữ ký |
-| CI (GitHub Actions, `.github/workflows/ci.yml`) | Cổng PR + push `main` | Tổng hợp | Hiện chạy: cài đặt `--frozen-lockfile`, `pnpm contracts:build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm contracts:openapi`. Bổ sung ở M1: job tích hợp với service container Postgres/Valkey dùng một lần |
+| CI (GitHub Actions, `.github/workflows/ci.yml`) | Cổng PR + push `main`, `develop` | Tổng hợp | Hiện chạy: cài đặt `--frozen-lockfile`, `pnpm contracts:build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm contracts:openapi`. Bổ sung ở M1: job tích hợp với service container Postgres/Valkey dùng một lần |
 | Staging (UAT) | Kiểm thử hệ thống, phi chức năng, UAT | Tổng hợp | Hạ tầng nội địa giống production; server OCR **thử nghiệm** của BV hoặc stub; số trực/SMS dùng số thử |
 | Production | Vận hành | Thật | Không chạy test phá hủy; chỉ smoke sau triển khai |
 
@@ -163,7 +164,7 @@ Quy trình: (1) khoa ký bộ ca lâm sàng và số trực thật; (2) kiểm t
 
 **Giai đoạn đầu (OQ-060, quyết định tạm 2026-12-22):** repo chỉ lưu local; chạy `pnpm typecheck && pnpm test && pnpm lint` trước mỗi commit; workflow dưới đây giữ sẵn, chưa chạy cho tới khi chọn remote.
 
-Workflow: `.github/workflows/ci.yml` (job `check`, chạy trên PR và push `main`, Node theo `.nvmrc`, pnpm theo `packageManager`). Nhãn **hiện có** phản ánh workflow ngày 2026-12-22; cổng chưa có thêm vào cùng workflow theo milestone ghi kèm.
+Workflow: `.github/workflows/ci.yml` (job `check`, chạy trên PR và push `main`, `develop`, Node theo `.nvmrc`, pnpm theo `packageManager`). Nhãn **hiện có** phản ánh workflow ngày 2026-12-22; cổng chưa có thêm vào cùng workflow theo milestone ghi kèm.
 
 Mỗi PR vào `main` phải qua:
 1. `pnpm typecheck` (TypeScript 7), `pnpm lint` (Biome — lint + format toàn repo) — **hiện có**; local thêm hook pre-commit lefthook.

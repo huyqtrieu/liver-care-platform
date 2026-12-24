@@ -50,8 +50,10 @@ pnpm contracts:build && pnpm core:build && pnpm typecheck && pnpm test && pnpm l
 codegraph init -y            # optional: local code index for agents (brew/npm `codegraph`); git hooks keep it synced
 ```
 
-The repo has a GitHub remote (`origin`); the owner pushes, keeps it private, and decides the long-term remote (OQ-060).
-CI (`.github/workflows/ci.yml`) is kept ready but not running yet, so run these checks locally before every commit.
+The repo has a GitHub remote (`origin`); it is public (owner's decision, 2026-12-24), so never
+commit secrets or patient data. The owner pushes `main`, agents push branches and `develop`; the long-term remote is open
+(OQ-060).
+CI (`.github/workflows/ci.yml`) runs on PRs and on pushes to `main` and `develop`; still run these checks locally before every commit.
 Postgres roles (`liver_care_owner` for migrations, `liver_care_app` at runtime) are created by `infra/postgres/init` on an
 empty volume only; after pulling a change there, reset dev data with `docker compose down -v && pnpm infra:up`. Valkey
 requires a password (`VALKEY_PASSWORD`, dev default in `docker-compose.yml`). Never put real patient data in local, CI or

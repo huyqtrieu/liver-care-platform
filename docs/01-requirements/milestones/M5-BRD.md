@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.3 |
+| Phiên bản | 1.4 |
 | Ngày | 2026-12-24 |
 | Nguồn | [BRD](../BRD.md) 2.11 mục 13.2, [SRS](../SRS.md) 2.15 (3.2.2, 3.2.12, 3.2.19 FR-1702, 4, 4.1e, 6.4, 6.7, 6.8), [MOSCOW-PROPOSAL](../MOSCOW-PROPOSAL.md) (đề xuất, chờ OQ-076), [ARCHITECTURE](../../02-architecture/ARCHITECTURE.md) 1.38 (ADR-012, ADR-013, ADR-017), [HAZARD-LOG](../../04-quality/HAZARD-LOG.md) 1.60, [PROTOTYPE-GAPS](../../04-quality/PROTOTYPE-GAPS.md) 1.35, [OPEN-QUESTIONS](../../decisions/OPEN-QUESTIONS.md) 1.24, `tasks/plan.md` mục M5, `spec/capability-map-m5.md` bản 2 (chủ dự án duyệt 2026-12-24) |
 | Phụ thuộc milestone | M2 (phiên, quyền, liên kết), M3 (sự kiện `lab.approved.v1`, `document.scanned.v1`), M4 (lịch hẹn, `appointment.statusChanged.v1`): đều đã có ở `main` (`3eb2412`) |
@@ -16,6 +16,7 @@
 | 1.1 | 2026-12-24 | Nhóm phân tích nghiệp vụ | Sửa sau review chéo 5 vai (BA, an toàn lâm sàng, kiến trúc, bảo mật, QA). Chính: chống gửi trùng không còn nuốt báo cáo đã sửa hoặc của trẻ khác (D-06); app gửi vào đúng hồ sơ thật (L10a); bỏ câu "khoa đã nhận" khi chưa ai xem; bảng quyền từng endpoint; báo cáo chưa phân loại không leo thang được nói rõ (D-19, HZ-70); khóa tự động không xóa push token (D-27); hạn leo thang không dồn (D-10); SMS luôn tới nhóm điều trị; cờ mở đường báo cáo thật (D-33). Tách L6, L7, L8, L9, L10, L16, L17: tổng 27 task. Thêm G11, OQ-102…OQ-105, HZ-70, HZ-71, GAP-39. |
 | 1.2 | 2026-12-24 | Nhóm phát triển | Khi viết `spec/SPEC-m5-alerts.md`: chi tiết cảnh báo và `summary` cần dữ liệu của `triage`, mà `alerts` không được gọi ngược `triage`, nên hai endpoint này do `triage` phục vụ và chuyển từ L3 sang L7a. Đường dẫn, contract, quyền không đổi. |
 | 1.3 | 2026-12-24 | Nhóm phát triển | M5-L14: ghi kết quả kiểm phần không cần G1 vào mục 11. Không đổi phạm vi, quyết định hay cổng. |
+| 1.4 | 2026-12-24 | Nhóm phát triển | Merge L1…L14 vào `develop`: chạy lại tiêu chí a–f, i; OQ-097 cũ của M5 đổi thành OQ-106 vì trùng mã; gỡ các spec đã làm xong. Không đổi phạm vi, quyết định hay cổng. |
 
 ## Thuật ngữ
 
@@ -508,7 +509,7 @@ Rủi ro:
 
 ## 11. Kết quả kiểm thoát
 
-**Phần không cần G1 (L14, 2026-12-24): xong phần mã. Đây chưa phải thoát M5.** Mã nằm trên chuỗi nhánh `docs/m5-brd` … `feat/m5-l14-check`, chưa merge vào `main` và chưa push. Vì vậy tiêu chí "chạy lại trên `main`" của L14 phải làm lại sau khi merge.
+**Phần không cần G1 (L14, 2026-12-24): xong phần mã, đã merge vào `develop`. Đây chưa phải thoát M5.** Tiêu chí a–f và i đã chạy lại trên bản merge với `develop`; còn phải chạy lại trên `main` khi chủ repo đưa lên `main`.
 
 | # | Kết quả | Bằng chứng |
 |---|---|---|
@@ -519,7 +520,7 @@ Rủi ro:
 | e | Đạt | `alerts-sweep.test.mjs`, `alerts-policy.test.mjs` |
 | f | Đạt | `alert-health.test.mjs`; chạy tay: worker tắt khi có cảnh báo quá hạn → mã thoát 1, worker chạy lại → 0 |
 | g, h | Chưa | Nhóm B, chờ G1 |
-| i | Đạt | `typecheck`, `test`, `lint` xanh; `test:int` 511 test xanh |
+| i | Đạt | `typecheck`, `test`, `lint` xanh; `test:int` 512 test xanh trên bản merge |
 
 Chạy tay (2026-12-24, dữ liệu tổng hợp, máy phát triển): web ở 1440 px và 500 px; app nhân viên và app gia đình bằng bản Expo web ở 500 px, không phải trên điện thoại. Gồm: tài khoản hai trẻ, người chỉ xem, người chưa đồng ý, gửi lại sau khi mất mạng, tắt API, chế độ demo.
 
