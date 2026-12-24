@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc triển khai — Liver Care Platform |
-| Phiên bản | 1.12 |
+| Phiên bản | 1.13 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -38,6 +38,7 @@
 | 1.10 | 2026-12-24 | Nhóm kiến trúc | Bỏ vai trò cán bộ an toàn lâm sàng riêng (quyết định chủ dự án 2026-12-24; OQ-003 đóng): ký duyệt an toàn lâm sàng do khoa — Trưởng khoa hoặc người được ủy quyền. Không đổi yêu cầu khác. |
 | 1.11 | 2026-12-23 | Nhóm kiến trúc | M4-BRD 1.0 (C-18, quyết định chủ dự án 2026-12-23): dòng M4 của bảng phụ thuộc hạ tầng đổi "trước M4" thành "trước kiểm thoát staging (OQ-028)" — thoát M4 kiểm trên Docker Compose local/LAN, kiểm "media trong lãnh thổ VN" và TURN/TLS ở staging (D-24 của M4-BRD, đề xuất, chờ PO + CNTT BV). |
 | 1.12 | 2026-12-24 | Nhóm kiến trúc | Sửa lỗi sau audit: mục 10.1 thêm quy tắc tự xóa `uploads/` sau 1 ngày và quyền bucket mà CopyObject cần (AF-03); runbook #5 và #19 ghi `ops:replay` xóa job đã lỗi để phát lại được, và cách xử lý tài liệu kẹt `ai: reading` (AF-07). |
+| 1.13 | 2026-12-24 | Nhóm kiến trúc | Mục 9.6 thêm quy tắc access log của nginx/WAF không ghi query string: `GET /v1/patients?q=` chứa tên người bệnh (AF-04) |
 
 ### 0.2 Quy ước ID
 
@@ -467,6 +468,8 @@ Ma trận kỹ năng (9.1) được BV tự đánh giá và đạt mức yêu c�
 - **Môi trường dev (nguồn chuẩn ở gốc repo — tài liệu này không lặp lại cấu hình):** [`docker-compose.yml`](../../docker-compose.yml) (postgres:18, valkey 8 với AOF + `noeviction` + **AUTH** (mật khẩu đọc từ env — ADR-017 mục 9), minio, clamav; `pnpm infra:up` / `pnpm infra:down`); biến môi trường mẫu ở `.env.example` của từng app (`apps/api`, `apps/web`, `apps/mobile`); phiên bản Node ở [`.nvmrc`](../../.nvmrc) và `engines` trong `package.json` gốc — tự chủ, không cần Internet sau khi đã kéo image.
 
 ### 9.6 Quan sát & cảnh báo (chuyển nguyên vẹn từ ARCHITECTURE.md bản 1.4 mục 9.3 — NFR-060, NFR-061)
+
+**Access log của nginx/WAF không ghi query string** (dùng `$uri`, không dùng `$request` hay `$request_uri`): `GET /v1/patients?q=…` chứa tên hoặc mã người bệnh. Log của API đã bỏ URL và query (NFR-060).
 
 - **Log:** nestjs-pino 5 — request-id (từ `X-Request-ID` hoặc UUID), log cấu trúc (actorId, action, patientId), **redact** token/mật khẩu/mã OTP; quy tắc cứng: **không log dữ liệu lâm sàng hay nội dung tin nhắn**. Gom log về **Loki tự host** (đề xuất), lưu theo SRS Phụ lục 6.8 (mục 10.4).
 - **Crash reporting (web + mobile):** **GlitchTip tự host** trong nước (tương thích Sentry SDK) — đề xuất, tránh thêm vendor nước ngoài; scrub PHI trước khi gửi.

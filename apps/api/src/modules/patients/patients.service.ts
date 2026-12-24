@@ -4,11 +4,11 @@ import type {
   PatientSummary,
   PatientTeamBody,
   PatientTeamResult,
-  pageQuerySchema,
+  patientListQuerySchema,
 } from '@liver-care/contracts'
 import { can, type Me } from '@liver-care/core'
 import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
-import { and, asc, count, eq, sql } from 'drizzle-orm'
+import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import { invalid, notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
@@ -18,7 +18,7 @@ import { scopeFilter, teamExists } from '../access'
 import { patients } from './schema'
 
 type Row = typeof patients.$inferSelect
-type Page = z.output<typeof pageQuerySchema>
+type Query = z.output<typeof patientListQuerySchema>
 
 const toSummary = (r: Row): PatientSummary => ({
   id: r.id,
@@ -44,13 +44,18 @@ export class PatientsService {
   ) {}
 
   /** In-scope page only: the scope is in the WHERE clause, so totalItems counts in-scope rows (FR-1006, HZ-54). */
-  async findAll(me: Me, now: Date, { page, pageSize }: Page): Promise<PatientList> {
-    const inScope = scopeFilter(me, now, patients.id)
-    const [{ total }] = await this.db.select({ total: count() }).from(patients).where(inScope)
+  async findAll(me: Me, now: Date, { page, pageSize, q }: Query): Promise<PatientList> {
+    // shortcut: diacritics must match and the scan is unindexed; add unaccent + pg_trgm past ~10k records.
+    const like = q && `%${q.replace(/[\\%_]/g, '\\$&')}%`
+    const where = and(
+      scopeFilter(me, now, patients.id),
+      like ? or(ilike(patients.code, like), ilike(patients.name, like)) : undefined,
+    )
+    const [{ total }] = await this.db.select({ total: count() }).from(patients).where(where)
     const rows = await this.db
       .select()
       .from(patients)
-      .where(inScope)
+      .where(where)
       .orderBy(asc(patients.code), asc(patients.id))
       .limit(pageSize)
       .offset((page - 1) * pageSize)

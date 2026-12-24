@@ -6,6 +6,8 @@ import type {
   labResultListQuerySchema,
   ManualLabEntryBody,
   MedicalDocument,
+  PendingLabResult,
+  PendingLabResultList,
   pendingLabResultQuerySchema,
   ReviewDecisionBody,
 } from '@liver-care/contracts'
@@ -442,7 +444,7 @@ export class LabResultsService {
   }
 
   /** D23: pending manual entries across every patient in the caller's scope, oldest first (the review queue). */
-  async pending(me: Me, now: Date, { page, pageSize }: Page): Promise<LabResultList> {
+  async pending(me: Me, now: Date, { page, pageSize }: Page): Promise<PendingLabResultList> {
     const where = and(
       eq(labResults.status, 'pending'),
       eq(labResults.source, 'manual'),
@@ -456,6 +458,7 @@ export class LabResultsService {
       .orderBy(asc(labResults.createdAt), asc(labResults.id))
       .limit(pageSize)
       .offset((page - 1) * pageSize)
+    const cards = await patientCards(this.db, [...new Set(rows.map((r) => r.patientId))])
     await this.audit.record(this.db, {
       actor: actorOf(me),
       category: 'view',
@@ -464,7 +467,7 @@ export class LabResultsService {
       detail: { count: rows.length },
     })
     return {
-      data: rows.map(toLabResult),
+      data: rows.map((r) => ({ ...toLabResult(r), patient: cards.get(r.patientId) as PendingLabResult['patient'] })),
       pagination: { page, pageSize, totalItems: total, totalPages: Math.ceil(total / pageSize) },
     }
   }

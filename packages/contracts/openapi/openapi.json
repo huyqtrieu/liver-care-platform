@@ -1426,7 +1426,7 @@
     "/patients": {
       "get": {
         "summary": "Danh sách người bệnh trong phạm vi",
-        "description": "Phạm vi theo SRS 6.7: nhân viên lâm sàng — người bệnh của nhóm điều trị hoặc có grant còn hiệu lực; head — toàn khoa; caregiver — người bệnh có PatientLink active; admin — 403 (FR-1006).",
+        "description": "Phạm vi theo SRS 6.7: nhân viên lâm sàng — người bệnh của nhóm điều trị hoặc có grant còn hiệu lực; head — toàn khoa; caregiver — người bệnh có PatientLink active; admin — 403 (FR-1006). `q` tìm một phần mã hoặc tên trong phạm vi đó, không phân biệt hoa thường, phải đúng dấu.",
         "tags": [
           "Patients"
         ],
@@ -1455,6 +1455,16 @@
             },
             "required": false,
             "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "q",
             "in": "query"
           },
           {
@@ -20219,6 +20229,26 @@
                           "version": {
                             "type": "integer",
                             "minimum": 1
+                          },
+                          "patient": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "dob": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "name",
+                              "dob"
+                            ]
                           }
                         },
                         "required": [
@@ -20235,7 +20265,8 @@
                           "enteredBy",
                           "approvedBy",
                           "approvedAt",
-                          "version"
+                          "version",
+                          "patient"
                         ]
                       }
                     },

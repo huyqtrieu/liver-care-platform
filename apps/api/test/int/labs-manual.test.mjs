@@ -14,7 +14,12 @@ import { afterAll, beforeAll, describe, inject, test } from 'vitest'
 const require = createRequire(import.meta.url)
 require('reflect-metadata')
 const { NestFactory } = require('@nestjs/core')
-const { errorEnvelopeSchema, labResultListSchema, labResultSchema } = require('@liver-care/contracts')
+const {
+  errorEnvelopeSchema,
+  labResultListSchema,
+  labResultSchema,
+  pendingLabResultListSchema,
+} = require('@liver-care/contracts')
 
 let app
 let url
@@ -345,13 +350,13 @@ describe('two-person approval (FR-408, D23, HZ-07; SRS 6.7 document:approve)', (
     assert.equal((await approve(await staff('doctor', teamC), done.id)).status, 200)
     const d = await entered(inD, await staff('nurse', teamD))
 
-    const page1 = labResultListSchema.parse((await pendingList(nurseC.token, '?pageSize=1')).body)
+    const page1 = pendingLabResultListSchema.parse((await pendingList(nurseC.token, '?pageSize=1')).body)
     assert.deepEqual(
       page1.data.map((r) => r.id),
       [a.id],
     )
     assert.deepEqual(page1.pagination, { page: 1, pageSize: 1, totalItems: 2, totalPages: 2 })
-    const all = labResultListSchema.parse((await pendingList(nurseC.token)).body)
+    const all = pendingLabResultListSchema.parse((await pendingList(nurseC.token)).body)
     assert.deepEqual(
       all.data.map((r) => [r.id, r.status, r.source]),
       [
@@ -359,12 +364,17 @@ describe('two-person approval (FR-408, D23, HZ-07; SRS 6.7 document:approve)', (
         [b.id, 'pending', 'manual'],
       ],
     )
-    const doctorD = labResultListSchema.parse((await pendingList(await staff('doctor', teamD))).body)
+    const [card] = await q('SELECT code, name, dob::text FROM patients WHERE id = $1', [inC])
+    assert.deepEqual(
+      all.data.map((r) => r.patient),
+      [card, card],
+    )
+    const doctorD = pendingLabResultListSchema.parse((await pendingList(await staff('doctor', teamD))).body)
     assert.deepEqual(
       doctorD.data.map((r) => r.id),
       [d.id],
     )
-    const head = labResultListSchema.parse((await pendingList(await staff('head'))).body)
+    const head = pendingLabResultListSchema.parse((await pendingList(await staff('head'))).body)
     assert.ok(head.pagination.totalItems >= 3)
     const audited = await q(
       "SELECT count(*)::int AS n FROM audit_events WHERE action = 'lab.pendingList' AND actor_id = $1 AND outcome = 'ok'",
