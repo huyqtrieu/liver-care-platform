@@ -20,11 +20,12 @@ import {
   type TransitionDenial,
   VIDEO_WINDOW_UNAPPROVED,
   type VideoWindowConfig,
+  type VideoWindowDenial,
   videoTokenExpiry,
   videoWindow,
 } from '@liver-care/core'
 import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
-import { and, asc, count, eq, gte, lt, type SQL, sql } from 'drizzle-orm'
+import { and, asc, count, eq, gte, inArray, isNull, lt, type SQL, sql } from 'drizzle-orm'
 import { AccessToken, WebhookReceiver } from 'livekit-server-sdk'
 import type { z } from 'zod'
 import { invalid, notFound } from '../../common/errors'
@@ -94,6 +95,14 @@ const accessBasis = (me: Me, teamId: string) => {
   return me.role === 'head' ? 'head' : 'breakGlass'
 }
 
+// FR-1007: a break-glass token opens no room after the grant ends.
+const grantEnd = (me: Me, patientId: string, basis: string) =>
+  basis === 'breakGlass'
+    ? Math.max(
+        ...me.grants.filter((g) => g.patientId === patientId && !g.revokedAt).map((g) => Date.parse(g.expiresAt)),
+      )
+    : Number.POSITIVE_INFINITY
+
 // M4-L7b (D-36): the only LiveKit webhook events audited; anything else is acknowledged and dropped.
 const WEBHOOK_ACTIONS: Record<string, string> = {
   participant_joined: 'video.participantJoined',
@@ -143,6 +152,23 @@ export class AppointmentsService {
       throw refusal(decision.denial)
     }
     return this.db.transaction(async (tx) => {
+      // One booking of a person at a time, so a request sent again (lost answer, double tap) finds the first one.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`appointment.create:${me.id}`}))`)
+      const [same] = await tx
+        .select()
+        .from(appointments)
+        .where(
+          and(
+            eq(appointments.patientId, body.patientId),
+            eq(appointments.at, new Date(body.at)),
+            eq(appointments.createdBy, me.id),
+            eq(appointments.kind, body.kind),
+            eq(appointments.mode, body.mode),
+            body.reason === undefined ? isNull(appointments.reason) : eq(appointments.reason, body.reason),
+            inArray(appointments.status, ['choXacNhan', 'daXacNhan']),
+          ),
+        )
+      if (same) return toAppointment(same)
       const [row] = await tx
         .insert(appointments)
         .values({ ...body, at: new Date(body.at), status: 'choXacNhan', createdBy: me.id })
@@ -262,9 +288,12 @@ export class AppointmentsService {
    * appointment's patient (out of scope → 404), then the window on the server clock (`platform/clock`). Every issue and
    * refusal is audited with the access basis. Second device per D-20 (M4-L7c) via LiveKit `listParticipants`.
    */
-  async videoToken(me: Me, dbNow: Date, id: string, deviceId: string): Promise<VideoToken> {
+  async videoToken(me: Me, dbNow: Date, appointmentId: string, device: string): Promise<VideoToken> {
     const livekit = livekitConfig(this.env)
-    const [row] = await this.db.select().from(appointments).where(eq(appointments.id, id))
+    const [row] = await this.db.select().from(appointments).where(eq(appointments.id, appointmentId))
+    // Lower case as stored: the room name, the key context and the webhook's patterns all use these ids.
+    const id = row?.id ?? appointmentId
+    const deviceId = device.toLowerCase()
     const card = row && (await patientCards(this.db, [row.patientId])).get(row.patientId)
     const audit = (outcome: 'ok' | 'denied', reason?: string) =>
       this.audit.record(this.db, {
@@ -283,26 +312,27 @@ export class AppointmentsService {
     const basis = accessBasis(me, card.teamId)
     const now = clock.now().getTime()
     const config = this.videoConfig()
-    const window = videoWindow({
-      at: row.at.getTime(),
-      status: row.status as AppointmentStatus,
-      mode: row.mode as 'trucTiep' | 'video',
-      now,
-      config,
-    })
-    if (!window.open) {
-      await audit('denied', `basis:${basis}:${window.reason}`)
-      throw new HttpException(
+    const windowAt = (status: string) =>
+      videoWindow({
+        at: row.at.getTime(),
+        status: status as AppointmentStatus,
+        mode: row.mode as 'trucTiep' | 'video',
+        now,
+        config,
+      })
+    const windowClosed = async (reason: VideoWindowDenial) => {
+      await audit('denied', `basis:${basis}:${reason}`)
+      return new HttpException(
         {
           code: 'VIDEO_WINDOW_CLOSED',
           message: 'The video room is not open for this appointment',
-          details: [
-            { path: 'reason', code: window.reason, message: 'The video room is not open for this appointment' },
-          ],
+          details: [{ path: 'reason', code: reason, message: 'The video room is not open for this appointment' }],
         },
         HttpStatus.FORBIDDEN,
       )
     }
+    const window = windowAt(row.status)
+    if (!window.open) throw await windowClosed(window.reason)
     // D-20 (OQ-091 interim, chưa duyệt): one device per account while it is in the room; the same device may rejoin.
     if (this.env.VIDEO_SECOND_DEVICE === 'deny' && (await this.rooms.otherDeviceIn(id, me.id, deviceId))) {
       await audit('denied', `basis:${basis}:otherDevice`)
@@ -315,8 +345,31 @@ export class AppointmentsService {
         HttpStatus.FORBIDDEN,
       )
     }
+    // Only this call makes a room (LiveKit `auto_create: false`), so once `huy`/`hoanTat` deleted it no old token gets in.
+    const lastExpiry = videoTokenExpiry(Number.POSITIVE_INFINITY, row.at.getTime(), config)
+    await this.rooms.openRoom(id, Math.ceil((lastExpiry - now) / 1000))
+    // D-18 (ADR-018 proposal, OQ-029 open): the room key goes only into this response, never the JWT, log or audit.
+    const ready = await this.db.transaction(async (tx) => {
+      // The appointment may have ended since the first read; a transition waits for this lock, then deletes room and key.
+      const [{ status }] = await tx
+        .select({ status: appointments.status })
+        .from(appointments)
+        .where(eq(appointments.id, id))
+        .for('share')
+      const still = windowAt(status)
+      if (!still.open) return still
+      const key = livekit.e2ee
+        ? await videoRoomKey(tx, this.crypto, id, new Date(now), new Date(lastExpiry))
+        : undefined
+      return { open: true as const, key }
+    })
+    if (!ready.open) {
+      await this.closeRoom(me, id)
+      throw await windowClosed(ready.reason)
+    }
     // Whole seconds: LiveKit counts `exp` from its own `Date.now()`; floor so it never outlives the D-06 bound.
-    const ttl = Math.floor((videoTokenExpiry(now, row.at.getTime(), config) - now) / 1000)
+    const expiry = Math.min(videoTokenExpiry(now, row.at.getTime(), config), grantEnd(me, row.patientId, basis))
+    const ttl = Math.max(1, Math.floor((expiry - now) / 1000))
     const token = new AccessToken(livekit.apiKey, livekit.apiSecret, {
       identity: `${me.id}:${deviceId}`,
       name: displayName(me, row.patientId),
@@ -326,15 +379,13 @@ export class AppointmentsService {
     token.addGrant({ roomJoin: true, room: `appt-${id}`, canUpdateOwnMetadata: false })
     const jwt = await token.toJwt()
     const expiresAt = new Date(now + ttl * 1000)
-    // D-18 (ADR-018 proposal, OQ-029 open): the room key goes only into this response, never the JWT, log or audit.
-    const key = livekit.e2ee && (await videoRoomKey(this.db, this.crypto, id, new Date(now), expiresAt))
     await audit('ok', `basis:${basis}`)
     return {
       token: jwt,
       url: livekit.publicUrl,
       roomName: `appt-${id}`,
       expiresAt: expiresAt.toISOString(),
-      ...(key && { e2ee: { key } }),
+      ...(ready.key && { e2ee: { key: ready.key } }),
     }
   }
 

@@ -3,6 +3,9 @@
 # since LiveKit has no env override for webhook URLs. No egress/recording service exists here (FR-1301: recording is P2).
 port: 7880
 bind_addresses: ["0.0.0.0"]
+# Only the API creates rooms (it signs a token right after): a token kept after a cancelled visit opens nothing (HZ-64).
+room:
+  auto_create: false
 rtc:
   tcp_port: 7881
   # Small UDP range: Docker publishes each port separately. Production uses 50000-60000 (DEPLOYMENT).

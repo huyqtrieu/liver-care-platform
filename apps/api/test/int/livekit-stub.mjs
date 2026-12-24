@@ -8,6 +8,8 @@ export async function startLivekitStub() {
   const rooms = new Map()
   const fail = new Set()
   const calls = []
+  /** Runs before a call is answered, to put another request in the middle of a token issue. */
+  const hooks = {}
   const notFound = (res, msg) =>
     res.writeHead(404, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'not_found', msg }))
   const server = createServer((req, res) => {
@@ -15,16 +17,20 @@ export async function startLivekitStub() {
     req.on('data', (c) => {
       raw += c
     })
-    req.on('end', () => {
+    req.on('end', async () => {
       const method = req.url.replace('/twirp/livekit.RoomService/', '')
       const body = raw ? JSON.parse(raw) : {}
       calls.push({ method, body, authorized: /^Bearer .+/.test(req.headers.authorization ?? '') })
+      await hooks[method]?.()
       if (fail.has(method))
         return res.writeHead(500, { 'content-type': 'application/json' }).end('{"code":"internal","msg":"stub"}')
       const json = (data) => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(data))
       switch (method) {
         case 'ListParticipants':
           return json({ participants: rooms.get(body.room) ?? [] })
+        case 'CreateRoom':
+          if (!rooms.has(body.name)) rooms.set(body.name, [])
+          return json({ name: body.name })
         case 'ListRooms':
           return json({ rooms: (body.names ?? []).filter((n) => rooms.has(n)).map((name) => ({ name })) })
         case 'DeleteRoom':
@@ -48,6 +54,7 @@ export async function startLivekitStub() {
     rooms,
     fail,
     calls,
+    hooks,
     /** Puts a device of `accountId` into room `appt-{appointmentId}` with the attributes L7a signs into its token. */
     join: (appointmentId, accountId, deviceId) => {
       const name = `appt-${appointmentId}`
@@ -57,6 +64,7 @@ export async function startLivekitStub() {
       rooms.clear()
       fail.clear()
       calls.length = 0
+      for (const k of Object.keys(hooks)) delete hooks[k]
     },
     close: () => new Promise((resolve) => server.close(resolve)),
   }

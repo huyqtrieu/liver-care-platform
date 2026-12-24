@@ -25,6 +25,13 @@ const roomOf = (appointmentId: string) => `appt-${appointmentId}`
 // LiveKit answers `not_found` for a room or participant that is already gone: the wanted end state.
 const gone = (e: unknown) => (e as { code?: unknown })?.code === 'not_found'
 
+const unavailable = (): never => {
+  throw new HttpException(
+    { code: 'SERVICE_UNAVAILABLE', message: 'Video service unavailable' },
+    HttpStatus.SERVICE_UNAVAILABLE,
+  )
+}
+
 /**
  * LiveKit room operations of FR-1302 (M4-L7c): second device (D-20), close on `huy`/`hoanTat` (D-11) and the facade
  * `removeParticipant(patientId, accountId)` (D-33) for the later HZ-51 task (OQ-093). Identities are
@@ -37,15 +44,17 @@ export class VideoRooms {
     @Inject(ROOM_SERVICE) private readonly rooms: RoomService,
   ) {}
 
+  /** Creates room `appt-{id}` if missing; empty, it stays `seconds` for the tokens already handed out. Down → 503. */
+  async openRoom(appointmentId: string, seconds: number): Promise<void> {
+    await this.rooms()
+      .createRoom({ name: roomOf(appointmentId), emptyTimeout: seconds, departureTimeout: seconds })
+      .catch(unavailable)
+  }
+
   /** D-20: another device of this account is in the room (attribute `accountId`); LiveKit unreachable → 503. */
   async otherDeviceIn(appointmentId: string, accountId: string, deviceId: string): Promise<boolean> {
     const client = this.rooms()
-    const participants = await client.listParticipants(roomOf(appointmentId)).catch(() => {
-      throw new HttpException(
-        { code: 'SERVICE_UNAVAILABLE', message: 'Video service unavailable' },
-        HttpStatus.SERVICE_UNAVAILABLE,
-      )
-    })
+    const participants = await client.listParticipants(roomOf(appointmentId)).catch(unavailable)
     return participants.some((p) => p.attributes.accountId === accountId && p.identity !== `${accountId}:${deviceId}`)
   }
 

@@ -4,7 +4,7 @@
 **Đơn vị:** Khoa Gan mật tụy & Ghép gan – Bệnh viện Nhi Đồng 2 (Việt Nam)
 **Đối tượng:** trẻ em < 12 tuổi (PELD) và người bệnh ≥ 12 tuổi (MELD 3.0)
 **Chuẩn tài liệu:** IEEE 830-1998 — mô tả **sản phẩm đích V1**
-**Phiên bản:** 2.14
+**Phiên bản:** 2.15
 **Ngày:** 2026-12-24
 **Trạng thái:** Chờ phê duyệt
 
@@ -19,7 +19,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Đặc tả Yêu cầu Phần mềm (SRS) — Liver Care Platform |
-| Phiên bản | 2.14 |
+| Phiên bản | 2.15 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm phân tích nghiệp vụ |
 | Trạng thái | Chờ phê duyệt |
@@ -46,6 +46,7 @@
 | 2.12 | 2026-12-23 | Nhóm phân tích nghiệp vụ | Gỡ `docs/archive/` (5 khảo sát cũ) khỏi repo 2026-12-23, không đổi yêu cầu; bản cũ xem `git show 7f3a3bd:docs/archive/<tệp>`. |
 | 2.13 | 2026-12-24 | Nhóm phân tích nghiệp vụ | GAP-21 (M2-L7), chủ dự án duyệt thay BA 2026-12-24: Phụ lục 6.7 lên **35 quyền** — thêm `link:record`, `consent:record` cho `nurse`/`doctor`/`head` (nhân viên ghi nhận quyết định của chủ thể, đối chiếu giấy tờ — NFR-072); nhân viên không còn `link:manage`/`consent:manage` (chỉ chủ thể quyết định); grant break-glass không gồm cả bốn quyền liên kết/đồng ý (FR-1007, mục 5.2); FR-906 hiển thị 35 quyền. Pháp chế xác nhận phạm vi: chờ. Cùng ngày: Bỏ vai trò cán bộ an toàn lâm sàng riêng (quyết định chủ dự án 2026-12-24; OQ-003 đóng): ký duyệt an toàn lâm sàng do khoa — Trưởng khoa hoặc người được ủy quyền. Không đổi yêu cầu khác. |
 | 2.14 | 2026-12-24 | Nhóm phân tích nghiệp vụ | AF-06 (audit 2026-12-24): FR-1004 thêm câu về gửi lại liên kết đã gửi mà chưa dùng (SMS lỗi hoặc hết hạn), giới hạn như OTP ở FR-1005 (60 giây, 5 lần/giờ) — đề xuất, chờ PO. |
+| 2.15 | 2026-12-24 | Nhóm phân tích nghiệp vụ | Audit code M4: FR-1302 ghi token break-glass không sống quá thời hạn grant — đề xuất, chờ PO (OQ-090). |
 
 ### 0.2 Quy ước ID
 
@@ -534,7 +535,7 @@ Route: `/doctor/patients/[id]?tab=…` (giá trị tab tiếng Việt; ngoại l
 | ID | Yêu cầu | Đầu vào / Xử lý / Đầu ra | Tiêu chí chấp nhận (testable) | Vai trò | Ưu tiên | Nguồn BR |
 |---|---|---|---|---|---|---|
 | FR-1301 | Phòng khám video chạy trên **LiveKit self-host trong nước** (VM cloud VN — phương án A; on-prem BV — phương án B) kèm **TURN tự host**, E2EE built-in: cuộc gọi 1:1 theo lịch hẹn (`roomName = "appt-{aid}"`); không ghi hình ở V1 (ghi hình là P2 — lưu MinIO/vStorage nội địa, cần đồng ý); khi LiveKit có sự cố → khám trực tiếp hoặc gọi điện thoại. | Vào: mở phòng khám từ lịch hẹn video. Xử lý: kết nối LiveKit Room. Ra: cuộc gọi 1:1 hai chiều. | Cuộc gọi 1:1 hoạt động hai chiều, kể cả qua TURN tự host khi mạng chặn kết nối trực tiếp; media không đi qua hạ tầng ngoài lãnh thổ VN; phòng không còn trạng thái "chỉ hiện camera bác sĩ + chờ"; không tồn tại bản ghi ở V1. | caregiver, doctor, nurse | Must (P1) | BR-55, BR-62, BR-82 |
-| FR-1302 | Token phòng họp do **`apps/api` cấp theo lịch hẹn** với quyền `video:join` + scope + ghi audit; Next.js không tự cấp token. | Vào: yêu cầu token theo lịch hẹn. Xử lý: guard `video:join` + kiểm tra lịch đúng bệnh nhân/giờ. Ra: LiveKit token hoặc 403. | Không có quyền `video:join` → 403; lịch hẹn không thuộc bệnh nhân → từ chối; mỗi lần cấp token ghi audit; Next.js chỉ đóng vai BFF mỏng; token TTL = **min(2 giờ, thời điểm hết cửa sổ vào phòng + 60 phút)**; cửa sổ vào phòng: từ **10 phút trước** đến **60 phút sau** giờ hẹn; yêu cầu token ngoài cửa sổ → 403 `VIDEO_WINDOW_CLOSED`; reconnect trong cửa sổ vào phòng được cấp token mới; cùng tài khoản vào từ thiết bị thứ hai bị từ chối (hoặc ghi rõ cho phép — đề xuất cần duyệt). | caregiver, doctor, nurse, head | Must | BR-55, BR-62, BR-82 |
+| FR-1302 | Token phòng họp do **`apps/api` cấp theo lịch hẹn** với quyền `video:join` + scope + ghi audit; Next.js không tự cấp token. | Vào: yêu cầu token theo lịch hẹn. Xử lý: guard `video:join` + kiểm tra lịch đúng bệnh nhân/giờ. Ra: LiveKit token hoặc 403. | Không có quyền `video:join` → 403; lịch hẹn không thuộc bệnh nhân → từ chối; mỗi lần cấp token ghi audit; Next.js chỉ đóng vai BFF mỏng; token TTL = **min(2 giờ, thời điểm hết cửa sổ vào phòng + 60 phút)**; token cấp theo break-glass không sống quá thời hạn grant (FR-1007; đề xuất, chờ PO — OQ-090); cửa sổ vào phòng: từ **10 phút trước** đến **60 phút sau** giờ hẹn; yêu cầu token ngoài cửa sổ → 403 `VIDEO_WINDOW_CLOSED`; reconnect trong cửa sổ vào phòng được cấp token mới; cùng tài khoản vào từ thiết bị thứ hai bị từ chối (hoặc ghi rõ cho phép — đề xuất cần duyệt). | caregiver, doctor, nurse, head | Must | BR-55, BR-62, BR-82 |
 | FR-1303 | Cuộc gọi dùng **E2EE** (built-in của LiveKit). Thiết kế sinh/phân phối/xoay khóa giữa người tham gia chốt theo OQ-029; tuyên bố "server chỉ thấy ciphertext" **chưa được chứng minh** cho tới khi OQ-029 được chốt. | Vào: phiên video. Xử lý: bật E2EE theo thiết kế khóa đã chốt (OQ-029) (khóa không đi qua token/metadata phòng). Ra: phiên mã hóa đầu cuối. | Phiên video cấu hình E2EE trên web và mobile; khóa media không xuất hiện trong token, metadata phòng hay log của LiveKit server; kiểm thử xác nhận server không giải mã được nội dung media. | caregiver, doctor, nurse | Must | BR-55, BR-62, BR-82 |
 | FR-1304 | **Lộ trình video**: P0 (demo hiện tại) → P1 (1:1 E2EE trên LiveKit self-host trong nước — thuộc V1) → P2 (hội chẩn nhiều bên/ghi hình có đồng ý, bản ghi lưu MinIO/vStorage nội địa). Self-host (P3 cũ) đã gộp vào P1 từ v2.6; P2 ngoài V1. | Vào: quyết định lộ trình. Xử lý: theo giai đoạn. Ra: roadmap ghi nhận. | Roadmap ghi đúng các giai đoạn trên; P2 chỉ triển khai khi có đồng ý ghi hình riêng và lưu trữ nội địa; không có giai đoạn nào dùng LiveKit Cloud ngoài lãnh thổ. | Khoa, CNTT | Must (P1) / Won't now (P2 cho V1) | BR-62, BR-70, BR-72, BR-82 |
 

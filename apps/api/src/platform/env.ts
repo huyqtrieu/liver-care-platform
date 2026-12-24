@@ -11,6 +11,8 @@ const key32 = z
 
 // docker-compose MinIO dev values; production must replace the secret (refine below).
 const DEV_S3_SECRET = 'liver-care-dev-secret'
+// docker-compose.yml default.
+const DEV_LIVEKIT_SECRET = 'dev-only-livekit-secret-not-for-prod'
 // docker-compose `ai-extractor` dev token; production must replace it (refine below).
 const DEV_AI_EXTRACTOR_TOKEN = 'dev-only-ai-extractor-token-not-for-production'
 
@@ -163,6 +165,15 @@ const envSchema = z
   .refine((e) => e.NODE_ENV !== 'production' || e.S3_PUBLIC_ENDPOINT.startsWith('https://'), {
     path: ['S3_PUBLIC_ENDPOINT'],
     message: 'must use https:// in production',
+  })
+  .refine((e) => e.NODE_ENV !== 'production' || e.LIVEKIT_API_SECRET !== DEV_LIVEKIT_SECRET, {
+    path: ['LIVEKIT_API_SECRET'],
+    message: 'must be set in production (dev default rejected)',
+  })
+  // The room token travels to this URL (NFR-016 TLS).
+  .refine((e) => e.NODE_ENV !== 'production' || !/^(ws|http):/.test(e.LIVEKIT_PUBLIC_URL ?? ''), {
+    path: ['LIVEKIT_PUBLIC_URL'],
+    message: 'must use wss:// in production',
   })
   .refine((e) => !e.VIDEO_E2EE_ENABLED || e.NODE_ENV !== 'production', {
     path: ['VIDEO_E2EE_ENABLED'],

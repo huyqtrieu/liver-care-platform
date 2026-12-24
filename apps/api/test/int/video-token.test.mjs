@@ -300,6 +300,20 @@ test('D-06 TTL on both sides of the min (chưa duyệt — OQ-090); a second cal
   assert.ok(oks[0].n >= 2)
 })
 
+test('FR-1007: a break-glass token ends with the grant; other roles keep the D-06 expiry', async () => {
+  const [{ expires_at: before }] = await q('SELECT expires_at FROM access_grants WHERE staff_id = $1', [
+    who.doctorGrant.id,
+  ])
+  const end = new Date(T0 + 5 * MIN)
+  await q('UPDATE access_grants SET expires_at = $1 WHERE staff_id = $2', [end, who.doctorGrant.id])
+  at(0)
+  const res = await join('ok', 'doctorGrant')
+  assert.equal(res.status, 200, JSON.stringify(res.body))
+  assert.equal(res.body.expiresAt, end.toISOString())
+  assert.equal((await join('ok', 'doctorA')).body.expiresAt, new Date(T0 + 2 * HOUR).toISOString())
+  await q('UPDATE access_grants SET expires_at = $1 WHERE staff_id = $2', [before, who.doctorGrant.id])
+})
+
 test('D-32: LiveKit env missing → 503 SERVICE_UNAVAILABLE; body is strict uuid', async () => {
   at(0)
   for (const name of Object.keys(LIVEKIT)) {

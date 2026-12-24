@@ -16,6 +16,7 @@ const LIVEKIT = {
 }
 // Production also needs real S3 values since M3.3a; they are not under test here.
 const PROD_S3 = { S3_SECRET_KEY: 'prod-secret-from-vault', S3_PUBLIC_ENDPOINT: 'https://s3.example.invalid' }
+const PROD_LIVEKIT = { ...LIVEKIT, LIVEKIT_PUBLIC_URL: 'wss://video.example.invalid' }
 const PROD = { ...TEST_ENV, ...PROD_S3, NODE_ENV: 'production', REDIS_URL: 'rediss://:pw@valkey:6380' }
 
 test('D-16 rejects LiveKit Cloud hosts in both URLs, accepts look-alike domains', () => {
@@ -42,18 +43,25 @@ test('D-32 LiveKit vars are optional outside production, required in production'
   assert.equal(env.LIVEKIT_URL, undefined)
   assert.equal(env.VIDEO_E2EE_ENABLED, false)
   assert.doesNotThrow(() => parseEnv({ ...TEST_ENV, NODE_ENV: 'development' }))
-  assert.doesNotThrow(() => parseEnv({ ...PROD, ...LIVEKIT }))
+  assert.doesNotThrow(() => parseEnv({ ...PROD, ...PROD_LIVEKIT }))
   for (const name of Object.keys(LIVEKIT)) {
-    const { [name]: _, ...missing } = LIVEKIT
+    const { [name]: _, ...missing } = PROD_LIVEKIT
     assert.throws(() => parseEnv({ ...PROD, ...missing }), new RegExp(`${name}: required in production`))
   }
+})
+
+test('production refuses the repo dev secret and a public URL without TLS (NFR-016)', () => {
+  const dev = 'dev-only-livekit-secret-not-for-prod'
+  assert.throws(() => parseEnv({ ...PROD, ...PROD_LIVEKIT, LIVEKIT_API_SECRET: dev }), /LIVEKIT_API_SECRET/)
+  assert.throws(() => parseEnv({ ...PROD, ...LIVEKIT }), /LIVEKIT_PUBLIC_URL/)
+  assert.doesNotThrow(() => parseEnv({ ...TEST_ENV, ...LIVEKIT, LIVEKIT_API_SECRET: dev }))
 })
 
 test('D-15 VIDEO_E2EE_ENABLED=true only in development/test until OQ-029 closes (HZ-65)', () => {
   for (const NODE_ENV of ['development', 'test'])
     assert.equal(parseEnv({ ...TEST_ENV, NODE_ENV, VIDEO_E2EE_ENABLED: 'true' }).VIDEO_E2EE_ENABLED, true)
   assert.throws(() => parseEnv({ ...PROD, ...LIVEKIT, VIDEO_E2EE_ENABLED: 'true' }), /VIDEO_E2EE_ENABLED/)
-  assert.equal(parseEnv({ ...PROD, ...LIVEKIT, VIDEO_E2EE_ENABLED: 'false' }).VIDEO_E2EE_ENABLED, false)
+  assert.equal(parseEnv({ ...PROD, ...PROD_LIVEKIT, VIDEO_E2EE_ENABLED: 'false' }).VIDEO_E2EE_ENABLED, false)
 })
 
 test('livekitConfig: 503 SERVICE_UNAVAILABLE when any LiveKit var is missing, else the config', () => {

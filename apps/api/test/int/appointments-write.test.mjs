@@ -128,6 +128,32 @@ beforeAll(async () => {
 })
 afterAll(() => app?.close())
 
+test('create: the same booking sent again (lost answer, double tap) returns the first one, no second row or event', async () => {
+  const at = '2027-03-01T02:00:00.000Z'
+  const same = { at, reason: 'Gửi lại' }
+  const [a, b] = await Promise.all([book('mom', 'A1', same), book('mom', 'A1', same)])
+  const again = await book('mom', 'A1', same)
+  assert.deepEqual([a.status, b.status, again.status], [201, 201, 201])
+  assert.deepEqual([b.body.id, again.body.id], [a.body.id, a.body.id])
+  // Another person, or another time, is another booking.
+  const dad = await book('dad', 'A1', same)
+  const later = await book('mom', 'A1', { ...same, at: '2027-03-01T03:00:00.000Z' })
+  assert.equal(new Set([a, dad, later].map((r) => r.body.id)).size, 3)
+  const [{ n }] = await q('SELECT count(*)::int AS n FROM appointments WHERE patient_id = $1 AND at = $2', [
+    p.A1.id,
+    at,
+  ])
+  assert.equal(n, 2)
+  const [{ events }] = await q(
+    "SELECT count(*)::int AS events FROM outbox WHERE type = 'appointment.statusChanged.v1' AND envelope->>'aggregateId' = $1",
+    [a.body.id],
+  )
+  assert.equal(events, 1)
+  // After a cancel the same slot may be booked again.
+  assert.equal((await move(a.body.id, 'mom', { to: 'huy', version: 1, reason: 'Bận' })).status, 200)
+  assert.notEqual((await book('mom', 'A1', same)).body.id, a.body.id)
+})
+
 test('create: caregiver (full link) and in-scope staff → 201 choXacNhan, version 1, event from null, audit', async () => {
   for (const key of ['mom', 'nurseA', 'doctorA', 'doctorGrant', 'head']) {
     const res = await book(key, 'A1', { reason: 'Tái khám định kỳ' })

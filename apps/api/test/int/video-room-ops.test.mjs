@@ -174,6 +174,42 @@ test('D-20: listParticipants fails → 503 SERVICE_UNAVAILABLE (closed), no toke
   expectError(await join(aid, 'mom', randomUUID()), 503, 'SERVICE_UNAVAILABLE', 'LiveKit down')
 })
 
+test('HZ-64: a token opens its room first, kept until the last token of the appointment expires', async () => {
+  const aid = await appointment('A1')
+  assert.equal((await join(aid, 'mom', randomUUID())).status, 200)
+  const [{ body }] = calls('CreateRoom')
+  assert.equal(body.name, `appt-${aid}`)
+  // T0 + 60 min window + 60 min after it.
+  const left = (T0 + 120 * 60_000 - Date.now()) / 1000
+  for (const t of [body.emptyTimeout, body.departureTimeout]) assert.ok(t >= left && t < left + 60, `${t} vs ${left}`)
+
+  livekit.fail.add('CreateRoom')
+  expectError(await join(aid, 'mom', randomUUID()), 503, 'SERVICE_UNAVAILABLE', 'LiveKit down')
+})
+
+test('HZ-64: cancelled while a token is being issued → 403 notConfirmed, no token, room deleted again', async () => {
+  for (const method of ['ListParticipants', 'CreateRoom']) {
+    const aid = await appointment('A1')
+    livekit.hooks[method] = async () => {
+      delete livekit.hooks[method]
+      assert.equal((await move(aid, 'doctor', { to: 'huy', version: 1, reason: 'Trùng lịch' })).status, 200)
+    }
+    const res = await join(aid, 'mom', randomUUID())
+    expectError(res, 403, 'VIDEO_WINDOW_CLOSED', method)
+    assert.equal(res.body.details[0].code, 'notConfirmed', method)
+    assert.equal(livekit.rooms.has(`appt-${aid}`), false, `${method}: no room left`)
+  }
+})
+
+test('ids in upper case mean the same appointment and device: normal token, identity the webhook can audit', async () => {
+  const aid = await appointment('A1')
+  const deviceId = randomUUID()
+  const res = await join(aid.toUpperCase(), 'mom', deviceId.toUpperCase())
+  assert.equal(res.status, 200, JSON.stringify(res.body))
+  assert.equal(res.body.roomName, `appt-${aid}`)
+  assert.equal(await identityOf(res), `${who.mom.id}:${deviceId}`)
+})
+
 test('D-11: huy and hoanTat delete room appt-{aid} after commit; in-person appointments make no LiveKit call', async () => {
   const cancelled = await appointment('A1')
   const done = await appointment('A1')

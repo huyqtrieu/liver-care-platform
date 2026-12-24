@@ -84,7 +84,8 @@ registry.registerPath({
   summary: 'Tạo lịch hẹn',
   description:
     'FR-601, FR-602 (SRS 4.1a): người chăm sóc (`appointment:request`) hoặc nhân viên (`appointment:manage`) tạo lịch ' +
-    '`choXacNhan`. Ghi audit; phát `appointment.statusChanged.v1` với trạng thái cũ `null`.',
+    '`choXacNhan`. Ghi audit; phát `appointment.statusChanged.v1` với trạng thái cũ `null`. Gửi lại đúng ' +
+    'lịch mình đã đặt và còn mở (cùng người bệnh, giờ, loại, hình thức, lý do) thì trả lịch đó, không tạo lịch thứ hai.',
   tags: ['Appointments'],
   security: bearerAuth,
   request: { headers: activityHeaderSchema, body: { content: json(appointmentCreateBodySchema) } },
