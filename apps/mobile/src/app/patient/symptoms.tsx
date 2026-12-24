@@ -18,7 +18,6 @@ import {
   Chip,
   EmptyState,
   Heading,
-  Icon,
   Notice,
   parseDecimal,
   Segmented,
@@ -31,10 +30,10 @@ import {
   useQuery,
 } from '@liver-care/ui'
 import { router } from 'expo-router'
-import { Check } from 'lucide-react-native'
 import { useState } from 'react'
 import { Linking } from 'react-native'
 import { XStack, YStack } from 'tamagui'
+import { CheckCircle } from '@/lib/CheckCircle'
 import { Page } from '@/lib/Page'
 import { pickPhotos } from '@/lib/pickPhotos'
 import { ScreenHeader } from '@/lib/ScreenHeader'
@@ -161,8 +160,8 @@ export default function SymptomReport() {
     return (
       <Page>
         <Skeleton width="70%" height={30} />
-        <Skeleton height={90} borderRadius={22} />
-        <Skeleton height={140} borderRadius={22} />
+        <Skeleton height={90} borderRadius={16} />
+        <Skeleton height={140} borderRadius={16} />
       </Page>
     )
   }
@@ -266,7 +265,7 @@ export default function SymptomReport() {
 
       {/* Children: stool colour first, the strongest warning sign at this age. */}
       {child && (
-        <YStack gap={10}>
+        <YStack gap={12}>
           <Heading>Màu phân lần gần nhất</Heading>
           <Caption>So với màu thật dưới ánh sáng ban ngày.</Caption>
           <StoolCardPicker
@@ -288,41 +287,28 @@ export default function SymptomReport() {
             tabIndex={0}
             onPress={chooseNoSymptoms}
             cursor="pointer"
-            minHeight={64}
-            paddingHorizontal={14}
+            minHeight={48}
+            paddingHorizontal={16}
             paddingVertical={12}
-            gap={10}
+            gap={12}
             flexDirection="row"
-            alignItems="flex-start"
+            alignItems="center"
             borderRadius={16}
             borderWidth={1}
-            borderColor={noSymptoms ? '$brand' : '$line'}
+            borderColor={noSymptoms ? '$brand' : '$control'}
             backgroundColor={noSymptoms ? '$brandSoft' : '$surface'}
             outlineColor={{ 'focus-visible': '$brand' }}
             outlineWidth={{ 'focus-visible': 2 }}
             outlineStyle={{ 'focus-visible': 'solid' }}
             outlineOffset={2}
           >
-            <YStack
-              width={24}
-              height={24}
-              borderRadius={9999}
-              borderWidth={2}
-              borderColor={noSymptoms ? '$brand' : '$lineStrong'}
-              backgroundColor={noSymptoms ? '$brand' : '$surface'}
-              alignItems="center"
-              justifyContent="center"
-              flexShrink={0}
-            >
-              {noSymptoms && <Icon as={Check} size={14} color="$surface" strokeWidth={2.6} />}
-            </YStack>
+            <CheckCircle checked={noSymptoms} />
             <YStack flex={1}>
               <Body strong={noSymptoms}>Hôm nay không có dấu hiệu bất thường</Body>
-              <Caption>Chọn mục này nếu không có dấu hiệu nào bên dưới.</Caption>
             </YStack>
           </YStack>
         )}
-        <YStack gap={7}>
+        <YStack gap={8}>
           <Caption fontWeight="600">Thường gặp</Caption>
           <XStack flexWrap="wrap" gap={8}>
             {commonChips.map((k) => (
@@ -332,7 +318,7 @@ export default function SymptomReport() {
             ))}
           </XStack>
         </YStack>
-        <YStack gap={7}>
+        <YStack gap={8}>
           <Caption fontWeight="600" color="$danger">
             Dấu hiệu nguy hiểm
           </Caption>
@@ -360,7 +346,7 @@ export default function SymptomReport() {
         />
       )}
 
-      <YStack gap={10}>
+      <YStack gap={12}>
         <Heading>Lượng nước tiểu trong ngày</Heading>
         {/* Chips, not Segmented: the long labels wrap inside a segmented track. */}
         <XStack role="radiogroup" aria-label="Lượng nước tiểu" flexWrap="wrap" gap={8}>
@@ -381,7 +367,7 @@ export default function SymptomReport() {
         </XStack>
       </YStack>
 
-      <YStack gap={10}>
+      <YStack gap={12}>
         <Heading>Ăn uống và cân nặng</Heading>
         <Segmented
           label="Ăn uống"
@@ -409,7 +395,7 @@ export default function SymptomReport() {
         />
       </YStack>
 
-      <YStack gap={10}>
+      <YStack gap={12}>
         <TextField
           label="Ghi chú"
           value={note}

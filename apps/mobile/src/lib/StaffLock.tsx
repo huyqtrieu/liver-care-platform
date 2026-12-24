@@ -3,6 +3,7 @@ import { Avatar, Body, Btn, Caption, Notice, Num, Surface, TextField, useMe } fr
 import { router } from 'expo-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { AppState, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { YStack } from 'tamagui'
 import { reauth, me as touchServer } from './api/auth'
 import { ApiError } from './api/client'
@@ -32,6 +33,7 @@ const mmss = (ms: number) => {
  */
 export function StaffLock({ children }: { children: ReactNode }) {
   const me = useMe()
+  const { top } = useSafeAreaInsets()
   const last = useRef(Date.now())
   const backgroundAt = useRef<number>(undefined)
   const [now, setNow] = useState(Date.now())
@@ -102,7 +104,7 @@ export function StaffLock({ children }: { children: ReactNode }) {
     >
       {children}
       {!locked && phase === 'warning' && (
-        <YStack position="absolute" top={56} left={12} right={12} zIndex={50}>
+        <YStack position="absolute" top={top + 8} left={12} right={12} zIndex={50}>
           <Notice
             tone="caution"
             text={
@@ -139,8 +141,8 @@ export function StaffLock({ children }: { children: ReactNode }) {
           justifyContent="center"
           padding={16}
         >
-          <Surface padding={20} gap={14}>
-            <YStack alignItems="center" gap={6}>
+          <Surface padding={16} gap={12}>
+            <YStack alignItems="center" gap={8}>
               <Avatar name={me.name} size={48} />
               <Body strong>{me.name}</Body>
               <Caption textAlign="center">

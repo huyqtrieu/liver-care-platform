@@ -31,8 +31,7 @@ import {
   useQuery,
 } from '@liver-care/ui'
 import * as WebBrowser from 'expo-web-browser'
-import { FileUp } from 'lucide-react-native'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { ApiError } from './api/client'
 import { documentViewUrl, patientDocuments, StorageUploadError, uploadDocument } from './api/documents'
@@ -56,8 +55,12 @@ const caregiverNote: Partial<Record<MedicalDocument['scanStatus'], string>> = {
   failed: 'Chưa quét được virus. Khoa sẽ quét lại, bạn không cần làm gì.',
 }
 
-export function RealDocuments() {
+/** `pulled` counts the screen's pull-to-refresh gestures; each one re-reads the list without dropping a chosen file. */
+export function RealDocuments({ pulled }: { pulled: number }) {
   const records = useQuery(() => myRecords(), [])
+  useEffect(() => {
+    if (pulled) records.refresh()
+  }, [pulled, records.refresh])
   const [picked, setPicked] = useState<string>()
   const list = records.data?.data ?? []
   // One record needs no choice; with several the caregiver picks one explicitly (HZ-61).
@@ -65,7 +68,7 @@ export function RealDocuments() {
 
   return (
     <YStack gap={12}>
-      <SectionHead title="Tài liệu trên hệ thống" icon={FileUp} tint="neutral" />
+      <SectionHead title="Tài liệu trên hệ thống" />
       <Surface padding={16} gap={12}>
         <Caption>Danh sách bên dưới còn là dữ liệu mẫu. Tài liệu thật của hồ sơ bạn chọn hiện ở đây.</Caption>
         {records.error && !records.data ? (
@@ -83,13 +86,13 @@ export function RealDocuments() {
             ))}
           </XStack>
         ) : null}
-        {record && <RecordDocuments key={record.patientId} record={record} />}
+        {record && <RecordDocuments key={record.patientId} record={record} pulled={pulled} />}
       </Surface>
     </YStack>
   )
 }
 
-function RecordDocuments({ record }: { record: LinkedRecord }) {
+function RecordDocuments({ record, pulled }: { record: LinkedRecord; pulled: number }) {
   const id = record.patientId
   const load = (kind?: 'polling') =>
     patientDocuments(id, kind).then(
@@ -98,6 +101,9 @@ function RecordDocuments({ record }: { record: LinkedRecord }) {
     )
   // shortcut: first 50 documents only, newest first from the API; add paging when a record holds more.
   const q = useQuery(() => load(), [id])
+  useEffect(() => {
+    if (pulled) q.refresh()
+  }, [pulled, q.refresh])
   const actions = caregiverDocumentActions(record)
   const [kind, setKind] = useState<DocKind>('xetNghiem')
   const [file, setFile] = useState<UploadPick>()
@@ -152,7 +158,7 @@ function RecordDocuments({ record }: { record: LinkedRecord }) {
       <YStack
         gap={2}
         padding={12}
-        borderRadius={14}
+        borderRadius={12}
         backgroundColor="$brandSoft"
         aria-label={`Hồ sơ đang chọn: ${record.name}, sinh ngày ${fmt.date(record.dob)}`}
       >
@@ -165,7 +171,7 @@ function RecordDocuments({ record }: { record: LinkedRecord }) {
 
       {denied && documentsDenied(denied) ? null : actions.canUpload ? (
         file ? (
-          <YStack gap={8} padding={12} borderRadius={14} borderWidth={1} borderColor="$line">
+          <YStack gap={8} padding={12} borderRadius={12} borderWidth={1} borderColor="$line">
             <Body small>
               Tải <Body strong>{file.name}</Body> ({docKindLabel[kind]}) lên hồ sơ của {record.name}, sinh ngày{' '}
               {fmt.date(record.dob)}?
@@ -225,8 +231,8 @@ function RecordDocuments({ record }: { record: LinkedRecord }) {
               <YStack
                 key={d.id}
                 role="listitem"
-                gap={6}
-                paddingVertical={10}
+                gap={8}
+                paddingVertical={12}
                 borderTopWidth={i ? 1 : 0}
                 borderColor="$line"
               >

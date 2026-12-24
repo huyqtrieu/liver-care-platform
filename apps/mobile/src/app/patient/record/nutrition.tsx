@@ -75,23 +75,19 @@ export default function Nutrition() {
   const lastH = p && isChild(p) ? [...p.growth].reverse().find((g) => g.heightCm) : undefined
 
   return (
-    <Page>
+    <Page onRefresh={q.refresh}>
       <ScreenHeader
         back="Hồ sơ"
         title={p && isChild(p) ? 'Cân nặng, chiều cao và dinh dưỡng' : 'Cân nặng và dinh dưỡng'}
-        description={
-          p && isChild(p)
-            ? 'Ghi mỗi lần cân để khoa theo dõi tăng trưởng'
-            : 'Ghi mỗi lần cân để khoa theo dõi dinh dưỡng và tình trạng phù, báng'
-        }
       />
+      {q.error && <Notice text={q.error} onRetry={q.reload} />}
       {opt.error && <Notice text={`${opt.error} Lần cân vừa nhập chưa được lưu.`} onClose={opt.clearError} />}
 
       {!p ? (
-        <YStack gap={10}>
+        <YStack gap={12}>
           <Skeleton width={120} height={12} />
           <Skeleton width={140} height={44} />
-          <Skeleton height={170} borderRadius={22} />
+          <Skeleton height={170} borderRadius={16} />
         </YStack>
       ) : (
         <>
@@ -100,12 +96,12 @@ export default function Nutrition() {
             <YStack gap={4}>
               <Caption>Lần cân gần nhất, {fmt.date(last.at)}</Caption>
               <XStack gap={20} flexWrap="wrap">
-                <XStack alignItems="baseline" gap={6}>
+                <XStack alignItems="baseline" gap={8}>
                   <Num scale="large">{fmt.num(last.weightKg, 1)}</Num>
                   <Caption>kg</Caption>
                 </XStack>
                 {lastH && (
-                  <XStack alignItems="baseline" gap={6}>
+                  <XStack alignItems="baseline" gap={8}>
                     <Num scale="large">{lastH.heightCm}</Num>
                     <Caption>cm</Caption>
                     {fmt.date(lastH.at) !== fmt.date(last.at) && <Caption>đo {fmt.date(lastH.at)}</Caption>}
@@ -146,7 +142,7 @@ export default function Nutrition() {
           )}
 
           {canLog && (
-            <YStack gap={14}>
+            <YStack gap={16}>
               <Heading>Thêm lần cân mới</Heading>
               <XStack gap={12} flexWrap="wrap">
                 <TextField
@@ -170,7 +166,7 @@ export default function Nutrition() {
                   />
                 )}
               </XStack>
-              <YStack gap={6}>
+              <YStack gap={8}>
                 <Caption>Ăn uống tuần này</Caption>
                 <Segmented label="Ăn uống" options={appetiteOptions} value={appetite} onChange={setAppetite} />
               </YStack>

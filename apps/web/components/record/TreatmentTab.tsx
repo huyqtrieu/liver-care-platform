@@ -19,7 +19,7 @@ import {
   useMe,
   useQuery,
 } from '@liver-care/ui'
-import { CalendarClock, Pill, Video } from 'lucide-react-native'
+import { Video } from 'lucide-react-native'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
@@ -30,10 +30,10 @@ import { RealFollowUp } from './RealFollowUp'
 export function TreatmentTab({ patient }: { patient: Patient }) {
   return (
     <XStack gap={16} flexDirection={{ default: 'column', lg: 'row' }} alignItems="flex-start">
-      <YStack flex={3} gap={12} width="100%">
+      <YStack flex={{ default: 'none', lg: 3 }} gap={12} width="100%">
         <Prescription patient={patient} />
       </YStack>
-      <YStack flex={2} gap={12} width="100%" minWidth={300}>
+      <YStack flex={{ default: 'none', lg: 2 }} gap={12} width="100%" minWidth={300}>
         <FollowUp patient={patient} />
         {REAL_AUTH && <RealFollowUp />}
       </YStack>
@@ -71,8 +71,6 @@ function Prescription({ patient }: { patient: Patient }) {
     <>
       <SectionHead
         title="Đơn thuốc đang dùng"
-        icon={Pill}
-        tint="pink"
         action={
           canPrescribe && editing !== 'new' && !(q.data && active.length === 0) ? (
             <Btn size="sm" onPress={() => setEditing('new')}>
@@ -118,19 +116,19 @@ function Prescription({ patient }: { patient: Patient }) {
                 />
               ) : (
                 <XStack gap={16} alignItems="center" flexWrap="wrap">
-                  <YStack flex={1} minWidth={220} gap={2}>
+                  <YStack flex={1} minWidth={200} gap={2}>
                     <Body strong>{m.name}</Body>
-                    <XStack gap={10} alignItems="baseline" flexWrap="wrap">
-                      <Num fontWeight="600">{m.dose}</Num>
-                      <Num scale="small" tone="muted">
-                        {m.times.join(' · ')}
-                      </Num>
-                    </XStack>
                     {(m.note || m.startedAt) && (
                       <Caption>
                         {[m.note, m.startedAt && `Từ ${fmt.date(m.startedAt)}`].filter(Boolean).join(' · ')}
                       </Caption>
                     )}
+                  </YStack>
+                  <YStack width={160} gap={2}>
+                    <Num fontWeight="600">{m.dose}</Num>
+                    <Num scale="small" tone="muted">
+                      {m.times.join(' · ')}
+                    </Num>
                   </YStack>
                   {canPrescribe && (
                     <XStack gap={4}>
@@ -291,8 +289,6 @@ function FollowUp({ patient }: { patient: Patient }) {
     <>
       <SectionHead
         title="Lịch tái khám, tư vấn"
-        icon={CalendarClock}
-        tint="mint"
         action={
           canBook && !adding && !(q.data && upcoming.length === 0) ? (
             <Btn tone="secondary" size="sm" onPress={() => setAdding(true)}>

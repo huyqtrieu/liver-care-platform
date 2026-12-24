@@ -51,15 +51,11 @@ export default function Privacy() {
 
   return (
     <Page>
-      <ScreenHeader
-        back="Hồ sơ"
-        title="Quyền riêng tư"
-        description="Khoa được dùng thông tin trong hồ sơ vào việc gì."
-      />
+      <ScreenHeader back="Hồ sơ" title="Quyền riêng tư" />
       {q.error ? (
         <Notice text={q.error} onRetry={q.reload} />
       ) : !c ? (
-        <Surface padding={16} gap={18} aria-busy aria-label="Đang tải">
+        <Surface padding={16} gap={16} aria-busy aria-label="Đang tải">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} width="70%" height={16} />
           ))}

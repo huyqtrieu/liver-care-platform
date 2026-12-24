@@ -9,7 +9,6 @@ import {
   EmptyState,
   Heading,
   Notice,
-  Num,
   Pill,
   Segmented,
   SkeletonList,
@@ -69,16 +68,12 @@ export function RealTeamCoverage() {
               >
                 <YStack flex={1}>
                   <Body strong>{t.teamName}</Body>
-                  <Caption>
-                    <Num scale="small">{t.patientCount}</Num> người bệnh
-                  </Caption>
+                  <Caption>{t.patientCount} người bệnh</Caption>
                 </YStack>
                 {t.activeClinicalStaff === 0 ? (
                   <Pill tint="danger">Không còn nhân viên lâm sàng</Pill>
                 ) : (
-                  <Caption>
-                    <Num scale="small">{t.activeClinicalStaff}</Num> bác sĩ, điều dưỡng đang hoạt động
-                  </Caption>
+                  <Caption>{t.activeClinicalStaff} bác sĩ, điều dưỡng đang hoạt động</Caption>
                 )}
               </XStack>
             ))}

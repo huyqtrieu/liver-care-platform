@@ -74,7 +74,6 @@ function Inbox() {
     <Shell>
       <PageHead
         title="Tài liệu chờ duyệt"
-        description="AI đọc, nhân viên y tế duyệt rồi mới lưu vào hồ sơ"
         action={
           <Btn tone="secondary" size="sm" aria-expanded={upload} onPress={() => setUpload(!upload)}>
             Tải tài liệu
@@ -120,36 +119,42 @@ function Inbox() {
                   backgroundColor={{ default: 'transparent', hover: '$paper' }}
                 >
                   <Avatar name={d.patient.name} size={28} />
-                  <YStack width={{ default: 140, md: 220 }} minWidth={0}>
-                    <Text
-                      fontFamily="$body"
-                      fontSize="$2"
-                      lineHeight="$2"
-                      fontWeight="600"
-                      color="$ink"
-                      numberOfLines={1}
-                    >
-                      {d.patient.name}
-                    </Text>
-                    <Caption numberOfLines={1}>
-                      {fmt.age(d.patient.dob)} · {d.patient.code}
-                    </Caption>
-                  </YStack>
-                  <YStack flex={1} minWidth={0}>
-                    <Text fontFamily="$body" fontSize="$2" lineHeight="$2" color="$ink" numberOfLines={1}>
-                      {d.title}
-                    </Text>
-                    <Caption numberOfLines={1}>
-                      {docKindLabel[d.kind]}
-                      {d.sheetDate ? (
-                        <>
-                          {' · '}
-                          <Num scale="small" fontSize="$1" lineHeight="$1" color="$inkMuted">
+                  {/* On phones the document sits under its patient, so neither is cut to a few letters. */}
+                  <YStack
+                    flex={1}
+                    minWidth={0}
+                    gap={{ default: 4, md: 12 }}
+                    flexDirection={{ default: 'column', md: 'row' }}
+                  >
+                    <YStack width={{ default: '100%', md: 160, xl: 220 }} minWidth={0}>
+                      <Text
+                        fontFamily="$body"
+                        fontSize="$2"
+                        lineHeight="$2"
+                        fontWeight="600"
+                        color="$ink"
+                        numberOfLines={1}
+                      >
+                        {d.patient.name}
+                      </Text>
+                      <Caption numberOfLines={1}>
+                        {fmt.age(d.patient.dob)} · {d.patient.code}
+                      </Caption>
+                    </YStack>
+                    <YStack flex={{ default: 'none', md: 1 }} minWidth={0}>
+                      <Text fontFamily="$body" fontSize="$2" lineHeight="$2" color="$ink" numberOfLines={1}>
+                        {d.title}
+                      </Text>
+                      <Caption numberOfLines={1}>
+                        {docKindLabel[d.kind]}
+                        {d.sheetDate ? (
+                          <>
+                            {' · '}
                             {fmt.date(d.sheetDate)}
-                          </Num>
-                        </>
-                      ) : null}
-                    </Caption>
+                          </>
+                        ) : null}
+                      </Caption>
+                    </YStack>
                   </YStack>
                   <Num
                     scale="small"
@@ -160,7 +165,12 @@ function Inbox() {
                   >
                     {`${d.pages} trang`}
                   </Num>
-                  <XStack width={{ default: 'auto', md: 200 }} gap={6} justifyContent="flex-end" flexWrap="wrap">
+                  <XStack
+                    width={{ default: 'auto', md: 120, xl: 200 }}
+                    gap={6}
+                    justifyContent="flex-end"
+                    flexWrap="wrap"
+                  >
                     {d.ai === 'extracted' && d.check.blocked ? (
                       <Pill tint="danger">Sai người</Pill>
                     ) : d.ai === 'extracted' && d.check.needsTick ? (

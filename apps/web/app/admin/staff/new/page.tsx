@@ -88,13 +88,9 @@ export default function InviteStaff() {
 
   return (
     <Shell need="user:manage">
-      <PageHead
-        title="Mời nhân sự"
-        description="Tạo tài khoản và gửi liên kết kích hoạt"
-        back={{ href: '/admin/staff', label: 'Nhân sự' }}
-      />
+      <PageHead title="Mời nhân sự" back={{ href: '/admin/staff', label: 'Nhân sự' }} />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48}>
-        <Surface padding={24} gap={16} maxWidth={560}>
+        <Surface padding={24} gap={16} maxWidth={760}>
           {sent ? (
             <>
               {/* [mock] a real backend sends this link only by SMS to the invitee; the admin never sees it.
@@ -121,31 +117,43 @@ export default function InviteStaff() {
             </>
           ) : (
             <>
-              <TextField
-                label="Họ tên"
-                value={name}
-                onChangeText={setName}
-                placeholder="BS. Nguyễn Văn An"
-                error={tried ? errors.name : undefined}
-              />
-              <TextField label="Chức danh" value={title} onChangeText={setTitle} placeholder="Bác sĩ điều trị" />
-              <TextField
-                label="Tên đăng nhập"
-                value={user}
-                onChangeText={(v) => setUsername(v.toLowerCase().replace(/\s/g, ''))}
-                hint="Gợi ý từ họ tên, sửa được. Không trùng với tài khoản khác."
-                autoComplete="off"
-                error={tried ? errors.username : undefined}
-              />
-              <TextField
-                label="Số điện thoại nhận liên kết kích hoạt"
-                value={phone}
-                onChangeText={setPhone}
-                inputMode="tel"
-                placeholder="0903 123 456"
-                tabular
-                error={tried ? errors.phone : undefined}
-              />
+              <XStack gap={16} flexDirection={{ default: 'column', md: 'row' }}>
+                <YStack flex={{ default: 'none', md: 1 }}>
+                  <TextField
+                    label="Họ tên"
+                    value={name}
+                    onChangeText={setName}
+                    placeholder="BS. Nguyễn Văn An"
+                    error={tried ? errors.name : undefined}
+                  />
+                </YStack>
+                <YStack flex={{ default: 'none', md: 1 }}>
+                  <TextField label="Chức danh" value={title} onChangeText={setTitle} placeholder="Bác sĩ điều trị" />
+                </YStack>
+              </XStack>
+              <XStack gap={16} flexDirection={{ default: 'column', md: 'row' }}>
+                <YStack flex={{ default: 'none', md: 1 }}>
+                  <TextField
+                    label="Tên đăng nhập"
+                    value={user}
+                    onChangeText={(v) => setUsername(v.toLowerCase().replace(/\s/g, ''))}
+                    hint="Gợi ý từ họ tên, sửa được. Không trùng với tài khoản khác."
+                    autoComplete="off"
+                    error={tried ? errors.username : undefined}
+                  />
+                </YStack>
+                <YStack flex={{ default: 'none', md: 1 }}>
+                  <TextField
+                    label="Số điện thoại nhận liên kết kích hoạt"
+                    value={phone}
+                    onChangeText={setPhone}
+                    inputMode="tel"
+                    placeholder="0903 123 456"
+                    tabular
+                    error={tried ? errors.phone : undefined}
+                  />
+                </YStack>
+              </XStack>
               <YStack gap={6}>
                 <Text fontFamily="$body" fontSize="$2" lineHeight="$2" fontWeight="500" color="$ink">
                   Vai trò

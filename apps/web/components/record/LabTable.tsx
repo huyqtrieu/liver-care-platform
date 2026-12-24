@@ -15,7 +15,7 @@ import {
   type Patient,
 } from '@liver-care/core'
 import { Caption, Chip, EmptyState, flagMark, Icon, Num, pressKeys, SectionHead, Surface } from '@liver-care/ui'
-import { ChevronDown, ChevronUp, TestTubes } from 'lucide-react-native'
+import { ChevronDown, ChevronUp } from 'lucide-react-native'
 import { useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 
@@ -50,6 +50,8 @@ export function LabTable({
   const groups = labGroupOrder
     .map((g) => ({ g, all: rows.filter((r) => labMeta[r.k].group === g) }))
     .filter((x) => x.all.length)
+  // Column heads show once, on the first group with rows; the others keep theirs for screen readers.
+  const headGroup = groups.find(({ g, all }) => (open.has(g) && !onlyAbnormal) || all.some((r) => r.flag))?.g
   const abnormalTotal = rows.filter((r) => r.flag).length
 
   const toggle = (g: LabGroup) =>
@@ -64,8 +66,6 @@ export function LabTable({
     <YStack gap={12}>
       <SectionHead
         title="Tất cả xét nghiệm"
-        icon={TestTubes}
-        tint="mint"
         count={rows.length}
         action={
           abnormalTotal ? (
@@ -75,7 +75,6 @@ export function LabTable({
           ) : null
         }
       />
-      {onSelect && <Caption>Chọn một chỉ số để xem diễn tiến</Caption>}
       <Surface overflow="hidden">
         {!groups.length ? (
           <EmptyState
@@ -101,11 +100,20 @@ export function LabTable({
                   cursor="pointer"
                   paddingHorizontal={16}
                   paddingVertical={10}
-                  gap={10}
+                  columnGap={10}
+                  rowGap={2}
                   alignItems="center"
+                  flexWrap={{ default: 'wrap', md: 'nowrap' }}
                   backgroundColor={{ default: '$surfaceMuted', hover: '$paper' }}
                 >
-                  <Text flex={1} fontFamily="$body" fontSize="$2" fontWeight="600" color="$ink">
+                  <Text
+                    flex={1}
+                    flexBasis={{ default: '100%', md: 0 }}
+                    fontFamily="$body"
+                    fontSize="$2"
+                    fontWeight="600"
+                    color="$ink"
+                  >
                     {labGroupLabel[g]}
                   </Text>
                   <Caption>
@@ -139,6 +147,9 @@ export function LabTable({
                       gap={12}
                       borderTopWidth={1}
                       borderColor="$line"
+                      {...(g === headGroup
+                        ? {}
+                        : { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0, padding: 0 })}
                     >
                       <Caption role="columnheader" width={240} flexShrink={1} minWidth={140} fontWeight="600">
                         Chỉ số
@@ -201,10 +212,7 @@ export function LabTable({
           })
         )}
       </Surface>
-      <Caption>
-        Khoảng tham chiếu lấy từ phiếu của phòng xét nghiệm khi có (thay đổi theo tuổi). Dấu * là ngưỡng mặc định của
-        ứng dụng.
-      </Caption>
+      <Caption>Tham chiếu theo phiếu xét nghiệm; dấu * là ngưỡng mặc định của ứng dụng</Caption>
     </YStack>
   )
 }

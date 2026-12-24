@@ -62,6 +62,7 @@ import { Input, ScrollView, Text, XStack, YStack } from 'tamagui'
 import { ListRow } from '@/lib/ListRow'
 import { Page } from '@/lib/Page'
 import { PageThumb, PageViewer, viewable } from '@/lib/ScanFlow'
+import { ScoreChip } from '@/lib/ScoreChip'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { isChild } from '@/lib/who'
 
@@ -162,7 +163,7 @@ function ReviewCard({
   }
 
   return (
-    <Surface padding={16} gap={14} borderColor={check.blocked ? '$danger' : '$caution'}>
+    <Surface padding={16} gap={12} borderColor={check.blocked ? '$danger' : '$caution'}>
       <YStack gap={2}>
         <Body strong>{doc.title}</Body>
         <Caption>
@@ -203,7 +204,7 @@ function ReviewCard({
 
       {check.blocked ? (
         // No override: a sheet filed to the wrong patient is worse than no sheet. Values stay hidden.
-        <YStack gap={10}>
+        <YStack gap={12}>
           <Body strong color="$danger" role="alert">
             Phiếu không đúng người bệnh này
           </Body>
@@ -288,9 +289,9 @@ function ReviewCard({
                         color={keep[i] ? '$ink' : '$inkSubtle'}
                         backgroundColor="$surface"
                         borderWidth={1}
-                        borderColor={bad ? '$danger' : { default: '$line', hover: '$lineStrong', focus: '$brand' }}
+                        borderColor={bad ? '$danger' : { default: '$control', hover: '$inkMuted', focus: '$brand' }}
                         placeholderTextColor="$inkSubtle"
-                        borderRadius={14}
+                        borderRadius={12}
                         paddingHorizontal={12}
                       />
                     </XStack>
@@ -331,7 +332,7 @@ function ReviewCard({
           />
           {error && <Notice text={`${error} Các chỉnh sửa vẫn còn.`} onClose={() => setError(undefined)} />}
           {canApprove ? (
-            <YStack gap={6}>
+            <YStack gap={8}>
               <XStack gap={8} flexWrap="wrap">
                 <Btn disabled={!ready} onPress={approve}>
                   {busy ? 'Đang lưu…' : kept.length ? `Lưu ${kept.length} chỉ số vào hồ sơ` : 'Duyệt và lưu vào hồ sơ'}
@@ -367,7 +368,7 @@ function ReviewCard({
 function ReportLines({ item }: { item: TriageItem }) {
   const { report, severity, reasons } = item
   return (
-    <YStack gap={6}>
+    <YStack gap={8}>
       <XStack gap={8} alignItems="center" flexWrap="wrap">
         <SeverityTag severity={severity} />
         <Caption>
@@ -393,7 +394,7 @@ function ReportLines({ item }: { item: TriageItem }) {
 /** Donor summary in the transplant flow, same layout as the family's transplant screen. */
 function DonorCard({ donor }: { donor: Donor }) {
   return (
-    <Surface padding={14} gap={6} marginVertical={8}>
+    <Surface padding={16} gap={8} marginVertical={8}>
       <XStack justifyContent="space-between" alignItems="flex-start" gap={12}>
         <YStack flex={1} gap={2}>
           <Body small strong>
@@ -463,6 +464,8 @@ export default function PatientDetail() {
   const p = q.data
   const error = opt.error ?? docOpt.error ?? noteOpt.error
   const clearError = () => (opt.clearError(), docOpt.clearError(), noteOpt.clearError())
+  const loadError = q.error ?? docs.error ?? notes.error ?? reports.error
+  const refreshAll = () => Promise.all([q.refresh(), docs.refresh(), notes.refresh(), reports.refresh()])
 
   if (q.loading && !p) {
     return (
@@ -476,12 +479,13 @@ export default function PatientDetail() {
           <Skeleton width={58} height={54} borderRadius={16} />
         </XStack>
         <Skeleton width="80%" height={14} />
-        <Skeleton height={180} borderRadius={22} />
+        <Skeleton height={180} borderRadius={16} />
       </Page>
     )
   }
 
-  if (q.error) {
+  // A failed refresh keeps the record and any half-checked result on screen; losing access closes it.
+  if (q.error && (forbidden || !p)) {
     return (
       <Page>
         {forbidden ? (
@@ -550,18 +554,7 @@ export default function PatientDetail() {
       }, new Map<string, ClinicalNote[]>())
       .values(),
   ]
-  const scoreChip = s ? (
-    <YStack
-      width={58}
-      height={54}
-      borderRadius={16}
-      backgroundColor="$surfaceMuted"
-      alignItems="center"
-      justifyContent="center"
-    >
-      <ScoreValue size="cell" kind={s.kind} value={s.value} />
-    </YStack>
-  ) : undefined
+  const scoreChip = s ? <ScoreChip score={s} /> : undefined
   const donorCard = p.donor ? <DonorCard donor={p.donor} /> : null
 
   // Pessimistic: a clinical write is only shown as saved once the API accepted it.
@@ -626,7 +619,7 @@ export default function PatientDetail() {
   }
 
   return (
-    <Page>
+    <Page onRefresh={refreshAll}>
       {/* Score chip on every tab except Tổng quan, whose trend card leads with the score. */}
       <ScreenHeader
         back="danh sách bệnh nhân"
@@ -662,9 +655,10 @@ export default function PatientDetail() {
       <Body small>{p.diagnosis}</Body>
 
       {error && <Notice text={`${error} Thay đổi vừa rồi đã được hoàn lại.`} onClose={clearError} />}
+      {loadError && <Notice text={loadError} onRetry={refreshAll} />}
 
       {p.consultRequest?.status === 'moi' && (
-        <Surface padding={14} gap={8} borderColor="$brand" backgroundColor="$brandSoft">
+        <Surface padding={16} gap={8} borderColor="$brand" backgroundColor="$brandSoft">
           <Body strong>{self ? 'Người bệnh' : 'Gia đình'} đăng ký nghe tư vấn ghép gan</Body>
           {p.consultRequest.note ? <Body small>“{p.consultRequest.note}”</Body> : null}
           <Caption>{fmt.ago(p.consultRequest.at)}</Caption>
@@ -715,7 +709,7 @@ export default function PatientDetail() {
                   <Disclosure label={`Xem báo cáo trước (${Math.min(reports.data.length - 1, 4)})`}>
                     <YStack>
                       {reports.data.slice(1, 5).map((r) => (
-                        <YStack key={r.report.id} paddingVertical={10} borderTopWidth={1} borderTopColor="$line">
+                        <YStack key={r.report.id} paddingVertical={12} borderTopWidth={1} borderTopColor="$line">
                           <ReportLines item={r} />
                         </YStack>
                       ))}
@@ -727,7 +721,7 @@ export default function PatientDetail() {
           </Surface>
 
           {isChild(p) && p.stoolHistory.length > 0 && (
-            <Surface padding={16} gap={10}>
+            <Surface padding={16} gap={12}>
               <XStack justifyContent="space-between" alignItems="center" gap={8}>
                 <Heading>Màu phân 7 ngày</Heading>
                 {pale > 0 ? (
@@ -822,7 +816,7 @@ export default function PatientDetail() {
       {tab === 'ketQua' && (
         <YStack gap={16}>
           {!docs.data ? (
-            <Skeleton height={200} borderRadius={22} />
+            <Skeleton height={200} borderRadius={16} />
           ) : (
             <>
               {pending.length > 0 ? (
@@ -847,7 +841,7 @@ export default function PatientDetail() {
               )}
               {reviewed.length > 0 && (
                 <Disclosure label={`Xem kết quả đã xử lý (${reviewed.length})`}>
-                  <YStack gap={10}>
+                  <YStack gap={12}>
                     {reviewed.map((d) => (
                       <YStack key={d.id} gap={2}>
                         <Body small strong>
@@ -873,7 +867,7 @@ export default function PatientDetail() {
       {tab === 'ghepGan' && (
         <YStack gap={20}>
           {latestAssessment && (
-            <Surface padding={16} gap={6}>
+            <Surface padding={16} gap={8}>
               <Caption>
                 Nhận định gần nhất, {latestAssessment.author}, {fmt.date(latestAssessment.at)}
               </Caption>
@@ -922,7 +916,7 @@ export default function PatientDetail() {
             </>
           )}
 
-          <YStack gap={10}>
+          <YStack gap={12}>
             <Heading>{p.transplantedAt ? 'Biến chứng sau ghép' : 'Biến chứng trong lúc chờ ghép'}</Heading>
             {/* Open problems first; resolved ones are history, one tap away. */}
             {openComplications.length === 0 && <Body muted>Không có biến chứng đang theo dõi.</Body>}
@@ -959,7 +953,7 @@ export default function PatientDetail() {
               ))}
             {resolved.length > 0 && (
               <Disclosure label={`Đã ổn (${resolved.length})`}>
-                <YStack gap={10}>
+                <YStack gap={12}>
                   {resolved
                     .slice()
                     .reverse()
@@ -978,7 +972,7 @@ export default function PatientDetail() {
               </Disclosure>
             )}
             <Disclosure label="Ghi nhận biến chứng mới">
-              <YStack gap={10}>
+              <YStack gap={12}>
                 <TextField
                   label="Biến chứng"
                   value={compKind}
@@ -999,7 +993,7 @@ export default function PatientDetail() {
         <YStack gap={16}>
           {/* Collapsed: the record comes first, writing is one tap away. */}
           <Disclosure label="Thêm ghi chép">
-            <YStack gap={10}>
+            <YStack gap={12}>
               <Segmented label="Loại ghi chép" options={noteKinds} value={noteKind} onChange={setNoteKind} />
               <TextField label={noteKindLabel[noteKind]} value={noteText} onChangeText={setNoteText} multiline />
               <Btn size="sm" alignSelf="flex-start" disabled={!noteText.trim()} onPress={addNote}>
@@ -1008,7 +1002,7 @@ export default function PatientDetail() {
             </YStack>
           </Disclosure>
           {!notes.data ? (
-            <Skeleton height={120} borderRadius={22} />
+            <Skeleton height={120} borderRadius={16} />
           ) : !notes.data.length ? (
             <EmptyState
               title="Chưa có ghi chép"
@@ -1016,7 +1010,7 @@ export default function PatientDetail() {
             />
           ) : (
             noteGroups.map((g) => (
-              <Surface key={g[0].id} padding={14} gap={10}>
+              <Surface key={g[0].id} padding={16} gap={12}>
                 <Caption>
                   {g[0].author}, {fmt.date(g[0].at)}
                 </Caption>

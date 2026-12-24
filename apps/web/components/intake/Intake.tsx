@@ -7,7 +7,6 @@ import {
   Caption,
   Icon,
   Notice,
-  Pill,
   pressKeys,
   SearchField,
   SectionHead,
@@ -16,7 +15,7 @@ import {
   TextField,
   useQuery,
 } from '@liver-care/ui'
-import { FileText, ScanText, X } from 'lucide-react-native'
+import { FileText, X } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { ConsentPill } from './ConsentPill'
@@ -50,7 +49,7 @@ export function Intake({ patientId, onUploaded }: { patientId?: string; onUpload
 
   return (
     <Surface padding={16} gap={12}>
-      <SectionHead title="Nhập tài liệu" icon={ScanText} tint="neutral" action={<ConsentPill consent={it.consent} />} />
+      <SectionHead title="Nhập tài liệu" action={<ConsentPill consent={it.consent} />} />
 
       {!patientId && <PatientPicker picked={picked} onPick={setPicked} locked={it.busy} />}
 
@@ -74,11 +73,12 @@ export function Intake({ patientId, onUploaded }: { patientId?: string; onUpload
               aria-label="Chọn tệp ảnh hoặc PDF"
               onPress={() => input.current?.click()}
               {...pressKeys(() => input.current?.click())}
-              height={96}
-              borderRadius={16}
-              borderWidth={1.5}
+              minHeight={64}
+              paddingVertical={12}
+              borderRadius={12}
+              borderWidth={1}
               borderStyle="dashed"
-              borderColor={over ? '$brand' : '$lineStrong'}
+              borderColor={over ? '$brand' : '$control'}
               backgroundColor={over ? '$brandSoft' : { default: '$surface', hover: '$paper' }}
               alignItems="center"
               justifyContent="center"
@@ -260,7 +260,7 @@ function PatientPicker({
           alignItems="center"
           paddingHorizontal={10}
           height={40}
-          borderRadius={10}
+          borderRadius={8}
           cursor="pointer"
           backgroundColor={{ default: 'transparent', hover: '$paper' }}
         >

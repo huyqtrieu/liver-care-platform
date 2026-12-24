@@ -90,7 +90,7 @@ function RealConsent() {
             : 'Đang tải hồ sơ…'
         }
       />
-      <Surface padding={16} gap={10}>
+      <Surface padding={16} gap={12}>
         {summary(guardian).map((t) => (
           <Body key={t} small>
             {t}
@@ -201,7 +201,7 @@ function MockConsent() {
         }
       />
 
-      <Surface padding={16} gap={10}>
+      <Surface padding={16} gap={12}>
         {summary(guardian).map((s) => (
           <Body key={s} small>
             {s}

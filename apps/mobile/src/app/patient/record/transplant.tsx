@@ -47,7 +47,7 @@ export default function Transplant() {
     return (
       <Page>
         <ScreenHeader back="Hồ sơ" title="Ghép gan" description="Đang tải tiến độ" />
-        <Skeleton height={280} borderRadius={22} />
+        <Skeleton height={280} borderRadius={16} />
       </Page>
     )
   }
@@ -63,7 +63,7 @@ export default function Transplant() {
     return (
       <Page>
         <ScreenHeader back="Hồ sơ" title="Ghép gan" description="Theo dõi sau ghép" />
-        <Surface padding={16} gap={10}>
+        <Surface padding={16} gap={12}>
           <YStack gap={2}>
             <Body strong>Đã ghép gan ngày {fmt.date(p.transplantedAt)}</Body>
             <Body muted>
@@ -98,8 +98,9 @@ export default function Transplant() {
   }
 
   return (
-    <Page>
-      <ScreenHeader back="Hồ sơ" title="Ghép gan" description="Tiến độ tư vấn, người hiến và hồ sơ còn thiếu" />
+    <Page onRefresh={q.refresh}>
+      <ScreenHeader back="Hồ sơ" title="Ghép gan" />
+      {q.error && <Notice text={q.error} onRetry={q.reload} />}
       {opt.error && <Notice text={`${opt.error} Đăng ký tư vấn chưa được gửi.`} onClose={opt.clearError} />}
 
       {!p.transplant.length ? (
@@ -121,7 +122,7 @@ export default function Transplant() {
             </Btn>
           </Surface>
         ) : (
-          <YStack gap={14}>
+          <YStack gap={16}>
             <Body>
               {self
                 ? `Nếu ${who(p)} muốn tìm hiểu về ghép gan, đăng ký để bác sĩ tư vấn: lợi ích, nguy cơ, chi phí và ai có thể hiến gan.`
@@ -192,7 +193,7 @@ export default function Transplant() {
           )}
 
           {p.donor && (
-            <Surface padding={16} gap={10}>
+            <Surface padding={16} gap={12}>
               <XStack justifyContent="space-between" alignItems="flex-start" gap={12}>
                 <YStack flex={1} gap={2}>
                   <Caption>Người hiến</Caption>

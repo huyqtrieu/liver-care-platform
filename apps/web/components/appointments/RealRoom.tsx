@@ -226,7 +226,7 @@ export function RealRoom({ aid }: { aid: string }) {
   )
 
   return (
-    <YStack minHeight="100vh" backgroundColor="#151B24" padding={24} gap={16}>
+    <YStack minHeight="100vh" backgroundColor="#151B24" padding={{ default: 12, md: 24 }} gap={16}>
       <IdleGuard />
       <Header appt={appt} />
       {saveError && <Notice text={saveError} onClose={() => setSaveError(undefined)} />}
@@ -350,11 +350,11 @@ function Stage({ actions, onLeave }: { actions: ReactNode; onLeave: () => void }
 
   return (
     <XStack gap={16} flex={1} flexDirection={{ default: 'column', lg: 'row' }}>
-      <YStack flex={1} gap={12}>
+      <YStack flex={{ default: 'none', lg: 1 }} minWidth={0} gap={12}>
         <YStack
           flex={1}
-          minHeight={360}
-          borderRadius={8}
+          minHeight={{ default: 320, md: 360 }}
+          borderRadius={12}
           backgroundColor="#1F2733"
           position="relative"
           overflow="hidden"
@@ -391,9 +391,9 @@ function Stage({ actions, onLeave }: { actions: ReactNode; onLeave: () => void }
               position="absolute"
               right={16}
               bottom={16}
-              width={220}
-              height={150}
-              borderRadius={6}
+              width={{ default: 128, md: 220 }}
+              height={{ default: 88, md: 150 }}
+              borderRadius={8}
               overflow="hidden"
               borderWidth={1}
               borderColor="#3A4556"
@@ -406,7 +406,7 @@ function Stage({ actions, onLeave }: { actions: ReactNode; onLeave: () => void }
             </YStack>
           )}
         </YStack>
-        <XStack gap={12} justifyContent="center" flexWrap="wrap">
+        <XStack gap={12} justifyContent="center" alignItems="center" flexWrap="wrap">
           <Btn
             tone="secondary"
             onPress={() => localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled)}

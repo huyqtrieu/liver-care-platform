@@ -65,7 +65,6 @@ export default function PatientsPage() {
     <Shell>
       <PageHead
         title="Bệnh nhân"
-        description="Sắp theo mức nguy hiểm, rồi theo điểm. PELD dưới 12 tuổi, MELD 3.0 từ 12 tuổi"
         action={
           REAL_AUTH && hasPerm(me, 'patient:create') ? (
             <Btn icon={Plus} onPress={() => router.push('/doctor/patients/new')}>
@@ -79,47 +78,39 @@ export default function PatientsPage() {
           <XStack
             paddingHorizontal={16}
             paddingVertical={8}
-            gap={12}
+            gap={8}
             alignItems="center"
-            justifyContent="space-between"
+            flexWrap="wrap"
             borderBottomWidth={1}
             borderColor="$line"
           >
-            <Caption>
+            <YStack width={{ default: '100%', md: 280 }}>
+              <SearchField
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Lọc theo tên, mã, chẩn đoán"
+                label="Lọc bệnh nhân"
+                width="100%"
+              />
+            </YStack>
+            {groups.length > 0 && (
+              <Caption fontWeight="600" marginLeft={8}>
+                Nhóm máu
+              </Caption>
+            )}
+            {groups.map((g) => (
+              <Chip key={g} selected={bloodGroups.includes(g)} onPress={() => toggleBloodGroup(g)}>
+                {g}
+              </Chip>
+            ))}
+            <Caption marginLeft="auto">
               {q.loading || q.error
                 ? ''
                 : filtering
                   ? `${rows.length} / ${q.data?.length ?? 0} bệnh nhân`
                   : `${rows.length} bệnh nhân`}
             </Caption>
-            <YStack width={{ default: '100%', md: 280 }}>
-              <SearchField
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Tên, mã hồ sơ, chẩn đoán"
-                label="Lọc bệnh nhân"
-                width="100%"
-              />
-            </YStack>
           </XStack>
-          {groups.length > 0 && (
-            <XStack
-              paddingHorizontal={16}
-              paddingVertical={10}
-              gap={8}
-              alignItems="center"
-              flexWrap="wrap"
-              borderBottomWidth={1}
-              borderColor="$line"
-            >
-              <Caption fontWeight="600">Nhóm máu</Caption>
-              {groups.map((g) => (
-                <Chip key={g} selected={bloodGroups.includes(g)} onPress={() => toggleBloodGroup(g)}>
-                  {g}
-                </Chip>
-              ))}
-            </XStack>
-          )}
           <XStack
             paddingHorizontal={16}
             paddingVertical={10}
@@ -130,7 +121,7 @@ export default function PatientsPage() {
             display={{ default: 'none', md: 'flex' }}
           >
             {/* Avatar indent lives inside the cell: padding on a flex-basis-0 cell would skew the column split. */}
-            <XStack flex={1} flexBasis={0} minWidth={{ default: 140, xl: 260 }}>
+            <XStack flex={1} flexBasis={0} minWidth={{ default: 200, xl: 260 }}>
               <Caption paddingLeft={46} fontWeight="600">
                 Bệnh nhân
               </Caption>
@@ -139,7 +130,9 @@ export default function PatientsPage() {
               PELD/MELD
             </Caption>
             <Caption width={136}>Theo dõi tại nhà</Caption>
-            <Caption width={{ default: 160, xl: 220 }}>Ghép gan</Caption>
+            <Caption width={220} display={{ default: 'none', xl: 'flex' }}>
+              Ghép gan
+            </Caption>
             <Caption width={96} textAlign="right">
               Tái khám
             </Caption>
@@ -199,14 +192,20 @@ export default function PatientsPage() {
                   outlineStyle={{ 'focus-visible': 'solid' }}
                   outlineOffset={-2}
                   paddingHorizontal={16}
-                  paddingVertical={9}
-                  gap={16}
+                  paddingVertical={8}
+                  gap={{ default: 8, md: 16 }}
                   alignItems="center"
                   flexWrap={{ default: 'wrap', md: 'nowrap' }}
                   borderTopWidth={i === 0 ? 0 : 1}
                   borderColor="$line"
                 >
-                  <XStack flex={1} flexBasis={0} minWidth={{ default: 140, xl: 260 }} gap={12} alignItems="center">
+                  <XStack
+                    flex={1}
+                    flexBasis={{ default: '100%', md: 0 }}
+                    minWidth={{ default: 200, xl: 260 }}
+                    gap={12}
+                    alignItems="center"
+                  >
                     <Avatar name={p.name} size={34} />
                     <YStack flex={1} gap={2}>
                       <XStack gap={8} alignItems="center" flexWrap="wrap">
@@ -234,15 +233,12 @@ export default function PatientsPage() {
                   <YStack width={136}>
                     <HomeTracking p={p} />
                   </YStack>
-                  <YStack width={{ default: 160, xl: 220 }} gap={2}>
+                  <YStack width={220} gap={2} display={{ default: 'none', xl: 'flex' }}>
                     {p.transplantedAt ? (
                       <>
                         <Body small>Sau ghép</Body>
                         <Caption>
-                          ngày thứ{' '}
-                          <Num scale="small" tone="muted">
-                            {Math.floor((Date.now() - new Date(p.transplantedAt).getTime()) / 864e5)}
-                          </Num>
+                          ngày thứ {Math.floor((Date.now() - new Date(p.transplantedAt).getTime()) / 864e5)}
                         </Caption>
                       </>
                     ) : !p.transplant.length ? (
@@ -252,10 +248,7 @@ export default function PatientsPage() {
                         <Body small>{step.title}</Body>
                         <XStack gap={8}>
                           <Caption>
-                            <Num scale="small" tone="muted">
-                              {idx + 1}/{p.transplant.length}
-                            </Num>{' '}
-                            bước
+                            {idx + 1}/{p.transplant.length} bước
                           </Caption>
                           {missing > 0 && <Caption color="$caution">Thiếu {missing} hồ sơ</Caption>}
                         </XStack>
@@ -272,7 +265,7 @@ export default function PatientsPage() {
                   {p.nextVisit && visitIn ? (
                     <YStack width={96} alignItems="flex-end" gap={2}>
                       <Num scale="small">{fmt.date(p.nextVisit)}</Num>
-                      <Caption color={visitIn.startsWith('Quá') ? '$caution' : undefined}>{visitIn}</Caption>
+                      <Caption color={visitIn.startsWith('Quá') ? '$caution' : '$inkMuted'}>{visitIn}</Caption>
                     </YStack>
                   ) : (
                     <Num width={96} textAlign="right" scale="small" tone="muted">
@@ -303,7 +296,7 @@ function HomeTracking({ p }: { p: Pick<Patient, 'dob' | 'stoolHistory' | 'growth
   // shortcut: 2 kg threshold unsigned by the department
   return (
     <Caption
-      color={d >= 2 ? '$caution' : undefined}
+      color={d >= 2 ? '$caution' : '$inkMuted'}
     >{`Cân nặng ${d < 0 ? '−' : '+'}${fmt.num(Math.abs(d), 1)} kg`}</Caption>
   )
 }

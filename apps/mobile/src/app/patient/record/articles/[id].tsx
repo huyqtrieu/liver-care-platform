@@ -1,5 +1,5 @@
 import { api, topicLabel } from '@liver-care/core'
-import { Body, Caption, EmptyState, Skeleton, Title, useQuery } from '@liver-care/ui'
+import { Body, EmptyState, Skeleton, useQuery } from '@liver-care/ui'
 import { router, useLocalSearchParams } from 'expo-router'
 import { YStack } from 'tamagui'
 import { Page } from '@/lib/Page'

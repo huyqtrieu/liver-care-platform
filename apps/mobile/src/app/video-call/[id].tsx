@@ -4,9 +4,10 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { type LucideIcon, Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Text, XStack, YStack } from 'tamagui'
+import { XStack, YStack } from 'tamagui'
 import { REAL_API } from '@/lib/api/mode'
 import { CaregiverRoom } from '@/lib/room/CaregiverRoom'
+import { tap } from '@/lib/tap'
 
 // shortcut: demo and staff entry (`?ben=staff`) stay call UI only, no media; the staff app moves to the API with FR-1704.
 
@@ -27,24 +28,22 @@ function Control({
   return (
     <YStack alignItems="center" gap={8} width={84}>
       <YStack
-        role="button"
+        {...tap(onPress)}
         aria-label={label}
         aria-pressed={on}
-        onPress={onPress}
-        cursor="pointer"
         width={60}
         height={60}
         borderRadius={9999}
         alignItems="center"
         justifyContent="center"
-        backgroundColor={danger ? '$danger' : on ? '$surface' : 'rgba(255,255,255,0.14)'}
+        backgroundColor={danger ? '$danger' : on ? '$surface' : '$stageControl'}
         scale={{ press: 0.94 }}
       >
         <Icon as={icon} size={24} color={danger ? '$surface' : on ? '$ink' : '$surface'} />
       </YStack>
-      <Text fontFamily="$body" fontSize="$1" fontWeight="600" color="$lineStrong" textAlign="center">
+      <Caption fontWeight="600" color="$lineStrong" textAlign="center" aria-hidden>
         {label}
-      </Text>
+      </Caption>
     </YStack>
   )
 }
@@ -135,8 +134,8 @@ function MockVisit({ id, staff }: { id: string; staff: boolean }) {
       <YStack
         flex={1}
         position="relative"
-        borderRadius={28}
-        backgroundColor="rgba(255,255,255,0.06)"
+        borderRadius={16}
+        backgroundColor="$stageWell"
         alignItems="center"
         justifyContent="center"
         gap={8}
@@ -168,8 +167,8 @@ function MockVisit({ id, staff }: { id: string; staff: boolean }) {
           bottom={12}
           width={96}
           height={128}
-          borderRadius={18}
-          backgroundColor="rgba(255,255,255,0.12)"
+          borderRadius={16}
+          backgroundColor="$stageControl"
           alignItems="center"
           justifyContent="center"
         >

@@ -15,6 +15,7 @@ import {
 } from '@liver-care/core'
 import {
   Body,
+  Btn,
   Caption,
   EmptyState,
   flagMark,
@@ -30,8 +31,7 @@ import {
   useMe,
   useQuery,
 } from '@liver-care/ui'
-import { FileText, ScanText } from 'lucide-react-native'
-import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { REAL_AUTH } from '@/lib/mode'
@@ -54,6 +54,7 @@ const SIDE_BY_SIDE = 1114
 
 export function ResultsTab({ patient, onChanged }: { patient: Patient; onChanged: () => void }) {
   const me = useMe()
+  const router = useRouter()
   const docs = useQuery(() => api.documents(patient.id), [patient.id])
   const [openId, setOpenId] = useState<string>()
   const [lab, setLab] = useState<LabKey>('bilirubin')
@@ -87,7 +88,7 @@ export function ResultsTab({ patient, onChanged }: { patient: Patient; onChanged
       {/* What needs review comes first; the review itself happens on its own page, next to the source image. */}
       {pending.length > 0 && (
         <YStack gap={12}>
-          <SectionHead title="Tài liệu chờ duyệt" icon={ScanText} tint="neutral" count={pending.length} />
+          <SectionHead title="Tài liệu chờ duyệt" count={pending.length} />
           <Surface overflow="hidden">
             {pending.map((d, i) => (
               <XStack
@@ -118,11 +119,9 @@ export function ResultsTab({ patient, onChanged }: { patient: Patient; onChanged
                 ) : (
                   <Pill tint={statusPill[d.ai].tint}>{statusPill[d.ai].label}</Pill>
                 )}
-                <Link href={`/doctor/review/${d.id}`} style={{ textDecoration: 'none' }}>
-                  <Text fontFamily="$body" fontSize="$2" fontWeight="600" color="$brand">
-                    Mở để duyệt
-                  </Text>
-                </Link>
+                <Btn tone="secondary" size="sm" onPress={() => router.push(`/doctor/review/${d.id}`)}>
+                  Mở để duyệt
+                </Btn>
               </XStack>
             ))}
           </Surface>
@@ -179,7 +178,7 @@ export function ResultsTab({ patient, onChanged }: { patient: Patient; onChanged
       </XStack>
 
       <YStack gap={12}>
-        <SectionHead title="Tài liệu: xét nghiệm, siêu âm, nội soi" icon={FileText} tint="neutral" />
+        <SectionHead title="Tài liệu: xét nghiệm, siêu âm, nội soi" />
         <Surface overflow="hidden">
           {docs.loading && !docs.data ? (
             <SkeletonList rows={3} />
@@ -217,7 +216,11 @@ export function ResultsTab({ patient, onChanged }: { patient: Patient; onChanged
                       {d.ai === 'approved' && d.reviewedBy ? ` · Duyệt bởi ${d.reviewedBy}` : ''}
                     </Caption>
                   </YStack>
-                  <Pill tint={statusPill[d.ai].tint}>{statusPill[d.ai].label}</Pill>
+                  {d.ai === 'approved' ? (
+                    <Caption>{statusPill.approved.label}</Caption>
+                  ) : (
+                    <Pill tint={statusPill[d.ai].tint}>{statusPill[d.ai].label}</Pill>
+                  )}
                 </XStack>
                 {openId === d.id && (
                   <YStack paddingHorizontal={16} paddingBottom={16} gap={8}>

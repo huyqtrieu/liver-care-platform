@@ -44,7 +44,7 @@ function Revoke({ linkId, onDone, whom }: { linkId: string; onDone: () => void; 
   }
   return (
     <Disclosure label="Thu hồi">
-      <YStack gap={10} alignSelf="stretch">
+      <YStack gap={12} alignSelf="stretch">
         <TextField
           label="Lý do thu hồi"
           value={reason}
@@ -88,7 +88,7 @@ export default function Relatives() {
         : `Người nhà cùng theo dõi hồ sơ của ${who(p)}`
 
   return (
-    <Page>
+    <Page onRefresh={q.refresh}>
       <ScreenHeader back="Hồ sơ" title="Người nhà" description={intro} />
       {q.error ? (
         <Notice text={q.error} onRetry={q.reload} />

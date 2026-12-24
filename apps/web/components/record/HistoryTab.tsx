@@ -18,7 +18,6 @@ import {
   useOptimistic,
   useQuery,
 } from '@liver-care/ui'
-import { History, Stethoscope } from 'lucide-react-native'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 
@@ -32,10 +31,10 @@ const COUNTS: { key: 'giBleeds' | 'endoscopies' | 'cholangitis' | 'severeAdmissi
 export function HistoryTab({ patient, onChanged }: { patient: Patient; onChanged: () => void }) {
   return (
     <XStack gap={16} flexDirection={{ default: 'column', lg: 'row' }} alignItems="flex-start">
-      <YStack flex={2} gap={12} width="100%">
+      <YStack flex={{ default: 'none', lg: 2 }} gap={12} width="100%">
         <NotesPanel patient={patient} />
       </YStack>
-      <YStack flex={1} gap={12} width="100%" minWidth={300}>
+      <YStack flex={{ default: 'none', lg: 1 }} gap={12} width="100%" minWidth={300}>
         <HistoryPanel patient={patient} onChanged={onChanged} />
       </YStack>
     </XStack>
@@ -107,8 +106,6 @@ function HistoryPanel({ patient, onChanged }: { patient: Patient; onChanged: () 
     <>
       <SectionHead
         title="Tiền căn"
-        icon={History}
-        tint="orange"
         action={
           canEdit &&
           !editing && (
@@ -238,22 +235,20 @@ function NotesPanel({ patient }: { patient: Patient }) {
   return (
     <>
       <SectionHead
-        title="Bệnh sử, khám lâm sàng, chẩn đoán"
-        icon={Stethoscope}
-        tint="brand"
+        title="Ghi chép khám"
         action={
-          <Segmented
-            label="Lọc ghi chép"
-            options={[
-              { value: 'all' as const, label: 'Tất cả' },
-              ...KINDS.map((k) => ({ value: k, label: noteKindLabel[k] })),
-            ]}
-            value={filter}
-            onChange={setFilter}
-          />
+          canEdit && !open ? (
+            <Btn
+              tone="secondary"
+              size="sm"
+              onPress={() => (setKind(filter !== 'all' ? filter : 'khamLamSang'), setOpen(true))}
+            >
+              Thêm ghi chép
+            </Btn>
+          ) : undefined
         }
       />
-      {open ? (
+      {open && (
         <Surface padding={14} gap={12}>
           <Segmented
             label="Loại ghi chép"
@@ -271,20 +266,20 @@ function NotesPanel({ patient }: { patient: Patient }) {
             </Btn>
           </XStack>
         </Surface>
-      ) : (
-        canEdit && (
-          <Btn
-            tone="secondary"
-            size="sm"
-            alignSelf="flex-start"
-            onPress={() => (setKind(filter !== 'all' ? filter : 'khamLamSang'), setOpen(true))}
-          >
-            Thêm ghi chép
-          </Btn>
-        )
       )}
       {error && <Notice text={`${error} Ghi chép vừa nhập đã bị gỡ khỏi danh sách.`} onClose={clearError} />}
       <Surface overflow="hidden">
+        <XStack padding={8} borderBottomWidth={1} borderColor="$line">
+          <Segmented
+            label="Lọc ghi chép"
+            options={[
+              { value: 'all' as const, label: 'Tất cả' },
+              ...KINDS.map((k) => ({ value: k, label: noteKindLabel[k] })),
+            ]}
+            value={filter}
+            onChange={setFilter}
+          />
+        </XStack>
         {q.loading && !q.data ? (
           <SkeletonList rows={3} />
         ) : shown.length === 0 ? (

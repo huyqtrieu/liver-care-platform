@@ -39,12 +39,9 @@ export default function Page() {
 
 const live = (l: Link) => l.status === 'active' || l.status === 'pending'
 
-/** "Mẹ của GN-2411", "Tự quản lý · GH-0512": who this account is to each record. */
-const linkText = (u: Account) =>
-  u.links
-    .filter(live)
-    .map((l) => (l.basis === 'self' ? `Tự quản lý · ${l.patientCode}` : `${l.relation} của ${l.patientCode}`))
-    .join(', ') || 'Chưa liên kết hồ sơ'
+/** "Mẹ của GN-2411", "Tự quản lý GH-0512": who this account is to one record. */
+const whose = (l: Link) => (l.basis === 'self' ? `Tự quản lý ${l.patientCode}` : `${l.relation} của ${l.patientCode}`)
+const linkText = (l: Link) => `${whose(l)} · ${l.status === 'pending' ? 'Chờ xác minh' : linkLevelLabel[l.level]}`
 
 function PatientAccounts() {
   const search = useSearchParams()
@@ -78,36 +75,50 @@ function PatientAccounts() {
           <Body small strong numberOfLines={1}>
             {u.name}
           </Body>
-          <Caption numberOfLines={1}>{linkText(u)}</Caption>
+          {/* Phones have no room for the record column, so the link moves under the name. */}
+          <YStack display={{ default: 'flex', md: 'none' }} maxWidth="100%">
+            <Caption numberOfLines={2}>
+              {u.links.filter(live).map(linkText).join(', ') || 'Chưa liên kết hồ sơ'}
+            </Caption>
+          </YStack>
         </>
       ),
     },
     {
       key: 'phone',
       label: 'Số điện thoại',
-      width: 130,
+      width: 120,
+      hideBelow: 'md',
       render: (u) => <Num scale="small">{fmt.maskPhone(u.phone)}</Num>,
     },
     {
       key: 'links',
       label: 'Hồ sơ liên kết',
-      width: 220,
-      render: (u) => (
-        <XStack gap={4} flexWrap="wrap">
-          {u.links.filter(live).map((l) => (
-            <Pill key={l.id}>
-              {l.status === 'pending'
-                ? `${l.patientCode} · Chờ xác minh`
-                : `${l.patientCode} · ${linkLevelLabel[l.level]}`}
-            </Pill>
-          ))}
-        </XStack>
-      ),
+      flex: 1.4,
+      hideBelow: 'md',
+      // Only a link still to be verified gets a pill.
+      render: (u) => {
+        const links = u.links.filter(live)
+        if (!links.length) return <Caption>Chưa liên kết hồ sơ</Caption>
+        return links.map((l) =>
+          l.status === 'pending' ? (
+            <XStack key={l.id} gap={8} alignItems="center" flexWrap="wrap">
+              <Body small>{whose(l)}</Body>
+              <Pill>Chờ xác minh</Pill>
+            </XStack>
+          ) : (
+            <Body key={l.id} small>
+              {linkText(l)}
+            </Body>
+          ),
+        )
+      },
     },
     {
       key: 'login',
       label: 'Đăng nhập gần nhất',
-      width: 140,
+      width: 136,
+      hideBelow: 'xl',
       render: (u) =>
         u.lastLoginAt ? <Num scale="small">{fmt.ago(u.lastLoginAt)}</Num> : <Caption>Chưa đăng nhập</Caption>,
     },
@@ -115,13 +126,19 @@ function PatientAccounts() {
       key: 'status',
       label: 'Trạng thái',
       width: 110,
-      render: (u) => <Pill tint={u.status === 'locked' ? 'danger' : 'neutral'}>{statusLabel[u.status]}</Pill>,
+      // Only exceptions get a pill; a working account reads as quiet text.
+      render: (u) =>
+        u.status === 'active' ? (
+          <Caption>{statusLabel.active}</Caption>
+        ) : (
+          <Pill tint={u.status === 'locked' ? 'danger' : 'neutral'}>{statusLabel[u.status]}</Pill>
+        ),
     },
   ]
 
   return (
     <Shell>
-      <PageHead title="Tài khoản người bệnh" description="Tài khoản ứng dụng của người bệnh và người nhà" />
+      <PageHead title="Tài khoản người bệnh" />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48} gap={14} maxWidth={1280}>
         <XStack gap={12} flexWrap="wrap" alignItems="center">
           <TabBar

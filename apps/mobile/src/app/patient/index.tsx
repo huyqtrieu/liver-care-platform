@@ -18,6 +18,7 @@ import {
   StoolStrip,
   Surface,
   type Tint,
+  Title,
   TrendChart,
   useQuery,
 } from '@liver-care/ui'
@@ -25,13 +26,14 @@ import { type Href, router, useFocusEffect } from 'expo-router'
 import { Bell, CalendarClock, Check, ChevronRight, FileHeart, type LucideIcon, Pill, Siren } from 'lucide-react-native'
 import { useCallback, useState } from 'react'
 import { Linking } from 'react-native'
-import { Text, XStack, YStack } from 'tamagui'
+import { XStack, YStack } from 'tamagui'
 import { ApptRow } from '@/lib/ApptRow'
 import { serverClockOffset } from '@/lib/api/client'
 import { REAL_API } from '@/lib/api/mode'
 import { firstRecordAppointments } from '@/lib/caregiverAppointments'
 import { Page } from '@/lib/Page'
 import { useCan, usePid } from '@/lib/session'
+import { tap } from '@/lib/tap'
 import { nextDose, useDoses } from '@/lib/useDoses'
 import { isChild, who } from '@/lib/who'
 
@@ -39,10 +41,7 @@ import { isChild, who } from '@/lib/who'
 function Category({ icon, tint, title, href }: { icon: LucideIcon; tint?: Tint; title: string; href: Href }) {
   return (
     <Surface
-      role="link"
-      aria-label={title}
-      onPress={() => router.push(href)}
-      cursor="pointer"
+      {...tap(() => router.push(href), 'link')}
       flex={1}
       flexBasis={0}
       padding={12}
@@ -51,9 +50,9 @@ function Category({ icon, tint, title, href }: { icon: LucideIcon; tint?: Tint; 
       scale={{ press: 0.98 }}
     >
       <IconBadge icon={icon} tint={tint} size={40} />
-      <Text fontFamily="$body" fontSize="$3" fontWeight="600" color="$ink" textAlign="center">
+      <Body strong textAlign="center">
         {title}
-      </Text>
+      </Body>
     </Surface>
   )
 }
@@ -92,6 +91,12 @@ export default function Today() {
   const viewOnly = canRead && !canReport
   const [q, setQ] = useState('')
   const p = patient.data
+  const loadError = patient.error ?? appts.error ?? doses.error
+  const reloadAll = () => {
+    patient.reload()
+    appts.reload()
+    doses.reload()
+  }
   const next = doses.data && nextDose(doses.data.doses, doses.data.taken)
   const left = doses.data ? doses.data.doses.length - doses.data.taken.size : 0
   const paleDays = p?.stoolHistory.slice(-3).filter((s) => s.color <= 3).length ?? 0
@@ -123,7 +128,7 @@ export default function Today() {
   const stool = (alert: boolean) =>
     p && (
       // shortcut: red from 2 pale days in 3, caution for 1; the department has not signed this threshold.
-      <Surface padding={18} gap={10} borderWidth={alert ? 1 : undefined} borderColor={alert ? paleTone : undefined}>
+      <Surface padding={16} gap={8} borderWidth={alert ? 1 : undefined} borderColor={alert ? paleTone : undefined}>
         {alert ? (
           <>
             <Body strong color={paleTone}>
@@ -178,7 +183,7 @@ export default function Today() {
       )
     const delta = p.growth[p.growth.length - 1].weightKg - p.growth[p.growth.length - 2].weightKg
     return (
-      <Surface padding={18} gap={10}>
+      <Surface padding={16} gap={8}>
         <Heading>Cân nặng gần đây</Heading>
         <TrendChart
           label="Cân nặng"
@@ -206,25 +211,27 @@ export default function Today() {
     : undefined
 
   return (
-    <Page>
+    <Page onRefresh={() => Promise.all([patient.refresh(), appts.refresh(), doses.refresh()])}>
       {/* Header: whose record this is and today's date; no greeting. */}
       <XStack alignItems="center" gap={12}>
-        {p ? <Avatar name={p.name} size={52} /> : <Skeleton width={52} height={52} borderRadius={9999} />}
+        {p ? <Avatar name={p.name} size={44} /> : <Skeleton width={44} height={44} borderRadius={9999} />}
         <YStack flex={1}>
-          <Text fontFamily="$body" fontSize="$5" lineHeight="$5" fontWeight="600" color="$ink" numberOfLines={1}>
+          <Title aria-level={1} fontSize="$5" lineHeight="$5" letterSpacing={-0.3} numberOfLines={1}>
             {p ? p.name : 'Đang tải'}
-          </Text>
-          <Caption fontSize="$2" lineHeight="$2">
+          </Title>
+          <Body small muted>
             {p ? `${fmt.age(p.dob)}, hôm nay ${fmt.date(new Date().toISOString())}` : ' '}
-          </Caption>
+          </Body>
           {p && !paleAlert && summaryBits.length > 0 ? (
-            <Text fontFamily="$body" fontSize="$2" lineHeight="$2" color="$inkMuted" numberOfLines={2}>
+            <Body small muted numberOfLines={2}>
               {summaryBits.join(' · ')}
-            </Text>
+            </Body>
           ) : null}
         </YStack>
         <IconButton icon={Bell} label="Thông báo" onPress={() => router.push('/patient/messages')} />
       </XStack>
+
+      {loadError && <Notice text={loadError} onRetry={reloadAll} />}
 
       {viewOnly && p && (
         <Notice
@@ -237,10 +244,10 @@ export default function Today() {
       {paleAlert && stool(true)}
 
       {/* 1. Next dose: the one action that repeats every day. */}
-      {doses.error && <Notice text={doses.error} onClose={doses.clearError} />}
-      <Surface padding={20} gap={12}>
+      {doses.saveError && <Notice text={doses.saveError} onClose={doses.clearError} />}
+      <Surface padding={16} gap={12}>
         {doses.loading && !doses.data ? (
-          <YStack gap={10}>
+          <YStack gap={12}>
             <Skeleton width={120} height={14} />
             <Skeleton width={150} height={54} />
             <Skeleton width="80%" height={18} />
@@ -251,26 +258,21 @@ export default function Today() {
             <XStack alignItems="flex-start" gap={12}>
               <IconBadge icon={Pill} tint={next.overdue ? 'caution' : 'brand'} size={44} />
               <YStack flex={1} minWidth={0} gap={2}>
-                <XStack alignItems="baseline" justifyContent="space-between" gap={10}>
-                  <Caption
-                    fontSize="$2"
-                    lineHeight="$2"
-                    fontWeight="600"
-                    color={next.overdue ? '$caution' : '$inkMuted'}
-                  >
+                <XStack alignItems="baseline" justifyContent="space-between" gap={12}>
+                  <Body small strong color={next.overdue ? '$caution' : '$inkMuted'}>
                     {next.overdue
                       ? next.overdueCount > 1
                         ? `${next.overdueCount} liều chưa ghi hôm nay`
                         : 'Quá giờ'
                       : 'Liều tiếp theo'}
-                  </Caption>
+                  </Body>
                   <Num scale="body" fontWeight="600" tone={next.overdue ? 'caution' : 'muted'}>
                     {next.time}
                   </Num>
                 </XStack>
-                <Text fontFamily="$body" fontSize="$4" lineHeight="$4" fontWeight="600" color="$ink">
+                <Heading fontSize="$4" lineHeight="$4">
                   {next.med.name}, {next.med.dose}
-                </Text>
+                </Heading>
                 {next.med.note && (
                   <Body small muted>
                     {next.med.note}
@@ -327,27 +329,22 @@ export default function Today() {
           weight(p)
         )
       ) : (
-        <Skeleton height={120} borderRadius={22} />
+        <Skeleton height={120} borderRadius={16} />
       )}
 
       {/* One approved care read from the library; it yields to an active warning. */}
       {p && !paleAlert && guide ? (
         <Surface
-          role="link"
-          aria-label={`Đọc bài ${guide.title}`}
-          onPress={() => router.push(`/patient/record/articles/${guide.id}`)}
-          cursor="pointer"
+          {...tap(() => router.push(`/patient/record/articles/${guide.id}`), 'link')}
           padding={16}
           gap={4}
           scale={{ press: 0.99 }}
         >
-          <Caption fontSize="$2" lineHeight="$2" fontWeight="600" color="$brand">
+          <Body small strong color="$brand">
             Một việc nhỏ để chăm hôm nay
-          </Caption>
-          <Text fontFamily="$body" fontSize="$3" lineHeight="$3" fontWeight="600" color="$ink">
-            {guide.title}
-          </Text>
-          <XStack alignItems="center" gap={10}>
+          </Body>
+          <Body strong>{guide.title}</Body>
+          <XStack alignItems="center" gap={12}>
             <Body small muted flex={1}>
               {guide.summary}
             </Body>
@@ -357,7 +354,7 @@ export default function Today() {
       ) : null}
 
       {/* 4. Shortcuts, as the reference's category grid. Triệu chứng is the centre FAB. */}
-      <XStack gap={10}>
+      <XStack gap={12}>
         <Category icon={FileHeart} title="Kết quả" href="/patient/record/results" />
         <Category icon={CalendarClock} title="Lịch hẹn" href="/patient/record/appointments" />
         <Category icon={Siren} tint="danger" title="Khẩn cấp" href="/patient/record/emergency" />
@@ -389,7 +386,7 @@ export default function Today() {
       {/* 5. Rarely needed: behind a disclosure. */}
       {p && (
         <Disclosure label="Xem chẩn đoán">
-          <Surface padding={18} gap={12}>
+          <Surface padding={16} gap={12}>
             <Field label="Chẩn đoán">{p.diagnosis}</Field>
           </Surface>
         </Disclosure>

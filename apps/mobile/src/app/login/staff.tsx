@@ -1,5 +1,5 @@
 import { AuthError, api, demo } from '@liver-care/core'
-import { Btn, Caption, DemoPicker, Notice, TextField } from '@liver-care/ui'
+import { Body, Btn, Caption, DemoPicker, Notice, TextField } from '@liver-care/ui'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -114,9 +114,9 @@ export default function StaffSignIn() {
 
         {challenge ? (
           <YStack gap={16}>
-            <Caption fontSize="$2" lineHeight="$2">
+            <Body small muted>
               Nhập mã 6 số trong ứng dụng xác thực
-            </Caption>
+            </Body>
             <OtpInput key={attempt} onComplete={verify} disabled={busy} label="Mã xác thực 6 số" />
             {error ? <Notice text={error} /> : null}
             <Btn
@@ -133,7 +133,7 @@ export default function StaffSignIn() {
             </Btn>
           </YStack>
         ) : (
-          <YStack gap={14}>
+          <YStack gap={16}>
             <TextField
               label="Tên đăng nhập"
               value={username}

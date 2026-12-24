@@ -23,7 +23,7 @@ export function useDoses(patientId: string) {
       .sort((a, b) => a.time.localeCompare(b.time))
     return { doses, taken: new Set(logs.map((l) => `${l.medId}@${l.time}`)) }
   }, [patientId, date])
-  const { reload } = q
+  const { reload, refresh: refetch } = q
   const refresh = useCallback(() => {
     setDate(fmt.todayKey())
     reload()
@@ -33,6 +33,12 @@ export function useDoses(patientId: string) {
     const sub = AppState.addEventListener('change', (s) => s === 'active' && refresh())
     return () => sub.remove()
   }, [refresh])
+
+  /** Pull to refresh: moves to today's date first, like the focus reload, but keeps the list on screen. */
+  const pull = useCallback(() => {
+    setDate(fmt.todayKey())
+    return refetch()
+  }, [refetch])
 
   const opt = useOptimistic(q.data, q.setData)
   // A view-only link sees the schedule but cannot tick doses; screens hide the control on canLog false.
@@ -54,7 +60,7 @@ export function useDoses(patientId: string) {
     opt.run({ ...q.data, taken }, () => api.setDose({ medId: d.med.id, time: d.time, date }, !isTaken), undo)
   }
 
-  return { ...q, toggle, canLog, error: opt.error ?? q.error, clearError: opt.clearError }
+  return { ...q, refresh: pull, toggle, canLog, saveError: opt.error, clearError: opt.clearError }
 }
 
 /** A dose slot ('HH:MM') is past due once the clock passes it; Hôm nay and Thuốc share this rule. */

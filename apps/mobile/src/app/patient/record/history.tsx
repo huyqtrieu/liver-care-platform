@@ -14,7 +14,7 @@ import {
   useQuery,
 } from '@liver-care/ui'
 import { useState } from 'react'
-import { Text, XStack, YStack } from 'tamagui'
+import { XStack, YStack } from 'tamagui'
 import { Page } from '@/lib/Page'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { useCan, usePid } from '@/lib/session'
@@ -38,7 +38,7 @@ function Stepper({ label, value, onChange }: { label: string; value: number; onC
   return (
     <XStack alignItems="center" justifyContent="space-between" paddingVertical={8} gap={12}>
       <Body flex={1}>{label}</Body>
-      <XStack alignItems="center" gap={10}>
+      <XStack alignItems="center" gap={12}>
         {btn('−', value - 1, `Giảm ${label.toLowerCase()}`)}
         <Num scale="large" fontSize="$5" lineHeight="$5" width={32} textAlign="center" aria-live="polite">
           {value}
@@ -96,7 +96,7 @@ export default function History() {
       {opt.error && <Notice text={`${opt.error} Tiền sử cũ đã được giữ lại.`} onClose={opt.clearError} />}
 
       {!p ? (
-        <Skeleton height={260} borderRadius={22} />
+        <Skeleton height={260} borderRadius={16} />
       ) : draft ? (
         <YStack gap={20}>
           <TextField
@@ -138,7 +138,7 @@ export default function History() {
       ) : (
         <>
           {/* Diagnosis, surgery and allergies first; counts follow, right-aligned so they read as one column. */}
-          <Surface padding={16} gap={14}>
+          <Surface padding={16} gap={16}>
             <Field label="Bệnh đã được chẩn đoán">
               <YStack gap={2}>
                 {p.history.conditions.length ? (
@@ -159,7 +159,7 @@ export default function History() {
             </Field>
             <Field label="Dị ứng">{p.history.allergies}</Field>
           </Surface>
-          <Surface padding={16} gap={10}>
+          <Surface padding={16} gap={12}>
             {(Object.keys(historyCountLabel) as (keyof Counts)[]).map((k) => {
               const v = p.history[k]
               return (
@@ -185,7 +185,7 @@ export default function History() {
             })}
           </Surface>
           {canEdit && (
-            <YStack gap={6}>
+            <YStack gap={8}>
               <Btn tone="secondary" alignSelf="flex-start" onPress={startEdit}>
                 Cập nhật tiền sử
               </Btn>

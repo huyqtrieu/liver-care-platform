@@ -13,12 +13,12 @@ import {
   Btn,
   Caption,
   EmptyState,
-  elevation,
   flagMark,
   Notice,
   Num,
   Pill,
   SkeletonList,
+  Surface,
   type Tint,
   usePoll,
   useQuery,
@@ -68,7 +68,7 @@ function DocRow({
   const approved = d.ai === 'approved'
   const day = sheetDay(d)
   return (
-    <YStack paddingHorizontal={16} paddingVertical={14} gap={6} borderTopWidth={first ? 0 : 1} borderTopColor="$line">
+    <YStack paddingHorizontal={16} paddingVertical={12} gap={8} borderTopWidth={first ? 0 : 1} borderTopColor="$line">
       <YStack gap={2}>
         <Body strong>{d.title}</Body>
         <Caption>
@@ -82,7 +82,7 @@ function DocRow({
 
       {/* The doctor's conclusion is what the family needs most, so it leads. */}
       {d.conclusion && (
-        <YStack gap={2} padding={10} borderRadius={10} backgroundColor="$surfaceMuted">
+        <YStack gap={2} padding={12} borderRadius={8} backgroundColor="$surfaceMuted">
           <Caption>{d.ai === 'rejected' ? 'Lý do' : `Hướng điều trị tiếp, ${d.reviewedBy ?? 'khoa'}`}</Caption>
           <Body small>{d.conclusion}</Body>
         </YStack>
@@ -134,6 +134,7 @@ export default function Results() {
   const canUpload = useCan('document:upload')
   const sent = useLocalSearchParams<{ 'da-gui'?: string }>()['da-gui']
   const [sentOpen, setSentOpen] = useState(true)
+  const [pulled, setPulled] = useState(0)
   const q = useQuery(() => api.documents(pid), [pid])
   // Only for the reference ranges: adults (MELD band) are flagged against adult ranges.
   const patient = useQuery(() => api.patient(pid), [pid])
@@ -150,7 +151,12 @@ export default function Results() {
   usePoll(q.refresh, 2000, !!reading)
 
   return (
-    <Page>
+    <Page
+      onRefresh={() => {
+        setPulled((n) => n + 1)
+        return q.refresh()
+      }}
+    >
       <ScreenHeader
         back="Hồ sơ"
         title="Kết quả xét nghiệm và hình ảnh"
@@ -165,16 +171,9 @@ export default function Results() {
         />
       )}
       {q.error && <Notice text={q.error} onRetry={q.reload} />}
-      {REAL_API && <RealDocuments />}
+      {REAL_API && <RealDocuments pulled={pulled} />}
 
-      <YStack
-        borderWidth={1}
-        borderColor="$line"
-        borderRadius={22}
-        boxShadow={elevation.card}
-        overflow="hidden"
-        backgroundColor="$surface"
-      >
+      <Surface overflow="hidden">
         {!rows ? (
           <SkeletonList rows={3} label="Đang tải kết quả" />
         ) : !rows.length ? (
@@ -192,7 +191,7 @@ export default function Results() {
             <DocRow key={d.id} d={d} first={i === 0} adult={adult} superseded={superseded(d)} canUpload={canUpload} />
           ))
         )}
-      </YStack>
+      </Surface>
     </Page>
   )
 }

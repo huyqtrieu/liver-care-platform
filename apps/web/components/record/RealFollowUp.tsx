@@ -16,7 +16,6 @@ import {
   useMe,
   useQuery,
 } from '@liver-care/ui'
-import { CalendarClock } from 'lucide-react-native'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { createAppointment, patientAppointments } from '@/lib/client/appointments'
@@ -41,7 +40,7 @@ export function RealFollowUp() {
 
   return (
     <YStack gap={12}>
-      <SectionHead title="Lịch hẹn trên hệ thống" icon={CalendarClock} tint="mint" />
+      <SectionHead title="Lịch hẹn trên hệ thống" />
       <Surface padding={16} gap={12}>
         <Caption>Hồ sơ trên màn này còn là dữ liệu mẫu. Chọn hồ sơ trên hệ thống để xem và đặt lịch hẹn thật.</Caption>
         {patients.error && !patients.data ? (

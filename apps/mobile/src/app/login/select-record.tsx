@@ -16,10 +16,11 @@ import {
 import { Redirect, router } from 'expo-router'
 import { ChevronRight } from 'lucide-react-native'
 import { useState } from 'react'
-import { XStack, YStack } from 'tamagui'
+import { YStack } from 'tamagui'
 import { Page } from '@/lib/Page'
 import { signOut } from '@/lib/realSession'
 import { ScreenHeader } from '@/lib/ScreenHeader'
+import { tap } from '@/lib/tap'
 
 const relationText = (l: PatientLink, dob: string) =>
   l.basis === 'self'
@@ -56,9 +57,9 @@ export default function PickRecord() {
       {q.error ? (
         <Notice text={q.error} onRetry={q.reload} />
       ) : !q.data ? (
-        <YStack gap={10} aria-busy aria-label="Đang tải hồ sơ">
+        <YStack gap={12} aria-busy aria-label="Đang tải hồ sơ">
           {[0, 1].map((i) => (
-            <Surface key={i} padding={16} gap={14} flexDirection="row" alignItems="center">
+            <Surface key={i} padding={16} gap={12} flexDirection="row" alignItems="center">
               <Skeleton width={48} height={48} borderRadius={9999} />
               <YStack flex={1} gap={8}>
                 <Skeleton width="55%" height={16} />
@@ -73,22 +74,19 @@ export default function PickRecord() {
           body="Khoa tạo tài khoản khi bạn đến khám. Hỏi điều dưỡng tại quầy."
         />
       ) : (
-        <YStack gap={10}>
+        <YStack gap={12}>
           {/* Own record first. */}
           {[...q.data]
             .sort((a, b) => Number(b.link.basis === 'self') - Number(a.link.basis === 'self'))
             .map(({ link, patient }) => (
               <Surface
                 key={link.id}
-                role="button"
-                aria-label={`${patient.name}, ${relationText(link, patient.dob)}`}
-                onPress={() => pick(patient.id)}
+                {...tap(() => pick(patient.id))}
                 padding={16}
-                gap={14}
+                gap={12}
                 minHeight={48}
                 flexDirection="row"
                 alignItems="center"
-                cursor="pointer"
                 backgroundColor={{ default: '$surface', press: '$brandSoft' }}
                 borderColor={me.patientId === patient.id ? '$brand' : { default: '$line', press: '$brand' }}
               >

@@ -9,13 +9,11 @@ import {
   SectionHead,
   SkeletonList,
   Surface,
-  type Tint,
   useMe,
   useOptimistic,
   useQuery,
 } from '@liver-care/ui'
 import { router, useFocusEffect } from 'expo-router'
-import { CalendarCheck, CalendarClock, Hourglass, type LucideIcon } from 'lucide-react-native'
 import { useCallback } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { ApptRow } from '@/lib/ApptRow'
@@ -31,8 +29,6 @@ function Group({
   rows,
   empty,
   onConfirm,
-  icon = CalendarClock,
-  tint = 'sky',
   showStatus = false,
   showDate = true,
 }: {
@@ -40,8 +36,6 @@ function Group({
   rows: Row[]
   empty?: string
   onConfirm?: (r: Row, ok: boolean) => void
-  icon?: LucideIcon
-  tint?: Tint
   /** The group header already says the status, except in the mixed 'Đã qua' group. */
   showStatus?: boolean
   showDate?: boolean
@@ -50,7 +44,7 @@ function Group({
   if (!rows.length && !empty) return null
   return (
     <YStack gap={12}>
-      <SectionHead title={title} icon={icon} tint={tint} count={rows.length} />
+      <SectionHead title={title} count={rows.length} />
       <Surface overflow="hidden">
         {!rows.length ? (
           <Body muted padding={16}>
@@ -69,22 +63,13 @@ function Group({
               joinTone="secondary"
               joinHref={`/video-call/${a.id}?ben=staff`}
               onPress={() => router.push(`/staff/patients/${a.patientId}`)}
-              label={`Hồ sơ ${a.patient.name}`}
               actions={
                 onConfirm && a.status === 'choXacNhan' ? (
-                  // stopPropagation: the row itself opens the record.
-                  <XStack gap={8} marginTop={4} flexWrap="wrap">
-                    <Btn
-                      size="sm"
-                      onPress={(e?: { stopPropagation?: () => void }) => (e?.stopPropagation?.(), onConfirm(a, true))}
-                    >
+                  <XStack gap={8} flexWrap="wrap">
+                    <Btn size="sm" onPress={() => onConfirm(a, true)}>
                       Xác nhận
                     </Btn>
-                    <Btn
-                      tone="quiet"
-                      size="sm"
-                      onPress={(e?: { stopPropagation?: () => void }) => (e?.stopPropagation?.(), onConfirm(a, false))}
-                    >
+                    <Btn tone="quiet" size="sm" onPress={() => onConfirm(a, false)}>
                       Từ chối
                     </Btn>
                   </XStack>
@@ -118,7 +103,7 @@ export default function StaffAppointments() {
     )
 
   return (
-    <Page>
+    <Page onRefresh={q.refresh}>
       <ScreenHeader
         title="Lịch hẹn"
         description={
@@ -139,6 +124,7 @@ export default function StaffAppointments() {
           )
         }
       />
+      {q.error && <Notice text={q.error} onRetry={q.reload} />}
       {opt.error && <Notice text={`${opt.error} Lịch hẹn đã được trả về trạng thái cũ.`} onClose={opt.clearError} />}
 
       {!q.data ? (
@@ -152,15 +138,8 @@ export default function StaffAppointments() {
       ) : (
         <>
           {/* Pending requests first: they block the patient until someone answers. */}
-          <Group title="Chờ xác nhận" rows={pending} onConfirm={confirm} icon={Hourglass} tint="orange" />
-          <Group
-            title="Hôm nay"
-            rows={today}
-            empty="Không có lịch hẹn hôm nay."
-            icon={CalendarCheck}
-            tint="mint"
-            showDate={false}
-          />
+          <Group title="Chờ xác nhận" rows={pending} onConfirm={confirm} />
+          <Group title="Hôm nay" rows={today} empty="Không có lịch hẹn hôm nay" showDate={false} />
           <Group title="Sắp tới" rows={later} />
         </>
       )}

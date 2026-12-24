@@ -73,13 +73,13 @@ export default function Profile() {
 
   return (
     <Page>
-      <ScreenHeader back="Hồ sơ" title="Thông tin hành chính" description="Địa chỉ, số điện thoại và bảo hiểm y tế" />
+      <ScreenHeader back="Hồ sơ" title="Thông tin hành chính" />
       {opt.error && <Notice text={`${opt.error} Thông tin cũ đã được giữ lại.`} onClose={opt.clearError} />}
 
       {!p ? (
         <YStack gap={16}>
           {[0, 1, 2, 3].map((i) => (
-            <YStack key={i} gap={6}>
+            <YStack key={i} gap={8}>
               <Skeleton width={90} height={12} />
               <Skeleton width="70%" height={18} />
             </YStack>
@@ -157,7 +157,7 @@ export default function Profile() {
             <KV label="Số điện thoại" value={p.caregiver.phone} num />
             <KV label="Bảo hiểm y tế" value={p.insuranceNo} num />
             {/* Addresses are long, so this one stays a full-width stacked field. */}
-            <YStack gap={14} paddingVertical={8} borderTopWidth={1} borderColor="$line">
+            <YStack gap={16} paddingVertical={8} borderTopWidth={1} borderColor="$line">
               <Field label="Địa chỉ">{p.address}</Field>
               {canEdit && (
                 <Btn

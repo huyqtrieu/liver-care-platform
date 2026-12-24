@@ -6,18 +6,7 @@ import {
   historyCountLabel,
   visitKindLabel,
 } from '@liver-care/core'
-import {
-  Btn,
-  Caption,
-  Disclosure,
-  IconBadge,
-  Notice,
-  Skeleton,
-  Surface,
-  type Tint,
-  useMe,
-  useQuery,
-} from '@liver-care/ui'
+import { Body, Btn, Disclosure, IconBadge, Notice, Skeleton, Surface, type Tint, useMe, useQuery } from '@liver-care/ui'
 import { type Href, router } from 'expo-router'
 import {
   ArrowLeftRight,
@@ -64,14 +53,13 @@ function Row({
   return (
     <ListRow
       first={first}
-      label={title}
       onPress={() => router.push(href)}
       leading={<IconBadge icon={icon} tint={tint} size={44} />}
       title={title}
       sub={
-        <Caption fontSize="$2" lineHeight="$2" color={tone ?? '$inkMuted'} numberOfLines={2}>
+        <Body small color={tone ?? '$inkMuted'} numberOfLines={2}>
           {status}
-        </Caption>
+        </Body>
       }
       chevron
     />
@@ -121,7 +109,7 @@ export default function RecordHub() {
     : ''
 
   return (
-    <Page>
+    <Page onRefresh={q.refresh}>
       <ScreenHeader title="Hồ sơ" description={p ? `${p.name}, mã ${p.code}` : 'Đang tải'} />
 
       {!p || !d || !h ? (
@@ -133,8 +121,8 @@ export default function RecordHub() {
                 <XStack
                   key={i}
                   paddingHorizontal={16}
-                  paddingVertical={14}
-                  gap={14}
+                  paddingVertical={12}
+                  gap={12}
                   alignItems="center"
                   borderTopWidth={i ? 1 : 0}
                   borderTopColor="$line"

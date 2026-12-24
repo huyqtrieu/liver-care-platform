@@ -163,6 +163,14 @@ export function AreaChart({
   // The dashed line still marks the threshold when a point label would collide with its number.
   const refLabel = refInView && ![first, last].some((l) => l && Math.abs(l.y - refY) < 12)
   const refWord = high !== undefined ? 'trên' : 'dưới'
+  const refNote =
+    ref !== undefined && !refInView ? (
+      <Caption>
+        Ngưỡng {refWord} {fmt.num(ref, digits)} (ngoài khung)
+      </Caption>
+    ) : null
+  // Two dates and the note need about 320px on one line.
+  const narrow = w < 320
 
   return (
     <YStack
@@ -224,7 +232,7 @@ export function AreaChart({
               />
             ))}
             {refLabel && (
-              <SvgText x={2} y={refY} textAnchor="start" fontSize={10} fill={tokenColor('$inkSubtle')} {...svgFont()}>
+              <SvgText x={2} y={refY} textAnchor="start" fontSize={11} fill={tokenColor('$inkSubtle')} {...svgFont()}>
                 {fmt.num(ref, digits)}
               </SvgText>
             )}
@@ -252,15 +260,14 @@ export function AreaChart({
         <Num scale="small" fontSize="$1" tone="muted">
           {fmt.date(points[0].at)}
         </Num>
-        {ref !== undefined && !refInView && (
-          <Caption>
-            Ngưỡng {refWord} {fmt.num(ref, digits)} (ngoài khung)
-          </Caption>
+        {!narrow && refNote}
+        {points.length > 1 && (
+          <Num scale="small" fontSize="$1" tone="muted">
+            {fmt.date(latest.at)}
+          </Num>
         )}
-        <Num scale="small" fontSize="$1" tone="muted">
-          {fmt.date(latest.at)}
-        </Num>
       </XStack>
+      {narrow && refNote}
     </YStack>
   )
 }
