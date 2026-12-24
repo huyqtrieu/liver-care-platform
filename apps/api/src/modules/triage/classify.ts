@@ -23,6 +23,15 @@ export async function rulesetInForce(db: Pick<Db, 'select'>): Promise<boolean> {
   return rows.length > 0
 }
 
+/** Who sent a report, to tell that person it was handled (FR-1208). */
+export async function reportSender(db: Pick<Db, 'select'>, reportId: string): Promise<string | undefined> {
+  const [row] = await db
+    .select({ id: symptomReports.submittedBy })
+    .from(symptomReports)
+    .where(eq(symptomReports.id, reportId))
+  return row?.id
+}
+
 /** Waiting reports nobody and nothing classified (HZ-70); no alert exists for them. */
 export async function unclassifiedWaiting(db: Pick<Db, 'select'>): Promise<number> {
   const [{ n }] = await db

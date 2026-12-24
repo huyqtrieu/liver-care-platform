@@ -17,6 +17,7 @@ import './access/my-records.route'
 import './labs/labs.route'
 import './appointments/appointment.route'
 import './alerts/alert.route'
+import './notifications/notification.route'
 
 export function buildOpenApiDocument() {
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({

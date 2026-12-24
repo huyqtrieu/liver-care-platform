@@ -16,6 +16,9 @@ const tabs: TabSpec[] = [
   { name: 'record', label: 'Hồ sơ', icon: FolderHeart },
 ]
 
+// Screens on the real API: no "sample data" line over them (GAP-28).
+const REAL_PATHS = ['/patient/symptoms', '/patient/record/emergency', '/patient/notifications']
+
 export default function PatientTabs() {
   const me = useMe()
   const path = usePathname()
@@ -39,7 +42,7 @@ export default function PatientTabs() {
   if (next !== '/patient') return <Redirect href={next} />
 
   return (
-    <DemoDataBanner hidden={path === '/patient/symptoms' || path === '/patient/record/emergency'}>
+    <DemoDataBanner hidden={REAL_PATHS.includes(path)}>
       <Tabs
         // Remount on record switch so no screen keeps showing the previous patient's data.
         key={me.patientId}
@@ -56,6 +59,7 @@ export default function PatientTabs() {
       >
         <Tabs.Screen name="index" options={{ title: 'Hôm nay' }} />
         <Tabs.Screen name="medications" options={{ title: 'Thuốc' }} />
+        <Tabs.Screen name="notifications" options={{ title: 'Thông báo' }} />
         <Tabs.Screen name="symptoms" options={{ title: 'Triệu chứng' }} />
         <Tabs.Screen name="messages" options={{ title: 'Tin nhắn' }} />
         <Tabs.Screen name="record" options={{ title: 'Hồ sơ' }} />

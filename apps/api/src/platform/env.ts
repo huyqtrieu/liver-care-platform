@@ -101,6 +101,8 @@ const envSchema = z
     PUSH_PROVIDER: z.enum(['fake', 'expo']).default('fake'),
     PUSH_APPROVAL_REF: z.string().trim().min(5).optional(),
     EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
+    // Events older than this tell nobody any more (M5-L16a): replayed news is not news. Danger alerts do not use it.
+    NOTIFY_MAX_AGE_HOURS: z.coerce.number().int().min(1).max(720).default(24),
     // How often the worker hands waiting notifications to push and SMS.
     NOTIFY_INTERVAL_SEC: z.coerce.number().int().min(1).max(60).default(5),
     // FR-1004 (M2-L14): base of the activation link sent by SMS (`<WEB_PUBLIC_URL>/activate/<token>`).

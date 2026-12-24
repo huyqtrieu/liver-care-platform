@@ -39,6 +39,7 @@ import { XStack, YStack } from 'tamagui'
 import { ApptRow } from '@/lib/ApptRow'
 import { serverClockOffset } from '@/lib/api/client'
 import { REAL_API } from '@/lib/api/mode'
+import { myNotifications } from '@/lib/api/notifications'
 import { firstRecordAppointments } from '@/lib/caregiverAppointments'
 import { Page } from '@/lib/Page'
 import { useCan, usePid } from '@/lib/session'
@@ -87,11 +88,15 @@ export default function Today() {
     (): Promise<Appointment[]> => (REAL_API ? firstRecordAppointments() : api.appointments(pid)),
     [pid],
   )
+  // M5-L16b: the count on the bell; an unreachable API leaves the bell plain, the list itself says why.
+  const inbox = useQuery(() => (REAL_API ? myNotifications('background') : Promise.resolve(undefined)), [])
+  const unread = inbox.data?.unread
   // The tab stays mounted: a stool report or a confirmed visit must show when the family comes back to it.
   useOnReturn(
     useCallback(() => {
       patient.reload()
       appts.reload()
+      inbox.reload()
     }, [patient.reload, appts.reload]),
   )
   const articles = useQuery(() => api.articles(), [])
@@ -244,7 +249,12 @@ export default function Today() {
             </Body>
           ) : null}
         </YStack>
-        <IconButton icon={Bell} label="Thông báo" onPress={() => router.push('/patient/messages')} />
+        <IconButton
+          icon={Bell}
+          label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'}
+          badge={unread}
+          onPress={() => router.push(REAL_API ? '/patient/notifications' : '/patient/messages')}
+        />
       </XStack>
 
       {loadError && <Notice text={loadError} onRetry={reloadAll} />}

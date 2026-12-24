@@ -2,4 +2,5 @@
 
 export { type ExtractDeps, extractDocument, failStuckReads, type ScanDeps, scanDocument } from './consumers'
 export { LabsModule } from './labs.module'
+export { documentUploader } from './uploader'
 export { applyAiReadingWithdrawal } from './withdrawal'

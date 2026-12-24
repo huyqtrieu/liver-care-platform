@@ -49,6 +49,7 @@ const ACTION: Record<string, string> = {
   'auth.refreshReuse': 'Dùng lại phiên đã thay',
   'auth.reauth': 'Xác thực lại sau khi khóa',
   'auth.pushRegister': 'Đăng ký thiết bị nhận thông báo',
+  'notification.open': 'Mở thông báo',
   'auth.logout': 'Đăng xuất',
   'auth.autoLock': 'Tự khóa tài khoản',
   'admin.staffUnlock': 'Mở khóa tài khoản',
