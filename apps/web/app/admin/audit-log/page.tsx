@@ -7,6 +7,7 @@ import {
   auditGroupLabel,
   auditLabel,
   consentLabel,
+  fmt,
   labMeta,
   linkBasisLabel,
   linkLevelLabel,
@@ -51,11 +52,6 @@ export default function Page() {
   return <Suspense>{REAL_AUTH ? <RealAuditLog /> : <AuditLog />}</Suspense>
 }
 
-const pad = (n: number) => String(n).padStart(2, '0')
-const stamp = (iso: string) => {
-  const d = new Date(iso)
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-}
 const CODE = /^G[NH]-\d{4}$/i
 const GROUP_WINDOW = 15 * 60_000
 
@@ -179,7 +175,7 @@ function AuditLog() {
       label: 'Thời gian',
       width: 108,
       hideBelow: 'md',
-      render: (r) => <Num scale="small">{stamp(r.at)}</Num>,
+      render: (r) => <Num scale="small">{fmt.stamp(r.at, true)}</Num>,
     },
     {
       key: 'actor',
@@ -192,7 +188,7 @@ function AuditLog() {
           </Body>
           <Caption numberOfLines={1}>{roleLabel[r.actorRole]}</Caption>
           <YStack display={{ default: 'flex', md: 'none' }}>
-            <Caption>{stamp(r.at)}</Caption>
+            <Caption>{fmt.stamp(r.at, true)}</Caption>
           </YStack>
         </>
       ),
@@ -371,7 +367,7 @@ function Detail({ row, reviewable, onReviewed }: { row: Row; reviewable: boolean
           {row.views.map((v, i) => (
             <Num key={v.id} scale="small" color="$inkMuted">
               {i ? ', ' : ''}
-              {stamp(v.at)}
+              {fmt.stamp(v.at, true)}
             </Num>
           ))}
         </Caption>

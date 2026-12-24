@@ -1,7 +1,7 @@
 'use client'
 
 import type { GrantReview } from '@liver-care/contracts'
-import { hasPerm } from '@liver-care/core'
+import { fmt, hasPerm } from '@liver-care/core'
 import {
   Body,
   Btn,
@@ -24,17 +24,12 @@ import { XStack, YStack } from 'tamagui'
 import { BffError } from '@/lib/client/fetch'
 import { grantReviews, reviewGrant } from '@/lib/client/grants'
 
-const pad = (n: number) => String(n).padStart(2, '0')
-const stamp = (iso: string) => {
-  const d = new Date(iso)
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
 const state = (g: GrantReview) =>
   g.revokedAt
-    ? `Kết thúc sớm ${stamp(g.revokedAt)}`
+    ? `Kết thúc sớm ${fmt.stamp(g.revokedAt)}`
     : new Date(g.expiresAt).getTime() > Date.now()
-      ? `Đang hiệu lực, tới ${stamp(g.expiresAt)}`
-      : `Hết hạn ${stamp(g.expiresAt)}`
+      ? `Đang hiệu lực, tới ${fmt.stamp(g.expiresAt)}`
+      : `Hết hạn ${fmt.stamp(g.expiresAt)}`
 
 /**
  * Break-glass review on the real API (M2-L13, FR-1007): reason, who, record code, never record data. Overdue = not
@@ -76,7 +71,7 @@ export function RealGrantReview() {
       label: 'Mở lúc',
       width: 96,
       hideBelow: 'md',
-      render: (g) => <Num scale="small">{stamp(g.grantedAt)}</Num>,
+      render: (g) => <Num scale="small">{fmt.stamp(g.grantedAt)}</Num>,
     },
     {
       key: 'staff',
@@ -89,7 +84,7 @@ export function RealGrantReview() {
           </Body>
           <YStack display={{ default: 'flex', md: 'none' }}>
             <Caption>
-              {g.patientCode ?? '—'} · {stamp(g.grantedAt)}
+              {g.patientCode ?? '—'} · {fmt.stamp(g.grantedAt)}
             </Caption>
           </YStack>
         </>
@@ -116,7 +111,7 @@ export function RealGrantReview() {
       render: (g) =>
         g.reviewedAt ? (
           <Caption numberOfLines={2}>
-            {g.reviewer?.name ?? 'Đã rà soát'} · {stamp(g.reviewedAt)}
+            {g.reviewer?.name ?? 'Đã rà soát'} · {fmt.stamp(g.reviewedAt)}
           </Caption>
         ) : g.overdue ? (
           <Pill tint="caution">Quá hạn rà soát</Pill>

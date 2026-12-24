@@ -1,7 +1,7 @@
 import { fmt } from '@liver-care/core'
 import type { LucideIcon } from 'lucide-react-native'
 import type { ComponentProps, ReactNode } from 'react'
-import { Button, getTokens, isWeb, Separator, styled, Text, useMedia, XStack, YStack } from 'tamagui'
+import { Button, getTokens, isWeb, styled, Text, useMedia, XStack, YStack } from 'tamagui'
 import { elevation } from './config'
 import { Skeleton } from './skeleton'
 
@@ -88,8 +88,6 @@ export const Num = styled(Text, {
 })
 
 export const Row = styled(XStack, { name: 'Row', alignItems: 'center', gap: 12 })
-export const Divider = styled(Separator, { borderColor: '$line' })
-
 /** Resolve "$token" to a raw colour for non-Tamagui children (SVG icons, charts). */
 export function tokenColor(c: string): string {
   if (!c.startsWith('$')) return c

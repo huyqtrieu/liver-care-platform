@@ -558,6 +558,12 @@ test('api OTP (M2-L8b shape): resend waits 60 s; no active link → statuses bac
   assert.deepEqual(unknown, { linkStatuses: [] })
 })
 
+test('fmt.stamp: zero-padded day, month and time; seconds only when asked', async () => {
+  const fmt = await import('./format.ts')
+  const iso = new Date(2026, 0, 4, 9, 5, 7).toISOString()
+  assert.deepEqual([fmt.stamp(iso), fmt.stamp(iso, true)], ['04/01 09:05', '04/01 09:05:07'])
+})
+
 test('fmt: true minus sign, no −0, signed change rounds first', async () => {
   await load() // registers the '.ts' resolver for format.ts's own imports
   const fmt = await import('./format.ts')
