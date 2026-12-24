@@ -11,6 +11,23 @@ const focusRing = {
   outlineOffset: 2,
 } as const
 
+/** The label of every field, also above chips and segments, which only name themselves to screen readers. */
+export function FieldLabel({ children, htmlFor }: { children: ReactNode; htmlFor?: string }) {
+  return (
+    <Text
+      render={htmlFor ? 'label' : 'span'}
+      htmlFor={htmlFor}
+      fontFamily="$body"
+      fontSize="$2"
+      lineHeight="$2"
+      fontWeight="500"
+      color="$ink"
+    >
+      {children}
+    </Text>
+  )
+}
+
 /** Label above, hint or error below: the three always travel together. */
 export function TextField({
   label,
@@ -56,10 +73,8 @@ export function TextField({
   const otp = autoComplete === 'one-time-code' || autoComplete === 'sms-otp'
   const Field = multiline ? TextArea : Input
   return (
-    <YStack gap={6} width={width as number}>
-      <Text render="label" htmlFor={id} fontFamily="$body" fontSize="$2" lineHeight="$2" fontWeight="500" color="$ink">
-        {label}
-      </Text>
+    <YStack gap={6} width={width as number} maxWidth="100%">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <XStack alignItems="center" gap={8}>
         {prefix ? <Caption>{prefix}</Caption> : null}
         <Field
@@ -305,18 +320,21 @@ export function Segmented<T extends string>({
 /**
  * Section tabs for long records, in a white track; the open one is tinted so primary buttons stay the only solid fill. The count says what waits behind a tab;
  * it is red (tone 'danger') only for open clinical problems, neutral for work to do.
- * `fill` stretches the track to the row and keeps it on one line (narrow screens).
+ * `fill` stretches the track to the row and keeps it on one line (narrow screens). `scroll` (web): below md the track is
+ * one line that scrolls sideways, for more tabs than a phone can show.
  */
 export function TabBar<T extends string>({
   tabs,
   value,
   onChange,
   fill,
+  scroll,
 }: {
   tabs: { value: T; label: string; count?: number; tone?: 'neutral' | 'danger' }[]
   value: T
   onChange: (v: T) => void
   fill?: boolean
+  scroll?: boolean
 }) {
   return (
     <XStack
@@ -325,7 +343,9 @@ export function TabBar<T extends string>({
       borderRadius={12}
       padding={4}
       gap={4}
-      flexWrap={fill ? 'nowrap' : 'wrap'}
+      flexWrap={fill ? 'nowrap' : scroll ? { default: 'nowrap', md: 'wrap' } : 'wrap'}
+      maxWidth="100%"
+      {...(scroll ? ({ overflowX: { default: 'auto', md: 'visible' } } as object) : {})}
       alignSelf={fill ? 'stretch' : 'flex-start'}
       borderWidth={1}
       borderColor="$line"
@@ -347,7 +367,7 @@ export function TabBar<T extends string>({
             gap={fill ? 4 : 8}
             alignItems="center"
             // fill: grow from content width (basis auto), not equal cells, so long labels keep room for a badge
-            {...(fill ? { flexGrow: 1, flexShrink: 1, minWidth: 0, justifyContent: 'center' } : {})}
+            {...(fill ? { flexGrow: 1, flexShrink: 1, minWidth: 0, justifyContent: 'center' } : { flexShrink: 0 })}
             borderRadius={8}
             backgroundColor={on ? '$brandSoft' : { default: 'transparent', hover: '$surfaceMuted' }}
             outlineColor={{ 'focus-visible': '$brand' }}

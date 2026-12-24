@@ -37,7 +37,7 @@ export function IdentityCard({
     <Surface padding={14} gap={6}>
       <Heading>Đối chiếu người bệnh</Heading>
       <XStack gap={12} paddingVertical={2}>
-        <Caption width={72} fontWeight="600">
+        <Caption width={72} fontWeight="600" display={{ default: 'none', xl: 'flex' }}>
           Mục
         </Caption>
         <Caption flex={1} fontWeight="600">
@@ -49,8 +49,18 @@ export function IdentityCard({
         <YStack width={96} />
       </XStack>
       {rows.map((r) => (
-        <XStack key={r.label} gap={12} alignItems="center" minHeight={32} borderTopWidth={1} borderColor="$line">
-          <Caption width={72}>{r.label}</Caption>
+        <XStack
+          key={r.label}
+          columnGap={12}
+          alignItems="center"
+          // Narrow cards: the item name sits above its two values, so a name or a date stays on one line.
+          flexWrap={{ default: 'wrap', xl: 'nowrap' }}
+          paddingVertical={{ default: 4, xl: 0 }}
+          minHeight={32}
+          borderTopWidth={1}
+          borderColor="$line"
+        >
+          <Caption width={{ default: '100%', xl: 72 }}>{r.label}</Caption>
           <Text flex={1} fontFamily="$body" fontSize="$2" color={r.sheet ? '$ink' : '$inkSubtle'}>
             {r.sheet ?? '—'}
           </Text>

@@ -24,6 +24,7 @@ import {
   Checkbox,
   Chip,
   EmptyState,
+  FieldLabel,
   Notice,
   Pill,
   SectionHead,
@@ -34,11 +35,12 @@ import {
   useQuery,
 } from '@liver-care/ui'
 import { ClipboardCheck } from 'lucide-react-native'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { BffError } from '@/lib/client/fetch'
 import { approveLabResult, createLabResult, patientLabResults, pendingLabResults } from '@/lib/client/labResults'
 import { getMe } from '@/lib/client/me'
+import { SelectField } from './SelectField'
 
 /**
  * FR-408 manual lab entry on the real API (M3.14; FR-409, D23; HZ-05, HZ-07, HZ-20, HZ-62): the form, the record's
@@ -137,7 +139,7 @@ function ResultRows({ rows, label }: { rows: LabResult[]; label: string }) {
             Lấy mẫu {day(r.sampledAt)}
             {r.dialysis === null ? '' : r.dialysis ? ' · có lọc máu' : ' · không lọc máu'}
           </Caption>
-          {r.status === 'pending' ? <Pill tint="caution">chưa duyệt</Pill> : <Pill tint="stable">Đã duyệt</Pill>}
+          {r.status === 'pending' && <Pill tint="caution">chưa duyệt</Pill>}
         </XStack>
       ))}
     </YStack>
@@ -152,7 +154,6 @@ function EntryForm({ patient, onSaved }: { patient: PatientSummary; onSaved: () 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [done, setDone] = useState<string>()
-  const keyId = useId()
   const check = checkLabEntry(d, patient.dob, { serverAskedConfirm })
   const errors: LabEntryErrors = tried ? { ...check.errors, ...server } : server
 
@@ -192,7 +193,14 @@ function EntryForm({ patient, onSaved }: { patient: PatientSummary; onSaved: () 
   }
 
   return (
-    <YStack id={MANUAL_ENTRY_ID} gap={12} borderWidth={1} borderColor="$line" borderRadius={12} padding={16}>
+    <YStack
+      id={MANUAL_ENTRY_ID}
+      gap={12}
+      borderWidth={1}
+      borderColor="$line"
+      borderRadius={12}
+      padding={{ default: 12, md: 16 }}
+    >
       <YStack gap={2}>
         <Body strong>Nhập xét nghiệm thủ công</Body>
         <Caption>
@@ -201,53 +209,27 @@ function EntryForm({ patient, onSaved }: { patient: PatientSummary; onSaved: () 
         </Caption>
       </YStack>
       <XStack gap={16} flexWrap="wrap" alignItems="flex-start">
-        <YStack gap={6} minWidth={240}>
-          <Text
-            render="label"
-            htmlFor={keyId}
-            fontFamily="$body"
-            fontSize="$2"
-            lineHeight="$2"
-            fontWeight="500"
-            color="$ink"
-          >
-            Chỉ số
-          </Text>
-          <select
-            id={keyId}
-            value={d.code ?? ''}
-            aria-invalid={!!errors.code}
-            // A new key drops the unit: it is picked again for this key, never carried over (HZ-05).
-            onChange={(e) => set({ code: (e.target.value || undefined) as LabKey | undefined, unit: undefined })}
-            style={{
-              height: 44,
-              borderRadius: 12,
-              border: `1px solid ${errors.code ? '#C62828' : '#E3E8F0'}`,
-              padding: '0 12px',
-              fontFamily: 'inherit',
-              fontSize: 15,
-              background: '#fff',
-            }}
-          >
-            <option value="">Chọn chỉ số…</option>
-            {labGroupOrder.map((g) => (
-              <optgroup key={g} label={labGroupLabel[g]}>
-                {labKeys
-                  .filter((k) => labMeta[k].group === g)
-                  .map((k) => (
-                    <option key={k} value={k}>
-                      {labMeta[k].label}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-          </select>
-          {errors.code && (
-            <Caption color="$danger" role="alert">
-              {errors.code}
-            </Caption>
-          )}
-        </YStack>
+        {/* A new key drops the unit: it is picked again for this key, never carried over (HZ-05). */}
+        <SelectField
+          label="Chỉ số"
+          placeholder="Chọn chỉ số…"
+          width={240}
+          value={d.code}
+          onChange={(v) => set({ code: v as LabKey | undefined, unit: undefined })}
+          error={errors.code}
+        >
+          {labGroupOrder.map((g) => (
+            <optgroup key={g} label={labGroupLabel[g]}>
+              {labKeys
+                .filter((k) => labMeta[k].group === g)
+                .map((k) => (
+                  <option key={k} value={k}>
+                    {labMeta[k].label}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </SelectField>
         <TextField
           label="Giá trị"
           value={d.value}
@@ -323,6 +305,7 @@ function EntryForm({ patient, onSaved }: { patient: PatientSummary; onSaved: () 
 /** One choice out of a few, as radio chips; shared with the AI review (M3.13). */
 export function ChoiceRow<T extends string>({
   label,
+  of,
   hint,
   error,
   options,
@@ -330,6 +313,8 @@ export function ChoiceRow<T extends string>({
   onChange,
 }: {
   label: string
+  /** What the choice is about, for screen readers when the row already shows it. */
+  of?: string
   hint?: string
   error?: string
   options: { value: T; label: string; disabled?: boolean }[]
@@ -337,9 +322,9 @@ export function ChoiceRow<T extends string>({
   onChange: (v: T) => void
 }) {
   return (
-    <YStack gap={6}>
-      <Caption color="$ink">{label}</Caption>
-      <XStack gap={8} flexWrap="wrap" role="radiogroup" aria-label={label}>
+    <YStack gap={6} flexShrink={1}>
+      <FieldLabel>{label}</FieldLabel>
+      <XStack gap={8} flexWrap="wrap" role="radiogroup" aria-label={of ? `${label} (${of})` : label}>
         {options.map((o) => (
           <Chip
             key={o.value}
@@ -423,9 +408,10 @@ export function PendingLabResults({ tick, onChanged }: { tick: number; onChanged
                       {r.patient.name} · {r.patient.code} · sinh {day(r.patient.dob)} · lấy mẫu {day(r.sampledAt)}
                       {r.dialysis === null ? '' : r.dialysis ? ' · có lọc máu' : ' · không lọc máu'}
                     </Caption>
+                    {s.reason && <Caption>{s.reason}</Caption>}
                   </YStack>
-                  <Pill tint="caution">chưa duyệt</Pill>
-                  <YStack alignItems="flex-end" gap={2}>
+                  <XStack gap={8} alignItems="center">
+                    <Pill tint="caution">chưa duyệt</Pill>
                     <Btn
                       size="sm"
                       disabled={!s.canApprove || busyId !== undefined}
@@ -434,8 +420,7 @@ export function PendingLabResults({ tick, onChanged }: { tick: number; onChanged
                     >
                       {busyId === r.id ? 'Đang duyệt…' : 'Duyệt'}
                     </Btn>
-                    {s.reason && <Caption>{s.reason}</Caption>}
-                  </YStack>
+                  </XStack>
                 </XStack>
               )
             })}

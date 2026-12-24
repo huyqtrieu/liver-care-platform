@@ -54,7 +54,7 @@ export default function AdminOverview() {
         <Surface
           paddingVertical={12}
           paddingHorizontal={16}
-          columnGap={40}
+          columnGap={{ default: 24, xl: 40 }}
           rowGap={12}
           flexDirection="row"
           flexWrap="wrap"

@@ -20,7 +20,7 @@ import {
   useQuery,
 } from '@liver-care/ui'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { PageHead, Shell } from '@/components/Shell'
 import { type AuditFilter, auditEvents } from '@/lib/client/audit'
@@ -59,6 +59,45 @@ const ACTION: Record<string, string> = {
   'access.breakGlassRevoked': 'Kết thúc truy cập khẩn cấp sớm',
   'access.breakGlassReviewed': 'Rà soát truy cập khẩn cấp',
   'access.grantsView': 'Xem các lượt truy cập khẩn cấp',
+  'auth.hardLock': 'Khóa cứng, chờ quản trị mở',
+  'auth.sessionEnded': 'Phiên kết thúc',
+  'admin.staffInvite': 'Mời nhân sự',
+  'admin.staffResendLink': 'Gửi lại link cho nhân sự',
+  'admin.staffActivate': 'Kích hoạt tài khoản',
+  'admin.staffApprove': 'Duyệt đề nghị nhân sự',
+  'admin.staffReject': 'Từ chối đề nghị nhân sự',
+  'admin.staffRoleChange': 'Đổi vai trò',
+  'admin.staffStatus': 'Đổi trạng thái tài khoản',
+  'admin.staffTeamsRequest': 'Đề nghị gán nhóm',
+  'admin.staffMfaResetRequest': 'Đề nghị đặt lại xác thực 2 bước',
+  'admin.staffMfaReenrol': 'Cài lại xác thực 2 bước',
+  'access.applyStaffTeams': 'Áp dụng nhóm điều trị mới',
+  'patient.create': 'Tạo hồ sơ người bệnh',
+  'patient.import': 'Nhập danh sách người bệnh',
+  'patient.assignTeam': 'Chuyển nhóm người bệnh',
+  'report.uncoveredPatients': 'Xem người bệnh chưa có nhóm phụ trách',
+  'consent.give': 'Ghi nhận đồng ý',
+  'document.list': 'Xem danh sách tài liệu',
+  'document.view': 'Mở tài liệu',
+  'document.scan': 'Quét virus tài liệu',
+  'document.rescan': 'Quét virus lại',
+  'document.extractRequest': 'Yêu cầu AI đọc',
+  'document.extract': 'AI đọc tài liệu',
+  'document.extractionView': 'Xem kết quả AI đọc',
+  'document.review': 'Duyệt kết quả AI đọc',
+  'document.aiWithdrawal': 'Hủy kết quả AI do rút đồng ý',
+  'lab.list': 'Xem xét nghiệm',
+  'lab.pendingList': 'Xem xét nghiệm chờ duyệt',
+  'lab.manualEntry': 'Nhập xét nghiệm thủ công',
+  'lab.approve': 'Duyệt xét nghiệm nhập tay',
+  'appointment.list': 'Xem danh sách lịch hẹn',
+  'appointment.read': 'Xem lịch hẹn',
+  'appointment.create': 'Tạo lịch hẹn',
+  'appointment.transition': 'Đổi trạng thái lịch hẹn',
+  'appointment.videoToken': 'Xin vào phòng khám video',
+  'video.participantJoined': 'Vào phòng khám video',
+  'video.participantLeft': 'Rời phòng khám video',
+  'video.roomCloseFailed': 'Không đóng được phòng khám video',
 }
 const DAYS = { '1': 1, '7': 7, '30': 30 } as const
 type Days = keyof typeof DAYS
@@ -66,6 +105,7 @@ const detailText = (d: AuditEventRow['detail']) =>
   [d?.fields?.length ? `Mục: ${d.fields.join(', ')}` : '', d?.count !== undefined ? `Số lượng: ${d.count}` : '']
     .filter(Boolean)
     .join(' · ') || '—'
+const actionText = (r: AuditEventRow) => ACTION[r.action] ?? auditLabel[r.action] ?? r.action
 const actorText = (r: AuditEventRow) => r.actor.name ?? (r.actor.kind === 'system' ? 'Hệ thống' : 'Không rõ tên')
 
 export function RealAuditLog() {
@@ -73,6 +113,17 @@ export function RealAuditLog() {
   const router = useRouter()
   const path = usePathname()
   const review = search.get('xem-xet') === '1'
+  const tabs = (
+    <TabBar
+      tabs={[
+        { value: 'all', label: 'Tất cả' },
+        { value: 'review', label: 'Truy cập khẩn cấp' },
+      ]}
+      value={review ? 'review' : 'all'}
+      // Each tab keeps no filter of the other: the URL holds only `xem-xet`.
+      onChange={(t) => router.replace(t === 'review' ? `${path}?xem-xet=1` : path)}
+    />
+  )
   return (
     <Shell need="audit:read">
       <PageHead
@@ -80,22 +131,13 @@ export function RealAuditLog() {
         description="Mọi lần đăng nhập, xem, sửa và phân quyền. Không thể sửa hay xóa."
       />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48} gap={14} maxWidth={1280}>
-        <TabBar
-          tabs={[
-            { value: 'all', label: 'Tất cả' },
-            { value: 'review', label: 'Truy cập khẩn cấp' },
-          ]}
-          value={review ? 'review' : 'all'}
-          // Each tab keeps no filter of the other: the URL holds only `xem-xet`.
-          onChange={(t) => router.replace(t === 'review' ? `${path}?xem-xet=1` : path)}
-        />
-        {review ? <RealGrantReview /> : <Events />}
+        {review ? <RealGrantReview tabs={tabs} /> : <Events tabs={tabs} />}
       </YStack>
     </Shell>
   )
 }
 
-function Events() {
+function Events({ tabs }: { tabs: ReactNode }) {
   const search = useSearchParams()
   const router = useRouter()
   const path = usePathname()
@@ -155,7 +197,7 @@ function Events() {
           <Body small strong numberOfLines={2}>
             {actorText(r)}
           </Body>
-          <Caption numberOfLines={1}>{r.actor.role ? (roleLabel[r.actor.role as Role] ?? r.actor.role) : '—'}</Caption>
+          {r.actor.role && <Caption numberOfLines={1}>{roleLabel[r.actor.role as Role] ?? r.actor.role}</Caption>}
           <YStack display={{ default: 'flex', md: 'none' }}>
             <Caption>{fmt.stamp(r.at, true)}</Caption>
           </YStack>
@@ -169,9 +211,11 @@ function Events() {
       render: (r) => (
         <>
           <Body small numberOfLines={2}>
-            {ACTION[r.action] ?? auditLabel[r.action] ?? r.action}
+            {actionText(r)}
           </Body>
-          <Caption numberOfLines={1}>{CATEGORY[r.category]}</Caption>
+          {!actionText(r).startsWith(CATEGORY[r.category]) && (
+            <Caption numberOfLines={2}>{CATEGORY[r.category]}</Caption>
+          )}
           {/* Phones drop the record and outcome columns, never the fact that access was refused. */}
           <YStack display={{ default: 'flex', md: 'none' }}>
             <Caption color={r.outcome === 'denied' ? '$danger' : '$inkMuted'}>
@@ -211,6 +255,7 @@ function Events() {
   return (
     <>
       <XStack gap={12} flexWrap="wrap" alignItems="center">
+        {tabs}
         <Segmented
           label="Khoảng thời gian"
           value={days}
@@ -226,7 +271,7 @@ function Events() {
           value={outcome ?? 'all'}
           onChange={(o) => setParam('ket-qua', o === 'all' ? undefined : o)}
           options={[
-            { value: 'all', label: 'Tất cả' },
+            { value: 'all', label: 'Mọi kết quả' },
             { value: 'ok', label: 'Thành công' },
             { value: 'denied', label: 'Bị từ chối' },
           ]}

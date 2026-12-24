@@ -89,12 +89,14 @@ export function RealStaffApprovals() {
               </Caption>
               <Caption>{EFFECT[a.kind]}</Caption>
             </YStack>
-            <Btn size="sm" onPress={() => decide(a, true)} disabled={busy === a.id}>
-              Duyệt
-            </Btn>
-            <Btn size="sm" tone="secondary" onPress={() => decide(a, false)} disabled={busy === a.id}>
-              Từ chối
-            </Btn>
+            <XStack gap={8}>
+              <Btn size="sm" onPress={() => decide(a, true)} disabled={busy === a.id}>
+                Duyệt
+              </Btn>
+              <Btn size="sm" tone="secondary" onPress={() => decide(a, false)} disabled={busy === a.id}>
+                Từ chối
+              </Btn>
+            </XStack>
           </XStack>
         ))}
       </Surface>

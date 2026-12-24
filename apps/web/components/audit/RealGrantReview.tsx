@@ -19,7 +19,7 @@ import {
   useMe,
   useQuery,
 } from '@liver-care/ui'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { BffError } from '@/lib/client/fetch'
 import { grantReviews, reviewGrant } from '@/lib/client/grants'
@@ -35,7 +35,7 @@ const state = (g: GrantReview) =>
  * Break-glass review on the real API (M2-L13, FR-1007): reason, who, record code, never record data. Overdue = not
  * reviewed within 72 h (proposal, OQ-045). Head records the review (`access:review`); admin reads only.
  */
-export function RealGrantReview() {
+export function RealGrantReview({ tabs }: { tabs: ReactNode }) {
   const me = useMe()
   const canReview = hasPerm(me, 'access:review')
   const [pending, setPending] = useState(true)
@@ -124,6 +124,7 @@ export function RealGrantReview() {
   return (
     <>
       <XStack gap={12} flexWrap="wrap" alignItems="center">
+        {tabs}
         <Segmented
           label="Hiển thị"
           value={pending ? 'pending' : 'all'}
@@ -133,7 +134,7 @@ export function RealGrantReview() {
             { value: 'all', label: 'Tất cả' },
           ]}
         />
-        <Caption>Quá 72 giờ chưa rà soát được đánh dấu (giá trị đề xuất, chờ khoa — OQ-045).</Caption>
+        <Caption>Quá 72 giờ chưa rà soát được đánh dấu (giá trị đề xuất, chờ khoa)</Caption>
       </XStack>
       <Surface overflow="hidden">
         {list.error ? (

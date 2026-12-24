@@ -342,7 +342,7 @@ function WaitlistPanel({ patient, act }: { patient: Patient; act: (fn: () => Pro
   return (
     <YStack gap={12}>
       <SectionHead
-        title={patient.transplantedAt ? 'Biến chứng sau ghép' : 'Biến chứng trong thời gian chờ ghép'}
+        title={patient.transplantedAt ? 'Biến chứng sau ghép' : 'Biến chứng khi chờ ghép'}
         count={open.length || undefined}
         action={
           canEdit &&

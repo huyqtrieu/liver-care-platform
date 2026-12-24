@@ -1,10 +1,11 @@
 'use client'
 
 import type { PatientSummary } from '@liver-care/contracts'
-import { Caption, Chip, Notice, SearchField, SkeletonList, useQuery } from '@liver-care/ui'
+import { Caption, Notice, SearchField, SkeletonList, useQuery } from '@liver-care/ui'
 import { useEffect, useState } from 'react'
-import { XStack, YStack } from 'tamagui'
+import { YStack } from 'tamagui'
 import { apiPatients } from '@/lib/client/patients'
+import { SelectField } from './SelectField'
 
 /** GAP-28 bridge: picks the API record explicitly, while the screen around it still shows the mock patient. */
 export function RecordPicker({
@@ -12,7 +13,7 @@ export function RecordPicker({
   onSelect,
 }: {
   selected?: PatientSummary
-  onSelect: (p: PatientSummary) => void
+  onSelect: (p?: PatientSummary) => void
 }) {
   const [text, setText] = useState('')
   const [term, setTerm] = useState('')
@@ -49,13 +50,16 @@ export function RecordPicker({
               : `${total} hồ sơ`}
         </Caption>
       )}
-      <XStack gap={8} flexWrap="wrap" role="radiogroup" aria-label="Hồ sơ trên hệ thống">
+      <SelectField
+        label="Hồ sơ trên hệ thống"
+        placeholder="Chọn hồ sơ…"
+        value={selected?.id}
+        onChange={(id) => onSelect(shown.find((p) => p.id === id))}
+      >
         {shown.map((p) => (
-          <Chip key={p.id} role="radio" selected={p.id === selected?.id} onPress={() => onSelect(p)}>
-            {`${p.name} · ${p.code}`}
-          </Chip>
+          <option key={p.id} value={p.id}>{`${p.name} · ${p.code}`}</option>
         ))}
-      </XStack>
+      </SelectField>
     </YStack>
   )
 }

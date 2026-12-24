@@ -92,7 +92,7 @@ export default function TriagePage() {
               </Caption>
             )}
             {/* The other two queues of the day, one tap away */}
-            <XStack gap={4} marginLeft="auto">
+            <XStack gap={4} marginLeft={{ default: -12, md: 'auto' }}>
               {stats.data ? (
                 <Btn tone="quiet" size="sm" onPress={() => router.push('/doctor/review')}>
                   {`${stats.data.pendingDocs} kết quả chờ duyệt`}
@@ -244,7 +244,8 @@ function TriageRow({ item, first, onReview }: { item: TriageItem; first: boolean
         </YStack>
       </XStack>
 
-      <YStack width={80}>
+      {/* Phones wrap this row: the score starts under the name, the button ends at the edge. */}
+      <YStack width={{ default: 'auto', md: 80 }} marginLeft={{ default: 48, md: 0 }}>
         <ScoreValue size="cell" kind={sc?.kind} value={sc?.value} delta={delta} />
       </YStack>
 
@@ -268,7 +269,7 @@ function TriageRow({ item, first, onReview }: { item: TriageItem; first: boolean
       </YStack>
 
       {/* slot always renders so reviewed rows keep their score and stool columns aligned */}
-      <XStack width={112} justifyContent="flex-end">
+      <XStack width={112} justifyContent="flex-end" marginLeft={{ default: 'auto', md: 0 }}>
         {onReview && (
           <Btn
             tone="quiet"

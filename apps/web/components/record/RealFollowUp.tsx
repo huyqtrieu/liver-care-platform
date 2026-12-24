@@ -7,6 +7,7 @@ import {
   Caption,
   Chip,
   EmptyState,
+  FieldLabel,
   Notice,
   SectionHead,
   Segmented,
@@ -82,13 +83,14 @@ function PatientAppointments({ patientId }: { patientId: string }) {
 
   return (
     <YStack gap={12}>
-      {canBook && !adding && (
-        <XStack>
+      <XStack gap={12} alignItems="center" justifyContent="space-between">
+        <Caption>Mọi giờ hẹn là giờ Việt Nam</Caption>
+        {canBook && !adding && (
           <Btn tone="secondary" size="sm" onPress={() => setAdding(true)}>
             Hẹn lịch
           </Btn>
-        </XStack>
-      )}
+        )}
+      </XStack>
       {notice && (
         <Notice tone={notice.ok ? 'info' : 'danger'} text={notice.text} onClose={() => setNotice(undefined)} />
       )}
@@ -110,7 +112,7 @@ function PatientAppointments({ patientId }: { patientId: string }) {
             onChange={setMode}
           />
           <YStack gap={6}>
-            <Caption>Ngày (giờ Việt Nam)</Caption>
+            <FieldLabel>Ngày</FieldLabel>
             <XStack gap={6} flexWrap="wrap" role="radiogroup" aria-label="Ngày hẹn">
               {days.map((d) => (
                 <Chip key={d} role="radio" selected={d === day} onPress={() => setDay(d)}>

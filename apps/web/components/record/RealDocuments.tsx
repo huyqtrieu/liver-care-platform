@@ -28,6 +28,7 @@ import {
   Btn,
   Caption,
   EmptyState,
+  FieldLabel,
   Notice,
   Pill,
   SectionHead,
@@ -202,8 +203,8 @@ function PatientDocuments({ patient, onChanged }: { patient: PatientSummary; onC
     <YStack gap={12}>
       {hasPerm(me, 'document:upload') && (
         <XStack gap={12} flexWrap="wrap" alignItems="flex-end">
-          <YStack gap={6}>
-            <Caption>Loại tài liệu</Caption>
+          <YStack gap={6} maxWidth="100%">
+            <FieldLabel>Loại tài liệu</FieldLabel>
             <Segmented
               label="Loại tài liệu"
               options={docKindSchema.options.map((k) => ({ value: k, label: docKindLabel[k] }))}
@@ -257,32 +258,39 @@ function PatientDocuments({ patient, onChanged }: { patient: PatientSummary; onC
                       {d.mime === 'application/pdf' ? 'PDF' : 'Ảnh'}
                     </Caption>
                   </YStack>
-                  <Pill tint={TINT[r.tone]}>{r.label}</Pill>
-                  {documentStatus(d).canView && (
-                    <Btn size="sm" tone="secondary" onPress={() => view(d)} aria-label={`Xem ${docKindLabel[d.kind]}`}>
-                      Xem
-                    </Btn>
-                  )}
-                  {documentStatus(d).canRescan && hasPerm(me, 'document:approve') && (
-                    <Btn
-                      size="sm"
-                      tone="secondary"
-                      disabled={busy}
-                      onPress={() => act(() => rescanDocument(d.id), 'Đã gửi quét lại.')}
-                    >
-                      Quét lại
-                    </Btn>
-                  )}
-                  {r.canRead && hasPerm(me, 'document:approve') && (
-                    <Btn size="sm" tone="secondary" onPress={() => read(d)}>
-                      {d.ai === 'none' ? 'Đọc bằng AI' : 'Đọc lại'}
-                    </Btn>
-                  )}
-                  {r.manualEntry && hasPerm(me, 'record:edit') && (
-                    <Btn size="sm" tone="secondary" onPress={toManualEntry}>
-                      Nhập tay
-                    </Btn>
-                  )}
+                  <XStack gap={8} alignItems="center" flexWrap="wrap" flexShrink={1}>
+                    <Pill tint={TINT[r.tone]}>{r.label}</Pill>
+                    {documentStatus(d).canView && (
+                      <Btn
+                        size="sm"
+                        tone="secondary"
+                        onPress={() => view(d)}
+                        aria-label={`Xem ${docKindLabel[d.kind]}`}
+                      >
+                        Xem
+                      </Btn>
+                    )}
+                    {documentStatus(d).canRescan && hasPerm(me, 'document:approve') && (
+                      <Btn
+                        size="sm"
+                        tone="secondary"
+                        disabled={busy}
+                        onPress={() => act(() => rescanDocument(d.id), 'Đã gửi quét lại.')}
+                      >
+                        Quét lại
+                      </Btn>
+                    )}
+                    {r.canRead && hasPerm(me, 'document:approve') && (
+                      <Btn size="sm" tone="secondary" onPress={() => read(d)}>
+                        {d.ai === 'none' ? 'Đọc bằng AI' : 'Đọc lại'}
+                      </Btn>
+                    )}
+                    {r.manualEntry && hasPerm(me, 'record:edit') && (
+                      <Btn size="sm" tone="secondary" onPress={toManualEntry}>
+                        Nhập tay
+                      </Btn>
+                    )}
+                  </XStack>
                 </XStack>
                 {r.note ? (
                   <Caption color="$caution" role="status">
@@ -345,14 +353,14 @@ function ExtractionValues({ documentId, version }: { documentId: string; version
         <YStack role="list" aria-label="Giá trị AI đọc" gap={4}>
           {x.values.map((v) => (
             <XStack key={v.id} role="listitem" gap={8} alignItems="center" flexWrap="wrap">
-              <Body>{v.key in labMeta ? labMeta[v.key as LabKey].label : v.key}</Body>
+              <Body minWidth={140}>{v.key in labMeta ? labMeta[v.key as LabKey].label : v.key}</Body>
               <Body strong>{valueText(v)}</Body>
               {v.flag && (
                 <Pill tint="caution">{v.flag === 'high' ? 'Cao' : v.flag === 'low' ? 'Thấp' : 'Dương tính'}</Pill>
               )}
               {v.flags.includes('lowConfidence') && <Pill tint="caution">Đối chiếu phiếu gốc</Pill>}
-              {v.flags.includes('scoreInput') && <Pill>Dùng tính PELD/MELD</Pill>}
-              {v.decision === 'approved' && <Pill tint="stable">Đã duyệt</Pill>}
+              {v.flags.includes('scoreInput') && <Caption>Dùng tính PELD/MELD</Caption>}
+              {v.decision === 'approved' && <Caption>Đã duyệt</Caption>}
               {v.decision === 'rejected' && <Pill>Đã hủy</Pill>}
             </XStack>
           ))}
