@@ -209,6 +209,20 @@ test('no number, provider down, limit reached: each is written on the alert with
   assert.deepEqual(new Set(failed.map((f) => f.status)), new Set(['failed']))
 })
 
+test('a number that cannot be read is a fault of ours, not a person without a phone (HZ-50)', async () => {
+  const ofAnother = crypto.encrypt(s.nurse.number, `staff_users.phone_enc:${s.doctor.id}`)
+  await q('UPDATE staff_users SET phone_enc = $2 WHERE id = $1', [s.nurse.id, ofAnother])
+  const id = await raise(new Date(Date.now() - 8 * MIN))
+  await sweepAlerts(db, audit, new Date())
+  await missed()
+  await texts()
+  assert.deepEqual(numbers(), [s.doctor.number, s.head.number].sort())
+  assert.deepEqual(
+    (await errors(id)).filter((e) => e.error),
+    [{ status: 'failed', error: 'phoneUnreadable' }],
+  )
+})
+
 test('close to the limit the new level comes before repeats to the team', async () => {
   const id = await raise(new Date(Date.now() - 8 * MIN))
   await q('DELETE FROM push_tokens WHERE staff_id = ANY($1)', [[s.nurse.id, s.doctor.id]])

@@ -1,5 +1,5 @@
 import { pushText } from '@liver-care/core'
-import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, notInArray, type SQL, sql } from 'drizzle-orm'
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, notInArray, or, type SQL, sql } from 'drizzle-orm'
 import type { Db, Tx } from '../../platform/db'
 import type { Env } from '../../platform/env'
 import { PUSH_GONE, type PushMessage, type PushSender } from '../../platform/push'
@@ -157,7 +157,8 @@ export async function sendPushes({ db, env, push }: SendDeps, now: Date): Promis
           continue
         }
         const errors = mine.flatMap(({ result }) => (result.ok ? [] : [result]))
-        const worst = errors.find((e) => e.retry) ?? errors[0]
+        // A phone without the app must not hide a fault somebody can repair.
+        const worst = errors.find((e) => e.retry) ?? errors.find((e) => !e.gone) ?? errors[0]
         const final = await db.transaction(async (tx) => {
           const over = await failed(tx, d, now, worst.code, worst.retry)
           if (over) await smsInstead(tx, d)
@@ -191,8 +192,8 @@ export async function readReceipts({ db, push }: SendDeps, now: Date): Promise<n
           await finish(db, d.id, now, 'accepted', 'noReceipt')
         else await update(db, d.id, { dueAt: new Date(now.getTime() + RECEIPT_AFTER_MS) })
       } else {
-        const [first] = known.flatMap((k) => (k.receipt && !k.receipt.ok ? [k.receipt.code] : []))
-        await giveUp(db, d, now, 'failed', first)
+        const errors = known.flatMap((k) => (k.receipt && !k.receipt.ok ? [k.receipt] : []))
+        await giveUp(db, d, now, 'failed', (errors.find((e) => !e.gone) ?? errors[0]).code)
         // The history says "handed over" from the first answer; this line corrects it.
         tally.add(d, false)
       }
@@ -205,11 +206,15 @@ export async function readReceipts({ db, push }: SendDeps, now: Date): Promise<n
 
 /** How long a failed send keeps the monitoring red: long enough to be seen, then gone. Technical value, a proposal. */
 const FAILED_FOR_MS = 30 * MIN
+/** More tries than this, about two minutes, are an outage and no hiccup. Technical value, a proposal. */
+const HICCUP_TRIES = 3
 
 /**
  * Sends in trouble, for `ops:alert-health` and `GET /health/alerts` (M5-L11, M5-R6; HZ-50). `late`: should have gone out
- * long ago, `lateAlerts` those of danger alerts. `failedAlerts`: the provider or our settings refused a danger alert for
- * good. Not counted: our own SMS limit, and phones or numbers a person does not have; IT cannot repair those.
+ * long ago, `lateAlerts` those of danger alerts. `failedAlerts`: danger alerts the provider or our settings refused, or
+ * that do not get out try after try. Those are never late, because each try moves `dueAt`, and they count too when staff
+ * took the alert meanwhile. Not counted: our own SMS limit, and phones or numbers a person does not have; IT cannot
+ * repair those.
  */
 export async function sendTrouble(db: Db, now: Date, lateAfterSec: number) {
   const n = (where: SQL | undefined) => sql<number>`count(*) filter (where ${where})`.mapWith(Number)
@@ -218,14 +223,21 @@ export async function sendTrouble(db: Db, now: Date, lateAfterSec: number) {
     lte(deliveries.dueAt, new Date(now.getTime() - lateAfterSec * 1000)),
   )
   const alert = eq(notifications.kind, 'dangerAlert')
-  const refused = and(
-    eq(deliveries.status, 'failed'),
-    gt(deliveries.finishedAt, new Date(now.getTime() - FAILED_FOR_MS)),
-    notInArray(deliveries.error, ['limit', PUSH_GONE]),
-  )
+  const refused = and(eq(deliveries.status, 'failed'), notInArray(deliveries.error, ['limit', PUSH_GONE]))
+  const triedInVain = and(inArray(deliveries.status, ['pending', 'dropped']), gt(deliveries.attempts, HICCUP_TRIES))
   const [counts] = await db
-    .select({ late: n(late), lateAlerts: n(and(late, alert)), failedAlerts: n(and(refused, alert)) })
+    .select({ late: n(late), lateAlerts: n(and(late, alert)), failedAlerts: n(and(or(refused, triedInVain), alert)) })
     .from(deliveries)
     .innerJoin(notifications, eq(notifications.id, deliveries.notificationId))
+    // Asked every few seconds: only open and recent rows, not the history of years.
+    .where(
+      or(
+        eq(deliveries.status, 'pending'),
+        and(
+          inArray(deliveries.status, ['failed', 'dropped']),
+          gt(deliveries.finishedAt, new Date(now.getTime() - FAILED_FOR_MS)),
+        ),
+      ),
+    )
   return counts
 }

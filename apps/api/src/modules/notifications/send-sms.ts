@@ -60,6 +60,10 @@ export async function sendAlertSms({ db, env, sms, crypto }: SmsDeps, now: Date)
         continue
       }
       const phone = staffId && phones.get(staffId)
+      if (phone === null) {
+        await stop(d, 'failed', 'phoneUnreadable')
+        continue
+      }
       if (!phone) {
         await stop(d, 'unreachable', 'noPhone')
         continue

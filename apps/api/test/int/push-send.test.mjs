@@ -208,6 +208,35 @@ test('provider down: tried again later and later, then given up; one worker gone
   assert.equal((await delivery(second)).status, 'accepted')
 })
 
+test('two phones, one without the app: the fault that can be repaired is the one noted (HZ-50)', async () => {
+  const [gone, refused] = ['DeviceNotRegistered', 'InvalidCredentials'].map((code) => ({
+    ok: false,
+    code,
+    gone: code === 'DeviceNotRegistered',
+    retry: false,
+  }))
+  await phone(nurse)
+  await phone(nurse)
+  const id = await notice(await alert(), nurse)
+  await pass({ send: async () => [gone, refused] })
+  assert.deepEqual([(await delivery(id)).status, (await delivery(id)).error], ['failed', 'InvalidCredentials'])
+
+  await phone(nurse)
+  const second = await notice(await alert(), nurse)
+  await pass({ send: async () => [1, 2].map((n) => ({ ok: true, ticket: `t${n}` })) })
+  await receipts(
+    {
+      receipts: async () =>
+        new Map([
+          ['t1', gone],
+          ['t2', refused],
+        ]),
+    },
+    now + 16 * MIN,
+  )
+  assert.deepEqual([(await delivery(second)).status, (await delivery(second)).error], ['failed', 'InvalidCredentials'])
+})
+
 test('Expo: batches of 100, the agreed payload and nothing else; a phone without the app is forgotten', async () => {
   const alertId = await alert()
   const gone = await staff()

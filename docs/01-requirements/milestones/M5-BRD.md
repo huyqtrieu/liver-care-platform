@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.6 |
+| Phiên bản | 1.7 |
 | Ngày | 2026-12-24 |
 | Nguồn | [BRD](../BRD.md) 2.11 mục 13.2, [SRS](../SRS.md) 2.15 (3.2.2, 3.2.12, 3.2.19 FR-1702, 4, 4.1e, 6.4, 6.7, 6.8), [MOSCOW-PROPOSAL](../MOSCOW-PROPOSAL.md) (đề xuất, chờ OQ-076), [ARCHITECTURE](../../02-architecture/ARCHITECTURE.md) 1.38 (ADR-012, ADR-013, ADR-017), [HAZARD-LOG](../../04-quality/HAZARD-LOG.md) 1.60, [PROTOTYPE-GAPS](../../04-quality/PROTOTYPE-GAPS.md) 1.35, [OPEN-QUESTIONS](../../decisions/OPEN-QUESTIONS.md) 1.24, `tasks/plan.md` mục M5, `spec/capability-map-m5.md` bản 2 (chủ dự án duyệt 2026-12-24) |
 | Phụ thuộc milestone | M2 (phiên, quyền, liên kết), M3 (sự kiện `lab.approved.v1`, `document.scanned.v1`), M4 (lịch hẹn, `appointment.statusChanged.v1`): đều đã có ở `main` (`3eb2412`) |
@@ -19,6 +19,7 @@
 | 1.4 | 2026-12-24 | Nhóm phát triển | Merge L1…L14 vào `develop`: chạy lại tiêu chí a–f, i; OQ-097 cũ của M5 đổi thành OQ-106 vì trùng mã; gỡ các spec đã làm xong. Không đổi phạm vi, quyết định hay cổng. |
 | 1.5 | 2026-12-24 | Nhóm phát triển | Thêm nhóm C (R0…R7): giảm rủi ro HZ-48…HZ-53. Chủ dự án duyệt làm và merge phần không cần G1 trước G1. Không đổi tiêu chí thoát hay cổng. |
 | 1.6 | 2026-12-24 | Nhóm phát triển | Mục 11: ghi trạng thái nhóm B (có mã, chưa merge, chờ G1) và kết quả review mã. Không đổi phạm vi, quyết định hay cổng. |
+| 1.7 | 2026-12-24 | Nhóm phát triển | Mục 11: kết quả review R5, R6. Không đổi phạm vi, quyết định hay cổng. |
 
 ## Thuật ngữ
 
@@ -567,6 +568,6 @@ Review mã nhóm C một lượt: 8 lỗi (1 nặng: gửi báo cáo trước kh
 
 **Review mã:** mỗi phần một lượt, người soát độc lập với người viết: L1…L5, L6a…L7b, L8…L13 (12 lỗi), L15…L19 (12 lỗi); mọi lỗi được xác nhận đã sửa và chạy lại test. Lỗi nặng nhất: `.gitignore` chặn trang chi tiết báo cáo trên web nên trang không nằm trong git; đã sửa.
 
-**R5, R6 (2026-12-24): có mã trên `feat/m5-risk-b`, không merge trước G1.** R5: nhóm B theo ADR-019, `check-vendors` không thêm dòng nào. R6: `alert-health.test.mjs`. Nhánh này là bản cuối của nhóm B, thay `feat/m5-group-b-review-fixes`.
+**R5, R6 (2026-12-24): có mã trên `feat/m5-risk-b`, không merge trước G1.** R5: nhóm B theo ADR-019, `check-vendors` không thêm dòng nào. R6: `alert-health.test.mjs`. Nhánh này là bản cuối của nhóm B, thay `feat/m5-group-b-review-fixes`. Review (2026-12-24, người soát độc lập): R5 không lỗi; R6 có 5 lỗ hổng làm giám sát báo ổn sai hoặc chậm dần, đã sửa và có test. Còn chờ chủ dự án: có cần cách khai "cố ý chưa bật push" cho production trước G3 không.
 
 **L20 chưa làm:** chờ G1, rồi chạy lại a–i trên `main`.

@@ -56,6 +56,14 @@ const notice = async () => {
   )
   return n.id
 }
+/** News that is no alert: monitoring from outside stays quiet about it. */
+const otherNotice = async () => {
+  const [n] = await q(
+    "INSERT INTO notifications (kind, source, staff_id, patient_id, target_id) VALUES ('resultsReady', $1, $2, $3, $3) RETURNING id",
+    [`event:${randomUUID()}`, nurse, patient],
+  )
+  return n.id
+}
 const problems = async (limits = {}) => (await alertHealth(db, now, { ...LIMITS, ...limits })).problems
 const path = (env = {}) => alertPathProblems(db, { ...ENV, ...env }, now)
 
@@ -92,7 +100,7 @@ beforeEach(async () => {
   await beat('alerts.sweep', 5)
   await beat('queues', 5, 0)
   await beat('notifications', 5)
-  await q('UPDATE notification_deliveries SET finished_at = now(), status = $1', ['dropped'])
+  await q('UPDATE notification_deliveries SET finished_at = now(), status = $1', ['delivered'])
 })
 afterEach(async () => {
   await q('ROLLBACK')
@@ -224,6 +232,47 @@ test('a provider that refuses danger alerts is heard of; a person without a phon
     assert.ok((await path()).includes('notifications:failed'), error)
     await q('ROLLBACK TO SAVEPOINT one')
   }
+})
+
+test('an outage is heard of during the tries, and still after staff took the alert (M5-R6, HZ-50)', async () => {
+  const tried = async (status, attempts, sec, id) =>
+    q(
+      "INSERT INTO notification_deliveries (notification_id, channel, status, attempts, due_at, finished_at) VALUES ($1, 'sms', $2, $3, $4, $5)",
+      [id ?? (await notice()), status, attempts, ago(sec), status === 'pending' ? null : ago(sec)],
+    )
+  await tried('pending', 3, -60)
+  await tried('dropped', 3, 60)
+  await tried('dropped', 4, 31 * 60)
+  await tried('accepted', 5, 60)
+  await tried('pending', 4, -60, await otherNotice())
+  assert.deepEqual(await problems(), [])
+  for (const [status, sec] of [
+    ['pending', -60],
+    ['dropped', 60],
+  ]) {
+    await q('SAVEPOINT one')
+    await tried(status, 4, sec)
+    assert.deepEqual(await problems(), ['notifications:failed'], status)
+    await q('ROLLBACK TO SAVEPOINT one')
+  }
+})
+
+test('from outside only danger alerts count, late or refused; other news does not (M5-R6)', async () => {
+  const quiet = await path()
+  const news = async (id, status, error) =>
+    q(
+      "INSERT INTO notification_deliveries (notification_id, channel, status, error, due_at, finished_at) VALUES ($1, 'push', $2, $3, $4, $5)",
+      [id, status, error, ago(301), error && ago(60)],
+    )
+  await news(await otherNotice(), 'pending', null)
+  await news(await otherNotice(), 'failed', 'noAnswer')
+  assert.deepEqual(await path(), quiet)
+  assert.deepEqual(await problems(), ['notifications:late'])
+  await news(await notice(), 'pending', null)
+  assert.deepEqual(
+    (await path()).filter((p) => !quiet.includes(p)),
+    ['notifications:late'],
+  )
 })
 
 test('monitoring hears of a missing policy or rule set before the first danger report, once families can report', async () => {

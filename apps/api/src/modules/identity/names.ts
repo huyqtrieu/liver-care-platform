@@ -43,14 +43,14 @@ export async function caregiverContact(
 
 /**
  * Mobile numbers of staff for the SMS of a danger alert (M5-L19). For the sender's memory only: never into a log, an event
- * or an audit row. Without one, or with one that cannot be read, the person is left out.
+ * or an audit row. Without one the person is left out; null: there is one that cannot be read.
  */
 export async function staffPhones(
   db: Pick<Db, 'select'>,
   crypto: Pick<FieldCrypto, 'decrypt'>,
   ids: string[],
-): Promise<Map<string, string>> {
-  const found = new Map<string, string>()
+): Promise<Map<string, string | null>> {
+  const found = new Map<string, string | null>()
   if (!ids.length) return found
   const rows = await db
     .select({ id: staffUsers.id, phoneEnc: staffUsers.phoneEnc })
@@ -61,6 +61,7 @@ export async function staffPhones(
       if (phoneEnc) found.set(id, crypto.decrypt(phoneEnc, `staff_users.phone_enc:${id}`))
     } catch (err) {
       log.error(`staff_users.phone_enc unreadable: ${describeError(err)}`)
+      found.set(id, null)
     }
   return found
 }
