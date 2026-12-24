@@ -28,11 +28,13 @@ export function RealStaffApprovals() {
   const list = useQuery(() => staffApprovals())
   const [busy, setBusy] = useState<string>()
   const [error, setError] = useState<string>()
+  const [unsent, setUnsent] = useState<string>()
   const decide = async (a: StaffApproval, approve: boolean) => {
     setBusy(a.id)
     setError(undefined)
     try {
-      await decideApproval(a.id, approve)
+      const result = await decideApproval(a.id, approve)
+      if (result?.link === 'failed') setUnsent(a.target.name)
       list.setData({ data: (list.data?.data ?? []).filter((x) => x.id !== a.id) })
     } catch (e) {
       setError(
@@ -46,10 +48,19 @@ export function RealStaffApprovals() {
       setBusy(undefined)
     }
   }
+  // Kept when the last request leaves the list: the head still has to tell an admin.
+  const unsentNotice = unsent && (
+    <Notice
+      tone="caution"
+      text={`${unsent}: Đã duyệt, chưa gửi được link. Quản trị có thể gửi lại.`}
+      onClose={() => setUnsent(undefined)}
+    />
+  )
   if (list.loading || !list.data?.data.length)
-    return list.error ? <Notice text={list.error} onRetry={list.reload} /> : null
+    return list.error ? <Notice text={list.error} onRetry={list.reload} /> : unsentNotice || null
   return (
     <YStack gap={10}>
+      {unsentNotice}
       <SectionHead title="Chờ trưởng khoa duyệt" count={list.data.data.length} />
       {error && <Notice text={error} onClose={() => setError(undefined)} />}
       <Surface overflow="hidden">

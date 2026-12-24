@@ -42,7 +42,7 @@ export default function InviteStaff() {
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
-  const [sent, setSent] = useState<{ name: string; token?: string; waiting?: boolean }>()
+  const [sent, setSent] = useState<{ name: string; token?: string; waiting?: boolean; unsent?: boolean }>()
 
   const user = username ?? suggestUsername(name)
   const errors = {
@@ -60,7 +60,7 @@ export default function InviteStaff() {
     try {
       if (REAL_AUTH) {
         const r = await inviteStaff({ name, title: title || undefined, username: user, phone, role })
-        return setSent({ name, waiting: r.status === 'pendingApproval' })
+        return setSent({ name, waiting: r.status === 'pendingApproval', unsent: r.status === 'sendFailed' })
       }
       const r = await api.inviteStaff({
         name,
@@ -96,11 +96,13 @@ export default function InviteStaff() {
               {/* [mock] a real backend sends this link only by SMS to the invitee; the admin never sees it.
                   Client navigation keeps the in-memory invite; pasting the URL (full reload) would lose it. */}
               <Notice
-                tone="info"
+                tone={sent.unsent ? 'caution' : 'info'}
                 text={
                   sent.waiting
                     ? `Đã tạo lời mời cho ${sent.name}. Liên kết kích hoạt được gửi sau khi trưởng khoa duyệt.`
-                    : `Đã gửi lời mời đến ${sent.name}.`
+                    : sent.unsent
+                      ? `Đã tạo tài khoản cho ${sent.name} nhưng chưa gửi được link kích hoạt. Mở dòng của người này trong danh sách và bấm "Gửi lại link".`
+                      : `Đã gửi lời mời đến ${sent.name}.`
                 }
                 action={
                   sent.token
