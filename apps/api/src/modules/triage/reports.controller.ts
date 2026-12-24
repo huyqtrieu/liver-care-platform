@@ -9,6 +9,7 @@ import {
   symptomReportParamsSchema,
   symptomReportQuerySchema,
   symptomReportSchema,
+  symptomReviewBodySchema,
 } from '@liver-care/contracts'
 import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query, Req } from '@nestjs/common'
 import { createZodDto, ZodSerializerDto } from 'nestjs-zod'
@@ -20,6 +21,7 @@ import { ReportsService } from './reports.service'
 class ReportParams extends createZodDto(symptomReportParamsSchema) {}
 class ReportQuery extends createZodDto(symptomReportQuerySchema) {}
 class PageQuery extends createZodDto(pageQuerySchema) {}
+class ReviewBody extends createZodDto(symptomReviewBodySchema) {}
 class CreateReportBody extends createZodDto(createSymptomReportBodySchema) {}
 
 @Controller()
@@ -63,5 +65,14 @@ export class ReportsController {
     @Headers('x-activity') activity?: string,
   ): Promise<SymptomQueue> {
     return this.reports.queue(req.user, req.dbNow, query, activity === 'passive')
+  }
+
+  /** POST /v1/symptom-reports/:id/review (FR-205, FR-1207, D-14). */
+  @RequirePerm('symptom:review')
+  @Post('symptom-reports/:id/review')
+  @HttpCode(200)
+  @ZodSerializerDto(symptomReportSchema)
+  review(@Param() { id }: ReportParams, @Body() body: ReviewBody, @Req() req: AuthedRequest): Promise<SymptomReport> {
+    return this.reports.review(req.user, req.dbNow, id, body)
   }
 }

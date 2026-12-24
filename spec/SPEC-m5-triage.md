@@ -1,6 +1,6 @@
 # Spec: m5-triage — Nhận báo cáo, phân loại ở server, hàng chờ (M5-L6a, L6b, L7a, L7b) — V1
 
-Status: approved (chủ dự án, 2026-12-24)
+Status: implemented (duyệt 2026-12-24; L6a…L7b trên chuỗi nhánh `feat/m5-l*`, ký duyệt an toàn chờ khoa)
 
 Nguồn: [M5-BRD](../docs/01-requirements/milestones/M5-BRD.md) 1.2 mục 6 (D-02…D-07, D-14, D-17, D-19…D-22, D-33) và mục 7;
 [SPEC-m5-alerts](./SPEC-m5-alerts.md) (đã hiện thực); SRS FR-201…FR-205, FR-209, 4, 4.1e, 5.2, 6.4, 6.7; ADR-013, ADR-017;
@@ -25,8 +25,7 @@ apps/api/src/modules/triage/
   classify.ts                                  chọn bộ luật theo môi trường, gọi triage()            (L6a)
   reports.service.ts, reports.controller.ts    nộp, lịch sử, hàng chờ, xử lý                         (L6b, L7a, L7b)
   alert-detail.service.ts, .controller.ts      GET /alerts/:id, GET /alerts/summary                  (L7a)
-  kpi.ts                                       lệnh ops:alert-kpi                                    (L7b)
-apps/api/src/modules/alerts/                   facade alertsOfReports; khóa ngoại report_id          (L6b, L7a)
+apps/api/src/modules/alerts/                   facade alertsOfReports; khóa ngoại report_id; kpi.ts   (L6b, L7a, L7b)
 apps/api/src/modules/identity, patients        facade đọc người gửi và liên hệ khẩn cấp              (L7a)
 apps/api/test/int/triage-*.test.mjs
 ```

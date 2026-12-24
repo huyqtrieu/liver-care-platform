@@ -1,24 +1,27 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import {
   idempotencyHeaderSchema,
   type pageQuerySchema,
   type SymptomQueue,
   type SymptomReport,
   type SymptomReportList,
+  type symptomReviewBodySchema,
 } from '@liver-care/contracts'
+import { symptomReviewedEvent } from '@liver-care/contracts/events'
 import { can, type Me, type Perm } from '@liver-care/core'
 import { ForbiddenException, Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common'
 import { and, asc, count, desc, eq, type SQL, sql } from 'drizzle-orm'
 import type { z } from 'zod'
-import { invalid, notFound } from '../../common/errors'
+import { invalid, invalidTransition, notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
+import { publish } from '../../platform/outbox'
 import { scopeFilter } from '../access'
-import { type AlertOfReport, alertsOfReports, raiseAlert } from '../alerts'
+import { type AlertOfReport, alertsOfReports, raiseAlert, resolveAlert } from '../alerts'
 import { patientCards } from '../patients'
 import { classify, type ReportBody } from './classify'
-import { symptomReports } from './schema'
+import { symptomReports, symptomReviews } from './schema'
 
 export type ReportRow = typeof symptomReports.$inferSelect
 type Page = z.output<typeof pageQuerySchema>
@@ -166,6 +169,62 @@ export class ReportsService {
     })
     if (!passive) await this.viewed(me, 'symptom.queue', data.length)
     return { data, pagination }
+  }
+
+  /**
+   * Staff dealt with a report (FR-205, D-14): closes it and its alert together. An alert nobody acknowledged refuses
+   * (D-04). `khongLienLacDuoc` is written down and leaves everything open: the family has not been reached (HZ-68).
+   */
+  async review(
+    me: Me,
+    now: Date,
+    id: string,
+    { outcome }: z.output<typeof symptomReviewBodySchema>,
+  ): Promise<SymptomReport> {
+    const [found] = await this.db.select().from(symptomReports).where(eq(symptomReports.id, id))
+    const teamId = found && (await patientCards(this.db, [found.patientId])).get(found.patientId)?.teamId
+    const actor = actorOf(me)
+    const about = { category: 'edit' as const, action: 'symptom.review', targetId: id, patientId: found?.patientId }
+    if (!found || !teamId || !can(me, 'symptom:review', { id: found.patientId, teamId }, now)) {
+      await this.audit.record(this.db, { ...about, actor, outcome: 'denied' })
+      throw notFound()
+    }
+    // Report first, then alert: acknowledging and the sweep lock the alert only, so nobody waits in a circle.
+    const result = await this.db.transaction(async (tx) => {
+      const [row] = await tx.select().from(symptomReports).where(eq(symptomReports.id, id)).for('update')
+      if (row.status === 'reviewed') return row
+      const alert = (await alertsOfReports(tx, [id])).get(id)
+      if (alert?.status === 'open') return 'open'
+      if (alert && !outcome) throw invalid('outcome', 'required', 'A report with a danger alert needs an outcome')
+      await tx.insert(symptomReviews).values({ reportId: id, by: me.id, at: now, outcome })
+      await this.audit.record(tx, { ...about, actor, outcome: 'ok', reason: `outcome:${outcome ?? 'none'}` })
+      if (outcome === 'khongLienLacDuoc') return row
+      await resolveAlert(tx, this.audit, { reportId: id, me, now })
+      const [reviewed] = await tx
+        .update(symptomReports)
+        .set({ status: 'reviewed', reviewedBy: me.id, reviewedAt: now })
+        .where(eq(symptomReports.id, id))
+        .returning()
+      await publish(tx, symptomReviewedEvent, {
+        id: randomUUID(),
+        type: 'symptom.reviewed.v1',
+        version: 1,
+        occurredAt: now.toISOString(),
+        aggregateId: id,
+        // A report is reviewed once.
+        aggregateVersion: 1,
+        patientId: row.patientId,
+        actor: { kind: actor.kind, id: me.id },
+        correlationId: id,
+        payload: { reportId: id },
+      })
+      return reviewed
+    })
+    if (result === 'open') {
+      await this.audit.record(this.db, { ...about, actor, outcome: 'denied', reason: 'alert:open' })
+      throw invalidTransition()
+    }
+    return toReport(result, (await alertsOfReports(this.db, [id])).get(id))
   }
 
   private async page(where: SQL | undefined, { page, pageSize }: Page, order: SQL[]) {

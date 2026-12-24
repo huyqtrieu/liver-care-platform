@@ -15,8 +15,8 @@ L1 ∥ L2 → L3 → L4 → L5 → review (`feat/m5-alerts-review-fixes`). Tiế
 - [x] M5-L6a Bảng triage, phiên bản bộ luật, phân loại
 - [x] M5-L6b `POST /v1/patients/:id/symptoms`
 - [x] M5-L7a Hàng chờ, lịch sử, chi tiết cảnh báo, summary
-- [ ] M5-L7b Xử lý báo cáo, KPI
+- [x] M5-L7b Xử lý báo cáo, KPI
 
-L6a → L6b → L7a → L7b.
+L6a → L6b → L7a → L7b. Tiếp: spec màn nhân viên (L8a…L9b), L11, L12.
 
 Kiểm mỗi task: `pnpm typecheck && pnpm test && pnpm lint`; thêm `pnpm --filter @liver-care/api test:int` từ L3.
