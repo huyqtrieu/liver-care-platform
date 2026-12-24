@@ -28,7 +28,7 @@ export type PickedFile = { uri: string; name: string; mime: UploadMime; size: nu
 const UPLOAD_TIMEOUT_MS = 180_000
 
 // NFR-032 needs a fresh UUID per upload; Hermes may lack crypto.randomUUID, uniqueness is all the key needs.
-const idempotencyKey = () =>
+export const idempotencyKey = () =>
   globalThis.crypto?.randomUUID?.() ??
   'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
     const r = (Math.random() * 16) | 0

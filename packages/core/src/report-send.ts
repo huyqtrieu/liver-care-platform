@@ -9,14 +9,27 @@ export type SendState = 'sending' | 'stored' | 'notStored' | 'unknown'
 
 /** Statuses the server answers before it stores anything. Every other failure may have been stored. */
 const NOT_STORED = new Set([400, 401, 403, 404, 429, 503])
-export const sendFailure = (e: { status?: number }): 'notStored' | 'unknown' =>
-  e.status !== undefined && NOT_STORED.has(e.status) ? 'notStored' : 'unknown'
+/** `maybeStored`: an earlier try of the same report got no answer, so a refusal now says nothing about that one. */
+export const sendFailure = (e: { status?: number }, maybeStored = false): 'notStored' | 'unknown' =>
+  !maybeStored && e.status !== undefined && NOT_STORED.has(e.status) ? 'notStored' : 'unknown'
 
 export const sendStateText: Record<SendState, string> = {
   sending: 'Đang gửi…',
   stored: 'Đã gửi tới hệ thống của khoa, chưa có người xem.',
   notStored: 'Chưa gửi được. Khoa CHƯA nhận báo cáo này.',
   unknown: 'Chưa rõ đã gửi được chưa. Bấm gửi lại: nếu đã nhận rồi, hệ thống không ghi thêm lần nữa.',
+}
+
+/** Where a stored report stands. "Đã xem" and "đã xử lý" only from what the server recorded (HZ-03). */
+export function receiptText(
+  r: Pick<SymptomReport, 'acknowledgedAt' | 'handledAt' | 'noSymptoms'>,
+  when: (iso: string) => string,
+): string {
+  if (r.handledAt) return `Khoa đã xử lý lúc ${when(r.handledAt)}.`
+  if (r.acknowledgedAt) return `Khoa đã xem lúc ${when(r.acknowledgedAt)}.`
+  // FR-204: it never enters the review queue, so waiting for somebody to read it would be a false hope.
+  if (r.noSymptoms) return 'Đã lưu trong hồ sơ. Báo cáo không có triệu chứng không vào danh sách chờ của khoa.'
+  return sendStateText.stored
 }
 
 /** What to do now. `safety` = no result to trust: show the 115 signs and the call button instead of a severity. */

@@ -26,7 +26,7 @@ export default function PatientTabs() {
   if (next !== '/patient') return <Redirect href={next} />
 
   return (
-    <DemoDataBanner>
+    <DemoDataBanner hidden={path === '/patient/symptoms' || path === '/patient/record/emergency'}>
       <Tabs
         // Remount on record switch so no screen keeps showing the previous patient's data.
         key={me.patientId}

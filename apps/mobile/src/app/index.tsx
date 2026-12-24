@@ -1,13 +1,14 @@
-import { api, demo, RateLimitedError, signInNotice } from '@liver-care/core'
+import { api, contacts, demo, RateLimitedError, signInNotice } from '@liver-care/core'
 import { AppLogo, Body, Btn, Caption, DemoPicker, Notice, TextField, Title, useMe } from '@liver-care/ui'
-import { Redirect, router } from 'expo-router'
-import { useState } from 'react'
+import { Redirect, router, useFocusEffect } from 'expo-router'
+import { useCallback, useState } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { YStack } from 'tamagui'
 import { requestOtp } from '@/lib/api/auth'
 import { REAL_API } from '@/lib/api/mode'
 import { OtpSupport } from '@/lib/OtpSupport'
 import { Page } from '@/lib/Page'
+import { takeUnsent } from '@/lib/report/unsent'
 import { demoAccounts, demoStaff, nextRoute, webOnly } from '@/lib/session'
 
 // [mock] Demo accounts never ship: only in dev builds or a build made with EXPO_PUBLIC_DEMO=1.
@@ -30,6 +31,14 @@ export default function SignIn() {
   const [error, setError] = useState<string>()
   const [notice, setNotice] = useState<string>()
   const { digits, shown } = national(phone)
+  useFocusEffect(
+    useCallback(() => {
+      if (takeUnsent())
+        setNotice(
+          `Phiên đăng nhập hết hạn khi đang gửi báo cáo triệu chứng. Báo cáo đó có thể CHƯA tới khoa. Có dấu hiệu nặng thì gọi ${contacts.emergency} hoặc khoa ${contacts.department}; đăng nhập lại để ghi lại.`,
+        )
+    }, []),
+  )
 
   // Admin and DPO are signed out by the handler below; never route them in.
   if (me && !webOnly(me)) return <Redirect href={nextRoute(me)} />

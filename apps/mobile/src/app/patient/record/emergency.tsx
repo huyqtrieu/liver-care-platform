@@ -2,7 +2,9 @@ import { api, contacts, emergencySigns } from '@liver-care/core'
 import { Body, Btn, Caption, Heading, SeverityTag, Skeleton, Surface, useQuery } from '@liver-care/ui'
 import { Linking } from 'react-native'
 import { XStack, YStack } from 'tamagui'
+import { REAL_API } from '@/lib/api/mode'
 import { Page } from '@/lib/Page'
+import { RealEmergency } from '@/lib/report/EmergencyHelp'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { usePid } from '@/lib/session'
 import { isChild } from '@/lib/who'
@@ -18,6 +20,10 @@ const signs = (list: string[]) => (
 )
 
 export default function Emergency() {
+  return REAL_API ? <RealEmergency /> : <MockEmergency />
+}
+
+function MockEmergency() {
   const pid = usePid()
   const q = useQuery(() => api.patient(pid), [pid])
   const p = q.data

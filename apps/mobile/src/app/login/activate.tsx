@@ -201,7 +201,14 @@ function RealConsent() {
       onAccept={accept}
       onLater={() => realLogout().then(() => router.replace('/'))}
     >
-      <CallDepartment text="Trẻ có dấu hiệu nặng? Gọi khoa ngay, không cần đồng ý trước." />
+      <CallDepartment text="Trẻ có dấu hiệu nặng? Gọi khoa, xem hướng dẫn hoặc ghi triệu chứng ngay, không cần đồng ý trước.">
+        <Btn tone="secondary" onPress={() => router.push('/login/emergency')}>
+          Hướng dẫn khẩn cấp
+        </Btn>
+        <Btn tone="secondary" onPress={() => router.push('/login/report')}>
+          Ghi triệu chứng
+        </Btn>
+      </CallDepartment>
     </ConsentForm>
   )
 }

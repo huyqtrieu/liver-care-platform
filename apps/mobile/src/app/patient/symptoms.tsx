@@ -1,6 +1,5 @@
 import {
   api,
-  appetiteLabel,
   contacts,
   fmt,
   type GrowthEntry,
@@ -9,7 +8,6 @@ import {
   symptomLabel,
   triage,
   type UrineAmount,
-  urineLabel,
 } from '@liver-care/core'
 import {
   Body,
@@ -33,28 +31,23 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { Linking } from 'react-native'
 import { XStack, YStack } from 'tamagui'
+import { REAL_API } from '@/lib/api/mode'
 import { CheckCircle } from '@/lib/CheckCircle'
 import { Page } from '@/lib/Page'
 import { pickPhotos } from '@/lib/pickPhotos'
+import { appetiteOptions, dangerKeys, postTransplantKeys, symptoms, urineOptions } from '@/lib/report/options'
+import { RealReport } from '@/lib/report/RealReport'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { useCan, usePid } from '@/lib/session'
 import { isChild, isSelf, who, whoTitle } from '@/lib/who'
 
-// Urine amount has its own control, so the plain "tiểu ít" chip is not repeated.
-const symptoms = (Object.keys(symptomLabel) as SymptomKey[]).filter((k) => k !== 'nuocTieuIt')
-// Signs that send the patient to hospital in triage; their chips read red.
-const dangerKeys: SymptomKey[] = ['xuatHuyet', 'lomo', 'luLan', 'khoTho', 'quenThuoc', 'phanBac']
-// Only relevant after a transplant.
-const postTransplantKeys: SymptomKey[] = ['vetMo', 'tieuChay', 'quenThuoc']
-const urineOptions = (Object.keys(urineLabel) as UrineAmount[]).map((value) => ({ value, label: urineLabel[value] }))
-const appetiteOptions = (Object.keys(appetiteLabel) as NonNullable<GrowthEntry['appetite']>[]).map((value) => ({
-  value,
-  label: appetiteLabel[value],
-}))
-
 type Sent = { at: string; state: 'sending' | 'sent' | 'failed' }
 
 export default function SymptomReport() {
+  return REAL_API ? <RealReport /> : <MockReport />
+}
+
+function MockReport() {
   const pid = usePid()
   // UX gate for deep links (the FAB is hidden for view-only); api.submitReport's guard is the real check.
   const canReport = useCan('symptom:report')
