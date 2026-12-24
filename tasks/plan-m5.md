@@ -12,7 +12,7 @@ và trạng thái. Mỗi task một nhánh `feat/m5-l<n>-…` xếp chồng, m�
 
 L1 ∥ L2 → L3 → L4 → L5 → review (`feat/m5-alerts-review-fixes`). Tiếp theo `spec/SPEC-m5-triage.md` (duyệt 2026-12-24):
 
-- [ ] M5-L6a Bảng triage, phiên bản bộ luật, phân loại
+- [x] M5-L6a Bảng triage, phiên bản bộ luật, phân loại
 - [ ] M5-L6b `POST /v1/patients/:id/symptoms`
 - [ ] M5-L7a Hàng chờ, lịch sử, chi tiết cảnh báo, summary
 - [ ] M5-L7b Xử lý báo cáo, KPI
