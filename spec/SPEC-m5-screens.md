@@ -1,6 +1,6 @@
 # Spec: m5-screens — Màn nhân viên và màn gia đình trên API thật (M5-L8a…L10b) — V1
 
-Status: in progress (chủ dự án đặt mục tiêu làm liền M5 ngày 2026-12-24; không dừng chờ duyệt từng spec)
+Status: implemented (2026-12-24)
 
 Nguồn: [M5-BRD](../docs/01-requirements/milestones/M5-BRD.md) 1.2 mục 6 (D-04, D-06, D-13…D-22, D-33) và mục 7 (L8a…L10b);
 [SPEC-m5-triage](./SPEC-m5-triage.md); FR-201…FR-206, FR-1202, FR-1702; HZ-01, HZ-03, HZ-22, HZ-40, HZ-42, HZ-52, HZ-60,

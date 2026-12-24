@@ -11,7 +11,7 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
-| 1.37 | 2026-12-24 | Nhóm phát triển | M5-L10b, M5-L13: cập nhật phần đã làm của GAP-02, GAP-03, GAP-11, GAP-28. |
+| 1.37 | 2026-12-24 | M5-L10b, M5-L13: cập nhật phần đã làm của GAP-02, GAP-03, GAP-11, GAP-28. |
 | 1.36 | 2026-12-24 | M5-L6b: đóng GAP-30 (contract và endpoint nộp báo cáo). |
 | 1.35 | 2026-12-24 | Review chéo M5-BRD: thêm GAP-39 (ảnh và cân nặng trong form báo cáo không có đường gửi lên server). |
 | 1.34 | 2026-12-24 | M5-BRD: GAP-02 dời phần bộ luật có chữ ký + cache từ M5 sang M6 (đi cùng bản khoa ký); GAP-30 giao cho M5-L1, M5-L6b (M3 không làm). Không đóng GAP nào. |
