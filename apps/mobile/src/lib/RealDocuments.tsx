@@ -36,7 +36,8 @@ import { XStack, YStack } from 'tamagui'
 import { ApiError } from './api/client'
 import { documentViewUrl, patientDocuments, StorageUploadError, uploadDocument } from './api/documents'
 import { myRecords } from './api/records'
-import { pickUploadImage, pickUploadPdf, type UploadPick } from './pickPhotos'
+import { dropPicked, pickUploadImage, pickUploadPdf, type UploadPick } from './pickPhotos'
+import { PageViewer } from './ScanFlow'
 
 /**
  * Record › Kết quả on the real API (M3.15; FR-401, FR-1101, FR-1103; HZ-61, HZ-62): the caregiver picks one of their
@@ -110,6 +111,7 @@ function RecordDocuments({ record, pulled }: { record: LinkedRecord; pulled: num
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [done, setDone] = useState<string>()
+  const [image, setImage] = useState<{ uri: string; label: string }>()
   const docs = q.data && 'docs' in q.data ? q.data.docs : undefined
   const denied = q.data && 'failed' in q.data ? q.data.failed : undefined
 
@@ -121,8 +123,16 @@ function RecordDocuments({ record, pulled }: { record: LinkedRecord; pulled: num
     const f = await from().catch(() => undefined)
     if (!f) return
     const problem = uploadFileProblem(f)
-    if (problem) return setError(problem)
+    if (problem) {
+      dropPicked(f.uri)
+      return setError(problem)
+    }
     setFile(f)
+  }
+
+  const dropFile = () => {
+    if (file) dropPicked(file.uri)
+    setFile(undefined)
   }
 
   const upload = async () => {
@@ -132,7 +142,7 @@ function RecordDocuments({ record, pulled }: { record: LinkedRecord; pulled: num
     try {
       await uploadDocument(id, kind, { ...file, mime: file.mime as UploadMime, size: file.size })
       setDone(`Đã tải lên ${file.name} cho ${record.name}. Đang quét virus.`)
-      setFile(undefined)
+      dropFile()
     } catch (e) {
       setError(caregiverDocumentError(failure(e), 'upload'))
     } finally {
@@ -144,7 +154,10 @@ function RecordDocuments({ record, pulled }: { record: LinkedRecord; pulled: num
   const view = async (d: MedicalDocument) => {
     setError(undefined)
     try {
-      await WebBrowser.openBrowserAsync((await documentViewUrl(d.id)).url)
+      const { url } = await documentViewUrl(d.id)
+      // An image stays inside the app; a PDF needs the system viewer.
+      if (d.mime === 'application/pdf') await WebBrowser.openBrowserAsync(url)
+      else setImage({ uri: url, label: `${docKindLabel[d.kind]}, ${fmt.date(d.uploadedAt)}` })
     } catch (e) {
       const f = failure(e)
       setError(caregiverDocumentError(f, 'view'))
@@ -154,6 +167,7 @@ function RecordDocuments({ record, pulled }: { record: LinkedRecord; pulled: num
 
   return (
     <YStack gap={12}>
+      {image && <PageViewer uri={image.uri} label={image.label} onClose={() => setImage(undefined)} />}
       {/* HZ-61: whose record this is stays in view above every upload action. */}
       <YStack
         gap={2}
@@ -180,7 +194,7 @@ function RecordDocuments({ record, pulled }: { record: LinkedRecord; pulled: num
               <Btn size="sm" disabled={busy} onPress={upload}>
                 {busy ? 'Đang tải lên…' : 'Tải lên'}
               </Btn>
-              <Btn size="sm" tone="secondary" disabled={busy} onPress={() => setFile(undefined)}>
+              <Btn size="sm" tone="secondary" disabled={busy} onPress={dropFile}>
                 Hủy
               </Btn>
             </XStack>

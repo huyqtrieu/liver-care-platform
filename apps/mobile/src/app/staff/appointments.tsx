@@ -13,12 +13,12 @@ import {
   useOptimistic,
   useQuery,
 } from '@liver-care/ui'
-import { router, useFocusEffect } from 'expo-router'
-import { useCallback } from 'react'
+import { router } from 'expo-router'
 import { XStack, YStack } from 'tamagui'
 import { ApptRow } from '@/lib/ApptRow'
 import { Page } from '@/lib/Page'
 import { ScreenHeader } from '@/lib/ScreenHeader'
+import { useOnReturn } from '@/lib/useOnReturn'
 
 type Row = Awaited<ReturnType<typeof api.appointments>>[number]
 
@@ -62,7 +62,7 @@ function Group({
               self={me?.name ?? ''}
               joinTone="secondary"
               joinHref={`/video-call/${a.id}?ben=staff`}
-              onPress={() => router.push(`/staff/patients/${a.patientId}`)}
+              onPress={() => router.push(`/staff/patients/${a.patientId}`, { withAnchor: true })}
               actions={
                 onConfirm && a.status === 'choXacNhan' ? (
                   <XStack gap={8} flexWrap="wrap">
@@ -86,7 +86,7 @@ function Group({
 export default function StaffAppointments() {
   const q = useQuery(() => api.appointments(), [])
   const opt = useOptimistic(q.data, q.setData as (v: Row[]) => void)
-  useFocusEffect(useCallback(() => q.reload(), [q.reload]))
+  useOnReturn(q.reload)
 
   const now = new Date()
   const live = q.data?.filter((a) => a.status !== 'huy' && a.status !== 'hoanTat') ?? []

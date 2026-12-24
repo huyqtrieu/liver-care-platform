@@ -6,14 +6,22 @@ import {
   useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans'
 import { api, auth } from '@liver-care/core'
-import { config, palette } from '@liver-care/ui'
+import { config, palette, useMe } from '@liver-care/ui'
 import { Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { View } from 'react-native'
 import { TamaguiProvider } from 'tamagui'
 import { REAL_API } from '@/lib/api/mode'
+import { forgetOldInstall, tokenStore } from '@/lib/api/tokens'
+import { OfflineStart } from '@/lib/OfflineStart'
+import { clearPicked } from '@/lib/pickPhotos'
 import { restoreReal } from '@/lib/realSession'
+import { noteTouch, StaffLock, useStaffLocked } from '@/lib/StaffLock'
+import { usePrivacyScreen } from '@/lib/usePrivacyScreen'
+
+export { CrashScreen as ErrorBoundary } from '@/lib/CrashScreen'
 
 SplashScreen.preventAutoHideAsync()
 
@@ -33,11 +41,29 @@ export default function RootLayout() {
 
   // Restore before the first route renders, so a reload does not bounce through the login screen.
   const [restored, setRestored] = useState(!REAL_API && !store?.getItem(KEY))
+  const [offline, setOffline] = useState(false)
+  const me = useMe()
+  const locked = useStaffLocked()
+  usePrivacyScreen(me?.kind === 'staff')
+
+  const restore = useCallback(
+    () =>
+      forgetOldInstall()
+        .then(restoreReal)
+        .then(
+          () => setOffline(false),
+          () => setOffline(true),
+        )
+        .finally(() => setRestored(true)),
+    [],
+  )
 
   useEffect(() => {
+    // Photos and PDFs a killed app left in the cache.
+    clearPicked()
     // Real API (M2-L5): the session lives in the device's secure store; the mock user id is not kept.
     if (REAL_API) {
-      restoreReal().finally(() => setRestored(true))
+      void restore()
       return
     }
     const uid = store?.getItem(KEY)
@@ -60,7 +86,7 @@ export default function RootLayout() {
       if (me?.patientId) store?.setItem(PID_KEY, me.patientId)
       else store?.removeItem(PID_KEY)
     })
-  }, [])
+  }, [restore])
 
   const ready = (loaded || !!error) && restored
   useEffect(() => {
@@ -72,7 +98,17 @@ export default function RootLayout() {
   return (
     <TamaguiProvider config={config} defaultTheme="light">
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.paper } }} />
+      {offline ? (
+        <OfflineStart onRetry={restore} onSignIn={() => void tokenStore.clear().then(() => setOffline(false))} />
+      ) : (
+        <View style={{ flex: 1 }} onTouchStart={noteTouch}>
+          {/* Locked: a screen reader must not read the record under the lock. */}
+          <View style={{ flex: 1 }} aria-hidden={locked || undefined}>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.paper } }} />
+          </View>
+          {me?.kind === 'staff' && <StaffLock />}
+        </View>
+      )}
     </TamaguiProvider>
   )
 }

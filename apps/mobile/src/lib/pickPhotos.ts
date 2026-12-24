@@ -1,5 +1,30 @@
 import * as DocumentPicker from 'expo-document-picker'
+import { Directory, File, Paths } from 'expo-file-system'
 import * as ImagePicker from 'expo-image-picker'
+import { Platform } from 'react-native'
+
+/** The pickers copy every photo and PDF into the app's cache: drop one copy as soon as it is no longer needed. */
+export function dropPicked(uri: string) {
+  if (Platform.OS === 'web') return
+  try {
+    new File(uri).delete()
+  } catch {
+    // Already gone, or the system cleared the cache.
+  }
+}
+
+/** Every copy left behind (cancelled, crashed, signed out): app start and real sign-out call this. */
+export function clearPicked() {
+  if (Platform.OS === 'web') return
+  for (const name of ['ImagePicker', 'DocumentPicker']) {
+    try {
+      const dir = new Directory(Paths.cache, name)
+      if (dir.exists) dir.delete()
+    } catch {
+      // Cache cleanup is best effort; the next start tries again.
+    }
+  }
+}
 
 /**
  * Opens the photo library and returns how many photos were chosen (0 if cancelled).
@@ -13,7 +38,9 @@ export async function pickPhotos(limit = 5): Promise<number> {
     selectionLimit: limit,
     quality: 0.7,
   })
-  return res.canceled ? 0 : res.assets.length
+  if (res.canceled) return 0
+  for (const a of res.assets) dropPicked(a.uri)
+  return res.assets.length
 }
 
 export type PageShot = { uri: string; width: number; height: number; mime: string }
@@ -45,6 +72,8 @@ export async function pickPages(limit: number): Promise<PageShot[]> {
       mediaTypes: ['images'],
       allowsMultipleSelection: true,
       selectionLimit: limit,
+      // iOS returns the pages in any order without this.
+      orderedSelection: true,
       quality: 0.7,
     }),
   )
@@ -53,8 +82,8 @@ export async function pickPages(limit: number): Promise<PageShot[]> {
 /** A file for the real upload (M3.15). Size falls back to reading the file when the picker leaves it out. */
 export type UploadPick = { uri: string; name: string; mime?: string; size?: number; blob?: Blob }
 
-const withSize = async (p: UploadPick): Promise<UploadPick> =>
-  p.size ? p : { ...p, size: (await (await fetch(p.uri)).blob().catch(() => undefined))?.size }
+const withSize = (p: UploadPick): UploadPick =>
+  p.size || Platform.OS === 'web' ? p : { ...p, size: new File(p.uri).size }
 
 /** One photo of a result sheet from the library (undefined if cancelled). */
 export async function pickUploadImage(): Promise<UploadPick | undefined> {

@@ -4,8 +4,12 @@ import { type LucideIcon, Plus } from 'lucide-react-native'
 import { Text, XStack, YStack } from 'tamagui'
 import { tap } from './tap'
 
-/** Height the bar takes from the bottom of the screen; Page pads its content by this. */
-export const TAB_BAR_SPACE = 104
+const BAR_HEIGHT = 68
+// Above the home indicator or the Android navigation buttons, 16px from the edge on phones without either.
+const barBottom = (inset: number) => Math.max(inset, 12) + 4
+
+/** Top edge of the bar, measured from the bottom of the screen; Page keeps its content above it. */
+export const tabBarTop = (inset: number) => barBottom(inset) + BAR_HEIGHT
 
 export type TabSpec = { name: string; label: string; icon: LucideIcon; badge?: number }
 
@@ -15,6 +19,7 @@ export type TabSpec = { name: string; label: string; icon: LucideIcon; badge?: n
  */
 export function FloatingTabBar({
   state,
+  emitter,
   navigateToTab,
   insets,
   tabs,
@@ -27,10 +32,15 @@ export function FloatingTabBar({
   const tab = (routeName: string, key: string) => {
     const spec = tabs.find((t) => t.name === routeName)!
     const focused = state.routes[state.index]?.name === routeName
+    const press = () => {
+      // As the stock bar: the stack inside the tab listens, so tapping the open tab goes back to its first screen.
+      const e = emitter.emit({ type: 'tabPress', target: key, canPreventDefault: true })
+      if (!focused && !e.defaultPrevented) navigateToTab(key)
+    }
     return (
       <YStack
         key={key}
-        {...tap(() => navigateToTab(key), 'tab')}
+        {...tap(press, 'tab')}
         aria-selected={focused}
         aria-label={spec.badge ? `${spec.label}, ${spec.badge} chưa đọc` : spec.label}
         flex={1}
@@ -92,8 +102,8 @@ export function FloatingTabBar({
       position="absolute"
       left={16}
       right={16}
-      bottom={Math.max(bottom, 12) + 4}
-      height={68}
+      bottom={barBottom(bottom)}
+      height={BAR_HEIGHT}
       paddingHorizontal={8}
       alignItems="center"
       backgroundColor="$surface"

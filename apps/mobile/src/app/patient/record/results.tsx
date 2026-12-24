@@ -23,14 +23,15 @@ import {
   usePoll,
   useQuery,
 } from '@liver-care/ui'
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { router, useLocalSearchParams } from 'expo-router'
+import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { REAL_API } from '@/lib/api/mode'
 import { Page } from '@/lib/Page'
 import { RealDocuments } from '@/lib/RealDocuments'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { useCan, usePid } from '@/lib/session'
+import { useOnReturn } from '@/lib/useOnReturn'
 
 type Doc = MedicalDocument & { blocked?: boolean }
 
@@ -146,7 +147,7 @@ export default function Results() {
   const rows = q.data && [...q.data].sort((a, b) => rank(a, superseded(a)) - rank(b, superseded(b)))
 
   // Refresh when coming back from the upload screen.
-  useFocusEffect(useCallback(() => q.reload(), [q.reload]))
+  useOnReturn(q.reload)
   // Poll while the AI is still reading something.
   usePoll(q.refresh, 2000, !!reading)
 

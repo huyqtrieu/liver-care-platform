@@ -15,7 +15,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "dev.livercare.mobile"
+      "package": "dev.livercare.mobile",
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_MEDIA_IMAGES"]
     },
     "web": {
       "output": "single",
@@ -38,7 +39,12 @@
           "cameraPermission": "Cho phép Ghép Gan dùng camera để chụp ảnh kết quả, ảnh triệu chứng gửi cho khoa và để khám video với khoa."
         }
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-dev-client",
       "@livekit/react-native-expo-plugin",
       [
@@ -53,7 +59,11 @@
       "reactCompiler": true
     },
     "ios": {
-      "bundleIdentifier": "dev.livercare.mobile"
+      "bundleIdentifier": "dev.livercare.mobile",
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "vi",
+        "CFBundleLocalizations": ["vi"]
+      }
     }
   }
 }

@@ -26,6 +26,7 @@ import { ScrollView, Text, XStack, YStack } from 'tamagui'
 import { Page } from './Page'
 import { CameraDeniedError, type PageShot, pickPages, takePage } from './pickPhotos'
 import { ScreenHeader } from './ScreenHeader'
+import { useStaffLocked } from './StaffLock'
 import { useCan } from './session'
 import { tap } from './tap'
 import { who } from './who'
@@ -114,10 +115,12 @@ export function PageViewer({
   children?: ReactNode
 }) {
   const { bottom } = useSafeAreaInsets()
+  const locked = useStaffLocked()
+  const [failed, setFailed] = useState<string>()
   // The modal covers the whole window, so it needs the window's inset even where a banner already used the screen's.
   const top = initialWindowMetrics?.insets.top ?? 0
   return (
-    <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
+    <Modal visible={!locked} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
       {/* Web: the Modal portal sits outside TamaguiProvider's font scope, so it re-declares it. */}
       <YStack
         className="font_body"
@@ -141,11 +144,16 @@ export function PageViewer({
           justifyContent="center"
           gap={8}
         >
-          {viewable(uri) ? (
+          {uri && failed === uri ? (
+            <Caption>Không mở được ảnh. Đóng rồi mở lại.</Caption>
+          ) : viewable(uri) ? (
             <Image
               source={{ uri: pageSrc(uri) }}
               style={{ width: '100%', height: '100%' }}
               contentFit="contain"
+              // Never on disk: a result sheet is patient data.
+              cachePolicy="memory"
+              onError={() => setFailed(uri)}
               accessibilityLabel={label}
             />
           ) : (
@@ -191,12 +199,12 @@ export function ScanFlow({
   const [error, setError] = useState<{ text: string; retry: boolean }>()
   const p = q.data
   const at = fmt.parseDay(date)
-  const dateError = date.trim() && !at ? 'Nhập ngày theo dạng ngày/tháng/năm, không sau hôm nay.' : undefined
+  const dateError = date.trim() && !at ? 'Nhập đủ ngày, tháng, năm (ví dụ 05/12/2026), không sau hôm nay.' : undefined
   const full = pages.length >= MAX_PAGES
 
   /** Camera shot; with `replace` it retakes that page. Each new shot opens the viewer with "next page / done". */
   const shoot = async (replace?: number) => {
-    setOpen(undefined)
+    // The viewer stays open under the camera: iOS drops a camera presented while the viewer is still closing.
     try {
       const [shot] = await takePage()
       setDenied(false)
@@ -209,6 +217,7 @@ export function ScanFlow({
         setOpen({ i: pages.length, loop: true })
       }
     } catch (e) {
+      setOpen(undefined)
       if (e instanceof CameraDeniedError) setDenied(true)
       else setError({ text: 'Không mở được camera. Thử chọn ảnh từ thư viện.', retry: false })
     }
@@ -375,7 +384,7 @@ export function ScanFlow({
         <TextField
           label="Ngày làm (không bắt buộc)"
           value={date}
-          onChangeText={setDate}
+          onChangeText={(v) => setDate(fmt.typeDay(v))}
           inputMode="numeric"
           placeholder="ngày/tháng/năm"
           error={dateError}

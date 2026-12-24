@@ -1,6 +1,7 @@
 import { api, fmt, score, visitKindLabel } from '@liver-care/core'
 import { Avatar, Body, Btn, Caption, EmptyState, Icon, Num, palette, Skeleton, useQuery } from '@liver-care/ui'
 import { router, useLocalSearchParams } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
 import { type LucideIcon, Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -51,8 +52,13 @@ function Control({
 export default function VideoVisit() {
   const { id, ben } = useLocalSearchParams<{ id: string; ben?: string }>()
   // Signed in for real, the caregiver gets the LiveKit room (M4-L11); a mock id answers 404 there and shows the fallback.
-  if (REAL_API && ben !== 'staff') return <CaregiverRoom aid={id} />
-  return <MockVisit id={id} staff={ben === 'staff'} />
+  return (
+    <>
+      {/* Dark room: the clock and battery need light text. */}
+      <StatusBar style="light" />
+      {REAL_API && ben !== 'staff' ? <CaregiverRoom aid={id} /> : <MockVisit id={id} staff={ben === 'staff'} />}
+    </>
+  )
 }
 
 function MockVisit({ id, staff }: { id: string; staff: boolean }) {
@@ -200,7 +206,7 @@ function MockVisit({ id, staff }: { id: string; staff: boolean }) {
             size="sm"
             alignSelf="center"
             color="$lineStrong"
-            onPress={() => router.push(`/staff/patients/${a.patientId}`)}
+            onPress={() => router.push(`/staff/patients/${a.patientId}`, { withAnchor: true })}
           >
             Mở hồ sơ
           </Btn>

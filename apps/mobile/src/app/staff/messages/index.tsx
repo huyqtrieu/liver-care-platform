@@ -11,16 +11,16 @@ import {
   Surface,
   useQuery,
 } from '@liver-care/ui'
-import { router, useFocusEffect } from 'expo-router'
-import { useCallback } from 'react'
+import { router } from 'expo-router'
 import { XStack } from 'tamagui'
 import { ListRow } from '@/lib/ListRow'
 import { Page } from '@/lib/Page'
 import { ScreenHeader } from '@/lib/ScreenHeader'
+import { useOnReturn } from '@/lib/useOnReturn'
 
 export default function Inbox() {
   const q = useQuery(() => api.inbox(), [])
-  useFocusEffect(useCallback(() => q.reload(), [q.reload]))
+  useOnReturn(q.reload)
   const waiting = q.data?.filter((t) => t.unanswered).length ?? 0
 
   return (

@@ -1,9 +1,8 @@
 import { api, fmt, type Medication } from '@liver-care/core'
 import { useOptimistic, useQuery } from '@liver-care/ui'
-import { useFocusEffect } from 'expo-router'
-import { useCallback, useEffect, useState } from 'react'
-import { AppState } from 'react-native'
+import { useCallback, useState } from 'react'
 import { useCan } from './session'
+import { useOnReturn } from './useOnReturn'
 
 export interface Dose {
   med: Medication
@@ -28,11 +27,7 @@ export function useDoses(patientId: string) {
     setDate(fmt.todayKey())
     reload()
   }, [reload])
-  useFocusEffect(refresh)
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && refresh())
-    return () => sub.remove()
-  }, [refresh])
+  useOnReturn(refresh)
 
   /** Pull to refresh: moves to today's date first, like the focus reload, but keeps the list on screen. */
   const pull = useCallback(() => {

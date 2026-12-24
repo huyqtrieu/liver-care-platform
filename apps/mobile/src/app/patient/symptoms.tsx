@@ -208,7 +208,7 @@ export default function SymptomReport() {
             <Btn tone="danger" onPress={() => Linking.openURL(`tel:${contacts.department.replace(/\s/g, '')}`)}>
               {`Gọi khoa ${contacts.department}`}
             </Btn>
-            <Btn tone="secondary" onPress={() => router.push('/patient/record/emergency')}>
+            <Btn tone="secondary" onPress={() => router.push('/patient/record/emergency', { withAnchor: true })}>
               Xem khi khẩn cấp
             </Btn>
           </Surface>
@@ -219,7 +219,7 @@ export default function SymptomReport() {
             <Btn tone="danger" onPress={() => Linking.openURL(`tel:${contacts.emergency}`)}>
               {`Gọi cấp cứu ${contacts.emergency}`}
             </Btn>
-            <Btn tone="secondary" onPress={() => router.push('/patient/record/emergency')}>
+            <Btn tone="secondary" onPress={() => router.push('/patient/record/emergency', { withAnchor: true })}>
               Xem cần làm gì khi đi cấp cứu
             </Btn>
           </Surface>
