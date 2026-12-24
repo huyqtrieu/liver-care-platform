@@ -1,8 +1,8 @@
-import { api, consentGate, consentPolicy, contacts, fmt } from '@liver-care/core'
+import { api, consentGate, consentPolicy, contacts, fmt, type PatientLink } from '@liver-care/core'
 import { Body, Btn, Caption, Checkbox, Disclosure, Notice, Surface, useMe, useQuery } from '@liver-care/ui'
 import { Redirect, router } from 'expo-router'
 import { Phone } from 'lucide-react-native'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Linking } from 'react-native'
 import { YStack } from 'tamagui'
 import { me as fetchMe, logout as realLogout } from '@/lib/api/auth'
@@ -36,58 +36,63 @@ const full = [
   'Bạn có quyền xem, yêu cầu sửa và nhận bản sao dữ liệu. Liên hệ quầy điều dưỡng hoặc bộ phận bảo vệ dữ liệu của bệnh viện.',
 ]
 
+type ConsentRecord = { name: string; dob: string; basis: PatientLink['basis'] }
+type Answer = { aiReading: boolean; childAgreed: boolean }
+const NO_ANSWER: Answer = { aiReading: false, childAgreed: false }
+
+// A child old enough to understand is asked too, through the parent (age from config, prototype value).
+const asksChild = (r?: ConsentRecord) =>
+  r?.basis === 'guardian' && fmt.ageMonths(r.dob) >= consentPolicy.childOpinionMinMonths
+
 export default function Consent() {
   return REAL_API ? <RealConsent /> : <MockConsent />
 }
 
-/**
- * Real API (M2-L5 + L17): the records come from `GET /v1/me/records`; each record that needs it is asked and saved on
- * its own (`POST /v1/me/records/:id/consents`), so an interrupted loop resumes with what is left. Then the app.
- */
-function RealConsent() {
-  const records = useQuery(() => myRecords(), [])
-  const [ai, setAi] = useState(false)
-  const [childAgreed, setChildAgreed] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string>()
-  const pending = records.data?.data.filter((r) => r.consentNeeded) ?? []
-  const record = pending[0]
+/** Notice, choices and buttons of one record (AF-14); the real and the mock screen only load and save. */
+function ConsentForm({
+  record,
+  left,
+  loadingText,
+  answer,
+  onAnswer,
+  busy,
+  disabled,
+  loadError,
+  onReload,
+  error,
+  aboveButtons,
+  belowAccept,
+  onAccept,
+  onLater,
+  children,
+}: {
+  record?: ConsentRecord
+  /** Records still waiting, this one included. */
+  left: number
+  loadingText: string
+  answer: Answer
+  onAnswer: (a: Answer) => void
+  busy: boolean
+  /** Nothing to accept yet. */
+  disabled: boolean
+  loadError?: string
+  onReload: () => void
+  error?: string
+  aboveButtons?: ReactNode
+  belowAccept?: ReactNode
+  onAccept: () => void
+  onLater: () => void
+  children: ReactNode
+}) {
   const guardian = record?.basis === 'guardian'
-  const askChild = !!record && guardian && fmt.ageMonths(record.dob) >= consentPolicy.childOpinionMinMonths
-
-  const enter = async () => {
-    const me = await adopt(await fetchMe())
-    if (me) router.replace(nextRoute(me))
-  }
-  const accept = async () => {
-    if (!record) return
-    setBusy(true)
-    setError(undefined)
-    try {
-      await consentRecord(record.patientId, {
-        noticeVersion: NOTICE_VERSION,
-        aiReading: ai,
-        childAgreed: askChild ? childAgreed : undefined,
-      })
-      setAi(false)
-      setChildAgreed(false)
-      if (pending.length <= 1) await enter()
-      else records.reload()
-    } catch {
-      setError('Không lưu được đồng ý cho hồ sơ này. Thử lại, hoặc mở hồ sơ đã đồng ý.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
   return (
     <Page bottomSpace={32}>
       <ScreenHeader
         title="Đồng ý sử dụng"
         description={
           record
-            ? `${pending.length > 1 ? `Hồ sơ ${record.name} (còn ${pending.length}). ` : ''}Đọc nhanh cách khoa dùng thông tin của ${guardian ? 'bé' : 'bạn'}, rồi chọn.`
-            : 'Đang tải hồ sơ…'
+            ? `${left > 1 ? `Hồ sơ ${record.name} (còn ${left}). ` : ''}Đọc nhanh cách khoa dùng thông tin của ${guardian ? 'bé' : 'bạn'}, rồi chọn.`
+            : loadingText
         }
       />
       <Surface padding={16} gap={12}>
@@ -108,55 +113,115 @@ function RealConsent() {
         </Disclosure>
       </Surface>
       <ConsentRows
-        value={{ care: true, aiReading: ai, research: false }}
-        onChange={(k, v) => k === 'aiReading' && setAi(v)}
+        value={{ care: true, aiReading: answer.aiReading, research: false }}
+        onChange={(k, v) => k === 'aiReading' && onAnswer({ ...answer, aiReading: v })}
         disabled={busy}
       />
-      {askChild && (
+      {asksChild(record) && (
         <Checkbox
-          checked={childAgreed}
-          onChange={setChildAgreed}
+          checked={answer.childAgreed}
+          onChange={(v) => onAnswer({ ...answer, childAgreed: v })}
           label="Tôi đã giải thích và con đồng ý"
           disabled={busy}
         />
       )}
-      {records.error ? <Notice text={records.error} onRetry={records.reload} /> : null}
+      {loadError ? <Notice text={loadError} onRetry={onReload} /> : null}
       {error ? <Notice text={error} /> : null}
+      {aboveButtons}
       <YStack gap={8}>
-        <Btn onPress={accept} disabled={busy || !record}>
+        <Btn onPress={onAccept} disabled={busy || disabled}>
           {busy ? 'Đang lưu' : 'Đồng ý và tiếp tục'}
         </Btn>
-        {error && pending.length < (records.data?.data.length ?? 0) ? (
-          // One record failing never keeps the family out of a record already consented.
-          <Btn tone="secondary" onPress={enter}>
-            Mở hồ sơ đã đồng ý
-          </Btn>
-        ) : null}
-        <Btn tone="quiet" onPress={() => realLogout().then(() => router.replace('/'))}>
+        {belowAccept}
+        <Btn tone="quiet" onPress={onLater}>
           Để sau, đăng xuất
         </Btn>
       </YStack>
-      <CallDepartment />
+      {children}
     </Page>
   )
 }
 
+/**
+ * Real API (M2-L5 + L17): the records come from `GET /v1/me/records`; each record that needs it is asked and saved on
+ * its own (`POST /v1/me/records/:id/consents`), so an interrupted loop resumes with what is left. Then the app.
+ */
+function RealConsent() {
+  const records = useQuery(() => myRecords(), [])
+  const [answer, setAnswer] = useState(NO_ANSWER)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
+  const pending = records.data?.data.filter((r) => r.consentNeeded) ?? []
+  const record = pending[0]
+
+  const enter = async () => {
+    const me = await adopt(await fetchMe())
+    if (me) router.replace(nextRoute(me))
+  }
+  const accept = async () => {
+    if (!record) return
+    setBusy(true)
+    setError(undefined)
+    try {
+      await consentRecord(record.patientId, {
+        noticeVersion: NOTICE_VERSION,
+        aiReading: answer.aiReading,
+        childAgreed: asksChild(record) ? answer.childAgreed : undefined,
+      })
+      setAnswer(NO_ANSWER)
+      if (pending.length <= 1) await enter()
+      else records.reload()
+    } catch {
+      setError('Không lưu được đồng ý cho hồ sơ này. Thử lại, hoặc mở hồ sơ đã đồng ý.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <ConsentForm
+      record={record}
+      left={pending.length}
+      loadingText="Đang tải hồ sơ…"
+      answer={answer}
+      onAnswer={setAnswer}
+      busy={busy}
+      disabled={!record}
+      loadError={records.error}
+      onReload={records.reload}
+      error={error}
+      belowAccept={
+        error && pending.length < (records.data?.data.length ?? 0) ? (
+          // One record failing never keeps the family out of a record already consented.
+          <Btn tone="secondary" onPress={enter}>
+            Mở hồ sơ đã đồng ý
+          </Btn>
+        ) : null
+      }
+      onAccept={accept}
+      onLater={() => realLogout().then(() => router.replace('/'))}
+    >
+      <CallDepartment text="Trẻ có dấu hiệu nặng? Gọi khoa ngay, không cần đồng ý trước." />
+    </ConsentForm>
+  )
+}
+
 /** HZ-59: help never waits for the consent. */
-function CallDepartment() {
+function CallDepartment({ text, children }: { text: string; children?: ReactNode }) {
   return (
     <YStack gap={8}>
-      <Caption>Trẻ có dấu hiệu nặng? Gọi khoa ngay, không cần đồng ý trước.</Caption>
+      <Caption>{text}</Caption>
       <Btn tone="danger" icon={Phone} onPress={() => Linking.openURL(`tel:${contacts.department.replace(/\s/g, '')}`)}>
         {`Gọi khoa ${contacts.department}`}
       </Btn>
+      {children}
     </YStack>
   )
 }
 
 function MockConsent() {
   const me = useMe()
-  const [ai, setAi] = useState(false)
-  const [childAgreed, setChildAgreed] = useState(false)
+  const [answer, setAnswer] = useState(NO_ANSWER)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const records = useQuery(() => api.myRecords(), [me?.id])
@@ -168,20 +233,19 @@ function MockConsent() {
   const gate = consentGate({ pending: me.consentPending ?? [], selectedId: me.patientId })
   if (gate.kind === 'open') return <Redirect href={nextRoute(me)} />
   const pid = gate.queue[0]
-  const total = (me.consentPending ?? []).length
-  const record = records.data?.find((r) => r.patient.id === pid)
-  const guardian = record?.link.basis === 'guardian'
-  // A child old enough to understand is asked too, through the parent (age from config, prototype value).
-  const askChild = !!record && guardian && fmt.ageMonths(record.patient.dob) >= consentPolicy.childOpinionMinMonths
+  const found = records.data?.find((r) => r.patient.id === pid)
+  const record = found && { name: found.patient.name, dob: found.patient.dob, basis: found.link.basis }
   const others = me.links.some((l) => !(me.consentPending ?? []).includes(l.patientId))
 
   const accept = async () => {
     setBusy(true)
     setError(undefined)
     try {
-      const next = await api.consentRecord(pid, { aiReading: ai, childAgreed: askChild ? childAgreed : undefined })
-      setAi(false)
-      setChildAgreed(false)
+      const next = await api.consentRecord(pid, {
+        aiReading: answer.aiReading,
+        childAgreed: asksChild(record) ? answer.childAgreed : undefined,
+      })
+      setAnswer(NO_ANSWER)
       setBusy(false)
       if (!next.consentPending?.length) router.replace(nextRoute(next))
     } catch (e) {
@@ -191,81 +255,35 @@ function MockConsent() {
   }
 
   return (
-    <Page bottomSpace={32}>
-      <ScreenHeader
-        title="Đồng ý sử dụng"
-        description={
-          record
-            ? `${total > 1 ? `Hồ sơ ${record.patient.name} (còn ${total}). ` : ''}Đọc nhanh cách khoa dùng thông tin của ${guardian ? 'bé' : 'bạn'}, rồi chọn.`
-            : 'Đọc nhanh cách khoa dùng thông tin, rồi chọn.'
-        }
-      />
-
-      <Surface padding={16} gap={12}>
-        {summary(guardian).map((s) => (
-          <Body key={s} small>
-            {s}
-          </Body>
-        ))}
-        <Disclosure label="Xem đầy đủ">
-          <YStack gap={8}>
-            {full.map((s) => (
-              <Body key={s} small muted>
-                {s}
-              </Body>
-            ))}
-            <Caption>Phiên bản {NOTICE_VERSION}</Caption>
-          </YStack>
-        </Disclosure>
-      </Surface>
-
-      <ConsentRows
-        value={{ care: true, aiReading: ai, research: false }}
-        onChange={(k, v) => k === 'aiReading' && setAi(v)}
-        disabled={busy}
-      />
-
-      {askChild && (
-        <Checkbox
-          checked={childAgreed}
-          onChange={setChildAgreed}
-          label="Tôi đã giải thích và con đồng ý"
-          disabled={busy}
-        />
-      )}
-      {records.error ? <Notice text={records.error} onRetry={records.reload} /> : null}
-      {error ? <Notice text={error} /> : null}
-      {error && others ? (
-        // One record failing never keeps the family out of a record already consented.
-        <Btn tone="secondary" onPress={() => router.replace('/login/select-record')}>
-          Mở hồ sơ khác
-        </Btn>
-      ) : null}
-
-      <YStack gap={8}>
-        <Btn onPress={accept} disabled={busy || records.loading}>
-          {busy ? 'Đang lưu' : 'Đồng ý và tiếp tục'}
-        </Btn>
-        <Btn tone="quiet" onPress={() => api.logout()}>
-          Để sau, đăng xuất
-        </Btn>
-      </YStack>
-      {/* HZ-59: help never waits for the consent. */}
-      <YStack gap={8}>
-        <Caption>Trẻ có dấu hiệu nặng? Gọi khoa hoặc xem hướng dẫn khẩn cấp ngay, không cần đồng ý trước.</Caption>
-        <Btn
-          tone="danger"
-          icon={Phone}
-          onPress={() => Linking.openURL(`tel:${contacts.department.replace(/\s/g, '')}`)}
-        >
-          {`Gọi khoa ${contacts.department}`}
-        </Btn>
+    <ConsentForm
+      record={record}
+      left={(me.consentPending ?? []).length}
+      loadingText="Đọc nhanh cách khoa dùng thông tin, rồi chọn."
+      answer={answer}
+      onAnswer={setAnswer}
+      busy={busy}
+      disabled={records.loading}
+      loadError={records.error}
+      onReload={records.reload}
+      error={error}
+      aboveButtons={
+        error && others ? (
+          // One record failing never keeps the family out of a record already consented.
+          <Btn tone="secondary" onPress={() => router.replace('/login/select-record')}>
+            Mở hồ sơ khác
+          </Btn>
+        ) : null
+      }
+      onAccept={accept}
+      onLater={() => api.logout()}
+    >
+      <CallDepartment text="Trẻ có dấu hiệu nặng? Gọi khoa hoặc xem hướng dẫn khẩn cấp ngay, không cần đồng ý trước.">
         {me.patientId === pid && (
           <Btn tone="secondary" onPress={() => router.push('/patient/record/emergency')}>
             Hướng dẫn khẩn cấp
           </Btn>
         )}
-      </YStack>
-    </Page>
+      </CallDepartment>
+    </ConsentForm>
   )
 }
