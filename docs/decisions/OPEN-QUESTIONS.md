@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.31 |
+| Phiên bản | 1.32 |
 | Ngày | 2026-12-24 |
 | Chủ sở hữu sổ | PM (cập nhật); BA rà soát vết truy |
 | Phạm vi | Mọi câu hỏi mở / mục chờ chốt của BRD, SRS, ARCHITECTURE, DEPLOYMENT, TECH-STACK, HAZARD-LOG, TEST-STRATEGY |
@@ -11,6 +11,7 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 1.32 | 2026-12-24 | ADR-019: thêm OQ-107 (nhà cung cấp video chính thức); OQ-028 không còn gắn với LiveKit. Không câu nào được trả lời ở đây. |
 | 1.31 | 2026-12-24 | Review M5-L8…L13: OQ-033 thêm hai câu về token video và về việc tắt cờ. Không câu nào được trả lời ở đây. |
 | 1.30 | 2026-12-24 | M5-L13: OQ-101 ghi giá trị tạm đang chạy trong app. |
 | 1.29 | 2026-12-24 | M5-L12: OQ-033 ghi hiện trạng quyền trực `onCall` sau cờ `ONCALL_GRANT_ENABLED` (mặc định tắt). |
@@ -109,8 +110,9 @@
 | OQ-025 | **Nhập và chuẩn hóa xét nghiệm**: bắt buộc người nhập ≠ người duyệt khi nhập tay; bác sĩ đồng ký cho chỉ số đầu vào điểm; ngưỡng miền sinh lý từng chỉ số; cửa sổ ghép chỉ số tính PELD/MELD (đề xuất ≤ 24 giờ quanh ngày lấy mẫu) | FR-102, FR-301, FR-302, FR-404, FR-408, FR-409, BR-52, BR-91 | Khoa | M3 | Mở | BRD §14 #21; SRS O-03, O-04, O-05; HAZARD §6 #4 (cửa sổ ghép mẫu, đơn vị) |
 | OQ-026 | **Căn cứ xử lý và đồng ý**: (a) căn cứ pháp lý cho xử lý dữ liệu khám chữa bệnh là đồng ý `care` hay căn cứ khác — ma trận căn cứ theo mục đích (điều trị, tin nhắn, AI, video, push); (b) hệ quả khi rút `care`; (c) `childAgreed` bắt buộc hay không, từ độ tuổi nào; (d) quy trình khi nhiều người giám hộ bất đồng Bổ sung (review M5-BRD, 2026-12-24): căn cứ xử lý báo cáo triệu chứng của người chưa đồng ý (HZ-59) — chặn dùng với gia đình thật (M5-BRD G11). Bổ sung: nhân viên có được gọi lại người gửi báo cáo khi liên kết của người đó đã bị thu hồi không (code hiện hiện số kèm cờ `stillLinked: false`). | FR-1601, FR-1603, NFR-072, BR-67 | Pháp chế + khoa | M3 | Mở | BRD §14 #3; SRS O-10 |
 | OQ-027 | **Rút đồng ý `aiReading` và `noticeVersion`**: xử lý giá trị xét nghiệm chưa duyệt khi rút `aiReading`; có yêu cầu cấp lại đồng ý khi `noticeVersion` tăng không | FR-1604 | Pháp chế + khoa | M3 | Mở | SRS O-21 |
-| OQ-028 | **Hạ tầng LiveKit self-host V1** (đã chốt self-host trong nước): năng lực VM (A) / máy chủ DMZ (B), băng thông, mở cổng UDP/TCP, domain + chứng chỉ TURN/TLS. **Ghi chú (M4-BRD, 2026-12-23):** hạn "M4" là phần staging của M4 — thoát M4 kiểm trên Docker Compose local/LAN; kiểm "media trong lãnh thổ VN" và TURN/TLS ở staging, trước kiểm thoát staging (DEPLOYMENT dòng M4); đề xuất, chờ PO + CNTT BV | FR-1301…FR-1304 | CNTT BV | M4 | Mở | DEPLOYMENT #5 |
+| OQ-028 | **Hạ tầng nền tảng video self-host V1** (đã chốt self-host trong nước; nhà cung cấp chờ OQ-107): năng lực VM (A) / máy chủ DMZ (B), băng thông, mở cổng UDP/TCP, domain + chứng chỉ TURN/TLS. **Ghi chú (M4-BRD, 2026-12-23):** hạn "M4" là phần staging của M4 — thoát M4 kiểm trên Docker Compose local/LAN; kiểm "media trong lãnh thổ VN" và TURN/TLS ở staging, trước kiểm thoát staging (DEPLOYMENT dòng M4); đề xuất, chờ PO + CNTT BV | FR-1301…FR-1304 | CNTT BV | M4 | Mở | DEPLOYMENT #5 |
 | OQ-029 | **Thiết kế phân phối khóa E2EE của LiveKit self-host** — chưa chứng minh "server chỉ thấy ciphertext" Gộp thêm (M4-L15, 2026-12-24): ADR-018 đã đổi dạng khóa ở client sang chuỗi passphrase (PBKDF2 của `livekit-client`) thay cho `ArrayBuffer`/HKDF (M4-L13) — chờ tech lead xác nhận khi chốt câu hỏi này. | FR-1303 | Nhóm dự án | M4 | Mở | SRS O-18 |
+| OQ-107 | **Nhà cung cấp video chính thức**: chọn nền tảng nào, ai chọn, hạn nào. Điều kiện đã chốt: self-host trong nước; tiêu chí theo bảng năng lực ở ARCHITECTURE ADR-019 (E2EE với khóa do ứng dụng cấp, TURN, SDK web và React Native). LiveKit đang dùng để phát triển, không phải mặc định. Hạn: đề xuất trước UAT M7, chờ PO | FR-1301…FR-1304 | Chủ dự án + CNTT BV + pháp chế | M7 | Mở | Mới (ADR-019) |
 | OQ-030 | **Chính sách lịch hẹn**: hạn chót gia đình hủy/đổi lịch từ app; khoa từ chối hoặc đề xuất giờ khác; vắng mặt (`vangMat`); tự đóng lịch quá giờ chưa xác nhận. **Nêu thêm (M4-BRD, 2026-12-23):** người chăm sóc có được đặt hình thức `video` cho loại `xetNghiem`/`bilan` (cần lấy mẫu trực tiếp) không — tạm thời code không chặn, dựa vào bước nhân viên xác nhận (từ chối hoặc đổi sang trực tiếp) theo quyết định chủ dự án 2026-12-23; chính sách chờ khoa | FR-601 | Khoa | M4 | Mở | BRD §14 #32; SRS O-20 |
 | OQ-090 | **TTL token video** (M4-BRD): (a) đọc công thức SRS FR-1302/6.8 "min(2 giờ, thời điểm hết cửa sổ vào phòng + 60 phút)" là `exp = min(iat + 2 giờ, giờ hẹn + 60 phút + 60 phút)` có đúng ý không; (b) LiveKit tự làm mới token cho người đang trong phòng nên TTL chỉ giới hạn việc vào/kết nối lại — cuộc gọi có phải bị kết thúc ở mốc nào không. Tạm thời: giá trị là cấu hình, nhãn "chưa duyệt" (M4-L3, M4-L7a) | FR-1302, SRS 6.8 | Khoa + CNTT BV (PO quyết mốc) | M4 | Mở | Mới (M4-BRD C-02, C-15) |
 | OQ-091 | **Cùng tài khoản vào phòng video từ thiết bị thứ hai**: từ chối hay cho phép (SRS FR-1302 "đề xuất cần duyệt"). Tạm thời: cấu hình, mặc định đề xuất "từ chối khi thiết bị đầu còn trong phòng"; mã từ chối `SCOPE_DENIED` + reason `otherDevice` (quyết định chủ dự án 2026-12-23, M4-BRD D-20) | FR-1302 | PO + khoa | M4 | Mở | Mới (M4-BRD C-07) |

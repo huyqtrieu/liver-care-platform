@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.40 |
+| Phiên bản | 1.41 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -66,6 +66,7 @@
 | 1.38 | 2026-12-24 | Nhóm kiến trúc | Audit code M4: ADR-018 bước 2 ghi `expires_at` của khóa phòng theo hạn muộn nhất của mọi token, không theo token mới nhất. |
 | 1.39 | 2026-12-24 | Nhóm phát triển | M5-L6a: ADR-017 mục 7 thêm bảng `symptom_reviews` của module `triage`. |
 | 1.40 | 2026-12-24 | Nhóm phát triển | M5-L11: ADR-017 mục 7 thêm bảng `worker_heartbeats` của hạ tầng `platform`. |
+| 1.41 | 2026-12-24 | Nhóm kiến trúc | **ADR-019 mới**: dịch vụ ngoài đi qua port, không có nhà cung cấp mặc định; thay ADR-005 (quyết định chủ dự án 2026-12-24). ADR-018 ghi chú xem lại khi chọn nhà cung cấp video. Kiểm tra tự động `scripts/check-vendors.mjs` trong `pnpm lint`. |
 
 ### 0.2 Quy ước ID
 
@@ -342,7 +343,7 @@ Liver Care Platform là nền tảng **một monorepo pnpm, một ngôn ngữ Ty
 | 3 | Kết nối phòng | web (`@livekit/components-react`) / mobile (`@livekit/react-native` 3.1.0) → LiveKit self-host trong nước (+ TURN tự host) | `roomName = "appt-{aid}"`; **E2EE bật** — thiết kế phân phối khóa (ai sinh, kênh phân phối, xoay khóa) chờ OQ-029 (đề xuất: ADR-018); **chưa chứng minh** "server chỉ thấy ciphertext" |
 | 4 | Khám 1:1 | cả hai đầu | V1 chỉ **khám video 1:1**, không ghi hình (ghi hình/hội chẩn = P2, có đồng ý riêng; bản ghi lưu MinIO/vStorage nội địa) |
 | 5 | Kết thúc | `apps/api` | Ghi nhận `hoanTat`/`huy`; lộ trình P0 (demo) → P1 (V1: 1:1 E2EE trên LiveKit self-host trong nước) → P2 (hội chẩn/ghi hình có đồng ý) |
-| 6 | Dự phòng khi video không khả dụng | nhân viên / caregiver | Khi LiveKit self-host sự cố: khám trực tiếp (`trucTiep`) hoặc gọi điện thoại — đề xuất cần duyệt (RK-01); Agora giữ làm phương án dự phòng công nghệ, không chọn mặc định (ADR-005) |
+| 6 | Dự phòng khi video không khả dụng | nhân viên / caregiver | Khi LiveKit self-host sự cố: khám trực tiếp (`trucTiep`) hoặc gọi điện thoại — đề xuất cần duyệt (RK-01); không có dịch vụ video thuê ngoài làm dự phòng vì mọi nền tảng video phải self-host trong nước (ADR-019) |
 
 #### (f) Push thông báo + ack/leo thang cảnh báo — BR-59, BR-63, FR-1201…FR-1208
 
@@ -576,7 +577,7 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
 | ADR-002 | **Contract-first với `@liver-care/contracts`** (zod là nguồn chân lý; diff `openapi.json` là điểm hội tụ review) | Một nguồn sự thật cho fe/be/mobile; 3 team chạy song song; chống drift | Chốt | Mục 2 (Q&A), 4 |
 | ADR-003 | **Drizzle ORM 0.45** (drizzle-zod); Prisma 7 là phương án dự phòng | Migration SQL sinh ra duyệt được trong PR; type-safety tốt; `drizzle-zod` sinh zod **từ** bảng Drizzle (dùng trong `apps/api` để validate insert) — **không** sinh DB từ zod; contract (`packages/contracts`) và bảng Drizzle liên kết bằng test/ánh xạ (contract test parse response), không tự động | Đã chốt kỹ thuật (TECH-STACK) — chờ hội đồng xác nhận (dự phòng Prisma theo đội nhận bàn giao) | Mục 2 (Q&A), 3 |
 | ADR-004 | **NestJS 11 + Express** (modular monolith); lộ trình Nest 12 khi contract zod ổn định | Khớp repo; Standard Schema native ở Nest 12; không microservices ở quy mô này | Chốt | Mục 3; backend-architecture §1 |
-| ADR-005 | **LiveKit self-host trong nước ngay từ V1** (VM cloud VN ở phương án A, on-prem ở phương án B) kèm **TURN tự host**; **không dùng LiveKit Cloud Singapore**; loại Twilio Video (rủi ro chiến lược — EOL công bố 12/2023, đã rút lại 10/2024), Jitsi RN; **Agora giữ làm phương án dự phòng (không chọn mặc định)** — khớp TECH-STACK 6.3 | Mã nguồn mở, E2EE built-in, self-host không đổi API; media ở trong nước → video không thuộc danh sách chuyển dữ liệu xuyên biên giới; phân phối khóa E2EE chờ OQ-029 (chưa chứng minh "server chỉ thấy ciphertext"); dự phòng sự cố: khám trực tiếp / gọi điện; ghi hình P2 lưu MinIO/vStorage nội địa, cần đồng ý | Chốt có điều kiện — chờ spike video + TURN trên mạng di động, hạ tầng VM/cổng/domain (OQ-028) và thiết kế phân phối khóa E2EE (OQ-029); thay quyết định cũ LiveKit Cloud SG (2026-12-22) | Mục 2 (Q&A), 6.3 |
+| ADR-005 | **LiveKit self-host trong nước ngay từ V1** (VM cloud VN ở phương án A, on-prem ở phương án B) kèm **TURN tự host**; **không dùng LiveKit Cloud Singapore**; loại Twilio Video (rủi ro chiến lược — EOL công bố 12/2023, đã rút lại 10/2024), Jitsi RN; **Agora giữ làm phương án dự phòng (không chọn mặc định)** — khớp TECH-STACK 6.3 | Mã nguồn mở, E2EE built-in, self-host không đổi API; media ở trong nước → video không thuộc danh sách chuyển dữ liệu xuyên biên giới; phân phối khóa E2EE chờ OQ-029 (chưa chứng minh "server chỉ thấy ciphertext"); dự phòng sự cố: khám trực tiếp / gọi điện; ghi hình P2 lưu MinIO/vStorage nội địa, cần đồng ý | **Thay bằng ADR-019 (2026-12-24)**; nội dung cũ giữ để truy vết. Trước đó: chốt có điều kiện — chờ spike video + TURN trên mạng di động, hạ tầng VM/cổng/domain (OQ-028) và thiết kế phân phối khóa E2EE (OQ-029); thay quyết định cũ LiveKit Cloud SG (2026-12-22) | Mục 2 (Q&A), 6.3 |
 | ADR-006 | **Presigned S3 POST policy ngắn hạn** (SRS Phụ lục 6.8; `content-length-range`) cho mọi upload (VNG vStorage prod / MinIO dev) | Server không chịu tải tệp; guard + MIME allowlist + magic bytes sau upload + UUID; tài liệu chưa scan sạch không xem/tải được; S3-compatible đổi provider không đổi code | Chốt có điều kiện — chờ xác minh VNG vStorage hỗ trợ POST policy `content-length-range` (nếu không: PUT 60 giây + kiểm kích thước/magic bytes trong job scan — DEPLOYMENT.md mục 10) | Mục 2 (Q&A), 6.2 |
 | ADR-007 | **Domestic-first**: PostgreSQL 18 nội địa, storage VN, ưu tiên self-host dịch vụ nhạy cảm | Luật BVDPCN 91/2025/QH15 + NĐ 356/2025/NĐ-CP; dữ liệu sức khỏe nhạy cảm | Chốt | Mục 8 |
 | ADR-008 | **BullMQ 6.9 + Redis/Valkey 8** cho push/AI/scan; fallback queue PostgreSQL | Job nền bắt buộc; fallback cho hạ tầng BV không có Redis. Ngữ nghĩa fallback đã chốt: **chuyển thủ công theo runbook** (config lại backend + chạy lại queue từ outbox — DEPLOYMENT.md mục 9.2), không phải failover tự động (khớp FR-1205); BullMQ PG backend **đã chạy spike M1 (2026-12-23) — bằng chứng mục 10.2**; diễn tập chuyển đổi trên staging; transactional outbox (NFR-035) + consumer idempotent qua `processed_events` (`jobId` chỉ giảm trùng — ADR-017 mục 8) | Chốt có điều kiện — spike M1 xong, **đề xuất kết luận** (mục 10.2): giữ BullMQ, Valkey là backend chính, backend PostgreSQL của BullMQ là đích chuyển thủ công; chờ Nhóm dự án chấp nhận (OQ-010, gate G-S2); không đạt → chọn thư viện queue trên PostgreSQL khác, giữ interface; outbox theo dõi trạng thái đã gửi/hoàn tất để phát lại | Mục 3; backend-architecture §7.2 |
@@ -590,8 +591,9 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
 | ADR-016 | **Quản trị OTA (EAS Update)**: ký mã, `runtimeVersion`, phát hành theo giai đoạn + rollback; khóa/chứng chỉ đứng tên BV | OTA không qua review store; nội dung an toàn cần khoa ký (NFR-066) | Đề xuất | Mục 3 |
 | ADR-017 | **Event-driven trong modular monolith**: module sở hữu bảng (bảng sở hữu), chỉ lộ facade + view SQL chỉ đọc đã công bố + domain event có phiên bản (`@liver-care/contracts/events`), phát qua outbox → BullMQ, consumer idempotent; ngoại lệ lệnh an toàn đồng bộ (tạo `DangerAlert`); bảng chế độ nhất quán theo FR | Liên kết lỏng để tách service sau này khi có số đo, không thêm hạ tầng ở V1 | Chốt hướng (người dùng 2026-12-22); chi tiết phụ thuộc ADR-012 (Đề xuất) và kết luận spike S2 (ADR-008) — chờ hội đồng xác nhận | Mục 4.1, ARC-11 |
 | ADR-018 | **Phân phối khóa E2EE video do `apps/api` giữ**: khóa ngẫu nhiên 256 bit cho mỗi lịch hẹn, sinh khi cấp token đầu tiên trong cửa sổ, lưu mã hóa qua `platform/crypto`, giao trong `e2ee.key` của response `POST /v1/appointments/:aid/video-token` (không trong JWT LiveKit, metadata phòng, log, audit); client dùng khóa chung (web `ExternalE2EEKeyProvider`, mobile `useRNE2EEManager`); không xoay khóa trong một lịch hẹn; hủy sau khi hết hạn token | Đường giao khóa đi qua kênh đã xác thực có sẵn (API + kiểm quyền `video:join`), không qua LiveKit; SFU chỉ chuyển tiếp media đã mã hóa. Tồn dư: người vận hành `apps/api` đọc được khóa — chưa chứng minh "server chỉ thấy ciphertext" | Đề xuất — chờ OQ-029 (nhóm dự án) | — (SRS FR-1303; M4-BRD D-18) |
+| ADR-019 | **Dịch vụ ngoài đi qua port, không có nhà cung cấp mặc định** (video, push, SMS, Zalo ZNS, OCR, lưu trữ, Redis/hàng đợi): tên, kiểu, mã lỗi và mốc thời gian của nhà cung cấp chỉ nằm trong adapter. Mọi nền tảng video phải **self-host trong nước** | Chưa chốt được nhà cung cấp nào; đổi nhà cung cấp chỉ thêm adapter và cấu hình, không sửa nghiệp vụ, hợp đồng API hay dữ liệu | Chốt 2026-12-24 (chủ dự án) — thay ADR-005; nhà cung cấp video chính thức chờ OQ-107 | — (SRS FR-1201, FR-1205, FR-1301…FR-1304; NFR-064) |
 
-### 10.1 Hồ sơ ADR-011…ADR-018 (trạng thái theo từng ADR — chờ hội đồng)
+### 10.1 Hồ sơ ADR-011…ADR-019 (trạng thái theo từng ADR — chờ hội đồng)
 
 #### ADR-011 — BFF cho web
 
@@ -746,6 +748,33 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
   5. Kết quả ghi vào HAZARD-LOG HZ-65 và PROTOTYPE-GAPS GAP-34; CSO + pháp chế xem trước khi bật cờ với dữ liệu thật (BR-45).
 - **Hệ quả:** thêm bảng khóa trong module `appointments` và việc dọn khóa (M4-L13); `apps/api` trở thành nơi giữ khóa media → thuộc phạm vi DPIA (OQ-053) và quản lý bí mật (OQ-016); web cần build được worker E2EE với Next 16 (L13); mobile phụ thuộc E2EE thử nghiệm của `@livekit/react-native` (L14); đổi sang phương án A sau này chỉ đổi cách client nhận khóa, contract `e2ee` cần phiên bản mới.
 - **Trạng thái:** Đề xuất — chờ OQ-029 (nhóm dự án). OQ-029 vẫn Mở; ADR này không đóng OQ-029 và không đóng GAP-34.
+- **Ghi chú 2026-12-24 (ADR-019):** thiết kế trên viết theo SDK LiveKit. Phần sinh, lưu, giao và hủy khóa ở `apps/api` dùng lại được; cách client nạp khóa phải xem lại khi chọn nhà cung cấp video (OQ-107).
+
+#### ADR-019 — Dịch vụ ngoài đi qua port, không có nhà cung cấp mặc định
+
+- **Bối cảnh:** tới 2026-12-24 chưa chốt được nhà cung cấp nào cho video, push, SMS/Zalo ZNS và OCR. LiveKit và Expo đã lọt vào nghiệp vụ lịch hẹn, hợp đồng API, `packages/core` và câu chữ SRS; đổi nhà cung cấp khi đó phải sửa cả năm lớp.
+- **Quyết định (chủ dự án, 2026-12-24):**
+  1. LiveKit không còn là mặc định; ADR-005 bị thay. LiveKit là một adapter đang dùng để phát triển, chưa phải lựa chọn chính thức (OQ-107).
+  2. Mọi nền tảng video phải **self-host trong nước**. Điều kiện này loại mọi dịch vụ thuê ngoài, gồm Agora (dự phòng cũ ở ADR-005).
+  3. Nghiệp vụ, hợp đồng API, `packages/core` và DB không chứa tên, kiểu, mã lỗi hay mốc thời gian của nhà cung cấp; adapter dịch sang từ vựng của nền tảng.
+  4. Chưa cấu hình nhà cung cấp thì báo không khả dụng, không giả vờ đã gửi hay đã kết nối.
+  5. `scripts/check-vendors.mjs` (chạy trong `pnpm lint`, có trong CI) chặn tên nhà cung cấp ngoài adapter. Chỗ còn vi phạm nằm ở `scripts/vendor-baseline.json`, chỉ được giảm. Thêm nhà cung cấp mới phải thêm tên vào mẫu quét.
+- **Năng lực bắt buộc của từng port** (để port không bị thiết kế theo một nhà cung cấp):
+
+  | Dịch vụ | Năng lực | Hiện trạng 2026-12-24 |
+  |---|---|---|
+  | Video | Self-host trong nước; mở/đóng phòng, liệt kê và gỡ người; vé vào phòng ngắn hạn gắn danh tính do server ký; sự kiện vào/rời có chữ ký; E2EE với khóa do ứng dụng cấp; relay qua TURN; SDK web và React Native | Chưa có port |
+  | Push | Kết quả từng tin; báo thiết bị không còn dùng; báo nên thử lại. Tùy chọn: biên nhận đã giao, adapter tự cho biết khi nào hỏi lại | Port `PushSender` nằm ở M5 nhóm B, chưa merge |
+  | SMS | Gửi văn bản tới một số | Port `SmsSender` |
+  | Zalo ZNS | Gửi theo mẫu đã duyệt kèm tham số — cần xác nhận với nhà cung cấp (OQ-006) | Chưa có |
+  | OCR | Theo ADR-015 | Port `OcrProvider`; chưa chọn adapter được bằng cấu hình |
+  | Lưu trữ | Presigned POST có giới hạn dung lượng, GET ngắn hạn, đọc, xóa (NFR-064) | Port `Storage` |
+  | Redis, hàng đợi | Chỉ những thao tác nghiệp vụ đang dùng | Hàng đợi đã gói ở `platform/`; Redis còn lộ kiểu ra module |
+
+- **Phương án khác:** giữ LiveKit làm mặc định và chỉ tách code (không chọn: nhà cung cấp chưa chốt); chấp nhận dịch vụ video thuê có máy chủ trong nước (không chọn: chủ dự án yêu cầu self-host).
+- **Hệ quả:** đổi nhà cung cấp video hoặc push vẫn phải phát hành lại app mobile vì SDK nằm trong app; V1 chưa có nền tảng video chính thức; Jitsi đã bị loại ở TECH-STACK 6.3 vì xung đột phiên bản React Native nên số ứng viên self-host ít, cần khảo sát trước khi chốt port video.
+- **Giới hạn của kiểm tra tự động:** chỉ bắt được tên. Mã `ROOM_DELETED = 5` trong `packages/core/src/video-room.ts` và các mốc thời gian hỏi biên nhận push phải gỡ bằng tay khi tách video và push.
+- **Trạng thái:** Chốt 2026-12-24 (chủ dự án). Mở: OQ-107 (nhà cung cấp video), OQ-006 (SMS/ZNS), OQ-009 (OCR), OQ-029 (khóa E2EE), OQ-031 (đánh giá xuyên biên giới cho push).
 
 ### 10.2 Bằng chứng spike S2 cho ADR-008 — BullMQ trên PostgreSQL (M1-L15, 2026-12-23)
 
