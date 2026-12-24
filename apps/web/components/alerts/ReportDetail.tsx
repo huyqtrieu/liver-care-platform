@@ -2,13 +2,11 @@
 
 import type { AlertDetail, SymptomReport, SymptomReportDetail } from '@liver-care/contracts'
 import {
+  alertHistory,
   alertState,
   fmt,
-  levelLabel,
   type RequestKind,
   reportSummary,
-  reviewOutcomeLabel,
-  sendLine,
   symptomLabel,
   urineLabel,
   waitedFor,
@@ -106,6 +104,7 @@ function Detail({ d, onChanged }: { d: AlertDetail | SymptomReportDetail; onChan
   const { report } = d
   const urgent = report.severity === 'danger' || report.severity === null
   const state = isAlert(d) ? alertState(d, now) : undefined
+  const history = alertHistory(d)
   const waitedOnPhone = report.at && Date.parse(report.receivedAt) - Date.parse(report.at) > LATE_MS
   return (
     <>
@@ -198,35 +197,13 @@ function Detail({ d, onChanged }: { d: AlertDetail | SymptomReportDetail; onChan
 
       <Surface padding={16} gap={8}>
         <SectionHead title="Đã làm gì" />
-        {isAlert(d) &&
-          d.escalations.map((e) => (
-            <Caption key={`${e.at}-${e.level}-${e.cause}`}>
-              {`${when(e.at)}: ${
-                e.recipientCount === 0
-                  ? `${levelLabel[e.target]} không có ai nhận được`
-                  : `chuyển tới ${levelLabel[e.target].toLowerCase()} (${e.recipientCount} người)`
-              }`}
-            </Caption>
-          ))}
-        {isAlert(d) &&
-          d.sends.map((s) => (
-            <Caption
-              key={`${s.at}-${s.channel}-${s.level}`}
-              color={s.handed ? undefined : '$danger'}
-            >{`${when(s.at)}: ${sendLine(s)}`}</Caption>
-          ))}
-        {isAlert(d) && d.acknowledgement && (
-          <Caption>{`${when(d.acknowledgement.at)}: ${d.acknowledgement.by} đã nhận`}</Caption>
-        )}
-        {d.reviews.map((r) => (
-          <Caption
-            key={r.at}
-          >{`${when(r.at)}: ${r.by}, ${r.outcome ? reviewOutcomeLabel[r.outcome] : 'đã đọc'}`}</Caption>
+        {history.map((l) => (
+          <Caption key={`${l.at}-${l.text}`} color={l.failed ? '$danger' : '$inkMuted'}>
+            {`${when(l.at)}: ${l.text}`}
+          </Caption>
         ))}
-        {!d.reviews.length && !(isAlert(d) && (d.acknowledgement || d.escalations.length)) && (
-          <Caption>Chưa có ai nhận hoặc xử lý.</Caption>
-        )}
-        {isAlert(d) && d.escalations.length > 0 && (
+        {!history.length && <Caption>Chưa có ai nhận hoặc xử lý.</Caption>}
+        {isAlert(d) && d.escalations.length + d.sends.length > 0 && (
           <Caption>"Chuyển tới" và "đã gửi" không có nghĩa người đó đã đọc.</Caption>
         )}
       </Surface>

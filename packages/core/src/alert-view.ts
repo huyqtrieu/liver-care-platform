@@ -1,10 +1,12 @@
 import type {
+  AlertDetail,
   AlertListItem,
   AlertResult,
   AlertSend,
   AlertSummary,
   ReviewOutcome,
   SymptomQueueItem,
+  SymptomReportDetail,
 } from '@liver-care/contracts'
 import { symptomLabel } from './labels.ts'
 
@@ -32,6 +34,32 @@ export const levelLabel: Record<'team' | 'onDuty' | 'head', string> = {
   team: 'Nhóm điều trị',
   onDuty: 'Bác sĩ trực',
   head: 'Trưởng khoa',
+}
+
+export interface HistoryLine {
+  at: string
+  text: string
+  /** Nobody was reached by this one: shown in red. */
+  failed?: boolean
+}
+/** What happened to a report, oldest first, whoever or whatever did it: steps, push and SMS, acknowledgement, results. */
+export function alertHistory(d: AlertDetail | SymptomReportDetail): HistoryLine[] {
+  const lines: HistoryLine[] = []
+  if ('escalations' in d) {
+    for (const { at, target, recipientCount } of d.escalations)
+      lines.push({
+        at,
+        text: recipientCount
+          ? `chuyển tới ${levelLabel[target].toLowerCase()} (${recipientCount} người)`
+          : `${levelLabel[target]} không có ai nhận được`,
+      })
+    for (const send of d.sends) lines.push({ at: send.at, text: sendLine(send), failed: !send.handed })
+    if (d.acknowledgement) lines.push({ at: d.acknowledgement.at, text: `${d.acknowledgement.by} đã nhận` })
+  }
+  for (const { at, by, outcome } of d.reviews)
+    lines.push({ at, text: `${by}, ${outcome ? reviewOutcomeLabel[outcome] : 'đã đọc'}` })
+  // Stable: lines of the same moment keep the order above.
+  return lines.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
 }
 
 const MIN = 60_000
