@@ -16,14 +16,14 @@ import {
   useOptimistic,
   useQuery,
 } from '@liver-care/ui'
-import { router, useFocusEffect } from 'expo-router'
+import { router } from 'expo-router'
 import { Check } from 'lucide-react-native'
-import { useCallback } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { ListRow } from '@/lib/ListRow'
 import { Page } from '@/lib/Page'
 import { ScoreChip } from '@/lib/ScoreChip'
 import { ScreenHeader } from '@/lib/ScreenHeader'
+import { useOnReturn } from '@/lib/useOnReturn'
 
 function ReportRow({ item, onReviewed, first }: { item: TriageItem; onReviewed?: () => void; first?: boolean }) {
   const { report, patient, severity, reasons } = item
@@ -31,7 +31,7 @@ function ReportRow({ item, onReviewed, first }: { item: TriageItem; onReviewed?:
   return (
     <ListRow
       first={first}
-      onPress={() => router.push(`/staff/patients/${patient.id}`)}
+      onPress={() => router.push(`/staff/patients/${patient.id}`, { withAnchor: true })}
       leading={<Avatar name={patient.name} size={48} />}
       title={
         <XStack gap={8} alignItems="center" flexWrap="wrap">
@@ -76,7 +76,7 @@ export default function Alerts() {
   const me = useMe()
   const q = useQuery(() => api.triageQueue(), [])
   // A danger report that arrived after the first mount must show when the nurse comes back to this tab (HZ-60).
-  useFocusEffect(useCallback(() => q.reload(), [q.reload]))
+  useOnReturn(q.reload)
   const opt = useOptimistic(q.data, q.setData)
 
   const markReviewed = (id: string) =>

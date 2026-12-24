@@ -22,7 +22,7 @@ import {
   TrendChart,
   useQuery,
 } from '@liver-care/ui'
-import { type Href, router, useFocusEffect } from 'expo-router'
+import { type Href, router } from 'expo-router'
 import { Bell, CalendarClock, Check, ChevronRight, FileHeart, type LucideIcon, Pill, Siren } from 'lucide-react-native'
 import { useCallback, useState } from 'react'
 import { Linking } from 'react-native'
@@ -35,13 +35,14 @@ import { Page } from '@/lib/Page'
 import { useCan, usePid } from '@/lib/session'
 import { tap } from '@/lib/tap'
 import { nextDose, useDoses } from '@/lib/useDoses'
+import { useOnReturn } from '@/lib/useOnReturn'
 import { isChild, who } from '@/lib/who'
 
 /** Shortcut tile from the reference: round chip and title; three fit in one row at 390px. */
 function Category({ icon, tint, title, href }: { icon: LucideIcon; tint?: Tint; title: string; href: Href }) {
   return (
     <Surface
-      {...tap(() => router.push(href), 'link')}
+      {...tap(() => router.push(href, { withAnchor: true }), 'link')}
       flex={1}
       flexBasis={0}
       padding={12}
@@ -78,7 +79,7 @@ export default function Today() {
     [pid],
   )
   // The tab stays mounted: a stool report or a confirmed visit must show when the family comes back to it.
-  useFocusEffect(
+  useOnReturn(
     useCallback(() => {
       patient.reload()
       appts.reload()
@@ -171,7 +172,10 @@ export default function Today() {
   const paleAlert = !!p && isChild(p) && paleDays > 0
   // Adults and post-transplant patients: weight is the sign to watch (fluid, nutrition).
   const weight = (p: NonNullable<typeof patient.data>) => {
-    const logWeight = { label: 'Ghi cân nặng', onPress: () => router.push('/patient/record/nutrition') }
+    const logWeight = {
+      label: 'Ghi cân nặng',
+      onPress: () => router.push('/patient/record/nutrition', { withAnchor: true }),
+    }
     if (p.growth.length < 2)
       return (
         <EmptyState
@@ -335,7 +339,7 @@ export default function Today() {
       {/* One approved care read from the library; it yields to an active warning. */}
       {p && !paleAlert && guide ? (
         <Surface
-          {...tap(() => router.push(`/patient/record/articles/${guide.id}`), 'link')}
+          {...tap(() => router.push(`/patient/record/articles/${guide.id}`, { withAnchor: true }), 'link')}
           padding={16}
           gap={4}
           scale={{ press: 0.99 }}
@@ -372,7 +376,7 @@ export default function Today() {
               iconAfter={<Icon as={ChevronRight} size={16} color="$brand" />}
               onPress={() => {
                 setQ('')
-                router.push(hit.href)
+                router.push(hit.href, { withAnchor: true })
               }}
             >
               Mở mục phù hợp

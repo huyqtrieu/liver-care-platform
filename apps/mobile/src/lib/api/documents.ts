@@ -7,6 +7,7 @@ import type {
   UploadUrlResponse,
 } from '@liver-care/contracts'
 import { uploadFormParts } from '@liver-care/core'
+import { File } from 'expo-file-system'
 import { api } from './client'
 
 /** M3.15 (FR-401, FR-1101..1104): the caregiver's documents of one record, on the real API. */
@@ -20,8 +21,11 @@ export class StorageUploadError extends Error {
   readonly code = 'STORAGE_REJECTED'
 }
 
-/** A picked image or PDF. `blob` only on Expo web (the picker hands over a File); a phone posts the local `uri`. */
+/** A picked image or PDF. `blob` only on Expo web (the picker hands over a File); a phone posts the file at `uri`. */
 export type PickedFile = { uri: string; name: string; mime: UploadMime; size: number; blob?: Blob }
+
+// A large scan on a weak connection takes minutes; a dead one must still end.
+const UPLOAD_TIMEOUT_MS = 180_000
 
 // NFR-032 needs a fresh UUID per upload; Hermes may lack crypto.randomUUID, uniqueness is all the key needs.
 const idempotencyKey = () =>
@@ -40,10 +44,14 @@ export async function uploadDocument(patientId: string, kind: DocKind, f: Picked
     body: { patientId, kind, mime: f.mime, size: f.size },
   })
   const form = new FormData()
-  // React Native's FormData takes `{ uri, name, type }` for a local file; the DOM typing only knows Blob.
-  const part = f.blob ?? ({ uri: f.uri, name: f.name, type: f.mime } as unknown as Blob)
+  // expo/fetch refuses React Native's `{ uri, name, type }` parts; it reads the bytes of an expo-file-system File.
+  const part = f.blob ?? new File(f.uri)
   for (const [k, v] of uploadFormParts(slot.fields, part)) form.append(k, v)
-  const put = await fetch(slot.uploadUrl, { method: 'POST', body: form }).catch(() => null)
+  const put = await fetch(slot.uploadUrl, {
+    method: 'POST',
+    body: form,
+    signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+  }).catch(() => null)
   if (!put?.ok) throw new StorageUploadError('STORAGE_REJECTED')
   return api<MedicalDocument>(`/v1/documents/${encodeURIComponent(slot.documentId)}/complete`, {
     method: 'POST',

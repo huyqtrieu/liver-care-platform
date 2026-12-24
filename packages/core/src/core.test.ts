@@ -214,7 +214,7 @@ test('isDuplicate: same Vietnamese day and value', () => {
   assert.equal(isDuplicate(undefined, s[0].at, 184), false)
 })
 
-import { maskPhone, parseDay } from './format.ts'
+import { maskPhone, parseDay, typeDay } from './format.ts'
 
 test('parseDay: local noon, rejects impossible and future dates', () => {
   const now = new Date(2026, 11, 15)
@@ -224,6 +224,21 @@ test('parseDay: local noon, rejects impossible and future dates', () => {
   assert.equal(parseDay('20/12/2026', now), undefined)
   assert.equal(parseDay('2026-12-15', now), undefined)
   assert.equal(maskPhone('0903 412 118'), '0903 ••• 118')
+})
+
+test('typeDay: digits from a number pad become a date parseDay reads; deleting and typed slashes work', () => {
+  let v = ''
+  for (const d of '05122026') v = typeDay(v + d)
+  assert.equal(v, '05/12/2026')
+  assert.ok(parseDay(v, new Date(2026, 11, 15)))
+  while (v) {
+    const shorter = typeDay(v.slice(0, -1))
+    assert.ok(shorter.length < v.length)
+    v = shorter
+  }
+  assert.equal(typeDay('1/2/2026'), '1/2/2026')
+  assert.equal(typeDay('05122026'), '05/12/2026')
+  assert.equal(typeDay('05-12-2026'), '05/12/2026')
 })
 
 import { can, canManageUser, grants, hasPerm, PATIENT_SCOPED, PERMS } from './access.ts'

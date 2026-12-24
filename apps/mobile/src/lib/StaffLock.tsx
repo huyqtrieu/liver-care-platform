@@ -1,13 +1,14 @@
-import { api, demo, IDLE_MS, idlePhase, lockOnReturn } from '@liver-care/core'
+import { api, auth, demo, IDLE_MS, idlePhase, lockOnReturn } from '@liver-care/core'
 import { Avatar, Body, Btn, Caption, Notice, Num, Surface, TextField, useMe } from '@liver-care/ui'
 import { router } from 'expo-router'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { AppState, View } from 'react-native'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { AppState, BackHandler, Keyboard, Platform } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { YStack } from 'tamagui'
 import { reauth, me as touchServer } from './api/auth'
 import { ApiError } from './api/client'
 import { REAL_API } from './api/mode'
+import { Page } from './Page'
 import { onServerIdle, signOut } from './realSession'
 
 const showDemo = __DEV__ || process.env.EXPO_PUBLIC_DEMO === '1'
@@ -20,6 +21,30 @@ const keepAlive = () => {
   lastPing = Date.now()
   void touchServer().catch(() => undefined)
 }
+// Outside the component: touches come from the whole app, and native modals must know about the lock.
+const last = { current: Date.now() }
+const lock = { on: false, subs: new Set<() => void>() }
+const publishLock = (on: boolean) => {
+  lock.on = on
+  for (const f of lock.subs) f()
+}
+/** True while the lock shows. A native Modal draws above every view, the lock too: it must hide itself. */
+export const useStaffLocked = () =>
+  useSyncExternalStore(
+    (f) => {
+      lock.subs.add(f)
+      return () => void lock.subs.delete(f)
+    },
+    () => lock.on,
+    () => false,
+  )
+/** Root layout: every touch counts as the staff member's activity, except on the lock itself. */
+export const noteTouch = () => {
+  if (lock.on || auth.get()?.kind !== 'staff') return
+  last.current = Date.now()
+  keepAlive()
+}
+
 const mmss = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -30,11 +55,11 @@ const mmss = (ms: number) => {
  * and 5 min in the background (`lockOnReturn`) both lock; the screen underneath stays mounted, so drafts survive.
  * Unlock: password + TOTP only until OQ-069 settles biometrics/PIN. The app still runs on the mock; the API and the
  * `X-Activity` background helper arrive with M2-L5.
+ * Rendered by the root layout beside the screens, so the video room is covered too.
  */
-export function StaffLock({ children }: { children: ReactNode }) {
+export function StaffLock() {
   const me = useMe()
   const { top } = useSafeAreaInsets()
-  const last = useRef(Date.now())
   const backgroundAt = useRef<number>(undefined)
   const [now, setNow] = useState(Date.now())
   const [locked, setLocked] = useState(false)
@@ -44,6 +69,7 @@ export function StaffLock({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string>()
 
   useEffect(() => {
+    last.current = Date.now()
     const tick = setInterval(() => setNow(Date.now()), 1000)
     const offIdle = onServerIdle(() => setLocked(true))
     const sub = AppState.addEventListener('change', (state) => {
@@ -60,6 +86,18 @@ export function StaffLock({ children }: { children: ReactNode }) {
       offIdle()
     }
   }, [])
+
+  // Locked: native modals hide, the keyboard closes and Android's back button cannot move the screen below.
+  useEffect(() => {
+    publishLock(locked)
+    if (!locked) return
+    Keyboard.dismiss()
+    const back = Platform.OS === 'android' && BackHandler.addEventListener('hardwareBackPress', () => true)
+    return () => {
+      if (back) back.remove()
+      publishLock(false)
+    }
+  }, [locked])
 
   const { phase, msLeft } = idlePhase(last.current + IDLE_MS, now)
   useEffect(() => {
@@ -93,16 +131,7 @@ export function StaffLock({ children }: { children: ReactNode }) {
   }
 
   return (
-    // Every touch counts as activity; the lock overlay sits on top and takes the touches while shown.
-    <View
-      style={{ flex: 1 }}
-      onTouchStart={() => {
-        if (locked) return
-        last.current = Date.now()
-        keepAlive()
-      }}
-    >
-      {children}
+    <>
       {!locked && phase === 'warning' && (
         <YStack position="absolute" top={top + 8} left={12} right={12} zIndex={50}>
           <Notice
@@ -138,52 +167,53 @@ export function StaffLock({ children }: { children: ReactNode }) {
           bottom={0}
           zIndex={100}
           backgroundColor="$paper"
-          justifyContent="center"
-          padding={16}
         >
-          <Surface padding={16} gap={12}>
-            <YStack alignItems="center" gap={8}>
-              <Avatar name={me.name} size={48} />
-              <Body strong>{me.name}</Body>
-              <Caption textAlign="center">
-                Ứng dụng đã khóa. Dữ liệu trên màn hình không cập nhật cho tới khi mở khóa. Nhập lại mật khẩu và mã xác
-                thực để tiếp tục, màn hình đang dở được giữ nguyên.
-              </Caption>
-            </YStack>
-            {error && <Notice text={error} />}
-            <TextField label="Mật khẩu" value={pw} onChangeText={setPw} secure autoComplete="current-password" />
-            <TextField
-              label="Mã xác thực"
-              value={code}
-              onChangeText={(v) => setCode(v.replace(/\D/g, ''))}
-              inputMode="numeric"
-              tabular
-              maxLength={6}
-              autoComplete="one-time-code"
-              onSubmit={unlock}
-            />
-            <Btn onPress={unlock} disabled={busy || !pw || code.length !== 6}>
-              {busy ? 'Đang kiểm tra…' : 'Mở khóa'}
-            </Btn>
-            <Btn
-              tone="quiet"
-              size="sm"
-              alignSelf="center"
-              onPress={async () => {
-                await signOut()
-                router.replace('/')
-              }}
-            >
-              Đăng nhập tài khoản khác
-            </Btn>
-            {showDemo && (
-              <Caption textAlign="center">
-                Thử: <Num scale="small">{demo.password}</Num> · <Num scale="small">{demo.totp}</Num>
-              </Caption>
-            )}
-          </Surface>
+          {/* Page: scrolls and clears the keyboard, so "Mở khóa" stays reachable on a small phone. */}
+          <Page bottomSpace={16}>
+            <Surface padding={16} gap={12}>
+              <YStack alignItems="center" gap={8}>
+                <Avatar name={me.name} size={48} />
+                <Body strong>{me.name}</Body>
+                <Caption textAlign="center">
+                  Ứng dụng đã khóa. Dữ liệu trên màn hình không cập nhật cho tới khi mở khóa. Nhập lại mật khẩu và mã
+                  xác thực để tiếp tục, màn hình đang dở được giữ nguyên.
+                </Caption>
+              </YStack>
+              {error && <Notice text={error} />}
+              <TextField label="Mật khẩu" value={pw} onChangeText={setPw} secure autoComplete="current-password" />
+              <TextField
+                label="Mã xác thực"
+                value={code}
+                onChangeText={(v) => setCode(v.replace(/\D/g, ''))}
+                inputMode="numeric"
+                tabular
+                maxLength={6}
+                autoComplete="one-time-code"
+                onSubmit={unlock}
+              />
+              <Btn onPress={unlock} disabled={busy || !pw || code.length !== 6}>
+                {busy ? 'Đang kiểm tra…' : 'Mở khóa'}
+              </Btn>
+              <Btn
+                tone="quiet"
+                size="sm"
+                alignSelf="center"
+                onPress={async () => {
+                  await signOut()
+                  router.replace('/')
+                }}
+              >
+                Đăng nhập tài khoản khác
+              </Btn>
+              {showDemo && (
+                <Caption textAlign="center">
+                  Thử: <Num scale="small">{demo.password}</Num> · <Num scale="small">{demo.totp}</Num>
+                </Caption>
+              )}
+            </Surface>
+          </Page>
         </YStack>
       )}
-    </View>
+    </>
   )
 }

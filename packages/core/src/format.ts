@@ -107,6 +107,17 @@ export function parseDay(s: string, now = new Date()): string | undefined {
   return valid ? d.toISOString() : undefined
 }
 
+/**
+ * Text of a d/m/yyyy field while it is typed: phone number pads have no "/", so it goes in as the digits come.
+ * A slash waits for the next digit, so deleting never gets stuck; slashes typed on a keyboard stay ("1/2/2026").
+ */
+export const typeDay = (s: string): string =>
+  s
+    .replace(/[^\d/]/g, '')
+    .replace(/^(\d{2})(\d)/, '$1/$2')
+    .replace(/^(\d{1,2}\/\d{2})(\d)/, '$1/$2')
+    .slice(0, 10)
+
 /** '0903 412 118' → '0903 ••• 118': enough to recognise the number, not to copy it. */
 export function maskPhone(phone: string): string {
   const raw = phone.replace(/\D/g, '')

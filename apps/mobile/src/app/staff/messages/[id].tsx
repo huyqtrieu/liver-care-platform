@@ -29,7 +29,7 @@ export default function StaffThread() {
           action={
             p ? (
               <YStack
-                {...tap(() => router.push(`/staff/patients/${p.id}`))}
+                {...tap(() => router.push(`/staff/patients/${p.id}`, { withAnchor: true }))}
                 aria-label={`Mở hồ sơ ${p.name}${s ? `, ${s.kind} ${s.value}` : ''}`}
                 opacity={{ press: 0.7 }}
               >
