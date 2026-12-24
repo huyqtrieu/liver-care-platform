@@ -97,9 +97,9 @@ export const videoTokenBodySchema = z.strictObject({ deviceId: idSchema })
 export type VideoTokenBody = z.input<typeof videoTokenBodySchema>
 
 export const videoTokenSchema = z.object({
-  /** LiveKit JWT; never logged. */
+  /** Made by the video platform's adapter; never logged. */
   token: z.string().min(1),
-  /** LIVEKIT_PUBLIC_URL. */
+  /** Where the device connects. */
   url: z.string().min(1),
   /** `appt-{id}`. */
   roomName: z.string().regex(/^appt-[0-9a-f-]{36}$/),
@@ -110,14 +110,7 @@ export const videoTokenSchema = z.object({
 export type VideoToken = z.infer<typeof videoTokenSchema>
 
 /**
- * Documentation shape of LiveKit's `WebhookEvent` (M4-L7b, D-36), the fields the API reads. The API parses the raw body
- * with `WebhookReceiver` of livekit-server-sdk after checking the signature, not with this schema.
+ * Webhook body: an event signed by the video platform, in that platform's own format (ADR-019). The API's video adapter
+ * checks the signature on the raw body and reads it; nothing here validates it.
  */
-export const livekitWebhookEventSchema = z.looseObject({
-  id: z.string(),
-  event: z.string(),
-  room: z.looseObject({ name: z.string() }).optional(),
-  participant: z
-    .looseObject({ identity: z.string(), attributes: z.record(z.string(), z.string()).optional() })
-    .optional(),
-})
+export const videoWebhookEventSchema = z.looseObject({})

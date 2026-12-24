@@ -1,7 +1,7 @@
 // M4-L7a: POST /v1/appointments/:id/video-token (FR-1302; D-04, D-05, D-06, D-32, D-35; HZ-63, HZ-64) — `video:join`
 // per role incl. break-glass and `head` of another team, out of scope → 404, window edges on the server clock
 // (`platform/clock`, exact to the second), TTL on both sides of the `min`, decoded token (identity, room, attributes,
-// no `canUpdateOwnMetadata`, no patient data), audit with the access basis, 503 without LiveKit env. Synthetic only.
+// no `canUpdateOwnMetadata`, no patient data), audit with the access basis. Video off → 503: video-off.test.mjs. Synthetic only.
 import '../env.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -14,6 +14,7 @@ import { insertReport } from './report-fixture.mjs'
 const livekit = await startLivekitStub()
 // D-32: LiveKit vars per test file, after env.mjs (dev-only placeholders).
 const LIVEKIT = {
+  VIDEO_PROVIDER: 'livekit',
   LIVEKIT_URL: livekit.url,
   LIVEKIT_PUBLIC_URL: 'ws://192.168.1.10:7880',
   LIVEKIT_API_KEY: 'devkey',
@@ -35,7 +36,6 @@ const T0 = Math.floor(Date.now() / 1000) * 1000
 let app
 let url
 let db
-let env
 let tokenService
 let clock
 const p = {}
@@ -105,14 +105,12 @@ beforeAll(async () => {
   const { AppModule } = require('../../dist/app.module.js')
   const { configureApp } = require('../../dist/app.setup.js')
   const { DB } = require('../../dist/platform/db.js')
-  const { ENV } = require('../../dist/platform/env.js')
   const { TokenService } = require('../../dist/modules/identity/index.js')
   ;({ clock } = require('../../dist/platform/clock.js'))
   app = configureApp(await NestFactory.create(AppModule, { logger: false }))
   await app.listen(0, '127.0.0.1')
   url = await app.getUrl()
   db = app.get(DB)
-  env = app.get(ENV)
   tokenService = app.get(TokenService)
 
   const teamA = await one("INSERT INTO care_teams (name) VALUES ('Nhóm A (M4-L7a)') RETURNING id")
@@ -169,7 +167,6 @@ beforeAll(async () => {
 })
 afterEach(() => {
   clock.now = () => new Date()
-  Object.assign(env, LIVEKIT)
 })
 afterAll(async () => {
   await app?.close()
@@ -331,13 +328,8 @@ test('FR-1007: a break-glass token ends with the grant; other roles keep the D-0
   await q('UPDATE access_grants SET expires_at = $1 WHERE staff_id = $2', [before, who.doctorGrant.id])
 })
 
-test('D-32: LiveKit env missing → 503 SERVICE_UNAVAILABLE; body is strict uuid', async () => {
+test('body is strict uuid', async () => {
   at(0)
-  for (const name of Object.keys(LIVEKIT)) {
-    env[name] = undefined
-    expectError(await join('ok', 'nurseA'), 503, 'SERVICE_UNAVAILABLE', name)
-    Object.assign(env, LIVEKIT)
-  }
   for (const body of [{}, { deviceId: 'abc' }, { deviceId: randomUUID(), extra: 1 }])
     expectError(await join('ok', 'nurseA', body), 400, 'VALIDATION_FAILED', JSON.stringify(body))
 })

@@ -1,4 +1,3 @@
-import { HttpException, HttpStatus } from '@nestjs/common'
 import { z } from 'zod'
 
 const secret = z.string().min(32, 'must be at least 32 characters')
@@ -145,8 +144,12 @@ const envSchema = z
     // until this many minutes before the appointment (0 = "trước giờ hẹn"); only the booker may cancel `choXacNhan`.
     APPOINTMENT_CAREGIVER_CANCEL_LEAD_MIN: z.coerce.number().int().min(0).max(10_080).default(0),
     APPOINTMENT_CAREGIVER_CANCEL_PENDING_BOOKER_ONLY: z.stringbool().default(true),
-    // FR-1301 (M4-L4, D-32): optional outside production; missing → video endpoints answer 503 (`livekitConfig`).
-    // Server-to-server URL (e.g. http://livekit:7880).
+    // Video platform (ADR-019, FR-1301). Unset or empty = video off: the API runs, video routes answer 503 (OQ-107).
+    VIDEO_PROVIDER: z
+      .enum(['livekit'])
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    // The four LIVEKIT_* are required when VIDEO_PROVIDER=livekit. Server-to-server URL (e.g. http://livekit:7880).
     LIVEKIT_URL: livekitUrl,
     // URL handed to devices in the video token response (e.g. wss://video.<domain> or ws://<LAN IP>:7880).
     LIVEKIT_PUBLIC_URL: livekitUrl,
@@ -202,9 +205,10 @@ const envSchema = z
     message: 'must stay false outside development/test until OQ-029 closes (HZ-65)',
   })
   .superRefine((e, ctx) => {
-    if (e.NODE_ENV !== 'production') return
+    if (e.VIDEO_PROVIDER !== 'livekit') return
     for (const name of LIVEKIT_NAMES)
-      if (e[name] === undefined) ctx.addIssue({ code: 'custom', path: [name], message: 'required in production' })
+      if (e[name] === undefined)
+        ctx.addIssue({ code: 'custom', path: [name], message: 'required when VIDEO_PROVIDER=livekit' })
   })
   .superRefine((e, ctx) => {
     // Runs even when a key failed above; then that value is still a string and is already reported.
@@ -226,24 +230,6 @@ export function parseEnv(source: NodeJS.ProcessEnv): Env {
     (i) => `${i.path.join('.')}: ${i.code === 'invalid_type' ? 'missing or wrong type' : i.message}`,
   )
   throw new Error(`Invalid environment:\n  ${lines.join('\n  ')}`)
-}
-
-export type LivekitConfig = { url: string; publicUrl: string; apiKey: string; apiSecret: string; e2ee: boolean }
-
-/** LiveKit settings for video endpoints (incl. the webhook); any missing variable → 503 SERVICE_UNAVAILABLE (D-32). */
-export function livekitConfig(env: Env): LivekitConfig {
-  const {
-    LIVEKIT_URL: url,
-    LIVEKIT_PUBLIC_URL: publicUrl,
-    LIVEKIT_API_KEY: apiKey,
-    LIVEKIT_API_SECRET: apiSecret,
-  } = env
-  if (!url || !publicUrl || !apiKey || !apiSecret)
-    throw new HttpException(
-      { code: 'SERVICE_UNAVAILABLE', message: 'Video is not configured' },
-      HttpStatus.SERVICE_UNAVAILABLE,
-    )
-  return { url, publicUrl, apiKey, apiSecret, e2ee: env.VIDEO_E2EE_ENABLED }
 }
 
 export const ENV = Symbol('ENV')

@@ -84,13 +84,6 @@ test('BR-4 any two equal keys → error names both variables, never the value', 
 
 // Production needs real S3 values (M3.3a); the dev defaults are refused there.
 const PROD_S3 = { S3_SECRET_KEY: 'prod-secret-from-vault', S3_PUBLIC_ENDPOINT: 'https://s3.example.invalid' }
-// LiveKit vars are required in production (M4-L4, D-32).
-const PROD_LIVEKIT = {
-  LIVEKIT_URL: 'http://livekit:7880',
-  LIVEKIT_PUBLIC_URL: 'wss://video.example.invalid',
-  LIVEKIT_API_KEY: 'k',
-  LIVEKIT_API_SECRET: 'test-only-livekit-secret-0123456789',
-}
 
 test('Valkey URL must carry a password (AUTH), and rediss:// in production', () => {
   assert.throws(() => parseEnv({ ...TEST_ENV, REDIS_URL: 'redis://127.0.0.1:6379' }), /REDIS_URL/)
@@ -99,7 +92,6 @@ test('Valkey URL must carry a password (AUTH), and rediss:// in production', () 
     parseEnv({
       ...TEST_ENV,
       ...PROD_S3,
-      ...PROD_LIVEKIT,
       NODE_ENV: 'production',
       REDIS_URL: 'rediss://:pw@valkey:6380',
     }),
@@ -126,7 +118,7 @@ test('M3.3a S3 env: dev defaults match MinIO; production rejects the dev secret 
   const dev = parseEnv(noS3)
   assert.equal(dev.S3_BUCKET, 'liver-care')
   assert.equal(dev.S3_PUBLIC_ENDPOINT, 'http://localhost:9000')
-  const prod = { ...TEST_ENV, ...PROD_LIVEKIT, NODE_ENV: 'production', REDIS_URL: 'rediss://:pw@valkey:6380' }
+  const prod = { ...TEST_ENV, NODE_ENV: 'production', REDIS_URL: 'rediss://:pw@valkey:6380' }
   assert.throws(
     () => parseEnv({ ...prod, S3_PUBLIC_ENDPOINT: 'http://s3.example.invalid' }),
     (err) => {
@@ -150,7 +142,7 @@ test('M3.8a AI env: URL optional (empty = unset); production rejects the dev tok
   const prod = {
     ...TEST_ENV,
     ...PROD_S3,
-    ...PROD_LIVEKIT,
+
     NODE_ENV: 'production',
     REDIS_URL: 'rediss://:pw@valkey:6380',
   }

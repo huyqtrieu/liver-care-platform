@@ -8,13 +8,14 @@ import { ScrollView, YStack } from 'tamagui'
 import { appointmentDetail, videoToken } from '../api/appointments'
 import { ApiError, serverClockOffset } from '../api/client'
 import { videoDeviceId } from '../api/tokens'
+import { CALL_SUPPORTED } from '../video/VideoCall'
 import { Fallback, Header, leaveRoom } from './RoomParts'
-import { ROOM_SUPPORTED, RoomStage } from './RoomStage'
+import { RoomStage } from './RoomStage'
 
 /**
  * Caregiver video room on the real API (M4-L11; FR-1301; D-04, D-21, D-28, D-29, D-30, D-31, D-38; HZ-02, HZ-63,
  * HZ-64): header from `GET /v1/appointments/:id` (never from the token), token kept in memory only, and the
- * in-person/phone fallback on every failure. LiveKit runs in the native dev build only (`RoomStage.native.tsx`); Expo
+ * in-person/phone fallback on every failure. The call runs in the native dev build only (`../video`); Expo
  * web shows the fallback. No E2EE label (D-28). Wording: proposal, pending PO + khoa; sign-off khoa pending.
  */
 export function CaregiverRoom({ aid }: { aid: string }) {
@@ -61,7 +62,7 @@ export function CaregiverRoom({ aid }: { aid: string }) {
   }
 
   const { reload } = q
-  // Stable on purpose, see RoomStage.native.tsx.
+  // Stable on purpose, see VideoCall.
   const dropped = useCallback(
     (e: RoomEvent) => {
       setToken(undefined)
@@ -120,7 +121,7 @@ export function CaregiverRoom({ aid }: { aid: string }) {
       <Header appt={appt} />
       <Surface padding={16} gap={12}>
         {q.error && <Notice text={q.error} onRetry={q.reload} />}
-        {!ROOM_SUPPORTED ? (
+        {!CALL_SUPPORTED ? (
           <YStack gap={8}>
             <Heading>Gọi video chỉ có trên app cài trên điện thoại</Heading>
             <Body>
@@ -135,7 +136,7 @@ export function CaregiverRoom({ aid }: { aid: string }) {
         ) : (
           <Body>Phòng khám video đang mở. Bấm "Vào phòng" để bật camera, micro và kết nối với khoa.</Body>
         )}
-        {ROOM_SUPPORTED && (
+        {CALL_SUPPORTED && (
           <Btn icon={Video} disabled={busy || !!closed} onPress={join}>
             {stopped ? 'Vào lại phòng' : 'Vào phòng'}
           </Btn>
@@ -143,7 +144,7 @@ export function CaregiverRoom({ aid }: { aid: string }) {
         <Btn tone="quiet" onPress={leaveRoom}>
           Quay lại lịch hẹn
         </Btn>
-        {(!ROOM_SUPPORTED || shown) && <Fallback />}
+        {(!CALL_SUPPORTED || shown) && <Fallback />}
       </Surface>
     </ScrollView>,
   )

@@ -99,13 +99,13 @@ export class AppointmentsController {
   }
 
   /**
-   * POST /v1/video/livekit-webhook (FR-1302, D-36): called by LiveKit, no access token; LiveKit's signature is checked
-   * instead (`WebhookReceiver`) — SRS deviation FR-1006 (C-20). Body is the raw Buffer (app.setup.ts).
+   * POST /v1/video/webhook (FR-1302, D-36): called by the video platform, no access token; its signature is checked
+   * instead — SRS deviation FR-1006 (C-20). Body is the raw Buffer (app.setup.ts).
    */
   @Public()
-  @Post('video/livekit-webhook')
+  @Post('video/webhook')
   @HttpCode(200)
-  livekitWebhook(@Body() body: unknown, @Headers('authorization') authorization?: string): Promise<void> {
-    return this.appointments.livekitWebhook(body, authorization)
+  videoWebhook(@Body() body: unknown, @Headers('authorization') authorization?: string): Promise<void> {
+    return this.appointments.videoWebhook(body, authorization)
   }
 }

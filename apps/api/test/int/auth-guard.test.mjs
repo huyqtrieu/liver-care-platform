@@ -28,8 +28,8 @@ const PUBLIC_ROUTES = [
   // M2-L14: the staff activation link (FR-1004), GET + POST.
   '/v1/auth/activation/:token',
   '/v1/auth/activation/:token',
-  // M4-L7b: chữ ký LiveKit — SRS deviation FR-1006 (C-20).
-  '/v1/video/livekit-webhook',
+  // M4-L7b: chữ ký của nền tảng video — SRS deviation FR-1006 (C-20).
+  '/v1/video/webhook',
 ]
 // M2-L4a: self-service routes that need a valid token but no role permission (@Authenticated(), metadata
 // `isAuthenticated`). Owner decision at approve-trd, an exception to the @RequirePerm convention (ARC-03).

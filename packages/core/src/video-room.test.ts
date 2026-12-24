@@ -9,9 +9,6 @@ registerHooks({ resolve: (s, c, next) => next(s.startsWith('./') && !/\.[cm]?[jt
 const { roomOutcome, roomParticipant } = await import('./video-room.ts')
 const { videoDeniedMessage } = await import('./video-window.ts')
 
-// DisconnectReason.ROOM_DELETED of livekit-client.
-const ROOM_DELETED = 5
-
 test('role and access basis come from the attributes', () => {
   assert.deepEqual(roomParticipant('BS. An', { accountId: 'x', role: 'doctor', accessBasis: 'team' }), {
     name: 'BS. An',
@@ -57,9 +54,8 @@ test('a refused or missing camera/micro keeps the person in the room, on web and
 
 test('an ended visit shows its real status, whatever cut the call', () => {
   const events = [
-    { type: 'disconnected', reason: ROOM_DELETED },
-    { type: 'disconnected', reason: 1 },
-    { type: 'disconnected' },
+    { type: 'disconnected', roomClosed: true },
+    { type: 'disconnected', roomClosed: false },
     { type: 'error', error: new Error('refused') },
     { type: 'encryption' },
     { type: 'denied', reason: 'notConfirmed' },
@@ -76,13 +72,13 @@ test('an ended visit shows its real status, whatever cut the call', () => {
 })
 
 test('room deleted while the status still reads confirmed: closed, not a broken connection', () => {
-  const o = roomOutcome({ type: 'disconnected', reason: ROOM_DELETED }, 'daXacNhan')
+  const o = roomOutcome({ type: 'disconnected', roomClosed: true }, 'daXacNhan')
   assert.equal(!o.stay && o.title, 'Phòng khám video đã đóng')
   assert.doesNotMatch(JSON.stringify(o), /gián đoạn|Vào lại/)
 })
 
 test('a lost connection on a confirmed visit offers to rejoin', () => {
-  const o = roomOutcome({ type: 'disconnected' }, 'daXacNhan')
+  const o = roomOutcome({ type: 'disconnected', roomClosed: false }, 'daXacNhan')
   assert.equal(!o.stay && o.title, 'Mất kết nối phòng khám video')
   assert.match(JSON.stringify(o), /Vào lại phòng/)
 })
@@ -100,8 +96,8 @@ test('every message that replaces the call carries the in-person/phone fallback'
   const { fallback, phone } = videoDeniedMessage(null)
   for (const status of ['choXacNhan', 'daXacNhan', 'hoanTat', 'huy'] as const)
     for (const e of [
-      { type: 'disconnected', reason: ROOM_DELETED },
-      { type: 'disconnected' },
+      { type: 'disconnected', roomClosed: true },
+      { type: 'disconnected', roomClosed: false },
       { type: 'error', error: new Error('x') },
       { type: 'encryption' },
       { type: 'encryptionSetup' },

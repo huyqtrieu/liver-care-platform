@@ -124,6 +124,7 @@ test('GET /me: role caregiver and the codes of active links only', async () => {
     name: 'Mẹ Tổng Hợp',
     teamIds: [],
     patientCodes: [child.code],
+    videoEnabled: false,
   })
 })
 
