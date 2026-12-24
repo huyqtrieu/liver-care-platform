@@ -1,5 +1,5 @@
 import type { SymptomReport } from '@liver-care/contracts'
-import { fmt, isWaiting, pickWaiting } from '@liver-care/core'
+import { byWait, fmt, isWaiting, pickWaiting } from '@liver-care/core'
 import { Body, Caption, usePoll } from '@liver-care/ui'
 import { router } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -12,6 +12,7 @@ import type { LinkedRecord } from '@/lib/realRecord'
 import { dropEndedReminders } from '@/lib/reportReminders'
 import { tap } from '@/lib/tap'
 import { useServerNow } from '@/lib/useServerNow'
+import { onReportSent } from './justSent'
 
 const when = (iso: string) => `${fmt.time(iso)} ${fmt.date(iso)}`
 
@@ -20,40 +21,40 @@ const when = (iso: string) => `${fmt.time(iso)} ${fmt.date(iso)}`
  * HZ-71). Every linked record, never only the first. `undefined` when there is nothing to say.
  */
 export function useWaitingBar(on: boolean, path: string) {
-  const [records, setRecords] = useState<LinkedRecord[]>()
+  const [records, setRecords] = useState<LinkedRecord[]>([])
   const [reports, setReports] = useState<Record<string, SymptomReport[]>>({})
+  // The last try did not get everything: go on trying, or a wait nobody knows of would stay silent.
+  const [missing, setMissing] = useState(false)
   const now = useServerNow()
 
-  const loadReports = useCallback(
-    (list: LinkedRecord[]) =>
-      Promise.all(
-        list.map(({ patientId }) =>
-          recentReports(patientId).then(
-            ({ data }) => {
-              setReports((all) => ({ ...all, [patientId]: data }))
-              dropEndedReminders(data)
-            },
-            (e: unknown) => {
-              // Not ours any more. Any other failure keeps what the phone has: the wait goes on without a network.
-              if (e instanceof ApiError && (e.status === 403 || e.status === 404))
-                setReports((all) => ({ ...all, [patientId]: [] }))
-            },
-          ),
+  const listed = useRef<LinkedRecord[]>(undefined)
+  const load = useCallback(async (again: boolean) => {
+    if (again || !listed.current) {
+      const list = (await myRecords('background').catch(() => undefined))?.data
+      if (list) {
+        listed.current = list
+        setRecords(list)
+      }
+    }
+    const got = await Promise.all(
+      (listed.current ?? []).map(({ patientId }) =>
+        recentReports(patientId).then(
+          ({ data }) => {
+            setReports((all) => ({ ...all, [patientId]: data }))
+            dropEndedReminders(data)
+            return true
+          },
+          (e: unknown) => {
+            // Any failure but "not yours any more" keeps what the phone has: the wait goes on without a network.
+            const gone = e instanceof ApiError && (e.status === 403 || e.status === 404)
+            if (gone) setReports((all) => ({ ...all, [patientId]: [] }))
+            return gone
+          },
         ),
       ),
-    [],
-  )
-  const known = useRef(records)
-  known.current = records
-  const load = useCallback(
-    async (again: boolean) => {
-      const list = (again ? undefined : known.current) ?? (await myRecords('background').catch(() => undefined))?.data
-      if (list) setRecords(list)
-      await loadReports(list ?? known.current ?? [])
-    },
-    [loadReports],
-  )
-  // A report sent a moment ago is found when the family leaves its screen: nothing else tells this bar about it.
+    )
+    setMissing(!listed.current || got.includes(false))
+  }, [])
   // biome-ignore lint/correctness/useExhaustiveDependencies: `path` is the signal, not an input.
   useEffect(() => {
     if (on) void load(false)
@@ -63,13 +64,24 @@ export function useWaitingBar(on: boolean, path: string) {
     const sub = AppState.addEventListener('change', (s) => s === 'active' && void load(true))
     return () => sub.remove()
   }, [on, load])
-  usePoll(() => load(false), 30_000, on && Object.values(reports).some((list) => list.some(isWaiting)))
+  useEffect(
+    () =>
+      onReportSent(({ record, report }) => {
+        const { patientId } = record
+        setRecords((all) => (all.some((r) => r.patientId === patientId) ? all : [...all, record]))
+        setReports((all) => ({ ...all, [patientId]: [report, ...(all[patientId] ?? [])] }))
+      }),
+    [],
+  )
+  usePoll(() => load(false), 30_000, on && (missing || Object.values(reports).some((list) => list.some(isWaiting))))
 
   const lines = on
-    ? (records ?? []).flatMap((record) => {
-        const found = pickWaiting(reports[record.patientId] ?? [], now, when)
-        return found ? [{ record, ...found }] : []
-      })
+    ? records
+        .flatMap((record) => {
+          const found = pickWaiting(reports[record.patientId] ?? [], now, when)
+          return found ? [{ record, ...found }] : []
+        })
+        .sort(byWait)
     : []
   if (!lines.length) return undefined
   return (
@@ -85,7 +97,10 @@ export function useWaitingBar(on: boolean, path: string) {
           borderColor={wait.kind === 'stale' ? '$caution' : '$danger'}
           backgroundColor={wait.kind === 'stale' ? '$cautionSoft' : '$dangerSoft'}
         >
-          <Caption>{`${record.name}, sinh ${fmt.date(record.dob)} · gửi ${when(report.receivedAt)}`}</Caption>
+          <Caption>
+            {`${record.name}, sinh ${fmt.date(record.dob)}`}
+            {wait.kind !== 'stale' && ` · gửi ${when(report.receivedAt)}`}
+          </Caption>
           <Body small strong>
             {`${wait.lead} ${wait.action}`}
           </Body>

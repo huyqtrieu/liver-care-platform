@@ -127,9 +127,15 @@ test('the bar: today before the day before yesterday, 115 first, untaken first, 
   const mild = Array.from({ length: 20 }, () => ago(5, { severity: 'stable' }))
   assert.equal(pick(...mild, e115), e115)
   assert.equal(pick(...mild, ago(1)), undefined)
+  // A 115 sign sent a minute ago: never "gọi khoa" for the older report over it.
+  const fresh = ago(1)
+  assert.equal(pick(call, fresh), fresh)
+  assert.match(pickWaiting([call, fresh], now, () => '')?.wait.action ?? '', /^Không chờ khoa: gọi 115/)
+  assert.equal(pick({ ...call, ...seen }, fresh), fresh)
+  assert.equal(pick(old115, fresh), fresh)
 })
 
-test('the reminder: set on the press, moved to the wait limit once stored, in phone time also when the phone is wrong', () => {
+test('the reminder: set on every press, moved to the wait limit once stored, in phone time also when the phone is wrong', () => {
   for (const wrongMin of [0, 60, -60]) {
     // The phone shows `wrongMin` too much; the server got the report one minute after the press.
     const pressedAt = T0 + (wrongMin - 1) * MIN

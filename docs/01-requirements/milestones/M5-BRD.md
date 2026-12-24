@@ -543,4 +543,16 @@ Rủi ro:
 
 Chạy tay (2026-12-24, dữ liệu tổng hợp, máy phát triển): web ở 1440 px và 500 px; app nhân viên và app gia đình bằng bản Expo web ở 500 px, không phải trên điện thoại. Gồm: tài khoản hai trẻ, người chỉ xem, người chưa đồng ý, gửi lại sau khi mất mạng, tắt API, chế độ demo.
 
+**Nhóm C, phần không cần G1 (R0…R4, R7, 2026-12-24): xong phần mã.**
+
+| Task | Bằng chứng |
+|---|---|
+| R1a, R1b | `report-send.test.ts`, `triage-read.test.mjs`; chạy tay trên Expo web với API thật: mất mạng quá mốc, mất mạng ngay sau khi gửi, hai trẻ, khoa đã nhận, quá 24 giờ, dấu hiệu 115 mới gửi khi còn báo cáo gọi khoa cũ |
+| R2 | `report-send.test.ts` (giờ máy sai một giờ, gửi lại, đổi tài khoản, đã xử lý). **Chưa chạy trên điện thoại thật**: Expo web không có thông báo cục bộ |
+| R3 | `relay.test.mjs`, `alerts-sweep.test.mjs`, `alert-health.test.mjs`; diễn tập hai container worker: tắt một bản, cảnh báo quá hạn vẫn lên mức |
+| R4 | `alert-health.test.mjs`, `platform.test.mjs`; diễn tập: đủ hai bản 200, còn một bản 503, không còn bản nào 503 |
+| R7 | [PHIEU-DANH-GIA-M5](../../04-quality/PHIEU-DANH-GIA-M5.md), chưa gửi khoa |
+
+Review mã nhóm C một lượt: 8 lỗi (1 nặng: gửi báo cáo trước khi đồng ý thì không có lời nhắc mà app không nói); 7 lỗi đã sửa, 1 lỗi ghi thành giới hạn (cảnh báo đã hết chuỗi mà lượt nhắc lại bị lỗi thì `/health/alerts` không thấy, `ops:alert-health` vẫn báo).
+
 **Chưa kiểm:** điện thoại Android và iOS thật (nhắc lịch hẹn, nút gọi, khóa màn); âm báo trên máy ở khoa; màn hình 390 px và 1024 px; T và lịch trực thật; số trực thật (G9); câu chữ chờ khoa duyệt (G9).

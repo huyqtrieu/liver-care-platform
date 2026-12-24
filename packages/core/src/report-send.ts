@@ -103,27 +103,34 @@ export function waitState(r: Waitable, now: number, when: (iso: string) => strin
 }
 
 const WAIT_ORDER = ['emergency', 'callNow', 'safety', 'stale']
+/** The most urgent first, for the bars of several children too. */
+export const byWait = (a: { wait: WaitState }, b: { wait: WaitState }) =>
+  WAIT_ORDER.indexOf(a.wait.kind) - WAIT_ORDER.indexOf(b.wait.kind) || Number(a.wait.seen) - Number(b.wait.seen)
 
 /**
  * The one report of a child to put on the bar (M5-R1b). By what it says, not by severity: an old report nobody closed
- * must not hide today's. Then the one nobody took, then the newest.
+ * must not hide today's. Then the one nobody took, then the newest. A 115 report just sent has nothing to add of its own
+ * yet, but "gọi khoa" for an older one must not stand over it (FR-203).
  */
 export function pickWaiting<R extends Waitable>(
   reports: readonly R[],
   now: number,
   when: (iso: string) => string,
 ): { report: R; wait: WaitState } | undefined {
-  return reports
+  const best = reports
     .flatMap((report) => {
       const wait = waitState(report, now, when)
       return wait ? [{ report, wait }] : []
     })
-    .sort(
-      (a, b) =>
-        WAIT_ORDER.indexOf(a.wait.kind) - WAIT_ORDER.indexOf(b.wait.kind) ||
-        Number(a.wait.seen) - Number(b.wait.seen) ||
-        Date.parse(b.report.receivedAt) - Date.parse(a.report.receivedAt),
-    )[0]
+    .sort((a, b) => byWait(a, b) || Date.parse(b.report.receivedAt) - Date.parse(a.report.receivedAt))[0]
+  if (!best || best.wait.kind === 'emergency') return best
+  const newest = reports
+    .filter((r) => isWaiting(r) && r.severity === 'danger' && !r.callNow)
+    .sort((a, b) => Date.parse(b.receivedAt) - Date.parse(a.receivedAt))[0]
+  // As it will read at the wait limit; `undefined` only for one that is old already.
+  const limit = newest && Date.parse(newest.receivedAt) + FAMILY_WAIT.ackMin * 60_000
+  const wait = newest && now < limit ? waitState(newest, limit, when) : undefined
+  return wait ? { report: newest, wait } : best
 }
 
 /** Identifiers of the reminders below; appointment reminders have their own prefix and leave these alone. */
@@ -156,7 +163,7 @@ export function reportReminder({
   now,
 }: {
   noSymptoms: boolean
-  /** Phone time of the first press: sending again must not push the reminder back. */
+  /** Phone time of the latest press: an app closed on a second try must remind too. */
   pressedAt: number
   report?: Waitable
   /** Server time − phone time. */
@@ -167,7 +174,7 @@ export function reportReminder({
   const at = report
     ? Date.parse(report.receivedAt) + FAMILY_WAIT.ackMin * 60_000 - offsetMs
     : pressedAt + FAMILY_WAIT.unsentMin * 60_000
-  // Android drops a time that has passed without a word; the screen says it by then.
+  // Android drops a time that has passed without a word.
   return at > now ? { at, text: report ? 'waiting' : 'unsent' } : undefined
 }
 

@@ -50,6 +50,7 @@ import { ScreenHeader } from '@/lib/ScreenHeader'
 import { useServerNow } from '@/lib/useServerNow'
 import { isChild } from '@/lib/who'
 import { CallDepartment, CallEmergency, SafetyCard } from './EmergencyHelp'
+import { reportSent } from './justSent'
 import { appetiteOptions, dangerKeys, postTransplantKeys, symptoms, urineOptions } from './options'
 import { ReportReminderNotice } from './ReportReminderNotice'
 import { setSending } from './unsent'
@@ -153,6 +154,8 @@ function ReportForm({
   const [d, setD] = useState<Draft>(EMPTY)
   const [sent, setSent] = useState<Sent>()
   const attempt = useRef<Attempt>(undefined)
+  const pressedAt = useRef(0)
+  const [remindFailed, setRemindFailed] = useState(false)
   const maybeStored = useRef(false)
 
   const child = isChild({ dob: record.dob })
@@ -186,14 +189,17 @@ function ReportForm({
   } satisfies CreateSymptomReportBody
 
   const remind = (report?: SymptomReport, replaces?: string) => {
-    const { key, at } = attempt.current ?? {}
-    if (key && at) remindReport({ key, patientId: id, noSymptoms: d.noSymptoms, pressedAt: at, report }, replaces)
+    const key = attempt.current?.key
+    if (!key) return
+    const sending = { key, patientId: id, noSymptoms: d.noSymptoms, pressedAt: pressedAt.current, report }
+    void remindReport(sending, replaces).then((set) => setRemindFailed(!set))
   }
   const send = async () => {
     const next = attemptFor(attempt.current, id, content, { key: idempotencyKey(), at: new Date().toISOString() })
     if (next !== attempt.current) maybeStored.current = false
     const replaces = attempt.current?.key
     attempt.current = next
+    pressedAt.current = Date.now()
     // Before the network: an app closed while sending still reminds.
     remind(undefined, replaces)
     setSent({ state: 'sending' })
@@ -202,6 +208,7 @@ function ReportForm({
       const report = await sendReport(id, next.key, { ...content, at: next.at })
       setSending(false)
       remind(report)
+      reportSent({ record, report })
       setSent({ state: 'stored', report, read: new Date().toISOString() })
     } catch (e) {
       const failure = e instanceof ApiError ? e : {}
@@ -240,7 +247,13 @@ function ReportForm({
         <RecordCard record={record} />
         <Result sent={sent} record={record} child={child} note={!!content.note} emergencyHref={emergencyHref} />
         {!d.noSymptoms && (!sent.report || isWaiting(sent.report)) && (
-          <ReportReminderNotice remind={() => remind(sent.report)} />
+          <ReportReminderNotice
+            failed={remindFailed}
+            remind={(asked) => {
+              if (asked) pressedAt.current = Date.now()
+              remind(sent.report)
+            }}
+          />
         )}
         {sent.state === 'stored' ? (
           <Btn tone="secondary" onPress={startOver}>
@@ -412,10 +425,8 @@ function Result({
   const { report, state } = sent
   const now = useServerNow()
   const wait = report && waitState(report, now, when)
-  // "Khoa đã xem" already stands under the title.
-  const waitText = wait && (
-    <Body strong>{wait.seen && wait.kind !== 'stale' ? wait.action : `${wait.lead} ${wait.action}`}</Body>
-  )
+  // The card already says what to do, and "Khoa đã xem" stands under the title: add only what is new.
+  const waitText = wait && <Body strong>{wait.seen && wait.kind !== 'stale' ? wait.action : wait.lead}</Body>
   const guidance = guidanceOf(report)
   const title = {
     emergency: record.basis === 'self' ? 'Đến cấp cứu ngay' : `Đưa ${child ? 'bé' : 'người bệnh'} đến cấp cứu ngay`,

@@ -8,7 +8,15 @@ import { useOnReturn } from '@/lib/useOnReturn'
  * Says when this phone will not remind, or may do it late (M5-R2, HZ-74): silence must never read as "khoa đã nhận".
  * Says nothing when it will.
  */
-export function ReportReminderNotice({ remind }: { remind: () => void }) {
+export function ReportReminderNotice({
+  remind,
+  failed,
+}: {
+  /** `asked`: the person just allowed it here. */
+  remind: (asked: boolean) => void
+  /** The phone did not take the reminder. */
+  failed: boolean
+}) {
   const [state, setState] = useState<ReminderState>()
   const latest = useRef(remind)
   latest.current = remind
@@ -16,13 +24,19 @@ export function ReportReminderNotice({ remind }: { remind: () => void }) {
     useCallback(() => {
       void reminderState().then(setState)
       // The person may come back from the settings with it allowed: set the reminder again, the same one.
-      latest.current()
+      latest.current(false)
     }, []),
   )
-  if (!state || state === 'granted' || state === 'unsupported') return null
+  if (!state || state === 'unsupported') return null
+  if (state === 'granted')
+    return failed ? (
+      <Surface padding={16}>
+        <Body>Máy này không đặt được lời nhắc gọi khoa. Đừng chờ lời nhắc.</Body>
+      </Surface>
+    ) : null
   const allow = async () => {
     setState(await allowReminders(state))
-    remind()
+    remind(true)
   }
   return (
     <Surface padding={16} gap={12}>

@@ -36,7 +36,8 @@ export async function alertClock(db: Reader, now: Date, lateAfterSec: number) {
       late: countOf(sql`${escalateAt} <= ${new Date(now.getTime() - lateAfterSec * 1000)}`),
       noDeadline: countOf(sql`${escalateAt} is null`),
       exhausted: countOf(sql`${exhaustedAt} is not null`),
-      // `late` without those past the last level that nobody can take: their deadline stays in the past (HZ-67).
+      // `late` without those past the last level: when nobody can take one, its deadline stays in the past (HZ-67). One
+      // there that cannot be moved for another reason is only in `late`, for `ops:alert-health`.
       stuck: countOf(sql`${escalateAt} <= ${new Date(now.getTime() - lateAfterSec * 1000)} and ${exhaustedAt} is null`),
     })
     .from(dangerAlerts)

@@ -31,6 +31,9 @@ export type ReminderState = Permission | 'late'
 export async function reminderState(): Promise<ReminderState> {
   const state = await permission()
   if (state !== 'granted' || Platform.OS !== 'android') return state
+  // Allowed for the app, but this kind switched off by hand.
+  const channel = await Notifications.getNotificationChannelAsync(CHANNEL.urgent)
+  if (channel?.importance === Notifications.AndroidImportance.NONE) return 'blocked'
   return (await Notifications.getExactAlarmPermissionsAsync()).granted ? 'granted' : 'late'
 }
 /** Asks for whatever is missing; Android opens its settings screen for exact alarms. */
@@ -44,22 +47,29 @@ export interface Sending {
   key: string
   patientId: string
   noSymptoms: boolean
-  /** Phone time of the first press, ISO. */
-  pressedAt: string
+  /** Phone time of the latest press. */
+  pressedAt: number
   report?: SymptomReport
 }
 
-/** Sets, moves or drops the reminder of one report. `replaces`: the key of a report that was edited and sent anew. */
-export function remindReport({ key, patientId, noSymptoms, pressedAt, report }: Sending, replaces?: string): void {
+/**
+ * Sets, moves or drops the reminder of one report. `replaces`: the key of a report that was edited and sent anew.
+ * False: the phone could not do it, and the screen has to say so (HZ-74).
+ */
+export async function remindReport(
+  { key, patientId, noSymptoms, pressedAt, report }: Sending,
+  replaces?: string,
+): Promise<boolean> {
   const accountId = account
-  if (!HERE || !accountId) return
-  void inOrder(async () => {
+  if (!HERE) return true
+  if (!accountId) return false
+  const done = await inOrder(async () => {
     // Signed out, or somebody else signed in, while the report was on its way.
-    if (accountId !== account) return
+    if (accountId !== account) return true
     const identifier = REPORT_REMINDER + key
     const next = reportReminder({
       noSymptoms,
-      pressedAt: Date.parse(pressedAt),
+      pressedAt,
       report,
       offsetMs: serverClockOffset() ?? 0,
       now: Date.now(),
@@ -80,7 +90,9 @@ export function remindReport({ key, patientId, noSymptoms, pressedAt, report }: 
       })
     }
     if (replaces && replaces !== key) await cancel([REPORT_REMINDER + replaces])
+    return true
   })
+  return done ?? false
 }
 
 /** Reports as the server has them now: what staff dealt with needs no reminder any more. */
