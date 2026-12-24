@@ -5,6 +5,7 @@ import { ZodSerializerDto } from 'nestjs-zod'
 import type { z } from 'zod'
 import { Authenticated } from '../../common/authenticated.decorator'
 import { DB, type Db } from '../../platform/db'
+import { VIDEO, type VideoProvider } from '../../platform/video'
 import { patientCodes } from '../patients'
 import type { AuthedRequest } from './jwt.strategy'
 
@@ -18,7 +19,10 @@ void contractsMatchCore
 
 @Controller()
 export class MeController {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(VIDEO) private readonly video: VideoProvider | null,
+  ) {}
 
   /**
    * GET /v1/me (M2-L4a, FR-1006; `id` M3.14): the guard's fresh `Me`, mapped field by field so grants and links never leave; a
@@ -39,6 +43,7 @@ export class MeController {
       name: user.name,
       teamIds: user.teamIds,
       patientCodes: user.links.flatMap((l) => codes.get(l.patientId) ?? []),
+      videoEnabled: this.video !== null,
     }
   }
 }

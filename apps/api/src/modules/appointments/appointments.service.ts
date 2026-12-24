@@ -146,6 +146,8 @@ export class AppointmentsService {
       )
       throw refusal(decision.denial)
     }
+    // HZ-63: clients hide the choice, but an old app version still sends it, and nobody could join that visit.
+    if (body.mode === 'video' && !this.video) throw invalid('mode', 'videoOff', 'Video appointments are off')
     return this.db.transaction(async (tx) => {
       // One booking of a person at a time, so a request sent again (lost answer, double tap) finds the first one.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`appointment.create:${me.id}`}))`)

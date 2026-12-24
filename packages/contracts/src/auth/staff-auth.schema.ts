@@ -75,5 +75,7 @@ export const meSchema = z.object({
   teamIds: z.array(idSchema),
   /** Caregiver (M2-L8a): record codes of the `active` links, read from the DB on this request; staff: empty. */
   patientCodes: z.array(z.string()),
+  /** Video visits can be booked on this server (ADR-019, OQ-107); false → clients do not offer them (HZ-63). */
+  videoEnabled: z.boolean(),
 })
 export type MeResponse = z.infer<typeof meSchema>

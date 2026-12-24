@@ -1,4 +1,5 @@
-// ADR-019, OQ-107: no VIDEO_PROVIDER → the API runs, video routes answer 503 (FR-1301; HZ-63). Synthetic data only.
+// ADR-019, OQ-107: no VIDEO_PROVIDER → the API runs, video routes answer 503, no video visit can be
+// booked and in-person visits work as before (FR-601, FR-1301; HZ-63). Synthetic data only.
 import '../env.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -76,6 +77,32 @@ test('joining a room and the platform webhook → 503 SERVICE_UNAVAILABLE', asyn
     503,
     'SERVICE_UNAVAILABLE',
   )
+})
+
+test('GET /me says video is off', async () => {
+  const res = await fetch(`${url}/v1/me`, { headers: { authorization: `Bearer ${token}` } })
+  assert.equal((await res.json()).videoEnabled, false)
+})
+
+test('booking: video → 400 on `mode`, nothing saved; in person → booked, confirmed, cancelled', async () => {
+  const count = async () =>
+    (await q('SELECT count(*)::int AS n FROM appointments WHERE patient_id = $1', [patientId]))[0].n
+  const before = await count()
+  const body = { patientId, at: '2033-05-01T02:00:00Z', kind: 'taiKham' }
+  const refused = await post('/appointments', { ...body, mode: 'video' })
+  expectError(refused, 400, 'VALIDATION_FAILED')
+  assert.deepEqual(
+    refused.body.details.map(({ path, code }) => ({ path, code })),
+    [{ path: 'mode', code: 'videoOff' }],
+  )
+  assert.equal(await count(), before)
+
+  const { status, body: booked } = await post('/appointments', { ...body, mode: 'trucTiep' })
+  assert.equal(status, 201, JSON.stringify(booked))
+  const confirmed = await post(`/appointments/${booked.id}/status`, { to: 'daXacNhan', version: 1 })
+  assert.equal(confirmed.body.status, 'daXacNhan')
+  const cancelled = await post(`/appointments/${booked.id}/status`, { to: 'huy', version: 2, reason: 'Trùng lịch' })
+  assert.equal(cancelled.body.status, 'huy')
 })
 
 test('a video appointment booked earlier is still completed and cancelled, with no failed room close', async () => {

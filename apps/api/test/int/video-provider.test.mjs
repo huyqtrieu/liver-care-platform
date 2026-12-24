@@ -72,6 +72,12 @@ beforeEach(() => {
 })
 afterAll(() => db?.$client.end())
 
+test('a video visit can be booked', async () => {
+  const at = Date.now() + 86_400_000
+  const booked = await service.create(me, new Date(), { patientId, at, kind: 'taiKham', mode: 'video' })
+  assert.equal(booked.mode, 'video')
+})
+
 test('ticket: room, identity, attributes and expiry are decided here, the platform only signs them', async () => {
   const id = await book()
   const device = randomUUID()

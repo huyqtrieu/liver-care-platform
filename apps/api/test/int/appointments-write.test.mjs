@@ -39,7 +39,7 @@ const book = (as, patientKey, extra = {}) =>
     patientId: p[patientKey].id,
     at: '2032-05-01T02:00:00Z',
     kind: 'taiKham',
-    mode: 'video',
+    mode: 'trucTiep',
     ...extra,
   })
 const move = (id, as, body) => post(`/appointments/${id}/status`, as, body)

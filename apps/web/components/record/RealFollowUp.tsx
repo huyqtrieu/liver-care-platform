@@ -21,6 +21,7 @@ import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { createAppointment, patientAppointments } from '@/lib/client/appointments'
 import { BffError } from '@/lib/client/fetch'
+import { getMe } from '@/lib/client/me'
 import { AppointmentRow } from '../appointments/AppointmentRow'
 import { RecordPicker } from './RecordPicker'
 
@@ -53,6 +54,8 @@ function PatientAppointments({ patientId }: { patientId: string }) {
     () => patientAppointments(patientId).catch(() => Promise.reject(new Error('Không tải được lịch hẹn. Thử lại.'))),
     [patientId],
   )
+  // Offered only when the server says so: a video visit nobody can join must not be booked (HZ-63).
+  const video = useQuery(() => getMe(), []).data?.videoEnabled
   const days = Array.from({ length: 14 }, (_, i) => vnDateKey(Date.now() + (i + 1) * 86_400_000))
   const [adding, setAdding] = useState(false)
   const [kind, setKind] = useState<VisitKindValue>('taiKham')
@@ -105,7 +108,7 @@ function PatientAppointments({ patientId }: { patientId: string }) {
             label="Hình thức"
             options={[
               { value: 'trucTiep', label: 'Tại khoa' },
-              { value: 'video', label: 'Gọi video' },
+              ...(video ? [{ value: 'video' as const, label: 'Gọi video' }] : []),
             ]}
             value={mode}
             onChange={setMode}

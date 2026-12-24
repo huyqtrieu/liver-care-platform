@@ -517,6 +517,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "videoEnabled": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -525,7 +528,8 @@
           "status",
           "name",
           "teamIds",
-          "patientCodes"
+          "patientCodes",
+          "videoEnabled"
         ]
       },
       "MedicalDocument": {
@@ -7561,6 +7565,9 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "videoEnabled": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -7569,7 +7576,8 @@
                     "status",
                     "name",
                     "teamIds",
-                    "patientCodes"
+                    "patientCodes",
+                    "videoEnabled"
                   ]
                 }
               }
@@ -25597,7 +25605,7 @@
             }
           },
           "400": {
-            "description": "Body sai (VALIDATION_FAILED).",
+            "description": "Body sai, hoặc đặt lịch `video` khi máy chủ tắt video (VALIDATION_FAILED, `mode`: `videoOff`).",
             "content": {
               "application/json": {
                 "schema": {

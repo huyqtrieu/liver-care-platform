@@ -31,6 +31,7 @@ import { useEffect, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { ApptRow } from '@/lib/ApptRow'
 import { bookAppointment, patientAppointments, transitionAppointment } from '@/lib/api/appointments'
+import { me as fetchMe } from '@/lib/api/auth'
 import { ApiError, serverClockOffset } from '@/lib/api/client'
 import { REAL_API } from '@/lib/api/mode'
 import { myRecords } from '@/lib/api/records'
@@ -59,9 +60,12 @@ function nextDays() {
 
 function Booking({
   patientId,
+  video,
   onBook,
 }: {
   patientId: string
+  /** Offered only when the server says so: a video visit nobody can join must not be booked (HZ-63). */
+  video: boolean
   onBook: (a: Omit<Appointment, 'id' | 'status'>) => void
 }) {
   const days = nextDays()
@@ -97,7 +101,7 @@ function Booking({
           label="Hình thức khám"
           options={[
             { value: 'trucTiep', label: 'Đến khoa' },
-            { value: 'video', label: 'Gọi video' },
+            ...(video ? [{ value: 'video' as const, label: 'Gọi video' }] : []),
           ]}
           value={mode}
           onChange={setMode}
@@ -199,7 +203,7 @@ function MockAppointments() {
               Hủy
             </Btn>
           </XStack>
-          <Booking patientId={pid} onBook={book} />
+          <Booking patientId={pid} video onBook={book} />
         </YStack>
       )}
 
@@ -299,6 +303,8 @@ function RecordAppointments({
     [rec?.patientId],
   )
   useOnReturn(q.reload)
+  const me = useQuery(() => fetchMe().catch(loadFailed), [])
+  useOnReturn(me.reload)
   const [now, setNow] = useState(Date.now())
   // The join window and the cancel deadline move with the clock, not only with a reload.
   useEffect(() => {
@@ -419,7 +425,7 @@ function RecordAppointments({
               Hủy
             </Btn>
           </XStack>
-          <Booking patientId={rec.patientId} onBook={book} />
+          <Booking patientId={rec.patientId} video={!!me.data?.videoEnabled} onBook={book} />
         </YStack>
       )}
 

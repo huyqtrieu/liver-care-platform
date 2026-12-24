@@ -91,7 +91,7 @@ registry.registerPath({
   request: { headers: activityHeaderSchema, body: { content: json(appointmentCreateBodySchema) } },
   responses: {
     201: { description: 'Lịch mới.', content: json(appointmentSchema) },
-    400: err('Body sai (VALIDATION_FAILED).'),
+    400: err('Body sai, hoặc đặt lịch `video` khi máy chủ tắt video (VALIDATION_FAILED, `mode`: `videoOff`).'),
     401: unauth,
     403: err('Không có quyền đặt lịch (SCOPE_DENIED).'),
     404: err('Không có hồ sơ hoặc ngoài phạm vi (NOT_FOUND).'),
