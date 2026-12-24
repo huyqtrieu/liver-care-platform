@@ -7,7 +7,7 @@ import { invalidTransition, notFound } from '../../common/errors'
 import { auditThisView } from '../../common/passive-views'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { DB, type Db } from '../../platform/db'
-import { scopeFilter } from '../access'
+import { accessBasis, scopeFilter } from '../access'
 import { patientCards } from '../patients'
 import { toAlerts } from './read'
 import { dangerAlerts } from './schema'
@@ -81,7 +81,7 @@ export class AlertsService {
       await denied()
       throw notFound()
     }
-    const basis = me.role === 'head' ? 'head' : me.teamIds.includes(teamId) ? 'team' : 'breakGlass'
+    const basis = accessBasis(me, found.patientId, teamId)
     const row = await this.db.transaction(async (tx) => {
       const [current] = await tx.select().from(dangerAlerts).where(eq(dangerAlerts.id, id)).for('update')
       const decision = alertTransition(current.status as AlertStatusValue, 'ack')

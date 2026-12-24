@@ -1,4 +1,4 @@
-import type { AccessGrant, LinkBasis, PatientLink } from '@liver-care/core'
+import type { AccessGrant, LinkBasis, Me, PatientLink } from '@liver-care/core'
 import { and, eq, gt, isNull, or } from 'drizzle-orm'
 import type { Db } from '../../platform/db'
 import { accessGrants, patientLinks, teamMembers } from './schema'
@@ -6,7 +6,7 @@ import { accessGrants, patientLinks, teamMembers } from './schema'
 export type AccessPart = { teamIds: string[]; grants: AccessGrant[] }
 
 /**
- * The access part of `Me` (teams + break-glass grants unrevoked and unexpired at `now`), read from the DB on every
+ * The access part of `Me` (teams + grants of every kind, unrevoked and unexpired at `now`), read from the DB on every
  * call, never cached, so a revoked grant stops working on the next request (HZ-51). Identity fields come from the
  * identity module (M1-L7).
  */
@@ -18,18 +18,12 @@ export async function loadMe(db: Pick<Db, 'select'>, staffId: string, now: Date)
   const grants = await db
     .select()
     .from(accessGrants)
-    .where(
-      and(
-        eq(accessGrants.staffId, staffId),
-        eq(accessGrants.kind, 'breakGlass'),
-        isNull(accessGrants.revokedAt),
-        gt(accessGrants.expiresAt, now),
-      ),
-    )
+    .where(and(eq(accessGrants.staffId, staffId), isNull(accessGrants.revokedAt), gt(accessGrants.expiresAt, now)))
   return {
     teamIds: teams.map((t) => t.teamId),
     grants: grants.map((g) => ({
       id: g.id,
+      kind: g.kind as AccessGrant['kind'],
       userId: g.staffId,
       patientId: g.patientId,
       reason: g.reason,
@@ -39,6 +33,13 @@ export async function loadMe(db: Pick<Db, 'select'>, staffId: string, now: Date)
       reviewNote: g.reviewNote ?? undefined,
     })),
   }
+}
+
+/** Why a staff member who may open this patient may: for audit rows. Call it only after `can()` said yes. */
+export function accessBasis(me: Me, patientId: string, teamId: string): 'team' | 'head' | 'breakGlass' | 'onCall' {
+  if (me.teamIds.includes(teamId)) return 'team'
+  if (me.role === 'head') return 'head'
+  return me.grants.find((g) => g.patientId === patientId)?.kind ?? 'breakGlass'
 }
 
 /**

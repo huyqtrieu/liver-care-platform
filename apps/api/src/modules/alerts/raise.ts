@@ -8,6 +8,7 @@ import { type Audit, actorOf } from '../../platform/audit'
 import type { Tx } from '../../platform/db'
 import { describeError } from '../../platform/logging'
 import { publish } from '../../platform/outbox'
+import { endOnCall } from '../access'
 import { currentPolicy } from './read'
 import { recipientsByLevel } from './recipients'
 import { dangerAlerts } from './schema'
@@ -18,13 +19,13 @@ const log = new Logger('alerts')
  * Deadline of a new alert (D-09, D-12). The savepoint keeps a failed lookup away from the family's report: the alert is
  * stored anyway, without a deadline, and the next sweep gives it one.
  */
-async function deadlineOf(tx: Tx, patientId: string, receivedAt: Date): Promise<Date | null> {
+async function deadlineOf(tx: Tx, patientId: string, receivedAt: Date, onCall: boolean): Promise<Date | null> {
   try {
     return await tx.transaction(async (savepoint) => {
       const policy = await currentPolicy(savepoint)
       if (!policy) return null
       const first = { chain: policy.chain.slice(0, 1), rota: policy.rota }
-      const [recipients] = await recipientsByLevel(savepoint, first, patientId, receivedAt)
+      const [recipients] = await recipientsByLevel(savepoint, first, patientId, receivedAt, onCall)
       const ackTimeoutMs = policy.ackTimeoutMin * 60_000
       return new Date(firstDeadline({ receivedAt: receivedAt.getTime(), ackTimeoutMs, reachable: recipients.length }))
     })
@@ -42,10 +43,18 @@ async function deadlineOf(tx: Tx, patientId: string, receivedAt: Date): Promise<
 export async function raiseAlert(
   tx: Tx,
   audit: Audit,
-  input: { reportId: string; patientId: string; receivedAt: Date; reportedAt?: Date | null; reporter: Me },
+  input: {
+    reportId: string
+    patientId: string
+    receivedAt: Date
+    reportedAt?: Date | null
+    reporter: Me
+    /** `ONCALL_GRANT_ENABLED`. Matters only for a chain that starts with who is on duty. */
+    onCall?: boolean
+  },
 ): Promise<string> {
-  const { reportId, patientId, receivedAt, reportedAt, reporter } = input
-  const escalateAt = await deadlineOf(tx, patientId, receivedAt)
+  const { reportId, patientId, receivedAt, reportedAt, reporter, onCall = false } = input
+  const escalateAt = await deadlineOf(tx, patientId, receivedAt, onCall)
   const [alert] = await tx
     .insert(dangerAlerts)
     .values({ reportId, patientId, receivedAt, reportedAt, escalateAt })
@@ -91,6 +100,7 @@ export async function resolveAlert(
     .update(dangerAlerts)
     .set({ status: 'resolved', resolvedBy: me.id, resolvedAt: now, version: sql`${dangerAlerts.version} + 1` })
     .where(eq(dangerAlerts.id, row.id))
+  await endOnCall(tx, audit, { alertId: row.id, actor: actorOf(me), now })
   await audit.record(tx, {
     actor: actorOf(me),
     category: 'alert',

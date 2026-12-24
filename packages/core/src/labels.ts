@@ -113,6 +113,8 @@ export const auditLabel: Record<string, string> = {
   'consent.withdraw': 'Rút đồng ý',
   'access.breakGlass': 'Truy cập khẩn cấp',
   'access.breakGlassRevoked': 'Kết thúc truy cập khẩn cấp sớm',
+  'access.onCall': 'Cấp quyền trực theo cảnh báo',
+  'access.onCallEnded': 'Hết quyền trực theo cảnh báo',
   'access.breakGlassReviewed': 'Đã xem xét truy cập khẩn cấp',
   'audit.reviewed': 'Đã xem xét sự kiện',
   'access.denied': 'Bị từ chối',

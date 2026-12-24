@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { bigint, boolean, check, index, pgTable, pgView, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { dangerAlerts } from '../alerts/schema'
 import { patientUsers, staffUsers } from '../identity/schema'
 import { patients } from '../patients/schema'
 
@@ -38,6 +39,8 @@ export const accessGrants = pgTable(
       .notNull()
       .references(() => patients.id),
     kind: text().notNull(),
+    // `onCall` only (M5-L12, OQ-033): the danger alert it was given for; it ends with that alert or with the shift.
+    alertId: uuid().references(() => dangerAlerts.id),
     reason: text().notNull(),
     grantedAt: at().notNull().defaultNow(),
     expiresAt: at().notNull(),
@@ -48,8 +51,9 @@ export const accessGrants = pgTable(
     reviewNote: text(),
   },
   (t) => [
-    // `onCall` (OQ-033) arrives in M5 with its `alertId`; until then only break-glass exists.
-    check('access_grants_kind_check', sql`${t.kind} in ('breakGlass')`),
+    check('access_grants_kind_check', sql`${t.kind} in ('breakGlass', 'onCall')`),
+    check('access_grants_alert_check', sql`(${t.kind} = 'onCall') = (${t.alertId} is not null)`),
+    index('access_grants_alert_id_idx').on(t.alertId).where(sql`${t.alertId} is not null`),
     check('access_grants_reason_check', sql`char_length(btrim(${t.reason})) >= 15`),
     index('access_grants_staff_patient_idx').on(t.staffId, t.patientId),
   ],
@@ -125,7 +129,7 @@ export const consents = pgTable(
 
 /**
  * Published read-only view (ADR-017 §3, G3): which staff may see which patient, by care team or by an unrevoked
- * break-glass grant. `validUntil` is null for team rows; callers keep rows where `validUntil` is null or later than
+ * grant (break-glass or on-call). `validUntil` is null for team rows; callers keep rows where `validUntil` is null or later than
  * their `now`, so list and detail decide with the same instant. Role and account status are not considered here
  * (`access.scopeFilter(me)` checks them, M1-L9). Scope logic SRS 6.7: proposal, pending Tech lead review.
  */
@@ -139,7 +143,7 @@ export const accessPatientScopeV = pgView('access_patient_scope_v', {
   union all
   select g.staff_id, g.patient_id, g.expires_at
   from access_grants g
-  where g.kind = 'breakGlass' and g.revoked_at is null
+  where g.revoked_at is null
 `)
 
 /**

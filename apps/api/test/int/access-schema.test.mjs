@@ -55,8 +55,9 @@ test('a break-glass grant stores its review fields', async () => {
   assert.equal(reviewed.rows[0].reviewed_by, staffId)
 })
 
-test('only breakGlass grants exist in M1, and the reason needs 15 non-blank characters', async () => {
-  await assert.rejects(grant({ kind: 'onCall' }), /access_grants_kind_check/)
+test('an onCall grant needs its alert (M5-L12), and the reason needs 15 non-blank characters', async () => {
+  await assert.rejects(grant({ kind: 'onCall' }), /access_grants_alert_check/)
+  await assert.rejects(grant({ kind: 'khac' }), /access_grants_kind_check/)
   await assert.rejects(grant({ reason: 'quá ngắn' }), /access_grants_reason_check/)
   await assert.rejects(grant({ reason: ` ${' '.repeat(20)}x ` }), /access_grants_reason_check/)
 })

@@ -144,6 +144,7 @@ export class ReportsService {
           receivedAt: now,
           reportedAt: created.at,
           reporter: me,
+          onCall: this.env.ONCALL_GRANT_ENABLED,
         })
       return created
     })

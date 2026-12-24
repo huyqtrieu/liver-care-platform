@@ -103,7 +103,13 @@ async function bootstrap(): Promise<void> {
     )
     try {
       const { rows } = await db.$client.query<{ now: Date }>('select now() as now')
-      await sweepAlerts(db, audit, rows[0].now, (id, err) => logger.error(`alert ${id}: ${describe(err)}`))
+      await sweepAlerts(
+        db,
+        audit,
+        rows[0].now,
+        (id, err) => logger.error(`alert ${id}: ${describe(err)}`),
+        env.ONCALL_GRANT_ENABLED,
+      )
       await beat(db, 'alerts.sweep')
     } finally {
       clearTimeout(stuck)

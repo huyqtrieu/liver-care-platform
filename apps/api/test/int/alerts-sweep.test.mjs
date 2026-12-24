@@ -93,7 +93,7 @@ beforeAll(() => {
 beforeEach(async () => {
   errors.length = 0
   // Only this file's alerts, heads and policies may take part in a sweep of the shared database.
-  await owner.$client.query('TRUNCATE escalation_policies, alert_escalations, danger_alerts')
+  await owner.$client.query('TRUNCATE escalation_policies, alert_escalations, access_grants, danger_alerts')
   await q("UPDATE staff_users SET status = 'deactivated' WHERE role = 'head'")
   team = await one("INSERT INTO care_teams (name) VALUES ('Nhóm (M5-L5)') RETURNING id")
   patient = await one(
@@ -103,7 +103,7 @@ beforeEach(async () => {
   s = { nurse: await staff('nurse', team), onDuty: await staff('doctor', team), head: await staff('head') }
 })
 afterAll(async () => {
-  await owner.$client.query('TRUNCATE escalation_policies, alert_escalations, danger_alerts')
+  await owner.$client.query('TRUNCATE escalation_policies, alert_escalations, access_grants, danger_alerts')
   await owner.$client.end()
   await db.$client.end()
 })

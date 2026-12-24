@@ -4,6 +4,7 @@ export { AccessModule } from './access.module'
 export { applyStaffTeams } from './consumers'
 
 export { caregiverLinks, consentsOf, hasValidConsent, linkRelations, linksOf } from './links'
-export { type AccessPart, loadLinks, loadMe } from './me'
+export { type AccessPart, accessBasis, loadLinks, loadMe } from './me'
+export { endOnCall, grantOnCall } from './on-call'
 export { type ScopeSubject, scopeFilter } from './scope'
 export { teamExists, teamMemberIds, teamRoster } from './teams'

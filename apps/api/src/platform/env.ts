@@ -59,6 +59,9 @@ const envSchema = z
     SYMPTOM_REPORTING_ENABLED: z.stringbool().optional(),
     // How often the worker looks for danger alerts past their deadline (FR-1207, SRS 6.8: 1 minute, not approved yet).
     ALERT_SWEEP_INTERVAL_SEC: z.coerce.number().int().min(1).max(120).default(60),
+    // On-duty staff outside the care team get access to the patient of an alert that reached them (M5 D-23). Off until
+    // khoa decides OQ-033. API and worker need the same value.
+    ONCALL_GRANT_ENABLED: z.stringbool().default(false),
     // A pass still running after this waits on a dead connection: the worker exits so it is restarted (M5-L5, HZ-52).
     ALERT_SWEEP_DEADLINE_SEC: z.coerce.number().int().min(1).max(600).default(120),
     // Queue data retention in days (OQ-080, pending legal + CNTT BV): interim 30 / 30 / 14 as proposed.
