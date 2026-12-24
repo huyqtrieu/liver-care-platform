@@ -13,6 +13,7 @@ import { AUDIT, type Audit } from './platform/audit'
 import { VIRUS_SCANNER, type VirusScanner } from './platform/clamd'
 import { DB, type Db } from './platform/db'
 import { ENV, type Env } from './platform/env'
+import { beat } from './platform/heartbeat'
 import { describeError as describe, exitOnFatal } from './platform/logging'
 import { purge } from './platform/outbox'
 import { PlatformModule } from './platform/platform.module'
@@ -103,6 +104,7 @@ async function bootstrap(): Promise<void> {
     try {
       const { rows } = await db.$client.query<{ now: Date }>('select now() as now')
       await sweepAlerts(db, audit, rows[0].now, (id, err) => logger.error(`alert ${id}: ${describe(err)}`))
+      await beat(db, 'alerts.sweep')
     } finally {
       clearTimeout(stuck)
     }
@@ -111,6 +113,20 @@ async function bootstrap(): Promise<void> {
     // First pass at once: alerts may have waited while the worker was down.
     timer(0, env.ALERT_SWEEP_INTERVAL_SEC * 1000)
       .pipe(exhaustMap(() => track(sweep().catch((err: unknown) => logger.error(`alert sweep: ${describe(err)}`)))))
+      .subscribe(),
+  )
+  // Its own timer again: with Valkey down this waits for ever, and the missing beat is what tells (M5-L11, D-30).
+  const countFailed = async () => {
+    const counts = await Promise.all([...queues.values()].map((queue) => queue.getJobCounts('failed')))
+    await beat(
+      db,
+      'queues',
+      counts.reduce((n, c) => n + (c.failed ?? 0), 0),
+    )
+  }
+  timers.add(
+    timer(0, env.ALERT_SWEEP_INTERVAL_SEC * 1000)
+      .pipe(exhaustMap(() => countFailed().catch((err: unknown) => logger.error(`queue count: ${describe(err)}`))))
       .subscribe(),
   )
 

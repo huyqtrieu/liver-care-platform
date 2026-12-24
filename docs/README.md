@@ -29,8 +29,8 @@ docs/
 | [SRS](./01-requirements/SRS.md) | Đặc tả yêu cầu phần mềm (IEEE 830): FR/NFR, mô hình dữ liệu, máy trạng thái, quyền (Phụ lục 6.7), vết truy FR → BR (mục 5.1) | 2.15 | Chờ phê duyệt |
 | [M1-BRD](./01-requirements/milestones/M1-BRD.md) | BRD milestone M1 (phần còn lại): tiêu chí thoát (trích BRD 13.2), phạm vi MoSCoW, GAP/OQ/HZ liên quan, lát tính năng L1a…L17 cho workflow brd-to-pr, thứ tự và song song | 1.1 | Chờ phê duyệt |
 | [M2-BRD](./01-requirements/milestones/M2-BRD.md) | BRD milestone M2 — Xác thực & phân quyền (FR-1001…FR-1009): tiêu chí thoát, phạm vi, GAP/OQ/HZ liên quan (HZ-55, HZ-57…HZ-60), lát tính năng cho workflow brd-to-pr | 1.4 | Chờ phê duyệt |
-| [ARCHITECTURE](./02-architecture/ARCHITECTURE.md) | Kiến trúc phần mềm mức cao (HLD): C4 L1/L2, luồng dữ liệu, ADR, rủi ro | 1.39 | Chờ phê duyệt |
-| [DEPLOYMENT](./02-architecture/DEPLOYMENT.md) | Kiến trúc triển khai: phương án A/B/C, sizing, TCO, bàn giao vận hành, bảo mật hạ tầng | 1.15 | Chờ phê duyệt |
+| [ARCHITECTURE](./02-architecture/ARCHITECTURE.md) | Kiến trúc phần mềm mức cao (HLD): C4 L1/L2, luồng dữ liệu, ADR, rủi ro | 1.40 | Chờ phê duyệt |
+| [DEPLOYMENT](./02-architecture/DEPLOYMENT.md) | Kiến trúc triển khai: phương án A/B/C, sizing, TCO, bàn giao vận hành, bảo mật hạ tầng | 1.16 | Chờ phê duyệt |
 | [TECH-STACK](./02-architecture/TECH-STACK.md) | Stack kỹ thuật đã chốt (tóm tắt từ nghiên cứu) | 1.25 | Khuyến nghị đã chốt kỹ thuật, chờ hội đồng xác nhận (OQ-007) |
 | [M3-BRD](./01-requirements/milestones/M3-BRD.md) | BRD milestone M3 — Upload + AI chuỗi cổng + nhập tay (FR-401…FR-409, FR-1101…FR-1105, FR-1604): tiêu chí thoát, phạm vi, GAP/OQ/HZ liên quan (HZ-61, HZ-62), 23 task cho workflow brd-to-pr, 11 wave | 1.1 | Chờ phê duyệt |
 | [M4-BRD](./01-requirements/milestones/M4-BRD.md) | BRD milestone M4 — Video LiveKit P1 self-host trong nước (FR-1301…FR-1304) và lịch hẹn (FR-601, FR-602): tiêu chí thoát, phạm vi, GAP-34…GAP-36, OQ-090…OQ-093, HZ-63…HZ-66, sổ mâu thuẫn C-01…C-20, task L1…L15 cho workflow brd-to-pr | 1.2 | Chờ phê duyệt |

@@ -1,10 +1,10 @@
 import type { createSymptomReportBodySchema } from '@liver-care/contracts'
 import { type Severity, TRIAGE_RULES_VERSION, triage } from '@liver-care/core'
-import { and, eq } from 'drizzle-orm'
+import { and, count, eq, isNull } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { Db } from '../../platform/db'
 import type { Env } from '../../platform/env'
-import { triageRulesets } from './schema'
+import { symptomReports, triageRulesets } from './schema'
 
 export type ReportBody = z.output<typeof createSymptomReportBodySchema>
 export type Classification = {
@@ -12,6 +12,24 @@ export type Classification = {
   reasons: string[]
   callNow: boolean
   rulesetVersion: string | null
+}
+
+/** The approved rule set is the one this code runs (FR-209). */
+export async function rulesetInForce(db: Pick<Db, 'select'>): Promise<boolean> {
+  const rows = await db
+    .select({ version: triageRulesets.version })
+    .from(triageRulesets)
+    .where(and(eq(triageRulesets.version, TRIAGE_RULES_VERSION), eq(triageRulesets.status, 'active')))
+  return rows.length > 0
+}
+
+/** Waiting reports nobody and nothing classified (HZ-70); no alert exists for them. */
+export async function unclassifiedWaiting(db: Pick<Db, 'select'>): Promise<number> {
+  const [{ n }] = await db
+    .select({ n: count() })
+    .from(symptomReports)
+    .where(and(eq(symptomReports.status, 'new'), eq(symptomReports.noSymptoms, false), isNull(symptomReports.severity)))
+  return n
 }
 
 /**
@@ -25,11 +43,7 @@ export async function classify(
   body: ReportBody,
 ): Promise<Classification> {
   if (env.NODE_ENV === 'production') {
-    const [inForce] = await db
-      .select({ version: triageRulesets.version })
-      .from(triageRulesets)
-      .where(and(eq(triageRulesets.version, TRIAGE_RULES_VERSION), eq(triageRulesets.status, 'active')))
-    if (!inForce) return { severity: null, reasons: [], callNow: false, rulesetVersion: null }
+    if (!(await rulesetInForce(db))) return { severity: null, reasons: [], callNow: false, rulesetVersion: null }
   }
   const { severity, reasons, callNow = false } = triage(body)
   return { severity, reasons, callNow, rulesetVersion: TRIAGE_RULES_VERSION }

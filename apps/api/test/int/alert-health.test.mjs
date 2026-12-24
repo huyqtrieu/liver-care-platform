@@ -1,0 +1,169 @@
+// M5-L11: the two ops checks (D-30, D-33; HZ-22, HZ-52, HZ-69, HZ-70). Everything happens in one transaction that is
+// rolled back, because both checks look at the whole database. Limits are test values. Synthetic only.
+import '../env.mjs'
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { fileURLToPath } from 'node:url'
+import { afterAll, afterEach, beforeAll, beforeEach, inject, test } from 'vitest'
+import { insertReport } from './report-fixture.mjs'
+
+const require = createRequire(import.meta.url)
+const { drizzle } = require('drizzle-orm/node-postgres')
+const { createDb } = require('../../dist/platform/db.js')
+const { alertHealth } = require('../../dist/ops/alert-health.js')
+const { missingForReporting } = require('../../dist/ops/alert-predeploy.js')
+
+const LIMITS = { heartbeatSec: 60, lateSec: 120, outboxSec: 300 }
+const NAME = 'Bé Giám Sát Tổng Hợp'
+let owner
+let client
+let db
+let now
+let nurse
+let patient
+
+const q = async (text, params) => (await client.query(text, params)).rows
+const ago = (sec) => new Date(now.getTime() - sec * 1000)
+const beat = (name, sec, failedJobs = null) =>
+  q(
+    'INSERT INTO worker_heartbeats VALUES ($1, $2, $3) ON CONFLICT (name) DO UPDATE SET at = excluded.at, failed_jobs = excluded.failed_jobs',
+    [name, ago(sec), failedJobs],
+  )
+const alert = async (escalateAt, exhaustedAt = null) => {
+  const reportId = await insertReport(q, patient)
+  await q(
+    'INSERT INTO danger_alerts (report_id, patient_id, received_at, escalate_at, exhausted_at) VALUES ($1, $2, $3, $4, $5)',
+    [reportId, patient, ago(600), escalateAt, exhaustedAt],
+  )
+  return reportId
+}
+const problems = async () => (await alertHealth(db, now, LIMITS)).problems
+
+beforeAll(() => {
+  owner = createDb(inject('migrationUrl'))
+})
+afterAll(() => owner.$client.end())
+
+beforeEach(async () => {
+  client = await owner.$client.connect()
+  db = drizzle({ client, casing: 'snake_case' })
+  await q('BEGIN')
+  now = (await q('SELECT now() AS now'))[0].now
+  const staff =
+    "INSERT INTO staff_users (username, role, name, status) VALUES ($1, 'nurse', 'NV Tổng Hợp', 'active') RETURNING id"
+  nurse = (await q(staff, [`u_${randomUUID()}`]))[0].id
+  const [team] = await q("INSERT INTO care_teams (name) VALUES ('Nhóm Tổng Hợp') RETURNING id")
+  const [row] = await q(
+    `INSERT INTO patients (code, name, dob, sex, diagnosis, team_id)
+     VALUES ($1, $2, '2022-01-01', 'nam', 'Tổng hợp', $3) RETURNING id`,
+    [`T-${randomUUID().slice(0, 8)}`, NAME, team.id],
+  )
+  patient = row.id
+  // What other files left behind.
+  await q("UPDATE danger_alerts SET status = 'acknowledged', ack_by = $1, ack_at = now() WHERE status = 'open'", [
+    nurse,
+  ])
+  await q(
+    "UPDATE symptom_reports SET status = 'reviewed', reviewed_by = $1, reviewed_at = now() WHERE status = 'new'",
+    [nurse],
+  )
+  await q('UPDATE outbox SET published_at = now(), quarantined_at = null')
+  await beat('alerts.sweep', 5)
+  await beat('queues', 5, 0)
+})
+afterEach(async () => {
+  await q('ROLLBACK')
+  client.release()
+})
+
+test('all quiet → ok; an alert still inside its time is no problem', async () => {
+  assert.deepEqual(await problems(), [])
+  await alert(new Date(now.getTime() + 60_000))
+  assert.equal((await alertHealth(db, now, LIMITS)).ok, true)
+})
+
+test('worker stopped with an alert open → named after the limits; worker back and the alert moved on → ok', async () => {
+  const reportId = await alert(ago(121))
+  await beat('alerts.sweep', 61)
+  assert.deepEqual(await problems(), ['silent:alerts.sweep', 'alerts:late'])
+  await beat('alerts.sweep', 0)
+  await q('UPDATE danger_alerts SET level = 2, escalate_at = $2 WHERE report_id = $1', [
+    reportId,
+    new Date(now.getTime() + 60_000),
+  ])
+  assert.deepEqual(await problems(), [])
+})
+
+test('each other condition of D-30 on its own', async () => {
+  const alone = async (setUp, expected) => {
+    await q('SAVEPOINT one')
+    await setUp()
+    assert.deepEqual(await problems(), expected)
+    await q('ROLLBACK TO SAVEPOINT one')
+  }
+  const event = (column) =>
+    q(`INSERT INTO outbox (id, type, envelope, created_at, ${column}) VALUES ($1, 'x.v1', '{}', $2, $3)`, [
+      randomUUID(),
+      ago(301),
+      column === 'quarantined_at' ? now : null,
+    ])
+  await alone(() => q('DELETE FROM worker_heartbeats'), ['silent:alerts.sweep', 'silent:queues'])
+  await alone(() => beat('queues', 61, 0), ['silent:queues'])
+  await alone(() => alert(null), ['alerts:noDeadline'])
+  await alone(() => alert(new Date(now.getTime() + 60_000), now), ['alerts:exhausted'])
+  await alone(async () => {
+    const id = await insertReport(q, patient)
+    await q('UPDATE symptom_reports SET severity = null, ruleset_version = null WHERE id = $1', [id])
+  }, ['reports:unclassified'])
+  await alone(() => event('published_at'), ['outbox:late'])
+  await alone(() => event('quarantined_at'), ['outbox:quarantined'])
+  await alone(() => beat('queues', 5, 2), ['queues:failedJobs'])
+})
+
+test('the answer names no patient, no report and no symptom', async () => {
+  const reportId = await alert(ago(500))
+  const text = JSON.stringify(await alertHealth(db, now, LIMITS))
+  for (const secret of [reportId, patient, NAME, 'Khó thở', 'khoTho']) assert.ok(!text.includes(secret), secret)
+})
+
+test('before the deployment: policy, signed rule set, real phone, staff apps', async () => {
+  const ready = { reportingOpen: true, staffAppsDeployed: true, phone: '028 3829 5723' }
+  await q('DELETE FROM escalation_policies')
+  assert.deepEqual(await missingForReporting(db, { ...ready, staffAppsDeployed: false, phone: '028 0000 0000' }), [
+    'policy',
+    'ruleset',
+    'phone',
+    'staffApps',
+  ])
+  await q(
+    `INSERT INTO escalation_policies (version, chain, ack_timeout_min, rota, loaded_by, reason)
+     VALUES (1, '["team"]', 7, '[]', $1, 'Thử tổng hợp')`,
+    [nurse],
+  )
+  await q(
+    "UPDATE triage_rulesets SET status = 'active', approved_by = $1, approved_at = now(), activated_at = now() WHERE version = 'tam-1'",
+    [nurse],
+  )
+  assert.deepEqual(await missingForReporting(db, ready), [])
+  // Closed for families: the staff apps may still be on their way.
+  assert.deepEqual(await missingForReporting(db, { ...ready, reportingOpen: false, staffAppsDeployed: false }), [])
+})
+
+test('the commands: no limits → exit 2; not ready → exit 1 and one JSON line', () => {
+  const run = (script, ...args) =>
+    spawnSync(process.execPath, [fileURLToPath(new URL(`../../dist/ops/${script}.js`, import.meta.url)), ...args], {
+      cwd: tmpdir(),
+      encoding: 'utf8',
+      env: { ...process.env, DATABASE_URL: inject('databaseUrl') },
+    })
+  assert.equal(run('alert-health').status, 2)
+  const predeploy = run('alert-predeploy')
+  assert.equal(predeploy.status, 1, predeploy.stderr)
+  assert.equal(JSON.parse(predeploy.stdout).ok, false)
+  const health = run('alert-health', '--heartbeat-sec', '1', '--late-sec', '1', '--outbox-sec', '1')
+  assert.notEqual(health.status, 2, health.stderr)
+  assert.ok(Array.isArray(JSON.parse(health.stdout).problems), health.stderr)
+})

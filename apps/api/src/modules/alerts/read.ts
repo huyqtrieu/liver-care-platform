@@ -27,6 +27,21 @@ export async function currentPolicy(db: Reader) {
 const overdueSql = (now: Date, ackTimeoutMin: number): SQL =>
   sql`${dangerAlerts.status} = 'open' and (${dangerAlerts.receivedAt} <= ${new Date(now.getTime() - ackTimeoutMin * MIN)} or ${dangerAlerts.level} > 1 or ${dangerAlerts.exhaustedAt} is not null)`
 
+/** The escalation clock over every open alert, for `ops:alert-health` (M5-L11): counts only. */
+export async function alertClock(db: Reader, now: Date, lateAfterSec: number) {
+  const { status, escalateAt, exhaustedAt } = dangerAlerts
+  const countOf = (where: SQL) => sql<number>`count(*) filter (where ${where})`.mapWith(Number)
+  const [counts] = await db
+    .select({
+      late: countOf(sql`${escalateAt} <= ${new Date(now.getTime() - lateAfterSec * 1000)}`),
+      noDeadline: countOf(sql`${escalateAt} is null`),
+      exhausted: countOf(sql`${exhaustedAt} is not null`),
+    })
+    .from(dangerAlerts)
+    .where(eq(status, 'open'))
+  return counts
+}
+
 /** Rows as the contract shows them, with who acknowledged and whether that person can still act (HZ-68). */
 export async function toAlerts(db: Reader, now: Date, rows: AlertRow[]): Promise<AlertResult[]> {
   if (!rows.length) return []

@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.39 |
+| Phiên bản | 1.40 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -65,6 +65,7 @@
 | 1.37 | 2026-12-24 | Nhóm kiến trúc | M4-L14: ADR-018 bước 4 ghi kết quả đối chiếu suy khóa web ↔ mobile đọc từ mã SDK đã cài (`livekit-client` 2.26.3, `@livekit/react-native` 3.1.0, `@livekit/react-native-webrtc` 150.2.0): cùng passphrase UTF-8, salt `LKFrameEncryptionKey`, PBKDF2, AES-GCM — giữ dạng passphrase; số vòng PBKDF2/độ dài khóa phía native (libwebrtc nhị phân) chưa xác minh, chưa kiểm trên máy thật. Mục kiểm bước 1 ghi mobile đã có code. Trạng thái ADR-018 và OQ-029 không đổi. |
 | 1.38 | 2026-12-24 | Nhóm kiến trúc | Audit code M4: ADR-018 bước 2 ghi `expires_at` của khóa phòng theo hạn muộn nhất của mọi token, không theo token mới nhất. |
 | 1.39 | 2026-12-24 | Nhóm phát triển | M5-L6a: ADR-017 mục 7 thêm bảng `symptom_reviews` của module `triage`. |
+| 1.40 | 2026-12-24 | Nhóm phát triển | M5-L11: ADR-017 mục 7 thêm bảng `worker_heartbeats` của hạ tầng `platform`. |
 
 ### 0.2 Quy ước ID
 
@@ -683,7 +684,7 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
      | `notifications` | `push_tokens`, `notification_log` |
      | `audit` | `audit_events` |
      | `reports` | không sở hữu bảng — chỉ đọc view đã công bố |
-     | hạ tầng `platform` (không phải module) | `outbox`, `processed_events` |
+     | hạ tầng `platform` (không phải module) | `outbox`, `processed_events`, `worker_heartbeats` |
 
      Test kiến trúc (Vitest quét import của `apps/api`, không thêm dependency): `src/platform/*`, `src/db/*` và cấu hình drizzle **được** import `modules/*/schema.ts` (để gộp schema cho migration); code nghiệp vụ của module khác **không** được import schema/file nội bộ của module khác.
   8. **Ngữ nghĩa giao event (at-least-once).**

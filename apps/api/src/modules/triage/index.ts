@@ -1,3 +1,4 @@
 // Facade: the only file other modules may import (ADR-017). Everything else in this folder is internal.
 
+export { rulesetInForce, unclassifiedWaiting } from './classify'
 export { TriageModule } from './triage.module'

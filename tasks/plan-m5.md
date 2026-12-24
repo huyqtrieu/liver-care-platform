@@ -25,7 +25,7 @@ Màn hình và phần còn lại (`spec/SPEC-m5-screens.md`):
 - [x] M5-L8b Web: chi tiết, banner, âm báo, màn khóa
 - [ ] M5-L9a, L9b App nhân viên
 - [ ] M5-L10a, L10b App người chăm sóc
-- [ ] M5-L11 Giám sát worker, kiểm trước triển khai
+- [x] M5-L11 Giám sát worker, kiểm trước triển khai
 - [ ] M5-L12 Grant `onCall` sau cờ
 - [ ] M5-L13 Nhắc lịch hẹn cục bộ
 - [ ] M5-L14 Kiểm phần không cần G1

@@ -340,6 +340,7 @@ test('the worker without Valkey escalates at once, and goes on while its relay h
   }
   await q('INSERT INTO outbox (id, type, envelope) VALUES ($1, $2, $3)', [eventId, envelope.type, envelope])
   const id = await raise(Date.now() - 2 * T)
+  await q('DELETE FROM worker_heartbeats')
   const worker = startWorker()
   try {
     const moved = async (alertId) => {
@@ -351,6 +352,12 @@ test('the worker without Valkey escalates at once, and goes on while its relay h
     assert.equal((await q('SELECT published_at FROM outbox WHERE id = $1', [eventId]))[0].published_at, null)
     assert.ok(await moved(await raise(Date.now() - 2 * T)), 'raised after the relay got stuck')
     assert.equal(worker.exitCode, null, 'and it is still running')
+    // M5-L11: the sweep reports itself; the queue loop cannot reach Valkey, and its missing beat is the alarm.
+    const beats = await q('SELECT name FROM worker_heartbeats')
+    assert.deepEqual(
+      beats.map((b) => b.name),
+      ['alerts.sweep'],
+    )
   } finally {
     worker.kill('SIGKILL')
     // Leave nothing for the relay tests of other files.
