@@ -20,8 +20,12 @@ const HOUR = 3_600_000
 const TTL_MS = authPolicy.otpTtlSec * 1000
 // Real-time expiry of the Valkey keys; decisions use the stored times against platform/clock.
 const KEY_TTL_MS = 2 * HOUR
-const codeKey = (h: string) => `auth:otp:${h}`
+const codeKey = (h: string) => `auth:otp-code:${h}`
+// One counter per code sent. It outlives a voided code: deleting it would let an in-flight request start again from 1.
+const triesKey = (h: string, issuedAt: number) => `auth:otp-tries:${h}:${issuedAt}`
 const sendsKey = (h: string) => `auth:otp-sends:${h}`
+
+type StoredCode = { hash: string; issuedAt: number }
 
 /** 0xxx, 84xxx, +84xxx and spaces/dots all become 0xxxxxxxxx (same rule as the prototype); anything else is null. */
 export const normPhone = (phone: string): string | null => {
@@ -62,12 +66,8 @@ export class OtpService {
     await takeSendSlot(this.redis, sendsKey(h), now)
 
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
-    await this.redis
-      .multi()
-      .del(codeKey(h))
-      .hset(codeKey(h), { hash: this.hash(h, code), issuedAt: String(now), tries: '0' })
-      .pexpire(codeKey(h), KEY_TTL_MS)
-      .exec()
+    const stored: StoredCode = { hash: this.hash(h, code), issuedAt: now }
+    await this.redis.set(codeKey(h), JSON.stringify(stored), 'PX', KEY_TTL_MS)
     const [user] = await this.db.select({ id: patientUsers.id }).from(patientUsers).where(eq(patientUsers.phoneHmac, h))
     if (user) {
       try {
@@ -92,13 +92,15 @@ export class OtpService {
     if (!local) throw badPhone()
     const h = this.crypto.phoneHmac(local)
     const now = clock.now()
-    const stored = await this.redis.hgetall(codeKey(h))
-    if (!stored.hash || now.getTime() - Number(stored.issuedAt) >= TTL_MS) {
+    const raw = await this.redis.get(codeKey(h))
+    const stored = raw ? (JSON.parse(raw) as StoredCode) : null
+    if (!stored || now.getTime() - stored.issuedAt >= TTL_MS) {
       await this.redis.del(codeKey(h))
       throw expired()
     }
     // Counted before the comparison, so parallel guesses cannot pass the limit.
-    const tries = await this.redis.hincrby(codeKey(h), 'tries', 1)
+    const counter = triesKey(h, stored.issuedAt)
+    const [[, tries]] = (await this.redis.multi().incr(counter).pexpire(counter, KEY_TTL_MS).exec()) as [[null, number]]
     if (tries > authPolicy.otpFailVoid) {
       await this.redis.del(codeKey(h))
       throw expired()
