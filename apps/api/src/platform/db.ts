@@ -3,6 +3,8 @@ import { Pool } from 'pg'
 
 /** Drizzle handle (ADR-017: shared infra, not a module). Tables come with the module schemas (T4a+). */
 export type Db = NodePgDatabase & { $client: Pool }
+/** The handle a `db.transaction` callback gets. */
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 export const DB = Symbol('DB')
 
 // shortcut: the pool connects on first query, so boot does not check DB reachability; add a readiness probe with terminus.

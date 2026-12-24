@@ -30,7 +30,7 @@ import type { z } from 'zod'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
-import { DB, type Db } from '../../platform/db'
+import { DB, type Db, type Tx } from '../../platform/db'
 import { ENV, type Env, livekitConfig } from '../../platform/env'
 import { publish } from '../../platform/outbox'
 import { scopeFilter } from '../access'
@@ -44,7 +44,6 @@ type Row = typeof appointments.$inferSelect
 type Query = z.output<typeof appointmentListQuerySchema>
 type CreateBody = z.output<typeof appointmentCreateBodySchema>
 type TransitionBody = z.output<typeof appointmentTransitionBodySchema>
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 const toAppointment = (r: Row): AppointmentResult => ({
   id: r.id,

@@ -7,7 +7,7 @@ import {
 import { type Me, normName, parseCsv } from '@liver-care/core'
 import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { eq, sql } from 'drizzle-orm'
-import { AUDIT, type Audit } from '../../platform/audit'
+import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
@@ -115,7 +115,7 @@ export class PatientIntakeService {
       else result.created.push({ row, id: outcome.row.id, code: outcome.row.code })
     }
     await this.audit.record(this.db, {
-      actor: { kind: 'staff', id: me.id, name: me.name, role: me.role },
+      actor: actorOf(me),
       category: 'edit',
       action: 'patient.import',
       outcome: 'ok',
@@ -147,7 +147,7 @@ export class PatientIntakeService {
           })
           .returning()
         await this.audit.record(tx, {
-          actor: { kind: 'staff', id: me.id, name: me.name, role: me.role },
+          actor: actorOf(me),
           category: 'edit',
           action: 'patient.create',
           outcome: 'ok',

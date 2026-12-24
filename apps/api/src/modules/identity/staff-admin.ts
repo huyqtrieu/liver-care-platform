@@ -4,11 +4,9 @@ import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable, NotF
 import { and, count, eq, ne } from 'drizzle-orm'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
-import { DB, type Db } from '../../platform/db'
+import { DB, type Db, type Tx } from '../../platform/db'
 import { staffUsers } from './schema'
 import { TokenService } from './tokens'
-
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 const invalid = (path: string, code: string, message: string) =>
   new HttpException({ code: 'VALIDATION_FAILED', message, details: [{ path, code, message }] }, HttpStatus.BAD_REQUEST)

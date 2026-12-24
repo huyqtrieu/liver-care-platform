@@ -13,9 +13,9 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { inList } from '../../platform/sql'
 import { patients } from '../patients/schema'
 
-const inList = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(', '))
 const SCAN = ['pending', 'clean', 'infected', 'failed'] as const
 const AI = ['none', 'reading', 'extracted', 'approved', 'rejected', 'failed'] as const
 

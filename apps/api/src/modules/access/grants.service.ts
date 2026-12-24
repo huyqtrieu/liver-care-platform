@@ -10,7 +10,7 @@ import { authPolicy, type Me } from '@liver-care/core'
 import { HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { and, count, desc, eq, gt, gte, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { z } from 'zod'
-import { AUDIT, type Audit } from '../../platform/audit'
+import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
 import { accountNames } from '../identity'
@@ -141,7 +141,7 @@ export class GrantsService {
     const page = rows.slice(0, limit)
     if (!cursor)
       await this.audit.record(this.db, {
-        actor: { kind: 'staff', id: me.id, name: me.name, role: me.role },
+        actor: actorOf(me),
         category: 'access',
         action: 'access.grantsView',
         outcome: 'ok',
@@ -171,7 +171,7 @@ export class GrantsService {
 
   private record(tx: Parameters<Audit['record']>[0], me: Me, action: string, g: Grant) {
     return this.audit.record(tx, {
-      actor: { kind: 'staff', id: me.id, name: me.name, role: me.role },
+      actor: actorOf(me),
       category: 'access',
       action,
       outcome: 'ok',

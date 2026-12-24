@@ -3,7 +3,7 @@ import type { Me } from '@liver-care/core'
 import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm'
 import type { z } from 'zod'
-import { AUDIT, type Audit } from '../../platform/audit'
+import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { DB, type Db } from '../../platform/db'
 import { accountNames } from '../identity'
 import { patientCodes } from '../patients'
@@ -56,7 +56,7 @@ export class AuditService {
     // Whoever reads the log leaves a trace too; follow-up pages are the same reading.
     if (!cursor)
       await this.audit.record(this.db, {
-        actor: { kind: 'staff', id: me.id, name: me.name, role: me.role },
+        actor: actorOf(me),
         category: 'admin',
         action: 'audit.view',
         outcome: 'ok',

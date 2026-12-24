@@ -11,7 +11,7 @@ import { eq, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { Audit } from '../../platform/audit'
 import type { ScanResult, VirusScanner } from '../../platform/clamd'
-import type { Db } from '../../platform/db'
+import type { Db, Tx } from '../../platform/db'
 import type { Env } from '../../platform/env'
 import { publish } from '../../platform/outbox'
 import type { Storage } from '../../platform/storage'
@@ -91,7 +91,6 @@ export type ExtractDeps = {
     'AI_EXTRACTOR_URL' | 'AI_EXTRACTOR_TOKEN' | 'AI_EXTRACT_TIMEOUT_MS' | 'AI_EXTRACT_RETRIES' | 'AI_FLAG_SCORE_INPUTS'
   >
 }
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 type Doc = typeof medicalDocuments.$inferSelect
 type Prepared =
   { outcome: 'skip' } | { outcome: 'withdrawn' } | { outcome: 'failed' } | { outcome: 'read'; result: ExtractionResult }

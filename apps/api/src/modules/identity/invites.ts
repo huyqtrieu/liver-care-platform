@@ -9,14 +9,13 @@ import { generateSecret, generateURI } from 'otplib'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
-import { DB, type Db } from '../../platform/db'
+import { DB, type Db, type Tx } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
 import { REDIS } from '../../platform/redis'
 import { SMS_SENDER, type SmsSender } from '../../platform/sms'
 import { totpOk } from './mfa'
 import { staffApprovals, staffInvites, staffUsers } from './schema'
 
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 type Role = StaffInviteBody['role']
 
 const INVITE_MS = authPolicy.inviteTtlHours * 3_600_000

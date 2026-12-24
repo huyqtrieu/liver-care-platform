@@ -26,7 +26,7 @@ import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
-import { DB, type Db } from '../../platform/db'
+import { DB, type Db, type Tx } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
 import { publish } from '../../platform/outbox'
 import { hasValidConsent, scopeFilter } from '../access'
@@ -37,7 +37,6 @@ import { toDocument } from './uploads.service'
 import { applyAiReadingWithdrawal } from './withdrawal'
 
 type Row = typeof labResults.$inferSelect
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 type Query = z.output<typeof labResultListQuerySchema>
 type Page = z.output<typeof pendingLabResultQuerySchema>
 type Ranges = Readonly<Partial<Record<LabKey, LabPlausibleRange>>>

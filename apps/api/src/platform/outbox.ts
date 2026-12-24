@@ -1,10 +1,8 @@
 import type { EventEnvelope } from '@liver-care/contracts/events'
 import { and, isNotNull, lt } from 'drizzle-orm'
 import type { z } from 'zod'
-import type { Db } from './db'
+import type { Db, Tx } from './db'
 import { outbox, processedEvents } from './schema'
-
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 /**
  * Writes a domain event in the caller's transaction (NFR-035, ADR-012): rollback leaves no row, commit leaves exactly

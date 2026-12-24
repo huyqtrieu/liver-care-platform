@@ -102,7 +102,7 @@ export class PatientsService {
         )
       }
       await this.audit.record(tx, {
-        actor: { kind: 'staff', id: me.id, name: me.name, role: me.role },
+        actor: actorOf(me),
         category: 'edit',
         action: 'patient.assignTeam',
         outcome: 'ok',
