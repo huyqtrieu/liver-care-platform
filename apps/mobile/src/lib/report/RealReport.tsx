@@ -45,11 +45,13 @@ import { patientDetail } from '@/lib/api/records'
 import { latestReports, recentReports, sendReport } from '@/lib/api/reports'
 import { Page } from '@/lib/Page'
 import { type LinkedRecord, useRealRecord } from '@/lib/realRecord'
+import { dropEndedReminders, remindReport } from '@/lib/reportReminders'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { useServerNow } from '@/lib/useServerNow'
 import { isChild } from '@/lib/who'
 import { CallDepartment, CallEmergency, SafetyCard } from './EmergencyHelp'
 import { appetiteOptions, dangerKeys, postTransplantKeys, symptoms, urineOptions } from './options'
+import { ReportReminderNotice } from './ReportReminderNotice'
 import { setSending } from './unsent'
 
 /**
@@ -183,15 +185,23 @@ function ReportForm({
     photoCount: 0,
   } satisfies CreateSymptomReportBody
 
+  const remind = (report?: SymptomReport, replaces?: string) => {
+    const { key, at } = attempt.current ?? {}
+    if (key && at) remindReport({ key, patientId: id, noSymptoms: d.noSymptoms, pressedAt: at, report }, replaces)
+  }
   const send = async () => {
     const next = attemptFor(attempt.current, id, content, { key: idempotencyKey(), at: new Date().toISOString() })
     if (next !== attempt.current) maybeStored.current = false
+    const replaces = attempt.current?.key
     attempt.current = next
+    // Before the network: an app closed while sending still reminds.
+    remind(undefined, replaces)
     setSent({ state: 'sending' })
     setSending(true)
     try {
       const report = await sendReport(id, next.key, { ...content, at: next.at })
       setSending(false)
+      remind(report)
       setSent({ state: 'stored', report, read: new Date().toISOString() })
     } catch (e) {
       const failure = e instanceof ApiError ? e : {}
@@ -214,6 +224,7 @@ function ReportForm({
   usePoll(
     async () => {
       const latest = (await recentReports(id)).data
+      dropEndedReminders(latest)
       setSent((s) => {
         const report = s?.state === 'stored' && latest.find((r) => r.id === s.report.id)
         return report ? { state: 'stored', report, read: new Date().toISOString() } : s
@@ -228,6 +239,9 @@ function ReportForm({
       <Page bottomSpace={bottomSpace}>
         <RecordCard record={record} />
         <Result sent={sent} record={record} child={child} note={!!content.note} emergencyHref={emergencyHref} />
+        {!d.noSymptoms && (!sent.report || isWaiting(sent.report)) && (
+          <ReportReminderNotice remind={() => remind(sent.report)} />
+        )}
         {sent.state === 'stored' ? (
           <Btn tone="secondary" onPress={startOver}>
             Ghi báo cáo khác

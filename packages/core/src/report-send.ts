@@ -126,6 +126,66 @@ export function pickWaiting<R extends Waitable>(
     )[0]
 }
 
+/** Identifiers of the reminders below; appointment reminders have their own prefix and leave these alone. */
+export const REPORT_REMINDER = 'lc.report.'
+
+/**
+ * On a lock screen: no name, no sign, no result (NFR-019). Each stays true when the phone missed an answer: the
+ * department may have called, the report may have arrived. Wording: proposal, waiting khoa + PO + pháp chế (OQ-071).
+ */
+export const reportReminderText = {
+  unsent: {
+    title: 'Nhắc gọi khoa',
+    body: 'Báo cáo có thể CHƯA tới khoa. Dấu hiệu nặng: gọi 115 ngay. Không thì gọi khoa.',
+  },
+  waiting: {
+    title: 'Nhắc gọi khoa',
+    body: 'Dấu hiệu nặng: gọi 115 ngay. Khoa chưa gọi lại về báo cáo thì gọi khoa.',
+  },
+} as const
+
+/**
+ * The reminder the phone sets by itself for a report (M5-R2; FR-1203, HZ-48, HZ-52), in phone time. Set on the press,
+ * before the network: an app closed while sending still reminds. `undefined`: none, drop the one that is set.
+ */
+export function reportReminder({
+  noSymptoms,
+  pressedAt,
+  report,
+  offsetMs,
+  now,
+}: {
+  noSymptoms: boolean
+  /** Phone time of the first press: sending again must not push the reminder back. */
+  pressedAt: number
+  report?: Waitable
+  /** Server time − phone time. */
+  offsetMs: number
+  now: number
+}): { at: number; text: keyof typeof reportReminderText } | undefined {
+  if (noSymptoms || (report && !isWaiting(report))) return undefined
+  const at = report
+    ? Date.parse(report.receivedAt) + FAMILY_WAIT.ackMin * 60_000 - offsetMs
+    : pressedAt + FAMILY_WAIT.unsentMin * 60_000
+  // Android drops a time that has passed without a word; the screen says it by then.
+  return at > now ? { at, text: report ? 'waiting' : 'unsent' } : undefined
+}
+
+/**
+ * Reminders that are over: of a report staff dealt with, or of another account. One without a `reportId` is never
+ * dropped by the first rule: the server cannot say whether that report ever arrived.
+ */
+export function endedReminders(
+  scheduled: readonly { id: string; data: Record<string, unknown> | null | undefined }[],
+  { reports = [], accountId }: { reports?: readonly (Waitable & { id: string })[]; accountId?: string },
+): string[] {
+  const over = new Set(reports.filter((r) => !isWaiting(r)).map((r) => r.id))
+  return scheduled
+    .filter((n) => n.id.startsWith(REPORT_REMINDER))
+    .filter((n) => over.has(String(n.data?.reportId)) || (accountId !== undefined && n.data?.accountId !== accountId))
+    .map((n) => n.id)
+}
+
 /** A resend is the same report only while the record and the content are the same (D-06, HZ-71). */
 export interface Attempt {
   key: string

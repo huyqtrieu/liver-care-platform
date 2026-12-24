@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api/client'
 import { myRecords } from '@/lib/api/records'
 import { recentReports } from '@/lib/api/reports'
 import type { LinkedRecord } from '@/lib/realRecord'
+import { dropEndedReminders } from '@/lib/reportReminders'
 import { tap } from '@/lib/tap'
 import { useServerNow } from '@/lib/useServerNow'
 
@@ -28,7 +29,10 @@ export function useWaitingBar(on: boolean, path: string) {
       Promise.all(
         list.map(({ patientId }) =>
           recentReports(patientId).then(
-            ({ data }) => setReports((all) => ({ ...all, [patientId]: data })),
+            ({ data }) => {
+              setReports((all) => ({ ...all, [patientId]: data }))
+              dropEndedReminders(data)
+            },
             (e: unknown) => {
               // Not ours any more. Any other failure keeps what the phone has: the wait goes on without a network.
               if (e instanceof ApiError && (e.status === 403 || e.status === 404))

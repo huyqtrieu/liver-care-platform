@@ -3,10 +3,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   attemptFor,
+  endedReminders,
   FAMILY_WAIT,
   guidanceOf,
   pickWaiting,
   receiptText,
+  reportReminder,
+  reportReminderText,
   sendFailure,
   sendStateText,
   waitState,
@@ -124,4 +127,56 @@ test('the bar: today before the day before yesterday, 115 first, untaken first, 
   const mild = Array.from({ length: 20 }, () => ago(5, { severity: 'stable' }))
   assert.equal(pick(...mild, e115), e115)
   assert.equal(pick(...mild, ago(1)), undefined)
+})
+
+test('the reminder: set on the press, moved to the wait limit once stored, in phone time also when the phone is wrong', () => {
+  for (const wrongMin of [0, 60, -60]) {
+    // The phone shows `wrongMin` too much; the server got the report one minute after the press.
+    const pressedAt = T0 + (wrongMin - 1) * MIN
+    const base = { noSymptoms: false, pressedAt, offsetMs: -wrongMin * MIN, now: pressedAt }
+    assert.deepEqual(reportReminder(base), { at: pressedAt + FAMILY_WAIT.unsentMin * MIN, text: 'unsent' })
+    assert.deepEqual(reportReminder({ ...base, report, now: T0 + wrongMin * MIN }), {
+      at: T0 + (wrongMin + FAMILY_WAIT.ackMin) * MIN,
+      text: 'waiting',
+    })
+  }
+})
+
+test('no reminder for what never waits, for a report that was handled, or for a time that has passed', () => {
+  const base = { noSymptoms: false, pressedAt: T0, offsetMs: 0, now: T0 }
+  assert.equal(reportReminder({ ...base, noSymptoms: true }), undefined)
+  for (const patch of [
+    { severity: 'caution' },
+    { severity: 'stable' },
+    { severity: null, noSymptoms: true },
+    { handledAt: 'y' },
+  ])
+    assert.equal(reportReminder({ ...base, report: { ...report, ...patch } as typeof report }), undefined)
+  assert.ok(reportReminder({ ...base, report: { ...report, severity: null } as never }))
+  assert.equal(reportReminder({ ...base, now: T0 + 5 * MIN }), undefined)
+  assert.equal(reportReminder({ ...base, report, now: T0 + 60 * MIN }), undefined)
+})
+
+test('dropped: handled reports and other accounts; kept: unanswered, not known to have arrived, other features', () => {
+  const mine = { accountId: 'me', patientId: 'p' }
+  const scheduled = [
+    { id: 'lc.report.a', data: { ...mine, reportId: 'handled' } },
+    { id: 'lc.report.b', data: { ...mine, reportId: 'waiting' } },
+    { id: 'lc.report.c', data: mine },
+    { id: 'lc.report.d', data: { ...mine, accountId: 'other', reportId: 'waiting' } },
+    { id: 'lc.appt.e', data: null },
+  ]
+  const reports = [
+    { ...report, id: 'handled', handledAt: 'y' },
+    { ...report, id: 'waiting', acknowledgedAt: 'x' },
+  ]
+  assert.deepEqual(endedReminders(scheduled, { reports }), ['lc.report.a'])
+  assert.deepEqual(endedReminders(scheduled, { accountId: 'me' }), ['lc.report.d'])
+})
+
+test('a lock screen shows 115 first and nothing about the child (NFR-019, FR-203)', () => {
+  for (const { title, body } of Object.values(reportReminderText)) {
+    assert.match(body, /gọi 115 ngay.*gọi khoa/)
+    assert.ok(!/triệu chứng|Nguy hiểm|bé|ghép|gan/i.test(title + body), body)
+  }
 })
