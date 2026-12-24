@@ -23,7 +23,9 @@ import { CalendarClock, Pill, Video } from 'lucide-react-native'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
+import { REAL_AUTH } from '@/lib/mode'
 import { ApptWhen } from '../ApptWhen'
+import { RealFollowUp } from './RealFollowUp'
 
 export function TreatmentTab({ patient }: { patient: Patient }) {
   return (
@@ -33,6 +35,7 @@ export function TreatmentTab({ patient }: { patient: Patient }) {
       </YStack>
       <YStack flex={2} gap={12} width="100%" minWidth={300}>
         <FollowUp patient={patient} />
+        {REAL_AUTH && <RealFollowUp />}
       </YStack>
     </XStack>
   )
@@ -270,14 +273,13 @@ function FollowUp({ patient }: { patient: Patient }) {
     const at = new Date(day)
     at.setHours(h, m)
     try {
-      const saved = await api.bookAppointment({
+      await api.bookAppointment({
         patientId: patient.id,
         at: at.toISOString(),
         kind,
         mode,
         with: me?.name,
       })
-      await api.setAppointmentStatus(saved.id, 'daXacNhan') // booked by staff = confirmed
       setAdding(false)
       q.reload()
     } catch (e) {
@@ -387,7 +389,7 @@ function FollowUp({ patient }: { patient: Patient }) {
                   size="sm"
                   tone="secondary"
                   icon={Video}
-                  onPress={() => router.push('/doctor/appointments/' + a.id)}
+                  onPress={() => router.push(`/doctor/appointments/${a.id}`)}
                 >
                   Vào phòng khám video
                 </Btn>

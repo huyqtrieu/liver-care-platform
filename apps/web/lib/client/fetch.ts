@@ -1,5 +1,5 @@
 import type { ErrorEnvelope } from '@liver-care/contracts'
-import { activityHeader, type RequestKind } from '@liver-care/core'
+import { activityHeader, clockOffsetMs, type RequestKind } from '@liver-care/core'
 import { idleClock } from './idle'
 
 /** A BFF error with the API's contract `code` (ADR-010); callers branch on `code` and `status`, never on `message`. */
@@ -27,6 +27,10 @@ export class BffError extends Error {
     this.retryAfter = retryAfter
   }
 }
+
+let clockOffset: number | null = null
+/** Server time from the last BFF response's `Date` header (D-31); `null` until one arrived (then the server decides). */
+export const serverNow = () => (clockOffset === null ? null : Date.now() + clockOffset)
 
 let onSessionEnded: (() => void) | undefined
 /** Called once per 401 from a session route: the session is gone (idle, cap, reuse, revoked). */
@@ -63,6 +67,7 @@ export async function bff<T>(
     credentials: 'same-origin',
     cache: 'no-store',
   })
+  clockOffset = clockOffsetMs(res.headers.get('date')) ?? clockOffset
   if (res.ok) {
     if (kind === 'interactive') idleClock.touch(startedAt)
     return (res.status === 204 ? undefined : await res.json()) as T

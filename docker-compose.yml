@@ -74,12 +74,32 @@ services:
     ports: ["127.0.0.1:${CLAMAV_PORT:-3310}:3310"]
     volumes: [clamavdb:/var/lib/clamav]
 
-  # LiveKit dev server (profile `video`, opt-in): `docker compose --profile video up -d`. --dev uses key `devkey` / secret `secret`.
+  # LiveKit + built-in TURN (profile `video`, opt-in; M4-L4): `docker compose --profile video up -d livekit`.
+  # Config: infra/livekit/livekit.yaml; no egress/recording. Phones on the LAN: LIVEKIT_NODE_IP=<LAN IP> and
+  # LIVEKIT_BIND_IP=0.0.0.0 (README "Chạy video local"). Key/secret must match apps/api/.env.
   livekit:
     image: livekit/livekit-server:v1.9
     profiles: [video]
-    command: ["--dev", "--bind", "0.0.0.0"]
-    ports: ["127.0.0.1:7880:7880", "127.0.0.1:7881:7881", "127.0.0.1:7882:7882/udp"]
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:-devkey}: ${LIVEKIT_API_SECRET:-dev-only-livekit-secret-not-for-prod}"
+      LIVEKIT_WEBHOOK_API_KEY: ${LIVEKIT_API_KEY:-devkey}
+      NODE_IP: ${LIVEKIT_NODE_IP:-127.0.0.1}
+      # API on the host in dev; with profile `app` use http://api:3200/v1/video/livekit-webhook.
+      WEBHOOK_URL: ${LIVEKIT_WEBHOOK_URL:-http://host.docker.internal:3200/v1/video/livekit-webhook}
+    entrypoint:
+      [
+        "/bin/sh",
+        "-c",
+        'exec /livekit-server --config-body "$$(sed "s|__WEBHOOK_URL__|$$WEBHOOK_URL|" /etc/livekit.yaml)"',
+      ]
+    volumes: ["./infra/livekit/livekit.yaml:/etc/livekit.yaml:ro"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports:
+      - "${LIVEKIT_BIND_IP:-127.0.0.1}:7880:7880"
+      - "${LIVEKIT_BIND_IP:-127.0.0.1}:7881:7881"
+      - "${LIVEKIT_BIND_IP:-127.0.0.1}:3478:3478/udp"
+      - "${LIVEKIT_BIND_IP:-127.0.0.1}:50000-50100:50000-50100/udp"
+      - "${LIVEKIT_BIND_IP:-127.0.0.1}:30000-30050:30000-30050/udp"
 
   # App images (profile `app`, opt-in): `docker compose --profile app up -d --build`. Same images as production;
   # NODE_ENV=development only because dev Valkey has no TLS (production requires rediss://). Dev-only secrets below.

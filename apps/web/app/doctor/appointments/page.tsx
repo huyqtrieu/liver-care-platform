@@ -22,13 +22,19 @@ import { useRouter } from 'next/navigation'
 import { Fragment } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { ApptWhen } from '@/components/ApptWhen'
+import { RealAppointments } from '@/components/appointments/RealAppointments'
 import { PageHead, Shell } from '@/components/Shell'
+import { REAL_AUTH } from '@/lib/mode'
 
 type Row = Appointment & { patient: Patient }
 
 const dayKey = (iso: string) => fmt.todayKey(new Date(iso))
 
-export default function AppointmentsPage() {
+export default function Page() {
+  return REAL_AUTH ? <RealAppointments /> : <AppointmentsPage />
+}
+
+function AppointmentsPage() {
   const q = useQuery(() => api.appointments())
   const { run, error, clearError } = useOptimistic(q.data, q.setData)
   const router = useRouter()
@@ -36,7 +42,7 @@ export default function AppointmentsPage() {
 
   const setStatus = (a: Row, status: Appointment['status']) =>
     run(
-      q.data!.map((x) => (x.id === a.id ? { ...x, status } : x)),
+      (q.data ?? []).map((x) => (x.id === a.id ? { ...x, status } : x)),
       () => api.setAppointmentStatus(a.id, status),
     )
 

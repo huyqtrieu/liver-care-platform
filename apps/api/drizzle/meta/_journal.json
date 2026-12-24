@@ -106,6 +106,27 @@
       "when": 1798050015230,
       "tag": "0014_labs_extractions",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798058110824,
+      "tag": "0015_appointments",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798058214811,
+      "tag": "0016_video_webhook_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798058274849,
+      "tag": "0017_video_e2ee_keys",
+      "breakpoints": true
     }
   ]
 }

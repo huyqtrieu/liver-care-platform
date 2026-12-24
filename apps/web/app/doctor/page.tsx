@@ -11,6 +11,7 @@ import {
   symptomLabel,
   type TriageItem,
   urineLabel,
+  vnDayRange,
 } from '@liver-care/core'
 import {
   Avatar,
@@ -45,26 +46,43 @@ import {
 import { useRouter } from 'next/navigation'
 import { Text, XStack, YStack } from 'tamagui'
 import { PageHead, Shell } from '@/components/Shell'
+import { staffAppointments } from '@/lib/client/appointments'
+import { REAL_AUTH } from '@/lib/mode'
+
+// M4-L8: signed in for real, the count is confirmed appointments of the Vietnam day from the API (D-17).
+const todayConfirmed = () =>
+  staffAppointments({ status: 'daXacNhan', ...vnDayRange(Date.now()), pageSize: 1 }, 'background').then(
+    (r) => r.pagination.totalItems,
+  )
 
 export default function TriagePage() {
   const q = useQuery(() => api.triageQueue())
   const stats = useQuery(() => api.adminStats())
-  const appts = useQuery(() => api.appointments())
   const router = useRouter()
   const me = useMe()
+  const today = fmt.todayKey()
+  const todayAppts = useQuery(
+    () =>
+      REAL_AUTH
+        ? hasPerm(me, 'appointment:manage')
+          ? todayConfirmed()
+          : Promise.resolve(undefined)
+        : api
+            .appointments()
+            .then((l) => l.filter((a) => fmt.todayKey(new Date(a.at)) === today && a.status === 'daXacNhan').length),
+    [me?.id],
+  ).data
   const canReview = hasPerm(me, 'symptom:review')
   const { run, error, clearError } = useOptimistic(q.data, q.setData)
   const open = q.data?.filter((i) => i.report.status === 'new') ?? []
   const done = q.data?.filter((i) => i.report.status === 'reviewed') ?? []
   const dangerCount = open.filter((i) => i.severity === 'danger').length
-  const today = fmt.todayKey()
-  const todayAppts = appts.data?.filter(
-    (a) => fmt.todayKey(new Date(a.at)) === today && a.status === 'daXacNhan',
-  ).length
 
   const review = (id: string) =>
     run(
-      q.data!.map((i) => (i.report.id === id ? { ...i, report: { ...i.report, status: 'reviewed' as const } } : i)),
+      (q.data ?? []).map((i) =>
+        i.report.id === id ? { ...i, report: { ...i.report, status: 'reviewed' as const } } : i,
+      ),
       () => api.markReviewed(id),
     )
 

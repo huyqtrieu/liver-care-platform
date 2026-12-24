@@ -45,7 +45,7 @@ pnpm install
 cp apps/api/.env.example apps/api/.env      # likewise apps/web, apps/mobile
 pnpm infra:up                # Postgres 18, Valkey, MinIO (+bucket), ClamAV — docker-compose.yml
                              # host ports overridable, e.g. VALKEY_PORT=6380 pnpm infra:up
-                             # LiveKit dev: docker compose --profile video up -d
+                             # LiveKit + TURN: see "Chạy video local" below
 pnpm contracts:build && pnpm core:build && pnpm typecheck && pnpm test && pnpm lint
 codegraph init -y            # optional: local code index for agents (brew/npm `codegraph`); git hooks keep it synced
 ```
@@ -174,7 +174,8 @@ API_BASE_URL=http://localhost:3200 pnpm web   # real sign-in; apps/api and its s
 `apps/mobile` runs on the mock unless the build sets `EXPO_PUBLIC_API_BASE_URL` (M2-L5). With it, staff sign in with
 password + TOTP and caregivers with the SMS code, straight against the API with a Bearer token; the token pair lives in
 `expo-secure-store` on a phone (memory only on Expo web, so a reload signs out). Screens still show the mock data of the
-same role, with a "Dữ liệu mẫu" banner (GAP-28). Against the test stack:
+same role, with a "Dữ liệu mẫu" banner (GAP-28), except the caregiver's appointments (list, book, cancel, join button by
+server time — M4-L9), which use the API. Against the test stack:
 
 ```bash
 cd apps/mobile && EXPO_PUBLIC_API_BASE_URL=http://localhost:13200 npx expo start --web --port 8082
@@ -210,6 +211,35 @@ consent and the DPIA are in place (Luật Bảo vệ dữ liệu cá nhân 91/20
 
 V1 dùng **LiveKit self-host trong nước** (VM cloud VN ở phương án A, on-prem ở phương án B) kèm TURN tự host — không dùng
 LiveKit Cloud. Sự cố video → khám trực tiếp hoặc gọi điện. Ghi hình là P2 (lưu MinIO/vStorage nội địa, cần đồng ý).
+
+### Chạy video local
+
+LiveKit chạy bằng file cấu hình `infra/livekit/livekit.yaml` (TURN tích hợp qua UDP 3478, không egress/ghi hình):
+
+```bash
+docker compose --profile video up -d livekit   # chỉ LiveKit; `pnpm infra:up` chạy phần còn lại
+curl -i http://127.0.0.1:7880                  # 200 OK
+docker compose --profile video stop livekit
+```
+
+- Khóa: compose đọc `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` từ shell hoặc `.env` ở gốc repo (mặc định chỉ cho dev:
+  `devkey` / `dev-only-livekit-secret-not-for-prod`); đặt cùng giá trị trong `apps/api/.env` (secret ≥ 32 ký tự).
+- `apps/api/.env`: `LIVEKIT_URL` (server gọi), `LIVEKIT_PUBLIC_URL` (trả cho thiết bị), `VIDEO_E2EE_ENABLED=false`.
+  Thiếu biến LiveKit thì API vẫn chạy (ngoài production), endpoint video trả 503 `SERVICE_UNAVAILABLE`. Host
+  `*.livekit.cloud` bị từ chối (FR-1304); `VIDEO_E2EE_ENABLED=true` bị từ chối ở production tới khi OQ-029 đóng.
+- Điện thoại thật trong LAN: `LIVEKIT_NODE_IP=<IP LAN> LIVEKIT_BIND_IP=0.0.0.0 docker compose --profile video up -d
+  livekit`, rồi `LIVEKIT_PUBLIC_URL=ws://<IP LAN>:7880`. Cổng: 7880/tcp (signal), 7881/tcp (WebRTC TCP), 3478/udp
+  (TURN), 50000–50100/udp (WebRTC), 30000–30050/udp (relay TURN). Kiểm từ máy khác: `curl http://<IP LAN>:7880`.
+- Webhook về API: mặc định `http://host.docker.internal:3200/v1/video/livekit-webhook` (API chạy trên máy); với
+  profile `app` đặt `LIVEKIT_WEBHOOK_URL=http://api:3200/v1/video/livekit-webhook`. Route webhook làm ở M4-L7b.
+- Kiểm ép relay local (M4-L15): client đặt `iceTransportPolicy: 'relay'` (`rtcConfig` của `livekit-client`). Trên
+  Docker Desktop SFU trả lời từ IP container chứ không từ `NODE_IP`, nên TURN loại gói và cuộc gọi ép relay không nối
+  được với `NODE_IP=127.0.0.1`: đặt `NODE_IP` = IP cố định của container (mạng compose riêng) và cho trình duyệt gọi
+  TURN qua `127.0.0.1:3478`. TURN/TLS (cần chứng chỉ) và kiểm lãnh thổ VN thuộc staging (OQ-028).
+- App người chăm sóc (M4-L11): phòng gọi dùng `@livekit/react-native`, chỉ chạy trên dev build local (D-14, không EAS,
+  không Expo Go): `cd apps/mobile && EXPO_PUBLIC_API_BASE_URL=http://<IP LAN>:13200 npx expo run:android` (hoặc
+  `run:ios`); `ios/`, `android/` sinh bằng prebuild, không commit. Bundle id/package `dev.livercare.mobile` là id dev
+  tạm; id chính thức theo tài khoản store của BV. Expo web hiện màn dự phòng (khám trực tiếp / gọi khoa).
 
 Data is an in-memory mock with simulated network latency (`packages/core/src/api.ts`). It resets on reload.
 In development, the "Giả lập mất mạng" button makes the next write fail, so the optimistic rollback can be seen.

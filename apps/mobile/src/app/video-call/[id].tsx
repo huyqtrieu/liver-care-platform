@@ -5,8 +5,10 @@ import { type LucideIcon, Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-
 import { useEffect, useState } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Text, XStack, YStack } from 'tamagui'
+import { REAL_API } from '@/lib/api/mode'
+import { CaregiverRoom } from '@/lib/room/CaregiverRoom'
 
-// shortcut: call UI only, no media. Integrate a video provider SDK (e.g. Stream, Agora, Twilio) with a server-issued room token before go-live.
+// shortcut: demo and staff entry (`?ben=staff`) stay call UI only, no media; the staff app moves to the API with FR-1704.
 
 /** Round icon control with its action written under it, so state is never colour alone. */
 function Control({
@@ -49,8 +51,12 @@ function Control({
 
 export default function VideoVisit() {
   const { id, ben } = useLocalSearchParams<{ id: string; ben?: string }>()
-  // Staff open the same room from their schedule; they need the patient, not themselves, on screen.
-  const staff = ben === 'staff'
+  // Signed in for real, the caregiver gets the LiveKit room (M4-L11); a mock id answers 404 there and shows the fallback.
+  if (REAL_API && ben !== 'staff') return <CaregiverRoom aid={id} />
+  return <MockVisit id={id} staff={ben === 'staff'} />
+}
+
+function MockVisit({ id, staff }: { id: string; staff: boolean }) {
   const { top, bottom } = useSafeAreaInsets()
   // One visit by id: patients cannot list all appointments; the API checks video:join.
   const q = useQuery(() => api.appointment(id), [id])

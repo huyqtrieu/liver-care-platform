@@ -3,6 +3,7 @@
 export * from './access/access-grant.schema'
 export * from './access/care-team.schema'
 export * from './access/my-records.schema'
+export * from './appointments/appointment.schema'
 export * from './audit/audit-event.schema'
 export * from './auth/patient-otp.schema'
 export * from './auth/staff-auth.schema'

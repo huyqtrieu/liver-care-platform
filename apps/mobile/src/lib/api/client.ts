@@ -1,5 +1,12 @@
 import type { ErrorEnvelope } from '@liver-care/contracts'
-import { type ApiReply, activityHeader, createSessionTokens, type RequestKind, SessionEnded } from '@liver-care/core'
+import {
+  type ApiReply,
+  activityHeader,
+  clockOffsetMs,
+  createSessionTokens,
+  type RequestKind,
+  SessionEnded,
+} from '@liver-care/core'
 import { API_BASE } from './mode'
 import { tokenStore } from './tokens'
 
@@ -24,6 +31,10 @@ export class ApiError extends Error {
 
 type Init = { method?: string; body?: unknown; kind?: RequestKind; headers?: Record<string, string> }
 
+let offsetMs: number | null = null
+/** Server time − device time from the last response's `Date` header (D-31); `null` until one is read. */
+export const serverClockOffset = () => offsetMs
+
 async function raw(
   path: string,
   { method, body, kind = 'interactive', headers }: Init,
@@ -41,6 +52,7 @@ async function raw(
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
+  offsetMs = clockOffsetMs(res.headers.get('date')) ?? offsetMs
   const text = await res.text()
   let parsed: unknown = null
   try {
