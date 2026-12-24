@@ -6,8 +6,8 @@ và trạng thái. Mỗi task một nhánh `feat/m5-l<n>-…` xếp chồng, m�
 - [x] M5-L1 Contract báo cáo, hàng chờ, cảnh báo, sự kiện (`packages/contracts`)
 - [x] M5-L2 Máy trạng thái + tính mức/hạn (`packages/core/src/alert-escalation.ts`)
 - [x] M5-L3 Module `alerts`: bảng, `raiseAlert`, `resolveAlert`, danh sách, ack
-- [ ] M5-L4 Policy, script nạp, tìm người nhận
-- [ ] **Checkpoint:** `test:int` xanh; xem lại bảng trước khi L6b dựa vào
+- [x] M5-L4 Policy, script nạp, tìm người nhận
+- [x] **Checkpoint:** `test:int` xanh; xem lại bảng trước khi L6b dựa vào
 - [ ] M5-L5 Bộ quét trong worker
 
 L1 ∥ L2 → L3 → L4 → L5. Sau L5: viết `spec/SPEC-m5-triage.md` (L6a…L7b).

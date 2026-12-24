@@ -16,17 +16,20 @@ export async function accountNames(db: Pick<Db, 'select'>, ids: string[]): Promi
 
 export type StaffAccount = { id: string; name: string; role: Role; status: AccountStatus; locked: boolean }
 
-/** Staff accounts by id or by role, with `locked` for an automatic or hard lock at `now` (alerts, M5-L3; HZ-53). */
+/** Staff accounts by id, role or username, with `locked` for an automatic or hard lock at `now` (alerts, M5-L3; HZ-53). */
 export async function staffAccounts(
   db: Pick<Db, 'select'>,
-  by: { ids: string[] } | { role: 'head' },
+  by: { ids: string[] } | { role: 'head' } | { username: string },
   now: Date,
 ): Promise<StaffAccount[]> {
   if ('ids' in by && !by.ids.length) return []
-  const rows = await db
-    .select()
-    .from(staffUsers)
-    .where('ids' in by ? inArray(staffUsers.id, by.ids) : eq(staffUsers.role, by.role))
+  const where =
+    'ids' in by
+      ? inArray(staffUsers.id, by.ids)
+      : 'role' in by
+        ? eq(staffUsers.role, by.role)
+        : eq(staffUsers.username, by.username)
+  const rows = await db.select().from(staffUsers).where(where)
   return rows.map((r) => ({
     id: r.id,
     name: r.name,

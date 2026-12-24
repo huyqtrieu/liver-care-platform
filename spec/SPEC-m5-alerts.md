@@ -148,7 +148,8 @@ File JSON, validate bằng zod, từ chối trường lạ:
   biết, không chặn.
 - **Giới hạn:** `--by` là lời khai của người có quyền chạy lệnh trên server, không phải đăng nhập. Quyền chạy lệnh do CNTT BV
   quản lý; đăng nhập thật cần màn quản trị (ngoài phạm vi M5).
-- Khi nạp, cảnh báo `open` chưa có hạn nhận `escalate_at = now + T` trong cùng giao dịch (D-09). Cảnh báo đã có hạn giữ hạn
+- Cảnh báo `open` chưa có hạn nhận `escalate_at = now + T` ở lần quét kế tiếp (D-09), không ở lúc nạp: như vậy cảnh báo tạo
+  đúng lúc đang nạp cũng không bị sót. Cảnh báo đã có hạn giữ hạn
   cũ, lần lên mức sau dùng T mới.
 - `recipientsOf(db, alert, level, now)`: `team` = nurse/doctor của nhóm hiện tại của người bệnh; `onDuty` = người có ca chứa
   `now`; `head` = mọi `head`. Sau đó giữ người `active`, không bị khóa (`isLocked`) và `can('alert:ack')` trên người bệnh đó.

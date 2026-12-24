@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { alertRaisedEvent } from '@liver-care/contracts/events'
-import { type AlertStatusValue, alertTransition, type Me } from '@liver-care/core'
+import { type AlertStatusValue, alertTransition, firstDeadline, type Me } from '@liver-care/core'
 import { eq, sql } from 'drizzle-orm'
 import { invalidTransition } from '../../common/errors'
 import { type Audit, actorOf } from '../../platform/audit'
 import type { Tx } from '../../platform/db'
 import { publish } from '../../platform/outbox'
+import { currentPolicy } from './read'
+import { recipientsByLevel } from './recipients'
 import { dangerAlerts } from './schema'
 
 /**
@@ -19,7 +21,17 @@ export async function raiseAlert(
   input: { reportId: string; patientId: string; receivedAt: Date; reporter: Me },
 ): Promise<string> {
   const { reportId, patientId, receivedAt, reporter } = input
-  const [alert] = await tx.insert(dangerAlerts).values({ reportId, patientId, receivedAt }).returning()
+  const policy = await currentPolicy(tx)
+  const escalateAt =
+    policy &&
+    new Date(
+      firstDeadline({
+        receivedAt: receivedAt.getTime(),
+        ackTimeoutMs: policy.ackTimeoutMin * 60_000,
+        reachable: (await recipientsByLevel(tx, policy, patientId, receivedAt))[0].length,
+      }),
+    )
+  const [alert] = await tx.insert(dangerAlerts).values({ reportId, patientId, receivedAt, escalateAt }).returning()
   const actor = actorOf(reporter)
   await audit.record(tx, {
     actor,
