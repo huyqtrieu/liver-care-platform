@@ -339,7 +339,15 @@ export class LabResultsService {
     if (!card) throw outOfScope()
     const entries = reviewEntries(body, values, card.dob)
     if (entries.length) {
-      const identity = await reviewIdentity(this.db, this.crypto, me, now, doc.patientId, read?.identity ?? null)
+      const identity = await reviewIdentity(
+        this.db,
+        this.crypto,
+        me,
+        now,
+        doc.patientId,
+        read?.identity ?? null,
+        this.env.PATIENT_CODE_PREFIX,
+      )
       if (identity.blocked) {
         await this.audit.record(this.db, {
           actor: actorOf(me),

@@ -265,7 +265,15 @@ export class DocumentsService {
       : []
     // The verdict approval will apply (HZ-18, D26), so the review screen shows it before anyone decides (M3.13).
     const identityCheck = read
-      ? await reviewIdentity(this.db, this.crypto, me, now, doc.patientId, read.identity ?? null)
+      ? await reviewIdentity(
+          this.db,
+          this.crypto,
+          me,
+          now,
+          doc.patientId,
+          read.identity ?? null,
+          this.env.PATIENT_CODE_PREFIX,
+        )
       : null
     await this.audit.record(this.db, {
       actor: actorOf(me),

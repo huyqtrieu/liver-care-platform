@@ -158,6 +158,45 @@ test('identityCheck: name, dob and code rules', () => {
   assert.equal(identityCheck(p).needsTick, true)
 })
 
+test('identityCheck code (AF-02): exact match in any format; a different system-shaped code blocks', () => {
+  const p = { name: 'Trần Minh Khang', dob: '2026-04-02', caregiver: { name: '', relation: '', phone: '' } }
+  const outside = 'outside'
+  const cases: [sheet: string, record: string, want: string, prefix?: string][] = [
+    ['HS-000001', 'HS-000001', 'match'],
+    [' hs-000001 ', 'HS-000001', 'match'],
+    ['HS-000001', ' hs-000001', 'match'],
+    ['HS-000002', 'HS-000001', 'mismatch'],
+    ['hs-1000000', 'HS-000001', 'mismatch'],
+    ['GN-2411', 'HS-000001', 'mismatch'],
+    ['HS-000001', 'GN-2411', 'mismatch'],
+    ['gh-0001', 'GH-0001', 'match'],
+    ['BV2/88412', 'bv2/88412', 'match'],
+    ['BV2/88413', 'BV2/88412', outside],
+    ['HS-00002', 'HS-000001', outside],
+    ['HS-000001A', 'HS-000001', outside],
+    ['XHS-000002', 'HS-000001', outside],
+    ['GN-24110', 'GN-2411', outside],
+    ['   ', 'HS-000001', 'unsure'],
+    ['nd2-000002', 'nd2-000001', 'mismatch', 'nd2-'],
+    ['HS-000002', 'ND2-000001', outside, 'ND2-'],
+    ['A.B000002', 'A.B000001', 'mismatch', 'A.B'],
+    ['AXB000002', 'A.B000001', outside, 'A.B'],
+    ['(+000002', '(+000001', 'mismatch', '(+'],
+    ['000002', '000001', outside, ''],
+    ['000001', '000001', 'match', ''],
+    ['GN-2388', 'GN-2411', 'mismatch', ''],
+  ]
+  for (const [sheet, record, want, prefix] of cases) {
+    const c = identityCheck({ ...p, code: record }, { name: p.name, code: sheet }, prefix)
+    assert.deepEqual(
+      [c.codeOutside ? outside : c.code, c.blocked, c.needsTick],
+      [want, want === 'mismatch', want === outside || want === 'unsure'],
+      `sheet "${sheet}", record "${record}", prefix ${prefix}`,
+    )
+    if (c.codeOutside) assert.equal(c.code, 'unsure')
+  }
+})
+
 test('identityCheck nameVia (D26): child, parent ("CON BÀ …") or null; the other fields as before', () => {
   const p = {
     name: 'Trần Minh Khang',

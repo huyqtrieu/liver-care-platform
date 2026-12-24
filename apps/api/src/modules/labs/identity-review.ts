@@ -20,6 +20,7 @@ export async function reviewIdentity(
   now: Date,
   patientId: string,
   read: ReadIdentity | null,
+  codePrefix: string,
 ): Promise<IdentityReview> {
   const [people, links] = await Promise.all([patientDirectory(db, crypto), caregiverLinks(db)])
   const names = await accountNames(db, [...new Set(links.map((l) => l.userId))])
@@ -38,7 +39,7 @@ export async function reviewIdentity(
     .filter((l) => l.patientId === patientId && l.status === 'active')
     .map((l) => names.get(l.userId) ?? '')
   const checks = (caregivers.length ? caregivers : ['']).map((name) =>
-    identityCheck({ ...target, caregiver: { name, relation: '', phone: '' } }, sheet),
+    identityCheck({ ...target, caregiver: { name, relation: '', phone: '' } }, sheet, codePrefix),
   )
   const check = checks.find((c) => c.nameVia === 'child') ?? checks.find((c) => c.nameVia === 'parent') ?? checks[0]
   const { name, dob, code, codeOutside, nameVia, blocked, needsTick } = check
