@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common'
 import { sql } from 'drizzle-orm'
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres'
-import { Pool } from 'pg'
+import { Pool, type PoolConfig } from 'pg'
 import { describeError } from './logging'
 
 /** Drizzle handle (ADR-017: shared infra, not a module). Tables come with the module schemas (T4a+). */
@@ -12,9 +12,9 @@ export const DB = Symbol('DB')
 
 // shortcut: the pool connects on first query, so boot does not check DB reachability; add a readiness probe with terminus.
 // casing must match drizzle.config.ts: schemas are camelCase, columns snake_case.
-export function createDb(url: string): Db {
+export function createDb(url: string, more: PoolConfig = {}): Db {
   // Without a timeout a request waits for ever when every connection is taken. 5 s is a proposal, check it at M7 load.
-  const client = new Pool({ connectionString: url, max: 10, connectionTimeoutMillis: 5000 })
+  const client = new Pool({ connectionString: url, max: 10, connectionTimeoutMillis: 5000, ...more })
   // A connection the server ends is an `error` event, and one nobody listens to ends the process. The query that needed
   // the connection fails by itself; the pool opens a new one (M5-R3, HZ-52).
   const lost = (err: unknown) => new Logger('db').error(`connection lost: ${describeError(err)}`)

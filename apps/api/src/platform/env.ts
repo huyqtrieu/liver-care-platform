@@ -64,6 +64,12 @@ const envSchema = z
     ONCALL_GRANT_ENABLED: z.stringbool().default(false),
     // A pass still running after this waits on a dead connection: the worker exits so it is restarted (M5-L5, HZ-52).
     ALERT_SWEEP_DEADLINE_SEC: z.coerce.number().int().min(1).max(600).default(120),
+    // GET /health/alerts (M5-R4): limits and number of workers, set by the hospital's IT (OQ-081). Without them the API
+    // starts, and that route answers 503.
+    ALERT_HEALTH_HEARTBEAT_SEC: z.coerce.number().int().min(1).optional(),
+    ALERT_HEALTH_LATE_SEC: z.coerce.number().int().min(1).optional(),
+    ALERT_HEALTH_OUTBOX_SEC: z.coerce.number().int().min(1).optional(),
+    ALERT_HEALTH_WORKERS: z.coerce.number().int().min(1).optional(),
     // Queue data retention in days (OQ-080, pending legal + CNTT BV): interim 30 / 30 / 14 as proposed.
     OUTBOX_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
     PROCESSED_EVENTS_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),

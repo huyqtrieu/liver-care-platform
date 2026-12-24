@@ -15,6 +15,7 @@ import { IdentityModule } from './modules/identity'
 import { LabsModule } from './modules/labs'
 import { PatientsModule } from './modules/patients'
 import { TriageModule } from './modules/triage'
+import { AlertMonitor } from './ops/alert-monitor'
 import { PlatformModule } from './platform/platform.module'
 import { ValidationPipe } from './platform/validation'
 
@@ -33,6 +34,7 @@ import { ValidationPipe } from './platform/validation'
   controllers: [AppController],
   providers: [
     AppService,
+    AlertMonitor,
     // Order matters: AI availability first (503 before 401, FR-407), authenticate, then the role permission (fail-closed).
     { provide: APP_GUARD, useClass: AiGateGuard },
     { provide: APP_GUARD, useClass: AuthGuard },

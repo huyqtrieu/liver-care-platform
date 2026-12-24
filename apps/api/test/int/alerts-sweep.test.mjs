@@ -384,7 +384,7 @@ test('the worker without Valkey escalates at once, and goes on while its relay h
     // M5-L11: the sweep reports itself; the queue loop cannot reach Valkey, and its missing beat is the alarm.
     const beats = await q('SELECT name FROM worker_heartbeats')
     assert.deepEqual(
-      beats.map((b) => b.name),
+      beats.map((b) => b.name.split('@')[0]),
       ['alerts.sweep'],
     )
   } finally {

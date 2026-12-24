@@ -56,7 +56,7 @@ export function loggerParams(env: Env): Params {
       customErrorObject: (req, _res, _err, val) => ({ ...val, route: route(req) }),
       customLogLevel: (_req, res, err) =>
         err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info',
-      autoLogging: { ignore: (req) => req.url === '/health' },
+      autoLogging: { ignore: (req) => req.url === '/health' || req.url === '/health/alerts' },
       redact: {
         paths: [
           'password',
