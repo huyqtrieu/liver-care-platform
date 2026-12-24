@@ -12,6 +12,7 @@ import { startLivekitStub } from './livekit-stub.mjs'
 const livekit = await startLivekitStub()
 // D-32: LiveKit vars per test file, after env.mjs (dev-only placeholders).
 const LIVEKIT = {
+  VIDEO_PROVIDER: 'livekit',
   LIVEKIT_URL: livekit.url,
   LIVEKIT_PUBLIC_URL: 'ws://192.168.1.10:7880',
   LIVEKIT_API_KEY: 'devkey',

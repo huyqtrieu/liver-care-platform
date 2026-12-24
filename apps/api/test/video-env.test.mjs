@@ -1,4 +1,4 @@
-// M4-L4: LiveKit env (FR-1301, FR-1304 — D-15, D-16, D-32; HZ-65). Dev-only placeholder values.
+// Video platform env (ADR-019; M4-L4: FR-1301, FR-1304 — D-15, D-16, D-32; HZ-65). Dev-only placeholder values.
 
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -6,9 +6,11 @@ import { test } from 'vitest'
 import { TEST_ENV } from './env.mjs'
 
 const require = createRequire(import.meta.url)
-const { livekitConfig, parseEnv } = require('../dist/platform/env.js')
+const { parseEnv } = require('../dist/platform/env.js')
+const { createVideo, requireVideo } = require('../dist/platform/video.js')
 
 const LIVEKIT = {
+  VIDEO_PROVIDER: 'livekit',
   LIVEKIT_URL: 'http://livekit:7880',
   LIVEKIT_PUBLIC_URL: 'ws://192.168.1.10:7880',
   LIVEKIT_API_KEY: 'devkey',
@@ -38,15 +40,26 @@ test('LiveKit secret needs 32 characters; the error never echoes it', () => {
   assert.doesNotThrow(() => parseEnv({ ...TEST_ENV, ...LIVEKIT, LIVEKIT_API_SECRET: 'x'.repeat(32) }))
 })
 
-test('D-32 LiveKit vars are optional outside production, required in production', () => {
-  const env = parseEnv(TEST_ENV)
-  assert.equal(env.LIVEKIT_URL, undefined)
-  assert.equal(env.VIDEO_E2EE_ENABLED, false)
-  assert.doesNotThrow(() => parseEnv({ ...TEST_ENV, NODE_ENV: 'development' }))
-  assert.doesNotThrow(() => parseEnv({ ...PROD, ...PROD_LIVEKIT }))
-  for (const name of Object.keys(LIVEKIT)) {
+test('ADR-019: no VIDEO_PROVIDER → video off, production too; chosen → each of its variables is required', () => {
+  for (const off of [{}, { VIDEO_PROVIDER: '' }]) {
+    const env = parseEnv({ ...PROD, ...off })
+    assert.equal(env.VIDEO_PROVIDER, undefined)
+    assert.equal(env.VIDEO_E2EE_ENABLED, false)
+    assert.equal(createVideo(env), null)
+  }
+  assert.throws(
+    () => requireVideo(null),
+    (err) => err.getStatus() === 503 && err.getResponse().code === 'SERVICE_UNAVAILABLE',
+  )
+  assert.throws(() => parseEnv({ ...TEST_ENV, VIDEO_PROVIDER: 'other' }), /VIDEO_PROVIDER/)
+  assert.ok(createVideo(parseEnv({ ...PROD, ...PROD_LIVEKIT })))
+  for (const name of Object.keys(LIVEKIT).filter((n) => n !== 'VIDEO_PROVIDER')) {
     const { [name]: _, ...missing } = PROD_LIVEKIT
-    assert.throws(() => parseEnv({ ...PROD, ...missing }), new RegExp(`${name}: required in production`))
+    for (const base of [TEST_ENV, PROD])
+      assert.throws(
+        () => parseEnv({ ...base, ...missing }),
+        new RegExp(`${name}: required when VIDEO_PROVIDER=livekit`),
+      )
   }
 })
 
@@ -62,23 +75,6 @@ test('D-15 VIDEO_E2EE_ENABLED=true only in development/test until OQ-029 closes 
     assert.equal(parseEnv({ ...TEST_ENV, NODE_ENV, VIDEO_E2EE_ENABLED: 'true' }).VIDEO_E2EE_ENABLED, true)
   assert.throws(() => parseEnv({ ...PROD, ...LIVEKIT, VIDEO_E2EE_ENABLED: 'true' }), /VIDEO_E2EE_ENABLED/)
   assert.equal(parseEnv({ ...PROD, ...PROD_LIVEKIT, VIDEO_E2EE_ENABLED: 'false' }).VIDEO_E2EE_ENABLED, false)
-})
-
-test('livekitConfig: 503 SERVICE_UNAVAILABLE when any LiveKit var is missing, else the config', () => {
-  for (const name of Object.keys(LIVEKIT)) {
-    const { [name]: _, ...missing } = LIVEKIT
-    assert.throws(
-      () => livekitConfig(parseEnv({ ...TEST_ENV, ...missing })),
-      (err) => err.getStatus() === 503 && err.getResponse().code === 'SERVICE_UNAVAILABLE',
-    )
-  }
-  assert.deepEqual(livekitConfig(parseEnv({ ...TEST_ENV, ...LIVEKIT })), {
-    url: LIVEKIT.LIVEKIT_URL,
-    publicUrl: LIVEKIT.LIVEKIT_PUBLIC_URL,
-    apiKey: LIVEKIT.LIVEKIT_API_KEY,
-    apiSecret: LIVEKIT.LIVEKIT_API_SECRET,
-    e2ee: false,
-  })
 })
 
 test('D-06 token TTL env (M4-L7a, OQ-090 interim — chưa duyệt): defaults 120/60 min, configurable, validated', () => {

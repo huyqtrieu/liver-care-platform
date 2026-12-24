@@ -26,21 +26,21 @@ import {
 } from '@liver-care/core'
 import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
 import { and, asc, count, eq, gte, inArray, isNull, lt, type SQL, sql } from 'drizzle-orm'
-import { AccessToken, WebhookReceiver } from 'livekit-server-sdk'
 import type { z } from 'zod'
 import { invalid, notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db, type Tx } from '../../platform/db'
-import { ENV, type Env, livekitConfig } from '../../platform/env'
+import { ENV, type Env } from '../../platform/env'
 import { publish } from '../../platform/outbox'
+import { requireVideo, VIDEO, type VideoProvider } from '../../platform/video'
 import { accessBasis, scopeFilter } from '../access'
 import { authRequired } from '../identity'
 import { patientCards } from '../patients'
 import { appointments, videoE2eeKeys, videoWebhookEvents } from './schema'
 import { videoRoomKey } from './video-keys'
-import { VideoRooms } from './video-rooms'
+import { identityOf, roomOf, VideoRooms } from './video-rooms'
 
 type Row = typeof appointments.$inferSelect
 type Query = z.output<typeof appointmentListQuerySchema>
@@ -100,13 +100,10 @@ const grantEnd = (me: Me, patientId: string, basis: string) =>
       )
     : Number.POSITIVE_INFINITY
 
-// M4-L7b (D-36): the only LiveKit webhook events audited; anything else is acknowledged and dropped.
-const WEBHOOK_ACTIONS: Record<string, string> = {
-  participant_joined: 'video.participantJoined',
-  participant_left: 'video.participantLeft',
-}
+// M4-L7b (D-36): the only video events audited; anything else is acknowledged and dropped.
+const EVENT_ACTIONS = { joined: 'video.participantJoined', left: 'video.participantLeft', other: undefined }
 const UUID = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}'
-// Names this API issues in L7a: room `appt-{appointmentId}`, identity `{accountId}:{deviceId}`.
+// What `roomOf` and `identityOf` make.
 const ROOM = new RegExp(`^appt-(${UUID})$`)
 const IDENTITY = new RegExp(`^(${UUID}):(${UUID})$`)
 
@@ -123,6 +120,7 @@ export class AppointmentsService {
     @Inject(ENV) private readonly env: Env,
     @Inject(FIELD_CRYPTO) private readonly crypto: FieldCrypto,
     private readonly rooms: VideoRooms,
+    @Inject(VIDEO) private readonly video: VideoProvider | null,
   ) {}
 
   private readonly log = new Logger(AppointmentsService.name)
@@ -281,12 +279,12 @@ export class AppointmentsService {
   }
 
   /**
-   * FR-1302 (M4-L7a; D-04, D-05, D-06, D-35): LiveKit join token for room `appt-{id}`. Scope by `video:join` on the
+   * FR-1302 (M4-L7a; D-04, D-05, D-06, D-35): join token for room `appt-{id}`. Scope by `video:join` on the
    * appointment's patient (out of scope → 404), then the window on the server clock (`platform/clock`). Every issue and
-   * refusal is audited with the access basis. Second device per D-20 (M4-L7c) via LiveKit `listParticipants`.
+   * refusal is audited with the access basis. Second device per D-20 (M4-L7c) from who is in the room.
    */
   async videoToken(me: Me, dbNow: Date, appointmentId: string, device: string): Promise<VideoToken> {
-    const livekit = livekitConfig(this.env)
+    const video = requireVideo(this.video)
     const [row] = await this.db.select().from(appointments).where(eq(appointments.id, appointmentId))
     // Lower case as stored: the room name, the key context and the webhook's patterns all use these ids.
     const id = row?.id ?? appointmentId
@@ -342,10 +340,10 @@ export class AppointmentsService {
         HttpStatus.FORBIDDEN,
       )
     }
-    // Only this call makes a room (LiveKit `auto_create: false`), so once `huy`/`hoanTat` deleted it no old token gets in.
+    // Only this call makes a room (tickets create none), so once `huy`/`hoanTat` deleted it no old token gets in.
     const lastExpiry = videoTokenExpiry(Number.POSITIVE_INFINITY, row.at.getTime(), config)
     await this.rooms.openRoom(id, Math.ceil((lastExpiry - now) / 1000))
-    // D-18 (ADR-018 proposal, OQ-029 open): the room key goes only into this response, never the JWT, log or audit.
+    // D-18 (ADR-018 proposal, OQ-029 open): the room key goes only into this response, never the ticket, log or audit.
     const ready = await this.db.transaction(async (tx) => {
       // The appointment may have ended since the first read; a transition waits for this lock, then deletes room and key.
       const [{ status }] = await tx
@@ -355,7 +353,7 @@ export class AppointmentsService {
         .for('share')
       const still = windowAt(status)
       if (!still.open) return still
-      const key = livekit.e2ee
+      const key = this.env.VIDEO_E2EE_ENABLED
         ? await videoRoomKey(tx, this.crypto, id, new Date(now), new Date(lastExpiry))
         : undefined
       return { open: true as const, key }
@@ -364,53 +362,49 @@ export class AppointmentsService {
       await this.closeRoom(me, id)
       throw await windowClosed(ready.reason)
     }
-    // Whole seconds: LiveKit counts `exp` from its own `Date.now()`; floor so it never outlives the D-06 bound.
+    // Whole seconds: the platform counts from its own clock; floor so it never outlives the D-06 bound.
     const expiry = Math.min(videoTokenExpiry(now, row.at.getTime(), config), grantEnd(me, row.patientId, basis))
     const ttl = Math.max(1, Math.floor((expiry - now) / 1000))
-    const token = new AccessToken(livekit.apiKey, livekit.apiSecret, {
-      identity: `${me.id}:${deviceId}`,
+    const { url, token } = await video.ticket({
+      room: roomOf(id),
+      identity: identityOf(me.id, deviceId),
       name: displayName(me, row.patientId),
-      ttl,
+      ttlSec: ttl,
       attributes: { accountId: me.id, role: me.role, accessBasis: basis },
     })
-    token.addGrant({ roomJoin: true, room: `appt-${id}`, canUpdateOwnMetadata: false })
-    const jwt = await token.toJwt()
     const expiresAt = new Date(now + ttl * 1000)
     await audit('ok', `basis:${basis}`)
     return {
-      token: jwt,
-      url: livekit.publicUrl,
-      roomName: `appt-${id}`,
+      token,
+      url,
+      roomName: roomOf(id),
       expiresAt: expiresAt.toISOString(),
       ...(ready.key && { e2ee: { key: ready.key } }),
     }
   }
 
   /**
-   * FR-1302 (M4-L7b, D-36): who really joined/left room `appt-{id}`, from LiveKit's webhook. Signature checked by
-   * `WebhookReceiver` with LIVEKIT_API_KEY/SECRET (D-32): missing/bad → 401 `webhookSignature`, nothing written.
-   * LiveKit resends events: the event id goes into `video_webhook_events` in the audit's transaction, so a resend
+   * FR-1302 (M4-L7b, D-36): who really joined/left room `appt-{id}`, from the video platform's webhook. Its
+   * signature over the raw body is checked first (D-32): missing/bad → 401 `webhookSignature`, nothing written.
+   * Events may be sent again: the event id goes into `video_webhook_events` in the audit's transaction, so a resend
    * (even a concurrent one) writes no second row. Account and access basis come from what L7a put in the token.
    */
-  async livekitWebhook(body: unknown, authorization?: string): Promise<void> {
-    const livekit = livekitConfig(this.env)
-    const receiver = new WebhookReceiver(livekit.apiKey, livekit.apiSecret)
-    const event = Buffer.isBuffer(body)
-      ? await receiver.receive(body.toString('utf8'), authorization).catch(() => undefined)
-      : undefined
+  async videoWebhook(body: unknown, authorization?: string): Promise<void> {
+    const video = requireVideo(this.video)
+    const event = Buffer.isBuffer(body) ? await video.readEvent(body, authorization) : null
     if (!event) throw authRequired('webhookSignature')
-    const action = WEBHOOK_ACTIONS[event.event]
+    const action = EVENT_ACTIONS[event.type]
     if (!action) return
-    const room = ROOM.exec(event.room?.name ?? '')
-    const identity = IDENTITY.exec(event.participant?.identity ?? '')
+    const room = ROOM.exec(event.room)
+    const identity = IDENTITY.exec(event.person.identity)
     if (!room || !identity || !event.id) {
-      // Event name only: room names and identities are ids, but nothing from the payload goes to the log.
-      this.log.warn(`LiveKit ${event.event} ignored: room or identity not issued by this API`)
+      // Event type only: room names and identities are ids, but nothing from the payload goes to the log.
+      this.log.warn(`Video event ${event.type} ignored: room or identity not issued by this API`)
       return
     }
     const [, appointmentId] = room
     const [, accountId, deviceId] = identity
-    const { role, accessBasis } = event.participant?.attributes ?? {}
+    const { role, accessBasis } = event.person.attributes
     const [row] = await this.db
       .select({ patientId: appointments.patientId })
       .from(appointments)
@@ -436,16 +430,16 @@ export class AppointmentsService {
   }
 
   /**
-   * D-11 (M4-L7c): after commit, `huy`/`hoanTat` deletes the room so nobody stays in it. A LiveKit failure never undoes
+   * D-11 (M4-L7c): after commit, `huy`/`hoanTat` deletes the room so nobody stays in it. A failure there never undoes
    * the saved transition: log without PHI and audit `video.roomCloseFailed` with the appointment id only (HZ-64
-   * residual). No LiveKit env means no token was ever issued here, so there is no room to close.
+   * residual). Video off: no room to close.
    */
   private async closeRoom(me: Me, id: string) {
-    if (!this.env.LIVEKIT_URL || !this.env.LIVEKIT_API_KEY || !this.env.LIVEKIT_API_SECRET) return
+    if (!this.video) return
     try {
       await this.rooms.closeRoom(id)
     } catch {
-      this.log.warn('LiveKit deleteRoom failed after an appointment ended')
+      this.log.warn('Closing the video room failed after an appointment ended')
       await this.audit.record(this.db, {
         actor: actorOf(me),
         category: 'edit',

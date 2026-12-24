@@ -27566,7 +27566,7 @@
     "/appointments/{id}/video-token": {
       "post": {
         "summary": "Token vào phòng video",
-        "description": "FR-1302 (M4, D-04, D-05): `video:join` trên hồ sơ. Chỉ lịch `daXacNhan`, hình thức `video`, trong cửa sổ quanh giờ hẹn theo giờ server (SRS 6.8). Phòng `appt-{id}`; identity LiveKit = `{accountId}:{deviceId}`. Ghi audit.",
+        "description": "FR-1302 (M4, D-04, D-05): `video:join` trên hồ sơ. Chỉ lịch `daXacNhan`, hình thức `video`, trong cửa sổ quanh giờ hẹn theo giờ server (SRS 6.8). Phòng `appt-{id}`; danh tính trong phòng = `{accountId}:{deviceId}`. Ghi audit.",
         "tags": [
           "Appointments"
         ],
@@ -27627,7 +27627,7 @@
         },
         "responses": {
           "200": {
-            "description": "Token LiveKit.",
+            "description": "Vé vào phòng.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28021,7 +28021,7 @@
             }
           },
           "503": {
-            "description": "Chưa cấu hình LiveKit hoặc không hỏi được LiveKit ai đang trong phòng (SERVICE_UNAVAILABLE).",
+            "description": "Video đang tắt hoặc không hỏi được nền tảng video ai đang trong phòng (SERVICE_UNAVAILABLE).",
             "content": {
               "application/json": {
                 "schema": {
@@ -28110,10 +28110,10 @@
         }
       }
     },
-    "/video/livekit-webhook": {
+    "/video/webhook": {
       "post": {
-        "summary": "Webhook LiveKit: audit vào/rời phòng",
-        "description": "FR-1302 (M4-L7b, D-36): LiveKit server gọi, không dùng access token. Xác thực bằng chữ ký LiveKit: header `Authorization` là JWT ký bằng LIVEKIT_API_KEY/SECRET, claim `sha256` = SHA-256 base64 của raw body (`WebhookReceiver`). Route công khai là SRS deviation FR-1006 (C-20), chờ BA + PO. `participant_joined`/`participant_left` của phòng `appt-{id}` → audit `video.participantJoined`/`video.participantLeft`; sự kiện khác hoặc phòng khác → 200, không ghi. Sự kiện gửi lại (cùng `id`) chỉ ghi một lần.",
+        "summary": "Webhook của nền tảng video: audit vào/rời phòng",
+        "description": "FR-1302 (M4-L7b, D-36): nền tảng video gọi, không dùng access token. Xác thực bằng chữ ký của nền tảng trên raw body, gửi ở header `Authorization`. Route công khai là SRS deviation FR-1006 (C-20), chờ BA + PO. Sự kiện vào/rời phòng `appt-{id}` → audit `video.participantJoined`/`video.participantLeft`; sự kiện khác hoặc phòng khác → 200, không ghi. Sự kiện gửi lại (cùng `id`) chỉ ghi một lần.",
         "tags": [
           "Appointments"
         ],
@@ -28123,48 +28123,7 @@
             "application/webhook+json": {
               "schema": {
                 "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "event": {
-                    "type": "string"
-                  },
-                  "room": {
-                    "type": "object",
-                    "properties": {
-                      "name": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "name"
-                    ],
-                    "additionalProperties": {}
-                  },
-                  "participant": {
-                    "type": "object",
-                    "properties": {
-                      "identity": {
-                        "type": "string"
-                      },
-                      "attributes": {
-                        "type": "object",
-                        "additionalProperties": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "required": [
-                      "identity"
-                    ],
-                    "additionalProperties": {}
-                  }
-                },
-                "required": [
-                  "id",
-                  "event"
-                ],
+                "properties": {},
                 "additionalProperties": {}
               }
             }
@@ -28262,7 +28221,7 @@
             }
           },
           "503": {
-            "description": "Chưa cấu hình LiveKit (SERVICE_UNAVAILABLE).",
+            "description": "Video đang tắt (SERVICE_UNAVAILABLE).",
             "content": {
               "application/json": {
                 "schema": {
