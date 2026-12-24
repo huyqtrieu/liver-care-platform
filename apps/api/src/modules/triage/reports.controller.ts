@@ -51,8 +51,9 @@ export class ReportsController {
     @Param() { id }: ReportParams,
     @Query() query: PageQuery,
     @Req() req: AuthedRequest,
+    @Headers('x-activity') activity?: string,
   ): Promise<SymptomReportList> {
-    return this.reports.history(req.user, req.dbNow, id, query)
+    return this.reports.history(req.user, req.dbNow, id, query, activity === 'passive')
   }
 
   /** GET /v1/symptom-reports (FR-205). */

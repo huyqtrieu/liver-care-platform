@@ -6,6 +6,7 @@ import { REAL_API } from './api/mode'
 import { backgroundStore, tokenStore } from './api/tokens'
 import { clearPicked } from './pickPhotos'
 import { clearReminders } from './reminders'
+import { adoptReportReminders, clearReportReminders } from './reportReminders'
 
 /**
  * GAP-28 bridge (M2-L5, as the web of M2-L4): after a real sign-in the screens still read the mock, so they run as the
@@ -28,6 +29,7 @@ export async function adopt(real: MeResponse, restored = false): Promise<Me | un
   const mockId = MOCK_FOR_ROLE[real.role]
   const mock = mockId ? await api.restoreSession(mockId) : undefined
   if (!mock) return undefined
+  adoptReportReminders(real.id)
   // Consent ran on the real records before (M2-L17); the mock account asks nothing more.
   const me: Me = { ...mock, name: real.name, consentPending: [] }
   auth.set(me)
@@ -52,6 +54,7 @@ export async function signOutReal(): Promise<void> {
   await logout()
   // After the session: a sync still running could set them again until then.
   await clearReminders()
+  await clearReportReminders()
   await api.logout()
   clearPicked()
 }
@@ -73,5 +76,6 @@ whenIdle(() => {
 whenSessionEnds(() => {
   clearPicked()
   void clearReminders()
+  // Not the reminders of a report: a family whose session ended is the one that misses the answer (M5-R2).
   void api.logout('expired')
 })

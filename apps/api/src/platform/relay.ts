@@ -1,6 +1,6 @@
 import { eventEnvelopeSchema } from '@liver-care/contracts/events'
 import { and, asc, eq, isNull, sql } from 'drizzle-orm'
-import type { Db } from './db'
+import { type Db, releaseWhenIdle } from './db'
 import { outbox } from './schema'
 
 /** What the relay needs from a queue (a BullMQ Queue fits). */
@@ -28,8 +28,9 @@ export type RelayResult = { published: number; quarantined: number; stoppedOnErr
  * after every enqueue for that row succeeded. A row whose envelope is broken is quarantined and the pass goes on
  * (HZ-50). An enqueue error stops the pass; that row stays pending for the next pass (jobId keeps retries cheap).
  */
-export async function relayOnce(db: Db, routes: Routes, batch = 100): Promise<RelayResult> {
+export async function relayOnce(db: Db, routes: Routes, batch = 100, idleMs?: number): Promise<RelayResult> {
   return db.transaction(async (tx) => {
+    await releaseWhenIdle(tx, idleMs)
     const rows = await tx
       .select({ id: outbox.id, type: outbox.type, envelope: outbox.envelope })
       .from(outbox)

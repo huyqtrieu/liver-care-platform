@@ -91,7 +91,7 @@ const registeredRoutes = () => {
         const meta = (key) => Reflect.getMetadata(key, handler) ?? Reflect.getMetadata(key, metatype)
         found.push({
           method: RequestMethod[Reflect.getMetadata(METHOD_METADATA, handler)],
-          path: full === '/health' ? full : `/v1${full}`,
+          path: full.startsWith('/health') ? full : `/v1${full}`,
           isPublic: !!meta('isPublic'),
           authenticated: !!meta('isAuthenticated'),
           // @RequirePerm stores a list; any one perm passes the guard (M4 D-09).

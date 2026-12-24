@@ -3,9 +3,11 @@ import { Redirect, router, Tabs, usePathname } from 'expo-router'
 import { FolderHeart, Home, MessageCircle, Pill } from 'lucide-react-native'
 import { useEffect } from 'react'
 import { AppState } from 'react-native'
+import { REAL_API } from '@/lib/api/mode'
 import { DemoDataBanner } from '@/lib/DemoDataBanner'
 import { FloatingTabBar, type TabSpec } from '@/lib/FloatingTabBar'
 import { syncReminders } from '@/lib/reminders'
+import { useWaitingBar } from '@/lib/report/WaitingBar'
 import { nextRoute, useCan } from '@/lib/session'
 
 // Symptom entry is the centre "+" rather than a tab: it is the one action the bar exists for.
@@ -21,6 +23,7 @@ export default function PatientTabs() {
   const path = usePathname()
   const canReport = useCan('symptom:report')
 
+  const bar = useWaitingBar(REAL_API && me?.kind === 'patient', path)
   // D-31: every time the app opens or returns, whatever screen it shows.
   useEffect(() => {
     if (me?.kind !== 'patient') return
@@ -39,7 +42,7 @@ export default function PatientTabs() {
   if (next !== '/patient') return <Redirect href={next} />
 
   return (
-    <DemoDataBanner hidden={path === '/patient/symptoms' || path === '/patient/record/emergency'}>
+    <DemoDataBanner hidden={path === '/patient/symptoms' || path === '/patient/record/emergency'} bar={bar}>
       <Tabs
         // Remount on record switch so no screen keeps showing the previous patient's data.
         key={me.patientId}

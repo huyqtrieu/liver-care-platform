@@ -217,6 +217,11 @@ test('/health stays outside /v1; business routes live under /v1', () =>
   withApp(async (url) => {
     assert.equal((await fetch(`${url}/health`)).status, 200)
     assert.equal((await fetch(`${url}/v1/health`)).status, 404)
+    // M5-R4: no database here, so not ok; and it says nothing more.
+    const alerts = await fetch(`${url}/health/alerts`)
+    assert.equal(alerts.status, 503)
+    assert.deepEqual(await alerts.json(), { ok: false })
+    assert.equal((await fetch(`${url}/v1/health/alerts`)).status, 404)
     assert.equal((await fetch(`${url}/v1/patients`)).status, 401)
     assert.equal((await fetch(`${url}/patients`)).status, 404)
   }))

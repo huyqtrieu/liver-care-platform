@@ -173,8 +173,8 @@ export class ReportsService {
     return row && toReport(row, (await alertsOfReports(this.db, [row.id])).get(row.id))
   }
 
-  /** FR-204: every report of one record, newest first, for staff and linked caregivers. */
-  async history(me: Me, now: Date, patientId: string, query: Page): Promise<SymptomReportList> {
+  /** FR-204: every report of one record, newest first, for staff and linked caregivers. The family app polls it (M5-R1b). */
+  async history(me: Me, now: Date, patientId: string, query: Page, passive: boolean): Promise<SymptomReportList> {
     await this.allowed(me, now, patientId, 'record:read', 'symptom.list')
     const { rows, pagination } = await this.page(eq(symptomReports.patientId, patientId), query, [
       desc(symptomReports.receivedAt),
@@ -184,7 +184,9 @@ export class ReportsService {
       this.db,
       rows.map((r) => r.id),
     )
-    await this.viewed(me, 'symptom.list', rows.length, patientId)
+    // Per record: a first look at a second child is always written down.
+    if (auditThisView(passive, me.id, `symptom.list:${patientId}`, now))
+      await this.viewed(me, 'symptom.list', rows.length, patientId)
     const relations =
       me.kind === 'staff' ? await linkRelations(this.db, [...new Set(rows.map((r) => r.submittedBy))]) : undefined
     return { data: rows.map((r) => toReport(r, alerts.get(r.id), relations)), pagination }

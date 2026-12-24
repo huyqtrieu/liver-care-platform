@@ -16,6 +16,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "dev.livercare.mobile",
+      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"],
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_MEDIA_IMAGES"]
     },
     "web": {

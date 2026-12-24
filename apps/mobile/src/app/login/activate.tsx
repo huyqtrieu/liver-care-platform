@@ -11,6 +11,7 @@ import { consentRecord, myRecords } from '@/lib/api/records'
 import { ConsentRows } from '@/lib/ConsentRows'
 import { Page } from '@/lib/Page'
 import { adopt } from '@/lib/realSession'
+import { clearReportReminders } from '@/lib/reportReminders'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { nextRoute } from '@/lib/session'
 
@@ -199,7 +200,11 @@ function RealConsent() {
         ) : null
       }
       onAccept={accept}
-      onLater={() => realLogout().then(() => router.replace('/'))}
+      onLater={() =>
+        realLogout()
+          .then(clearReportReminders)
+          .then(() => router.replace('/'))
+      }
     >
       <CallDepartment text="Trẻ có dấu hiệu nặng? Gọi khoa, xem hướng dẫn hoặc ghi triệu chứng ngay, không cần đồng ý trước.">
         <Btn tone="secondary" onPress={() => router.push('/login/emergency')}>

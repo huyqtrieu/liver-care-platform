@@ -3,7 +3,7 @@ import { alertEscalatedEvent } from '@liver-care/contracts/events'
 import { nextEscalation } from '@liver-care/core'
 import { and, asc, eq, gt, gte, isNull, lte, or } from 'drizzle-orm'
 import type { Audit } from '../../platform/audit'
-import type { Db, Tx } from '../../platform/db'
+import { type Db, releaseWhenIdle, type Tx } from '../../platform/db'
 import { publish } from '../../platform/outbox'
 import { grantOnCall } from '../access'
 import { currentPolicy } from './read'
@@ -44,6 +44,7 @@ export async function sweepAlerts(
   for (const { id } of found) {
     try {
       const moved = await db.transaction(async (tx) => {
+        await releaseWhenIdle(tx)
         const [alert] = await tx
           .select()
           .from(dangerAlerts)
@@ -64,6 +65,7 @@ export async function sweepAlerts(
     for (const { id } of await db.select({ id: dangerAlerts.id }).from(dangerAlerts).where(waiting))
       try {
         await db.transaction(async (tx) => {
+          await releaseWhenIdle(tx)
           const [alert] = await tx
             .select()
             .from(dangerAlerts)
