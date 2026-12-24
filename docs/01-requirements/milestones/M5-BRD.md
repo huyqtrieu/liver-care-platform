@@ -567,4 +567,6 @@ Review mã nhóm C một lượt: 8 lỗi (1 nặng: gửi báo cáo trước kh
 
 **Review mã:** mỗi phần một lượt, người soát độc lập với người viết: L1…L5, L6a…L7b, L8…L13 (12 lỗi), L15…L19 (12 lỗi); mọi lỗi được xác nhận đã sửa và chạy lại test. Lỗi nặng nhất: `.gitignore` chặn trang chi tiết báo cáo trên web nên trang không nằm trong git; đã sửa.
 
+**R5, R6 (2026-12-24): có mã trên `feat/m5-risk-b`, không merge trước G1.** R5: nhóm B theo ADR-019, `check-vendors` không thêm dòng nào. R6: `alert-health.test.mjs`. Nhánh này là bản cuối của nhóm B, thay `feat/m5-group-b-review-fixes`.
+
 **L20 chưa làm:** chờ G1, rồi chạy lại a–i trên `main`.
