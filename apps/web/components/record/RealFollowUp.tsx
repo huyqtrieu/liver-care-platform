@@ -7,6 +7,7 @@ import {
   Caption,
   Chip,
   EmptyState,
+  FieldLabel,
   Notice,
   SectionHead,
   Segmented,
@@ -22,6 +23,7 @@ import { createAppointment, patientAppointments } from '@/lib/client/appointment
 import { BffError } from '@/lib/client/fetch'
 import { apiPatients } from '@/lib/client/patients'
 import { AppointmentRow } from '../appointments/AppointmentRow'
+import { SelectField } from './SelectField'
 
 /**
  * Treatment-tab appointments on the real API (M4-L8; FR-601; GAP-35; HZ-66): a booking from the record is created
@@ -48,13 +50,11 @@ export function RealFollowUp() {
         ) : patients.loading && !patients.data ? (
           <SkeletonList rows={2} label="Đang tải hồ sơ" />
         ) : (
-          <XStack gap={8} flexWrap="wrap" role="radiogroup" aria-label="Hồ sơ trên hệ thống">
+          <SelectField label="Hồ sơ trên hệ thống" placeholder="Chọn hồ sơ…" value={patientId} onChange={setPatientId}>
             {patients.data?.data.map((p) => (
-              <Chip key={p.id} role="radio" selected={p.id === patientId} onPress={() => setPatientId(p.id)}>
-                {`${p.name} · ${p.code}`}
-              </Chip>
+              <option key={p.id} value={p.id}>{`${p.name} · ${p.code}`}</option>
             ))}
-          </XStack>
+          </SelectField>
         )}
       </Surface>
       {patientId && <PatientAppointments key={patientId} patientId={patientId} />}
@@ -95,13 +95,14 @@ function PatientAppointments({ patientId }: { patientId: string }) {
 
   return (
     <YStack gap={12}>
-      {canBook && !adding && (
-        <XStack>
+      <XStack gap={12} alignItems="center" justifyContent="space-between">
+        <Caption>Mọi giờ hẹn là giờ Việt Nam</Caption>
+        {canBook && !adding && (
           <Btn tone="secondary" size="sm" onPress={() => setAdding(true)}>
             Hẹn lịch
           </Btn>
-        </XStack>
-      )}
+        )}
+      </XStack>
       {notice && (
         <Notice tone={notice.ok ? 'info' : 'danger'} text={notice.text} onClose={() => setNotice(undefined)} />
       )}
@@ -123,7 +124,7 @@ function PatientAppointments({ patientId }: { patientId: string }) {
             onChange={setMode}
           />
           <YStack gap={6}>
-            <Caption>Ngày (giờ Việt Nam)</Caption>
+            <FieldLabel>Ngày</FieldLabel>
             <XStack gap={6} flexWrap="wrap" role="radiogroup" aria-label="Ngày hẹn">
               {days.map((d) => (
                 <Chip key={d} role="radio" selected={d === day} onPress={() => setDay(d)}>

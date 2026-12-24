@@ -43,7 +43,7 @@ import {
 } from '@liver-care/ui'
 import { MessageCircle } from 'lucide-react-native'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { BreakGlass, BreakGlassNotice } from '@/components/BreakGlass'
 import { FamilyAccessCard } from '@/components/record/FamilyAccessCard'
@@ -87,6 +87,14 @@ function PatientPage() {
   }
   const pendingDocs = docs.data?.filter((d) => d.ai === 'extracted').length ?? 0
   const openComplications = p?.complications.filter((c) => !c.resolved) ?? []
+  const loaded = !!p
+  // On phones the tabs are one scrolling row: keep the open one in view.
+  useEffect(() => {
+    if (loaded && tab)
+      document
+        .querySelector('[role="tab"][aria-selected="true"]')
+        ?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [loaded, tab])
 
   return (
     <Shell>
@@ -118,6 +126,7 @@ function PatientPage() {
           <>
             <Header patient={p} tab={tab} onMessage={() => router.replace(`?tab=trao-doi`)} onChanged={refresh} />
             <TabBar
+              scroll
               value={tab}
               onChange={(t) => router.replace(`?tab=${t}`, { scroll: false })}
               tabs={[
@@ -206,11 +215,11 @@ function Header({
         </XStack>
         <CareTeam patient={p} onChanged={onChanged} />
       </YStack>
-      {/* tong-quan and transplant open with their own large score */}
-      {tab !== 'tong-quan' && tab !== 'transplant' && !p.transplantedAt && s && (
-        <ScoreValue size="cell" kind={s.kind} value={s.value} />
-      )}
-      <XStack gap={16} alignItems="center">
+      <XStack gap={16} alignItems="center" flexWrap="wrap">
+        {/* tong-quan and transplant open with their own large score */}
+        {tab !== 'tong-quan' && tab !== 'transplant' && !p.transplantedAt && s && (
+          <ScoreValue size="cell" kind={s.kind} value={s.value} />
+        )}
         <YStack>
           <Caption>{self ? 'Người bệnh tự liên hệ' : `${p.caregiver.relation}: ${p.caregiver.name}`}</Caption>
           <Num fontWeight="600">{p.caregiver.phone}</Num>
@@ -544,6 +553,8 @@ function CareTeam({ patient: p, onChanged }: { patient: Patient; onChanged: () =
             tone="quiet"
             size="sm"
             marginVertical={-8}
+            // Phones wrap it under the line: the text, not the padding, lines up.
+            marginLeft={{ default: -8, md: 0 }}
             paddingHorizontal={8}
             aria-expanded={open}
             onPress={() => setOpen(!open)}

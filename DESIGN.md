@@ -73,6 +73,10 @@ zero), `SectionHead` (heading + count + action),
 reference limit), tinted `TabBar`, pill-track `Segmented`. Icons: `lucide-react-native` + `react-native-svg`
 (aliased to `@tamagui/react-native-svg` on web); Tamagui's own v3 icon package is not stable yet.
 
+Every field shows its name: `FieldLabel` above chips and segments, `TextField` carries its own. A list longer than about
+eight choices is a `SelectField` (`apps/web/components/record/`), not chips. An action that reaches the family at once and
+has no undo, such as stopping a medicine, asks first in the same row.
+
 Mobile only, in `apps/mobile/src/lib`: `Page`, `ScreenHeader`, `ListRow`, `ApptRow`, `ScoreChip` (PELD/MELD tile) and
 `CheckCircle` (round tick of a tappable row). A list card is `<Surface overflow="hidden">`; never rebuild it from a stack.
 A stack that acts as a control spreads `tap(onPress)` (`lib/tap.ts`), which makes VoiceOver and TalkBack announce it. It

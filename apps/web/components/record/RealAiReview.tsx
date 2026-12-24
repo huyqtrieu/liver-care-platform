@@ -137,7 +137,7 @@ function Review({
   }
 
   return (
-    <YStack gap={12} borderWidth={1} borderColor="$line" borderRadius={12} padding={16}>
+    <YStack gap={12} borderWidth={1} borderColor="$line" borderRadius={12} padding={{ default: 12, md: 16 }}>
       <XStack gap={8} alignItems="center" flexWrap="wrap">
         <Body strong flex={1} minWidth={200}>
           Duyệt kết quả AI đọc
@@ -340,15 +340,30 @@ function Row({
       <Caption>
         {v.page !== null ? `Trang ${v.page + 1} · ` : ''}Nguồn: “{v.sourceText}”
       </Caption>
-      {c.approvable && (
+      <XStack columnGap={32} rowGap={8} flexWrap="wrap" alignItems="flex-start">
+        {c.approvable && (
+          <ChoiceRow
+            label="Đơn vị trên phiếu"
+            of={label}
+            error={c.errors.unit}
+            options={c.unitOptions.map((u) => ({ value: u, label: labUnitLabel(u) }))}
+            value={draft.unit}
+            onChange={(unit: LabUnit) => onChange({ unit, outOfRangeConfirmed: false })}
+          />
+        )}
         <ChoiceRow
-          label={`Đơn vị trên phiếu (${label})`}
-          error={c.errors.unit}
-          options={c.unitOptions.map((u) => ({ value: u, label: labUnitLabel(u) }))}
-          value={draft.unit}
-          onChange={(unit: LabUnit) => onChange({ unit, outOfRangeConfirmed: false })}
+          label="Quyết định"
+          of={label}
+          hint={approveHint}
+          error={c.errors.decision}
+          options={[
+            { value: 'approve', label: 'Duyệt giá trị', disabled: !c.canApprove || blocked },
+            { value: 'reject', label: 'Hủy giá trị' },
+          ]}
+          value={draft.decision}
+          onChange={(decision) => onChange({ decision })}
         />
-      )}
+      </XStack>
       {c.preview && (
         <Body small aria-live="polite">
           Lưu thành: <Text fontWeight="600">{`${stored.format(c.preview.value)}${unitText(c.preview.unit)}`}</Text>
@@ -378,17 +393,6 @@ function Row({
           {c.errors.outOfRangeConfirmed && <Caption color="$danger">{c.errors.outOfRangeConfirmed}</Caption>}
         </YStack>
       )}
-      <ChoiceRow
-        label={`Quyết định (${label})`}
-        hint={approveHint}
-        error={c.errors.decision}
-        options={[
-          { value: 'approve', label: 'Duyệt giá trị', disabled: !c.canApprove || blocked },
-          { value: 'reject', label: 'Hủy giá trị' },
-        ]}
-        value={draft.decision}
-        onChange={(decision) => onChange({ decision })}
-      />
     </YStack>
   )
 }

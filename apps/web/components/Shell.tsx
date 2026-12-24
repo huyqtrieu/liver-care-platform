@@ -107,8 +107,10 @@ export function refreshCounts() {
   countListeners.forEach((l) => l())
 }
 
-// Right inset that keeps page content clear of the xl TopBar; admin has no TopBar.
-const TopBarInset = createContext(24)
+// Right inset that keeps page heads clear of the TopBar, which shares their row from md up; admin has no TopBar.
+const NO_TOP_BAR = { md: 24, xl: 24 }
+const WITH_TOP_BAR = { md: 404, xl: 520 }
+const TopBarInset = createContext(NO_TOP_BAR)
 export const useTopBarInset = () => useContext(TopBarInset)
 
 // Section roots (/doctor, /admin) only match exactly; their children own sub-paths.
@@ -185,11 +187,12 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
   }
   cached.counts = counts
   const [menu, setMenu] = useState(false)
-  // On phones the nav is one scrolling row: keep the open page's item in view.
+  // On phones the nav is one scrolling row: keep the open page's item in view, also after the badges widen the row.
+  const badges = Object.values(counts).join()
   useEffect(() => {
-    if (ready && path)
+    if (ready && path && badges)
       document.querySelector('nav [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
-  }, [ready, path])
+  }, [ready, path, badges])
 
   if (!ready || !me)
     return (
@@ -204,7 +207,7 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
   const groups = [...new Set(items.map((n) => n.group))]
   const allowed = !required || hasPerm(me, required)
   const hasTopBar = hasPerm(me, 'record:read') || hasPerm(me, 'symptom:review')
-  const inset = hasTopBar ? 520 : 24
+  const inset = hasTopBar ? WITH_TOP_BAR : NO_TOP_BAR
 
   return (
     <XStack
@@ -363,11 +366,7 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
               </Text>
               <Caption numberOfLines={1}>{roleLabel[me.role]}</Caption>
               {/* GAP-28: signed in for real, screens still on the prototype mock (lib/mode.ts) */}
-              {REAL_AUTH && (
-                <Caption numberOfLines={1} color="$caution">
-                  Dữ liệu mẫu, chưa nối API
-                </Caption>
-              )}
+              {REAL_AUTH && <Caption color="$caution">Dữ liệu mẫu, chưa nối API</Caption>}
             </YStack>
           </XStack>
         </YStack>
@@ -440,15 +439,15 @@ function TopBar({ danger, search, bell }: { danger?: number; search: boolean; be
   return (
     <XStack
       paddingHorizontal={{ default: 12, md: 24 }}
-      paddingTop={{ default: 10, lg: 0 }}
+      paddingTop={{ default: 10, md: 0 }}
       gap={12}
       alignItems="center"
       justifyContent="flex-end"
       zIndex={20}
-      position={{ default: 'relative', xl: 'absolute' }}
-      top={{ default: 0, xl: 12 }}
+      position={{ default: 'relative', md: 'absolute' }}
+      top={{ default: 0, md: 12 }}
       right={0}
-      width={{ default: '100%', xl: 500 }}
+      width={{ default: '100%', md: 400, xl: 500 }}
     >
       <XStack gap={10} alignItems="center" flex={1} justifyContent="flex-end" maxWidth={460}>
         {search && (
@@ -531,10 +530,10 @@ export function PageHead({
   return (
     <XStack
       paddingLeft={{ default: 12, md: 24 }}
-      paddingRight={{ default: 12, md: 24, xl: inset }}
+      paddingRight={{ default: 12, ...inset }}
       paddingTop={12}
       paddingBottom={12}
-      minHeight={{ default: 0, xl: 64 }}
+      minHeight={{ default: 0, md: 64 }}
       gap={16}
       alignItems="center"
       justifyContent="space-between"
