@@ -355,25 +355,12 @@ export function AiReview({
           </YStack>
         ) : null
       ) : (
-        <YStack gap={6}>
-          <Caption>Kết luận (người bệnh sẽ thấy)</Caption>
-          <Input
-            height={36}
-            paddingHorizontal={12}
-            borderRadius={8}
-            fontFamily="$body"
-            fontSize="$2"
-            color="$ink"
-            backgroundColor="$surface"
-            borderWidth={1}
-            borderColor={{ default: '$line', focus: '$brand' }}
-            value={draft.conclusion}
-            onChangeText={(v) => onChange?.({ ...draft, conclusion: v })}
-            placeholder="Kết luận, hướng xử trí gửi người bệnh/gia đình (không bắt buộc)"
-            placeholderTextColor="$inkSubtle"
-            aria-label="Kết luận và hướng xử trí gửi người bệnh/gia đình"
-          />
-        </YStack>
+        <TextField
+          label="Kết luận (người bệnh sẽ thấy)"
+          value={draft.conclusion}
+          onChangeText={(v) => onChange?.({ ...draft, conclusion: v })}
+          placeholder="Không bắt buộc"
+        />
       )}
     </YStack>
   )

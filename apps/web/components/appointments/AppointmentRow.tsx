@@ -23,10 +23,8 @@ import { BffError } from '@/lib/client/fetch'
  * reason in words, buttons from the core state machine (the server decides again), cancel only with a reason, the
  * `version` read last. A refused write says why and reloads the list when it went stale (409, 404).
  */
-const TINT: Record<AppointmentStatusValue, Tint> = {
+const TINT: Partial<Record<AppointmentStatusValue, Tint>> = {
   choXacNhan: 'caution',
-  daXacNhan: 'stable',
-  hoanTat: 'neutral',
   huy: 'danger',
 }
 
@@ -58,6 +56,8 @@ export function AppointmentRow({
     now: Date.now(),
   })
 
+  const tint = TINT[a.status]
+
   const move = async (to: 'daXacNhan' | 'hoanTat' | 'huy') => {
     setBusy(true)
     setError(undefined)
@@ -76,12 +76,18 @@ export function AppointmentRow({
 
   return (
     <YStack padding={16} gap={10} borderTopWidth={border ? 1 : 0} borderColor="$line">
-      <XStack gap={16} alignItems="center" flexWrap="wrap">
-        <YStack width={150} gap={2}>
+      <XStack columnGap={16} rowGap={8} alignItems="center" flexWrap="wrap">
+        <YStack
+          width={{ default: '100%', md: 130 }}
+          flexDirection={{ default: 'row', md: 'column' }}
+          alignItems={{ default: 'baseline', md: 'stretch' }}
+          columnGap={8}
+          rowGap={2}
+        >
           <Num scale="small" fontWeight="600">
             {appointmentTimeVn(a.at)}
           </Num>
-          <Caption>{a.mode === 'video' ? 'Gọi video' : 'Tại khoa'} · giờ Việt Nam</Caption>
+          <Caption>{a.mode === 'video' ? 'Gọi video' : 'Tại khoa'}</Caption>
         </YStack>
         <YStack flex={1} minWidth={220} gap={2}>
           {who && <Body strong>{who}</Body>}
@@ -92,32 +98,39 @@ export function AppointmentRow({
           {a.with && <Caption>{a.with}</Caption>}
           {a.status === 'huy' && <Caption>Lý do hủy: {a.cancelReason ?? 'không ghi'}</Caption>}
         </YStack>
-        <Pill tint={TINT[a.status]}>{appointmentStatusLabel[a.status]}</Pill>
-        {!cancelling && (
-          <XStack gap={8}>
-            {/* The room page checks the window on the server clock; the token request decides (M4-L10, D-31). */}
-            {a.mode === 'video' && a.status === 'daXacNhan' && (
-              <Btn size="sm" icon={Video} onPress={() => router.push(`/doctor/appointments/${a.id}`)}>
-                Phòng khám video
-              </Btn>
-            )}
-            {targets.includes('daXacNhan') && (
-              <Btn tone="secondary" size="sm" disabled={busy} onPress={() => move('daXacNhan')}>
-                Xác nhận
-              </Btn>
-            )}
-            {targets.includes('hoanTat') && (
-              <Btn tone="secondary" size="sm" disabled={busy} onPress={() => move('hoanTat')}>
-                Đã khám
-              </Btn>
-            )}
-            {targets.includes('huy') && (
-              <Btn tone="quiet" size="sm" disabled={busy} onPress={() => setCancelling(true)}>
-                {a.status === 'choXacNhan' ? 'Từ chối' : 'Hủy lịch'}
-              </Btn>
-            )}
-          </XStack>
-        )}
+        <XStack gap={8} alignItems="center" flexWrap="wrap" flexShrink={1}>
+          {/* Only what still needs someone, or fell through, gets a pill. */}
+          {tint ? (
+            <Pill tint={tint}>{appointmentStatusLabel[a.status]}</Pill>
+          ) : (
+            <Caption>{appointmentStatusLabel[a.status]}</Caption>
+          )}
+          {!cancelling && (
+            <>
+              {/* The room page checks the window on the server clock; the token request decides (M4-L10, D-31). */}
+              {a.mode === 'video' && a.status === 'daXacNhan' && (
+                <Btn size="sm" icon={Video} onPress={() => router.push(`/doctor/appointments/${a.id}`)}>
+                  Phòng khám video
+                </Btn>
+              )}
+              {targets.includes('daXacNhan') && (
+                <Btn tone="secondary" size="sm" disabled={busy} onPress={() => move('daXacNhan')}>
+                  Xác nhận
+                </Btn>
+              )}
+              {targets.includes('hoanTat') && (
+                <Btn tone="secondary" size="sm" disabled={busy} onPress={() => move('hoanTat')}>
+                  Đã khám
+                </Btn>
+              )}
+              {targets.includes('huy') && (
+                <Btn tone="quiet" size="sm" disabled={busy} onPress={() => setCancelling(true)}>
+                  {a.status === 'choXacNhan' ? 'Từ chối' : 'Hủy lịch'}
+                </Btn>
+              )}
+            </>
+          )}
+        </XStack>
       </XStack>
       {cancelling && (
         <XStack gap={8} alignItems="flex-end" flexWrap="wrap">

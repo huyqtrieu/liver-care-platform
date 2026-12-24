@@ -55,12 +55,21 @@ export function TeamAssign({ teams }: { teams: { teamId: string; teamName: strin
           {clinical.map((s, i) => {
             const chosen = draft[s.id] ?? s.teamIds
             return (
-              <YStack key={s.id} padding={14} gap={8} borderTopWidth={i ? 1 : 0} borderColor="$line">
-                <XStack gap={8} alignItems="center" flexWrap="wrap">
+              <XStack
+                key={s.id}
+                paddingVertical={12}
+                paddingHorizontal={16}
+                gap={8}
+                alignItems="center"
+                flexWrap="wrap"
+                borderTopWidth={i ? 1 : 0}
+                borderColor="$line"
+              >
+                <YStack width={{ default: '100%', md: 200 }}>
                   <Body strong>{s.name}</Body>
                   <Caption>{roleLabel[s.role]}</Caption>
-                </XStack>
-                <XStack gap={8} flexWrap="wrap" role="group" aria-label={`Nhóm của ${s.name}`}>
+                </YStack>
+                <XStack gap={8} flexWrap="wrap" flexShrink={1} role="group" aria-label={`Nhóm của ${s.name}`}>
                   {teams.map((t) => (
                     <Chip
                       key={t.teamId}
@@ -82,12 +91,12 @@ export function TeamAssign({ teams }: { teams: { teamId: string; teamName: strin
                   <Caption>Đã gửi đề nghị, chờ trưởng khoa duyệt.</Caption>
                 ) : (
                   !same(chosen, s.teamIds) && (
-                    <Btn size="sm" alignSelf="flex-start" disabled={busy === s.id} onPress={() => send(s, chosen)}>
+                    <Btn size="sm" disabled={busy === s.id} onPress={() => send(s, chosen)}>
                       {busy === s.id ? 'Đang gửi…' : 'Gửi đề nghị'}
                     </Btn>
                   )
                 )}
-              </YStack>
+              </XStack>
             )
           })}
         </Surface>

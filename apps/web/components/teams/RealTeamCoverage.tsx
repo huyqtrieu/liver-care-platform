@@ -48,7 +48,7 @@ export function RealTeamCoverage() {
     <Shell need="report:view">
       <PageHead
         title="Nhóm điều trị"
-        description="Nhóm không còn bác sĩ hay điều dưỡng đang hoạt động thì người bệnh của nhóm không ai mở được hồ sơ"
+        description="Nhóm hết bác sĩ, điều dưỡng đang hoạt động thì không ai mở được hồ sơ của nhóm"
       />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48} gap={16} maxWidth={1280}>
         {coverage.error ? (
@@ -57,24 +57,25 @@ export function RealTeamCoverage() {
           <SkeletonList rows={4} label="Đang tải nhóm" />
         ) : (
           <Surface overflow="hidden">
-            {coverage.data?.data.map((t) => (
+            {coverage.data?.data.map((t, i) => (
               <XStack
                 key={t.teamId}
-                padding={14}
-                gap={12}
+                paddingVertical={12}
+                paddingHorizontal={16}
+                gap={8}
                 alignItems="center"
-                borderBottomWidth={1}
+                flexWrap="wrap"
+                borderTopWidth={i ? 1 : 0}
                 borderColor="$line"
               >
-                <YStack flex={1}>
+                <YStack flex={1} minWidth={200}>
                   <Body strong>{t.teamName}</Body>
-                  <Caption>{t.patientCount} người bệnh</Caption>
+                  <Caption>
+                    {t.patientCount} người bệnh
+                    {t.activeClinicalStaff > 0 && ` · ${t.activeClinicalStaff} bác sĩ, điều dưỡng đang hoạt động`}
+                  </Caption>
                 </YStack>
-                {t.activeClinicalStaff === 0 ? (
-                  <Pill tint="danger">Không còn nhân viên lâm sàng</Pill>
-                ) : (
-                  <Caption>{t.activeClinicalStaff} bác sĩ, điều dưỡng đang hoạt động</Caption>
-                )}
+                {t.activeClinicalStaff === 0 && <Pill tint="danger">Không còn nhân viên lâm sàng</Pill>}
               </XStack>
             ))}
           </Surface>
@@ -148,18 +149,25 @@ function Uncovered({
         <EmptyState title="Không có" body="Mọi người bệnh đều thuộc nhóm còn bác sĩ hoặc điều dưỡng đang hoạt động." />
       ) : (
         <Surface overflow="hidden">
-          {patients.map((p) => (
-            <YStack key={p.id} padding={14} gap={10} borderBottomWidth={1} borderColor="$line">
-              <XStack gap={12} alignItems="center">
-                <YStack flex={1}>
-                  <Body strong>{p.name}</Body>
-                  <Caption>
-                    {p.code} · {p.teamName}
-                  </Caption>
-                </YStack>
-              </XStack>
+          {patients.map((p, i) => (
+            <XStack
+              key={p.id}
+              paddingVertical={12}
+              paddingHorizontal={16}
+              gap={12}
+              alignItems="center"
+              flexWrap="wrap"
+              borderTopWidth={i ? 1 : 0}
+              borderColor="$line"
+            >
+              <YStack flex={1} minWidth={220}>
+                <Body strong>{p.name}</Body>
+                <Caption>
+                  {p.code} · {p.teamName}
+                </Caption>
+              </YStack>
               {targets.length ? (
-                <XStack gap={10} flexWrap="wrap" alignItems="center">
+                <XStack gap={8} flexWrap="wrap" flexShrink={1} alignItems="center">
                   <Segmented
                     label={`Chuyển ${p.code} sang nhóm`}
                     value={target[p.id]}
@@ -173,7 +181,7 @@ function Uncovered({
               ) : (
                 <Caption>Chưa có nhóm nào còn nhân viên lâm sàng đang hoạt động để chuyển sang.</Caption>
               )}
-            </YStack>
+            </XStack>
           ))}
         </Surface>
       )}
