@@ -11,12 +11,12 @@ import {
 } from '@livekit/react-native'
 import type { VideoToken } from '@liver-care/contracts'
 import { doctorWait, isStaffParticipant, roomParticipant, VIDEO_E2EE_LABEL } from '@liver-care/core'
-import { Body, Btn, Caption, Heading, Notice, Pill, Surface } from '@liver-care/ui'
+import { Body, Btn, Caption, Heading, Notice, Num, Pill, Surface } from '@liver-care/ui'
 import { ConnectionState, Room, Track } from 'livekit-client'
 import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
 import { Linking } from 'react-native'
-import { ScrollView, Text, XStack, YStack } from 'tamagui'
+import { ScrollView, XStack, YStack } from 'tamagui'
 import { Fallback, leaveRoom } from './RoomParts'
 
 // WebRTC globals (and crypto.randomUUID for the install id) before any LiveKit use; native dev build only (D-14).
@@ -146,7 +146,7 @@ function Stage({
         />
       )}
       {encrypted && (
-        <XStack gap={10} alignItems="center" flexWrap="wrap">
+        <XStack gap={12} alignItems="center" flexWrap="wrap">
           <Pill tint="stable">{VIDEO_E2EE_LABEL.title}</Pill>
           <Caption color="$lineStrong">{VIDEO_E2EE_LABEL.body}</Caption>
         </XStack>
@@ -155,7 +155,7 @@ function Stage({
         height={360}
         borderRadius={16}
         overflow="hidden"
-        backgroundColor="rgba(255,255,255,0.06)"
+        backgroundColor="$stageWell"
         alignItems="center"
         justifyContent="center"
       >
@@ -167,17 +167,17 @@ function Stage({
           </YStack>
         ) : (
           <YStack gap={8} padding={24} alignItems="center">
-            <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$surface" textAlign="center">
+            <Heading fontSize="$4" lineHeight="$4" color="$surface" textAlign="center">
               {!connected
                 ? 'Đang kết nối phòng khám video…'
                 : staffIn
                   ? 'Bác sĩ đã vào phòng, chưa bật camera'
                   : 'Bác sĩ chưa vào phòng'}
-            </Text>
+            </Heading>
             {wait?.state === 'waiting' && (
-              <Text fontFamily="$body" fontSize="$5" color="$lineStrong">
+              <Num fontSize="$5" lineHeight="$5" color="$lineStrong">
                 {mmss(wait.waitedMs)}
-              </Text>
+              </Num>
             )}
             {connected && !staffIn && (
               <Caption color="$lineStrong" textAlign="center">
@@ -234,7 +234,7 @@ function Stage({
       </XStack>
 
       {/* D-21, D-35: everyone in the room, with the role and access basis the server signed into the token. */}
-      <Surface padding={16} gap={10}>
+      <Surface padding={16} gap={12}>
         <Heading>Người trong phòng ({people.length})</Heading>
         {people.map((p) => {
           const r = roomParticipant(p.name, p.attributes)

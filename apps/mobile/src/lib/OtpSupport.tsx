@@ -10,7 +10,7 @@ import { YStack } from 'tamagui'
  */
 export function OtpSupport({ open = false }: { open?: boolean }) {
   const content = (
-    <YStack gap={10}>
+    <YStack gap={12}>
       <Body small>{otpSupport.body}</Body>
       <Btn
         tone="secondary"

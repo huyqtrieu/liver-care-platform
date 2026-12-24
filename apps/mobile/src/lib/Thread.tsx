@@ -12,13 +12,14 @@ import {
   useMe,
   useQuery,
 } from '@liver-care/ui'
-import { AlertCircle, ChevronRight, ImageIcon, Paperclip, SendHorizontal } from 'lucide-react-native'
+import { AlertCircle, ImageIcon, Paperclip, SendHorizontal } from 'lucide-react-native'
 import { type ReactNode, useRef, useState } from 'react'
 import { KeyboardAvoidingView, Platform } from 'react-native'
 import { Input, XStack, YStack } from 'tamagui'
 import { Page } from './Page'
 import { pickPhotos } from './pickPhotos'
 import { useCan } from './session'
+import { tap } from './tap'
 
 type Local = Message & { failed?: boolean }
 
@@ -80,15 +81,14 @@ export function Thread({ patientId, header, emptyBody }: { patientId: string; he
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Page
+        keyboardInsets={false}
         footer={
           canSend && (
             <YStack paddingHorizontal={16} paddingTop={8} paddingBottom={8} gap={8}>
               {/* Dev-only: lets a tester see the failed-send state. Kept out of the conversation. */}
               {__DEV__ && (
                 <Caption
-                  role="button"
-                  onPress={simulateFailureOnce}
-                  cursor="pointer"
+                  {...tap(simulateFailureOnce)}
                   alignSelf="flex-end"
                   color="$inkSubtle"
                   textDecorationLine="underline"
@@ -117,25 +117,24 @@ export function Thread({ patientId, header, emptyBody }: { patientId: string; he
               )}
               {/* Composer pill after the reference: attach, type, send. */}
               <XStack
-                gap={6}
+                gap={8}
                 alignItems="center"
-                height={56}
+                minHeight={56}
                 paddingLeft={8}
+                // optical: 6 leaves the 44px send button evenly inset in the 56px pill
                 paddingRight={6}
                 borderRadius={9999}
                 backgroundColor="$surface"
                 boxShadow={elevation.raised}
               >
                 <YStack
-                  role="button"
+                  {...tap(async () => setPhotos(await pickPhotos()))}
                   aria-label="Đính kèm ảnh"
-                  onPress={async () => setPhotos(await pickPhotos())}
                   width={{ default: 40, touchable: 44 }}
                   height={{ default: 40, touchable: 44 }}
                   borderRadius={9999}
                   alignItems="center"
                   justifyContent="center"
-                  cursor="pointer"
                   backgroundColor={{ default: 'transparent', press: '$surfaceMuted' }}
                 >
                   <Icon as={Paperclip} size={20} color="$inkSubtle" />
@@ -148,7 +147,7 @@ export function Thread({ patientId, header, emptyBody }: { patientId: string; he
                   placeholder="Nhập tin nhắn"
                   placeholderTextColor="$inkSubtle"
                   aria-label="Nội dung tin nhắn"
-                  height={44}
+                  minHeight={44}
                   fontFamily="$body"
                   fontSize="$2"
                   borderWidth={0}
@@ -157,16 +156,14 @@ export function Thread({ patientId, header, emptyBody }: { patientId: string; he
                   outlineWidth={0}
                 />
                 <YStack
-                  role="button"
+                  {...tap(submit)}
                   aria-label="Gửi tin nhắn"
                   aria-disabled={!text.trim() && !photos}
-                  onPress={submit}
                   width={44}
                   height={44}
                   borderRadius={9999}
                   alignItems="center"
                   justifyContent="center"
-                  cursor="pointer"
                   backgroundColor={
                     !text.trim() && !photos ? '$surfaceMuted' : { default: '$brand', press: '$brandPress' }
                   }
@@ -192,7 +189,7 @@ export function Thread({ patientId, header, emptyBody }: { patientId: string; he
         ) : !q.data?.length ? (
           <EmptyState title="Chưa có tin nhắn" body={emptyBody} />
         ) : (
-          <YStack gap={6}>
+          <YStack gap={8}>
             {q.data.map((m, i) => {
               // Same side is not enough: a second relative (or a colleague) writes on this side too.
               const mine = m.from === side && (m.senderId ? m.senderId === me?.id : m.author === me?.name)
@@ -221,8 +218,8 @@ export function Thread({ patientId, header, emptyBody }: { patientId: string; he
                     <YStack
                       flexShrink={1}
                       paddingHorizontal={16}
-                      paddingVertical={10}
-                      gap={10}
+                      paddingVertical={12}
+                      gap={12}
                       borderRadius={16}
                       borderBottomLeftRadius={mine ? 16 : 4}
                       borderBottomRightRadius={mine ? 4 : 16}
@@ -234,17 +231,13 @@ export function Thread({ patientId, header, emptyBody }: { patientId: string; he
                     >
                       <Body color={mine && !m.failed ? '$surface' : '$ink'}>{m.text}</Body>
                       {m.photos ? (
-                        // Attachment card, as in the reference.
+                        // Not a button: the mock keeps only the count, so there is nothing to open yet.
                         <XStack
-                          role="button"
-                          aria-label={`Xem ${m.photos} ảnh đính kèm`}
-                          tabIndex={0}
-                          cursor="pointer"
                           alignItems="center"
-                          gap={10}
-                          padding={10}
+                          gap={12}
+                          padding={12}
                           borderRadius={12}
-                          backgroundColor={{ default: mine ? '$surface' : '$surfaceMuted', press: '$surfaceMuted' }}
+                          backgroundColor={mine ? '$surface' : '$surfaceMuted'}
                         >
                           <IconBadge icon={ImageIcon} tint="neutral" size={36} />
                           <YStack flex={1}>
@@ -252,14 +245,13 @@ export function Thread({ patientId, header, emptyBody }: { patientId: string; he
                               {m.photos} ảnh đính kèm
                             </Body>
                           </YStack>
-                          <Icon as={ChevronRight} size={18} color="$inkSubtle" />
                         </XStack>
                       ) : null}
                     </YStack>
                   </XStack>
                   {m.failed ? (
                     // Failure reads as an error (red, icon), the resend is the one action next to it.
-                    <XStack gap={6} alignItems="center">
+                    <XStack gap={8} alignItems="center">
                       <Icon as={AlertCircle} size={14} color="$danger" />
                       <Caption color="$danger">Chưa gửi được</Caption>
                       <Btn tone="quiet" size="sm" onPress={() => send(m)}>

@@ -82,7 +82,7 @@ export function CaregiverRoom({ aid }: { aid: string }) {
   if (!appt)
     return shell(
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, gap: 16 }}>
-        <Surface padding={20} gap={14}>
+        <Surface padding={16} gap={12}>
           <EmptyState
             title="Không mở được phòng khám"
             body={q.error ?? 'Không tải được lịch hẹn.'}
@@ -110,16 +110,16 @@ export function CaregiverRoom({ aid }: { aid: string }) {
   return shell(
     <ScrollView contentContainerStyle={{ paddingHorizontal: 20, gap: 16 }}>
       <Header appt={appt} />
-      <Surface padding={20} gap={14}>
+      <Surface padding={16} gap={12}>
         {!ROOM_SUPPORTED ? (
-          <YStack gap={6}>
+          <YStack gap={8}>
             <Heading>Gọi video chỉ có trên app cài trên điện thoại</Heading>
             <Body>
               Trình duyệt chưa vào được phòng khám video. Mở app Ghép Gan trên điện thoại, hoặc dùng cách bên dưới.
             </Body>
           </YStack>
         ) : shown ? (
-          <YStack gap={6}>
+          <YStack gap={8}>
             <Heading>{shown.title}</Heading>
             <Body>{shown.body}</Body>
           </YStack>

@@ -1,9 +1,11 @@
 import { api, fmt, score } from '@liver-care/core'
-import { ScoreValue, useQuery } from '@liver-care/ui'
+import { useQuery } from '@liver-care/ui'
 import { router, useLocalSearchParams } from 'expo-router'
 import { YStack } from 'tamagui'
+import { ScoreChip } from '@/lib/ScoreChip'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { Thread } from '@/lib/Thread'
+import { tap } from '@/lib/tap'
 
 export default function StaffThread() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -27,19 +29,11 @@ export default function StaffThread() {
           action={
             p ? (
               <YStack
-                role="button"
-                aria-label={`Mở hồ sơ ${p.name}`}
-                onPress={() => router.push(`/staff/patients/${p.id}`)}
-                cursor="pointer"
+                {...tap(() => router.push(`/staff/patients/${p.id}`))}
+                aria-label={`Mở hồ sơ ${p.name}${s ? `, ${s.kind} ${s.value}` : ''}`}
                 opacity={{ press: 0.7 }}
-                width={58}
-                height={54}
-                borderRadius={16}
-                backgroundColor="$surfaceMuted"
-                alignItems="center"
-                justifyContent="center"
               >
-                <ScoreValue size="cell" kind={s?.kind} value={s?.value} />
+                <ScoreChip score={s} />
               </YStack>
             ) : undefined
           }

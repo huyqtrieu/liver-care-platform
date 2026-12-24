@@ -21,12 +21,13 @@ import { router } from 'expo-router'
 import { Camera, FileText, ImageIcon, Plus, X } from 'lucide-react-native'
 import { type ReactNode, useState } from 'react'
 import { Linking, Modal, Platform } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ScrollView, Text, XStack, YStack } from 'tamagui'
 import { Page } from './Page'
 import { CameraDeniedError, type PageShot, pickPages, takePage } from './pickPhotos'
 import { ScreenHeader } from './ScreenHeader'
 import { useCan } from './session'
+import { tap } from './tap'
 import { who } from './who'
 
 const kinds = Object.keys(docKindLabel) as DocKind[]
@@ -48,9 +49,8 @@ export const viewable = (uri?: string) => !!pageSrc(uri)
 export function PageThumb({ uri, n, note, onPress }: { uri: string; n: number; note?: string; onPress: () => void }) {
   return (
     <YStack
-      role="button"
+      {...tap(onPress)}
       aria-label={`Xem trang ${n}${note ? `, ${note}` : ''}`}
-      onPress={onPress}
       position="relative"
       width={88}
       height={120}
@@ -61,7 +61,6 @@ export function PageThumb({ uri, n, note, onPress }: { uri: string; n: number; n
       borderColor="$line"
       alignItems="center"
       justifyContent="center"
-      cursor="pointer"
       opacity={{ press: 0.7 }}
       flexShrink={0}
     >
@@ -75,12 +74,12 @@ export function PageThumb({ uri, n, note, onPress }: { uri: string; n: number; n
         top={6}
         left={6}
         minWidth={22}
-        height={22}
+        minHeight={22}
         borderRadius={9999}
         backgroundColor="$surface"
         alignItems="center"
         justifyContent="center"
-        paddingHorizontal={6}
+        paddingHorizontal={4}
       >
         <Text
           fontFamily="$body"
@@ -114,7 +113,9 @@ export function PageViewer({
   onClose: () => void
   children?: ReactNode
 }) {
-  const { top, bottom } = useSafeAreaInsets()
+  const { bottom } = useSafeAreaInsets()
+  // The modal covers the whole window, so it needs the window's inset even where a banner already used the screen's.
+  const top = initialWindowMetrics?.insets.top ?? 0
   return (
     <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
       {/* Web: the Modal portal sits outside TamaguiProvider's font scope, so it re-declares it. */}
@@ -314,7 +315,7 @@ export function ScanFlow({
       )}
 
       {pages.length === 0 ? (
-        <Surface padding={16} gap={10}>
+        <Surface padding={16} gap={12}>
           <EmptyState
             icon={Camera}
             title="Chụp phiếu kết quả"
@@ -328,7 +329,7 @@ export function ScanFlow({
           </Btn>
         </Surface>
       ) : (
-        <YStack gap={10}>
+        <YStack gap={12}>
           <Heading>Các trang</Heading>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
             {pages.map((pg, i) => (
@@ -370,7 +371,7 @@ export function ScanFlow({
         </XStack>
       </YStack>
 
-      <YStack gap={6}>
+      <YStack gap={8}>
         <TextField
           label="Ngày làm (không bắt buộc)"
           value={date}

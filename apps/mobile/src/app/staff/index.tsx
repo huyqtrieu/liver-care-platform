@@ -9,7 +9,6 @@ import {
   IconButton,
   Notice,
   Num,
-  ScoreValue,
   SeverityTag,
   SkeletonList,
   Surface,
@@ -20,9 +19,10 @@ import {
 import { router, useFocusEffect } from 'expo-router'
 import { Check } from 'lucide-react-native'
 import { useCallback } from 'react'
-import { Text, XStack, YStack } from 'tamagui'
+import { XStack, YStack } from 'tamagui'
 import { ListRow } from '@/lib/ListRow'
 import { Page } from '@/lib/Page'
+import { ScoreChip } from '@/lib/ScoreChip'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 
 function ReportRow({ item, onReviewed, first }: { item: TriageItem; onReviewed?: () => void; first?: boolean }) {
@@ -31,22 +31,13 @@ function ReportRow({ item, onReviewed, first }: { item: TriageItem; onReviewed?:
   return (
     <ListRow
       first={first}
-      label={`Mở hồ sơ ${patient.name}`}
       onPress={() => router.push(`/staff/patients/${patient.id}`)}
       leading={<Avatar name={patient.name} size={48} />}
       title={
-        <XStack gap={6} alignItems="center" flexWrap="wrap">
-          <Text
-            fontFamily="$body"
-            fontSize="$3"
-            lineHeight="$3"
-            fontWeight="600"
-            color="$ink"
-            flexShrink={1}
-            numberOfLines={1}
-          >
+        <XStack gap={8} alignItems="center" flexWrap="wrap">
+          <Body strong flexShrink={1} numberOfLines={1}>
             {patient.name}
-          </Text>
+          </Body>
           <SeverityTag severity={severity} />
         </XStack>
       }
@@ -59,26 +50,18 @@ function ReportRow({ item, onReviewed, first }: { item: TriageItem; onReviewed?:
               : 'Không có dấu hiệu bất thường'}
         </Body>
       }
-      trailing={
-        <YStack alignItems="flex-end" gap={8} alignSelf="flex-start">
-          <YStack
-            width={58}
-            height={54}
-            borderRadius={16}
-            backgroundColor="$surfaceMuted"
-            alignItems="center"
-            justifyContent="center"
-          >
-            <ScoreValue size="cell" kind={sc?.kind} value={sc?.value} />
-          </YStack>
-          {onReviewed && (
+      trailing={onReviewed ? undefined : <ScoreChip score={sc} />}
+      action={
+        onReviewed && (
+          <YStack alignItems="flex-end" gap={8}>
+            <ScoreChip score={sc} />
             <IconButton
               icon={Check}
               label={`Đánh dấu đã xem báo cáo của ${patient.name}`}
               onPress={(e?: { stopPropagation?: () => void }) => (e?.stopPropagation?.(), onReviewed())}
             />
-          )}
-        </YStack>
+          </YStack>
+        )
       }
     >
       <Caption numberOfLines={1}>
@@ -108,7 +91,7 @@ export default function Alerts() {
   const danger = open.filter((i) => i.severity === 'danger').length
 
   return (
-    <Page>
+    <Page onRefresh={q.refresh}>
       <ScreenHeader
         title="Cảnh báo"
         description={

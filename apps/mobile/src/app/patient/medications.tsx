@@ -1,19 +1,21 @@
 import { simulateFailureOnce } from '@liver-care/core'
-import { Body, Btn, Caption, EmptyState, elevation, Notice, Num, SkeletonRow } from '@liver-care/ui'
+import { Body, Btn, Caption, EmptyState, Notice, Num, SkeletonRow, Surface } from '@liver-care/ui'
 import { XStack, YStack } from 'tamagui'
+import { CheckCircle } from '@/lib/CheckCircle'
 import { Page } from '@/lib/Page'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { usePid } from '@/lib/session'
+import { tap } from '@/lib/tap'
 import { type Dose, isPast, useDoses } from '@/lib/useDoses'
 
 export default function Medicines() {
-  const { data, loading, error, toggle, canLog, clearError, reload } = useDoses(usePid())
+  const { data, loading, error, saveError, toggle, canLog, clearError, reload, refresh } = useDoses(usePid())
 
   // Proximity: doses due at the same time sit together under one time label.
   const slots = data?.doses.reduce<Record<string, Dose[]>>((acc, d) => ((acc[d.time] ??= []).push(d), acc), {})
 
   return (
-    <Page>
+    <Page onRefresh={refresh}>
       <ScreenHeader
         title="Thuốc hôm nay"
         description={
@@ -35,7 +37,8 @@ export default function Medicines() {
         }
       />
 
-      {error && <Notice text={`${error} Ô vừa chọn đã được trả lại.`} onClose={clearError} />}
+      {saveError && <Notice text={`${saveError} Ô vừa chọn đã được trả lại.`} onClose={clearError} />}
+      {error && <Notice text={error} onRetry={reload} />}
 
       {loading && !data ? (
         <YStack>
@@ -55,7 +58,7 @@ export default function Medicines() {
             const done = list.every((d) => data.taken.has(d.key))
             const overdue = !done && isPast(time)
             return (
-              <YStack key={time} gap={6}>
+              <YStack key={time} gap={8}>
                 {/* Body-size time so slots stay below the screen title; overdue matches Hôm nay. */}
                 <XStack alignItems="baseline" gap={8}>
                   <Num scale="body" fontWeight="600" tone={done ? 'muted' : overdue ? 'caution' : undefined}>
@@ -69,23 +72,15 @@ export default function Medicines() {
                     <Caption>Xong</Caption>
                   ) : null}
                 </XStack>
-                <YStack
-                  borderWidth={1}
-                  borderColor="$line"
-                  borderRadius={16}
-                  boxShadow={elevation.card}
-                  backgroundColor="$surface"
-                  overflow="hidden"
-                >
+                <Surface overflow="hidden">
                   {list.map((d, i) => {
                     const taken = data.taken.has(d.key)
                     return (
                       <XStack
                         key={d.key}
-                        role={canLog ? 'checkbox' : undefined}
+                        {...(canLog && tap(() => toggle(d), 'checkbox'))}
                         aria-checked={canLog ? taken : undefined}
-                        aria-label={`${d.med.name}, ${d.time}`}
-                        onPress={canLog ? () => toggle(d) : undefined}
+                        aria-label={[d.med.name, d.med.dose, d.med.note, d.time].filter(Boolean).join(', ')}
                         minHeight={56}
                         paddingHorizontal={16}
                         paddingVertical={12}
@@ -94,27 +89,8 @@ export default function Medicines() {
                         borderTopWidth={i ? 1 : 0}
                         borderTopColor="$line"
                         backgroundColor={canLog ? { default: '$surface', press: '$brandSoft' } : '$surface'}
-                        cursor={canLog ? 'pointer' : undefined}
                       >
-                        {canLog && (
-                          <YStack
-                            width={26}
-                            height={26}
-                            borderRadius={9999}
-                            borderWidth={2}
-                            borderColor={taken ? '$brand' : '$lineStrong'}
-                            backgroundColor={taken ? '$brand' : '$surface'}
-                            alignItems="center"
-                            justifyContent="center"
-                          >
-                            {/* optical: the check glyph sits high in its box; nudge 1px down */}
-                            {taken && (
-                              <Body small strong color="$surface" marginTop={1}>
-                                ✓
-                              </Body>
-                            )}
-                          </YStack>
-                        )}
+                        {canLog && <CheckCircle checked={taken} />}
                         <YStack flex={1} gap={2}>
                           <Body
                             strong={!taken}
@@ -131,7 +107,7 @@ export default function Medicines() {
                       </XStack>
                     )
                   })}
-                </YStack>
+                </Surface>
               </YStack>
             )
           })}

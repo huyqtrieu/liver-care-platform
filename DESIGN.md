@@ -47,10 +47,14 @@ It is a healthcare product, so the chrome stays calm and the data carries the co
 | `caution`                                  | `#AD4F08`                         | Watch. Amber-brown on purpose: yellow means jaundice and stool colour here.                                 |
 | `stable`                                   | `#15803D`                         | No concern. Clears AA on `stableSoft`.                                                                      |
 | `orange`, `pink`, `sky`, `mint` (+ `Soft`) |                                   | Category icon chips only, never status. `sky` (`#0369A1`) also colours video visit times.                   |
+| `stageWell`, `stageControl`, `stageAlert`  |                                   | Video room only, on its dark `ink` ground                                                                   |
 
 Elevation: `card` (soft, small), `raised` (hover, popovers), `chip` (round buttons). Shadows are neutral.
 Radius scale: 4 (swatches, skeleton lines), 8 (nav rows, inner tabs), 12 (buttons, inputs, tracks), 16 (cards,
 panels), round (chips, avatars). Do not add other values.
+
+Spacing on mobile: page margin 16, page gap 20, card padding 16, list row 16 × 12 with gap 12. New code uses 4, 8, 12, 16,
+20 or 24. Anything else needs a one-line comment saying why (the composer's 6px inset is the only one).
 
 ## Type
 
@@ -69,6 +73,13 @@ zero), `SectionHead` (heading + count + action),
 reference limit), tinted `TabBar`, pill-track `Segmented`. Icons: `lucide-react-native` + `react-native-svg`
 (aliased to `@tamagui/react-native-svg` on web); Tamagui's own v3 icon package is not stable yet.
 
+Mobile only, in `apps/mobile/src/lib`: `Page`, `ScreenHeader`, `ListRow`, `ApptRow`, `ScoreChip` (PELD/MELD tile) and
+`CheckCircle` (round tick of a tappable row). A list card is `<Surface overflow="hidden">`; never rebuild it from a stack.
+A stack that acts as a control spreads `tap(onPress)` (`lib/tap.ts`), which makes VoiceOver and TalkBack announce it. It
+reads as one element, so a second button goes beside it (`ListRow` `action`), and an `aria-label` must not hide a
+severity, dose or status that the row shows. Screens that load data pass `onRefresh` to `Page` and show `q.error`.
+Text uses `Body`, `Heading` or `Caption`, not a raw `Text` with the same size and weight.
+
 No coloured stripe on one edge of a card, tab or block (`borderLeftWidth` + accent colour): to make a block stand
 out, give it a soft fill (`$surfaceMuted`, a tint's `Soft`) or put the state in a `Pill`/`Notice`.
 
@@ -76,7 +87,8 @@ out, give it a soft fill (`$surfaceMuted`, a tint's `Soft`) or put the state in 
 
 Controls follow the input, not the platform name. Tamagui's `touchable` media (`pointer: coarse`; always
 true on native) gets the generous size; pointer devices keep the compact desktop table. Set both
-`height` and `minHeight` in the primitive so the base Button `min-height` cannot win.
+`height` and `minHeight` in the primitive so the base Button `min-height` cannot win. On touch `height` is `auto` and the
+table gives the `minHeight`, so a label grows with the phone's text size instead of being cut.
 
 | Control                              | Touch               | Pointer             |
 | ------------------------------------ | ------------------- | ------------------- |

@@ -45,6 +45,10 @@ export const palette = {
   skySoft: '#E6F6FD',
   mint: '#14B8A6',
   mintSoft: '#E5F8F5',
+  // On the dark video room ($ink ground) only.
+  stageWell: 'rgba(255,255,255,0.06)',
+  stageControl: 'rgba(255,255,255,0.14)',
+  stageAlert: '#F3B3AD',
 } as const
 
 /** Soft, wide elevation like the reference; borders stay near-invisible. */

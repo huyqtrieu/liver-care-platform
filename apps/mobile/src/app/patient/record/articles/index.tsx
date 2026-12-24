@@ -48,7 +48,6 @@ export default function Library() {
             <ListRow
               key={a.id}
               first={i === 0}
-              label={a.title}
               title={a.title}
               sub={a.summary}
               chevron

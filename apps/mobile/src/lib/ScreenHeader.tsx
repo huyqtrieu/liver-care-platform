@@ -1,8 +1,8 @@
-import { IconButton } from '@liver-care/ui'
+import { Body, IconButton, Title } from '@liver-care/ui'
 import { router } from 'expo-router'
 import { ArrowLeft } from 'lucide-react-native'
 import type { ReactNode } from 'react'
-import { Text, XStack, YStack } from 'tamagui'
+import { XStack, YStack } from 'tamagui'
 
 /**
  * The one screen header for the app: optional round back chip on the title's row,
@@ -28,23 +28,13 @@ export function ScreenHeader({
         </XStack>
       ) : null}
       <YStack flex={1} gap={2} minWidth={0}>
-        <Text
-          role="heading"
-          aria-level={1}
-          fontFamily="$body"
-          fontSize="$5"
-          lineHeight="$5"
-          fontWeight="600"
-          letterSpacing={-0.3}
-          color="$ink"
-          numberOfLines={2}
-        >
+        <Title aria-level={1} fontSize="$5" lineHeight="$5" letterSpacing={-0.3} numberOfLines={2}>
           {title}
-        </Text>
+        </Title>
         {description !== undefined && description !== null && description !== false ? (
-          <Text fontFamily="$body" fontSize="$2" lineHeight="$2" color="$inkMuted" numberOfLines={2}>
+          <Body small muted numberOfLines={2}>
             {description}
-          </Text>
+          </Body>
         ) : null}
       </YStack>
       {action ? <XStack flexShrink={0}>{action}</XStack> : null}

@@ -17,7 +17,6 @@ import {
   Chip,
   Disclosure,
   EmptyState,
-  elevation,
   Heading,
   Notice,
   Num,
@@ -28,7 +27,7 @@ import {
   useOptimistic,
   useQuery,
 } from '@liver-care/ui'
-import { type ReactNode, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { ApptRow } from '@/lib/ApptRow'
 import { bookAppointment, patientAppointments, transitionAppointment } from '@/lib/api/appointments'
@@ -77,7 +76,7 @@ function Booking({
   }
 
   return (
-    <Surface padding={16} gap={18}>
+    <Surface padding={16} gap={16}>
       <YStack gap={8}>
         <Caption>Loại lịch hẹn</Caption>
         <XStack flexWrap="wrap" gap={8}>
@@ -140,22 +139,6 @@ function Booking({
   )
 }
 
-/** The list card of both screens. */
-function Card({ children }: { children: ReactNode }) {
-  return (
-    <YStack
-      borderWidth={1}
-      borderColor="$line"
-      borderRadius={16}
-      boxShadow={elevation.card}
-      overflow="hidden"
-      backgroundColor="$surface"
-    >
-      {children}
-    </YStack>
-  )
-}
-
 export default function Appointments() {
   return REAL_API ? <RealAppointments /> : <MockAppointments />
 }
@@ -187,7 +170,7 @@ function MockAppointments() {
   }
 
   return (
-    <Page>
+    <Page onRefresh={q.refresh}>
       <ScreenHeader
         back="Hồ sơ"
         title="Lịch hẹn"
@@ -201,6 +184,7 @@ function MockAppointments() {
           )
         }
       />
+      {q.error && <Notice text={q.error} onRetry={q.reload} />}
       {opt.error && <Notice text={`${opt.error} Yêu cầu đặt lịch chưa được gửi.`} onClose={opt.clearError} />}
 
       {canRequest && booking && (
@@ -224,7 +208,7 @@ function MockAppointments() {
             </Num>
           )}
         </Heading>
-        <Card>
+        <Surface overflow="hidden">
           {!q.data ? (
             <SkeletonList rows={2} label="Đang tải lịch hẹn" />
           ) : !upcoming.length ? (
@@ -240,16 +224,16 @@ function MockAppointments() {
           ) : (
             upcoming.map((a, i) => <ApptRow key={a.id} a={a} first={i === 0} />)
           )}
-        </Card>
+        </Surface>
       </YStack>
 
       {past.length > 0 && (
         <Disclosure label={`Xem lịch đã qua (${past.length})`}>
-          <Card>
+          <Surface overflow="hidden">
             {past.map((a, i) => (
               <ApptRow key={a.id} a={a} first={i === 0} />
             ))}
-          </Card>
+          </Surface>
         </Disclosure>
       )}
     </Page>
@@ -368,7 +352,7 @@ function RealAppointments() {
   const error = records.error ?? q.error
 
   return (
-    <Page>
+    <Page onRefresh={() => Promise.all([records.refresh(), q.refresh()])}>
       <ScreenHeader
         back="Hồ sơ"
         title="Lịch hẹn"
@@ -433,7 +417,7 @@ function RealAppointments() {
             </Num>
           )}
         </Heading>
-        <Card>
+        <Surface overflow="hidden">
           {!records.data || !q.data ? (
             <SkeletonList rows={2} label="Đang tải lịch hẹn" />
           ) : !rec ? (
@@ -451,12 +435,12 @@ function RealAppointments() {
           ) : (
             upcoming.map(row)
           )}
-        </Card>
+        </Surface>
       </YStack>
 
       {past.length > 0 && (
         <Disclosure label={`Xem lịch đã qua và đã hủy (${past.length})`}>
-          <Card>{past.map(row)}</Card>
+          <Surface overflow="hidden">{past.map(row)}</Surface>
         </Disclosure>
       )}
     </Page>
