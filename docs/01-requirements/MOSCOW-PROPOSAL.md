@@ -3,13 +3,13 @@
 | Mục | Nội dung |
 |---|---|
 | Trạng thái | **Đề xuất — chờ PO + khoa duyệt (OQ-076)** |
-| Ngày | 2026-12-22 |
+| Ngày | 2026-12-22; cập nhật 2026-12-24 theo SRS 2.17 (video từ Must xuống Should, chủ dự án quyết định) |
 | Căn cứ | SRS 3.2 (102 FR), BRD 6.0 + 13.2, `docs/04-quality/HAZARD-LOG.md`, `docs/decisions/OPEN-QUESTIONS.md` |
 | Phạm vi | Chỉ đề xuất. **SRS và BRD giữ nguyên** cho tới khi đề xuất này được ký; sau khi ký, BA cập nhật cột Ưu tiên ở SRS 3.2 và bảng BRD 6.0 |
 
 ## 1. Mục đích
 
-OQ-076: hiện 93/102 FR là Must (91%). Must quá rộng thì khi trễ tiến độ không còn gì để cắt. Mục tiêu audit là ~60% Must trước khi ký baseline. Tài liệu này đề xuất hạ tầng cho từng FR, kèm lý do và rủi ro, để PO + khoa quyết.
+OQ-076: hiện 88/102 FR là Must (86%). Must quá rộng thì khi trễ tiến độ không còn gì để cắt. Mục tiêu audit là ~60% Must trước khi ký baseline. Tài liệu này đề xuất hạ tầng cho từng FR, kèm lý do và rủi ro, để PO + khoa quyết.
 
 ## 2. Tóm tắt số lượng
 
@@ -17,12 +17,12 @@ OQ-076: hiện 93/102 FR là Must (91%). Must quá rộng thì khi trễ tiến 
 
 | | Must | Should | Could | Tổng | % Must |
 |---|---|---|---|---|---|
-| Hiện tại (SRS) | 93 | 8 | 1 | 102 | 91% |
-| Đề xuất | 75 | 25 | 2 | 102 | 74% |
+| Hiện tại (SRS) | 88 | 13 | 1 | 102 | 86% |
+| Đề xuất | 71 | 29 | 2 | 102 | 70% |
 
 Hạ 18 FR: FR-107, FR-108, FR-208, FR-502, FR-506, FR-602, FR-603, FR-702, FR-802, FR-803, FR-804, FR-905, FR-1105, FR-1203, FR-1401, FR-1402, FR-1405, FR-1406.
 
-**Khoảng cách với mục tiêu ~60% (~61 Must):** đề xuất dừng ở 75 Must (74%) vì các FR còn lại đều thuộc nhóm giữ Must ở mục 3 (an toàn, lâm sàng, bảo mật/pháp lý, toàn vẹn, quyết định đã chốt). Muốn xuống ~61 thì khoa phải chấp nhận hạ thêm nghiệp vụ lõi. Ứng viên vòng 2 (chưa đề xuất, cần khoa quyết): FR-109 phần nhập CSV, FR-701/FR-703 (tin nhắn — bù bằng gọi điện), FR-106/FR-801/FR-805 (ghép gan trên hệ thống), FR-103 (ghi chú lâm sàng — nếu HIS đã có), FR-1505.
+**Khoảng cách với mục tiêu ~60% (~61 Must):** đề xuất dừng ở 71 Must (70%) vì các FR còn lại đều thuộc nhóm giữ Must ở mục 3 (an toàn, lâm sàng, bảo mật/pháp lý, toàn vẹn, quyết định đã chốt). Muốn xuống ~61 thì khoa phải chấp nhận hạ thêm nghiệp vụ lõi. Ứng viên vòng 2 (chưa đề xuất, cần khoa quyết): FR-109 phần nhập CSV, FR-701/FR-703 (tin nhắn — bù bằng gọi điện), FR-106/FR-801/FR-805 (ghép gan trên hệ thống), FR-103 (ghi chú lâm sàng — nếu HIS đã có), FR-1505.
 
 ## 3. Nguyên tắc
 
@@ -31,7 +31,7 @@ Hạ 18 FR: FR-107, FR-108, FR-208, FR-502, FR-506, FR-602, FR-603, FR-702, FR-8
    - Đúng đắn lâm sàng: PELD/MELD, nhập xét nghiệm + chuẩn hóa đơn vị (FR-408, FR-409), thuốc.
    - Bảo mật / quyền riêng tư / pháp lý: xác thực, phân quyền, audit, đồng ý, xác minh liên kết, break-glass.
    - Toàn vẹn dữ liệu.
-   - Quyết định đã chốt 2026-12-22: AI OCR (FR-401…FR-407) và video (FR-1301…FR-1304) là Must.
+   - Quyết định đã chốt 2026-12-22: AI OCR (FR-401…FR-407) là Must. Video (FR-1301…FR-1304) không còn thuộc nhóm này: chủ dự án chuyển sang Should ngày 2026-12-24 (OQ-107).
    - Có liên kết trong HAZARD-LOG mà FR là biện pháp kiểm soát.
 2. **Ứng viên hạ**: tiện ích, báo cáo/xuất, tiện ích quản trị, nội dung dinh dưỡng/giáo dục, lối vào trùng lặp, app nhân viên ngoài FR-1702, thông báo phụ, quy ước kỹ thuật nội bộ — khi không có hazard và không có yêu cầu pháp lý.
 3. FR có hazard do chính tính năng tạo ra (vd. FR-208 → HZ-11, HZ-15) được phép hạ: không làm thì hazard không phát sinh; nếu làm thì biện pháp kiểm soát vẫn bắt buộc.
@@ -82,9 +82,9 @@ Hạ 18 FR: FR-107, FR-108, FR-208, FR-502, FR-506, FR-602, FR-603, FR-702, FR-8
 | FR-504 | Quên thuốc chống thải ghép = Nguy hiểm | Must | Must | Có hazard; luật triage an toàn. | lõi M2–M5 |
 | FR-505 | Cân nặng/chiều cao theo ngày | Must | Must | Có hazard HZ-26; ảnh hưởng PELD. | lõi M2–M5 |
 | FR-506 | Ghi nhận ăn uống/dinh dưỡng | Must | **Should** | Nội dung dinh dưỡng, không hazard, không yêu cầu pháp lý. | lõi M2–M5 |
-| FR-601 | Quản lý lịch hẹn | Must | Must | Video (Must) cấp token theo lịch hẹn. | lõi M2–M5 |
+| FR-601 | Quản lý lịch hẹn | Must | Must | Video (Should) cấp token theo lịch hẹn. | lõi M2–M5 |
 | FR-602 | Người bệnh tự đặt lịch video từ app | Must | **Should** | Nhân viên vẫn tạo lịch qua FR-601; tự đặt là tiện ích. | lõi M2–M5 |
-| FR-603 | Phòng khám video bản demo (P0) | Must | **Could** | Mô tả trạng thái prototype; bị thay bởi FR-1301 (P1). | M4 |
+| FR-603 | Phòng khám video bản demo (P0) | Should | **Could** | Mô tả trạng thái prototype; bị thay bởi FR-1301 (P1). | M4 |
 | FR-701 | Tin nhắn hai chiều theo bệnh nhân | Must | Must | Kênh trao đổi lõi BR-56; có hazard HZ-27/41 cần kiểm soát. | lõi M2–M5 |
 | FR-702 | Nhiều người cùng một phía luồng | Must | **Should** | Tinh chỉnh luồng tin nhắn; V1 chạy được với một người gửi mỗi phía. | lõi M2–M5 |
 | FR-703 | Hộp thư web + tab Tin nhắn app | Must | Must | Giao diện tối thiểu cho FR-701. | lõi M2–M5 |
@@ -121,10 +121,10 @@ Hạ 18 FR: FR-107, FR-108, FR-208, FR-502, FR-506, FR-602, FR-603, FR-702, FR-8
 | FR-1206 | Kênh dự phòng SMS/Zalo | Should (→ Must khi chốt SMS) | Should (→ Must khi chốt SMS) | Đã là Should (→ Must khi chốt SMS); giữ nguyên. | M5 |
 | FR-1207 | Ack + leo thang cảnh báo | Must | Must | Cảnh báo nguy hiểm — an toàn người bệnh. | M5 |
 | FR-1208 | Báo gia đình đổi thuốc/đã xem | Should | Should | Đã là Should; giữ nguyên. | M5 |
-| FR-1301 | Video LiveKit self-host (P1) | Must (P1) | Must (P1) | Video giữ Must theo quyết định 2026-12-22. | M4 |
-| FR-1302 | Token phòng theo lịch hẹn | Must | Must | Video Must; bảo mật + audit. | M4 |
-| FR-1303 | E2EE cuộc gọi | Must | Must | Video Must; quyền riêng tư. | M4 |
-| FR-1304 | Lộ trình video P0→P1→P2 | Must (P1) / Won't (P2) | Must (P1) / Won't (P2) | Video Must (P1); P2 giữ Won't. | M4 |
+| FR-1301 | Video LiveKit self-host (P1) | Should (P1) | Should (P1) | Chưa quyết định có làm video hay không (OQ-107). | M4 |
+| FR-1302 | Token phòng theo lịch hẹn | Should | Should | Theo FR-1301; nếu làm video thì bắt buộc (bảo mật + audit). | M4 |
+| FR-1303 | E2EE cuộc gọi | Should | Should | Theo FR-1301; nếu làm video thì bắt buộc (quyền riêng tư). | M4 |
+| FR-1304 | Lộ trình video P0→P1→P2 | Should (P1) / Won't (P2) | Should (P1) / Won't (P2) | Theo FR-1301; P2 giữ Won't. | M4 |
 | FR-1401 | Package contracts (zod) là nguồn chân lý | Must | **Should** | Quy ước kỹ thuật nội bộ, kiểm soát bằng ADR + DoD, không phải nghiệp vụ. | M1 |
 | FR-1402 | OpenAPI sinh từ zod | Must | **Should** | Tài liệu API sinh tự động; tiện ích kỹ thuật. | M1 |
 | FR-1403 | Validate mọi request | Must | Must | Kiểm tra đầu vào tại ranh giới tin cậy — bảo mật. | M1 |

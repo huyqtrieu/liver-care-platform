@@ -4,7 +4,7 @@
 **Đơn vị:** Khoa Gan mật tụy & Ghép gan – Bệnh viện Nhi Đồng 2 (Việt Nam)
 **Đối tượng:** trẻ em < 12 tuổi (PELD) và người bệnh ≥ 12 tuổi (MELD 3.0)
 **Chuẩn tài liệu:** IEEE 830-1998 — mô tả **sản phẩm đích V1**
-**Phiên bản:** 2.16
+**Phiên bản:** 2.17
 **Ngày:** 2026-12-24
 **Trạng thái:** Chờ phê duyệt
 
@@ -19,7 +19,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Đặc tả Yêu cầu Phần mềm (SRS) — Liver Care Platform |
-| Phiên bản | 2.16 |
+| Phiên bản | 2.17 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm phân tích nghiệp vụ |
 | Trạng thái | Chờ phê duyệt |
@@ -48,6 +48,7 @@
 | 2.14 | 2026-12-24 | Nhóm phân tích nghiệp vụ | AF-06 (audit 2026-12-24): FR-1004 thêm câu về gửi lại liên kết đã gửi mà chưa dùng (SMS lỗi hoặc hết hạn), giới hạn như OTP ở FR-1005 (60 giây, 5 lần/giờ) — đề xuất, chờ PO. |
 | 2.15 | 2026-12-24 | Nhóm phân tích nghiệp vụ | Audit code M4: FR-1302 ghi token break-glass không sống quá thời hạn grant — đề xuất, chờ PO (OQ-090). |
 | 2.16 | 2026-12-24 | Nhóm phân tích nghiệp vụ | Yêu cầu mô tả năng lực thay vì tên nhà cung cấp (ADR-019), chủ dự án duyệt thay PO 2026-12-24: FR-603, FR-1201, FR-1205, FR-1301…FR-1304 bỏ tên LiveKit, Expo, BullMQ. Mọi nền tảng video phải self-host trong nước. FR-1205 bỏ số "lô ≤ 100" vì đó là giới hạn riêng của Expo; các con số, quyền và mức ưu tiên khác giữ nguyên. Nhà cung cấp video chính thức: OQ-107. |
+| 2.17 | 2026-12-24 | Nhóm phân tích nghiệp vụ | Chủ dự án quyết định 2026-12-24 (thay PO): chưa chọn có làm video call hay không, nên FR-603 và FR-1301…FR-1304 (P1) từ Must xuống **Should**; thay quyết định 2026-12-22 giữ video ở Must. FR-603 đổi theo vì được kiểm thử theo FR-1301…FR-1304. Tiêu chí chấp nhận, quyền và mọi con số giữ nguyên. Câu hỏi có làm hay không: OQ-107. |
 
 ### 0.2 Quy ước ID
 
@@ -463,7 +464,7 @@ Route: `/doctor/patients/[id]?tab=…` (giá trị tab tiếng Việt; ngoại l
 |---|---|---|---|---|---|---|
 | FR-601 | Quản lý lịch hẹn (`Appointment`: loại `taiKham / tuVanGhep / bilan / xetNghiem`, hình thức `trucTiep / video`, trạng thái `choXacNhan / daXacNhan / hoanTat / huy`). | Vào: thông tin lịch hẹn. Xử lý: lưu + chuyển trạng thái. Ra: lịch hẹn đúng trạng thái. | 100% lịch hẹn có trạng thái rõ ràng; chuyển trạng thái theo ma trận chuyển hợp lệ (mục 4.1 — từ × đến × người thực hiện × quyền); chuyển không hợp lệ (vd. `hoanTat` → `choXacNhan`) → 409 `INVALID_TRANSITION`; mỗi lần chuyển ghi audit. | caregiver (đặt), nurse, doctor (quản lý) | Must | BR-14, BR-55, BR-62 |
 | FR-602 | Người bệnh đặt lịch khám video từ app; bác sĩ xem danh sách tại `/doctor/appointments` và phòng khám tại `/doctor/appointments/[id]`. | Vào: yêu cầu đặt lịch. Xử lý: tạo `Appointment` mode `video`. Ra: lịch xuất hiện ở `/doctor/appointments`. | Đặt từ app → trạng thái `choXacNhan`; bác sĩ xem và xác nhận → `daXacNhan`; người bệnh nhận nhắc lịch (push/cục bộ). | caregiver, nurse, doctor | Must | BR-14, BR-55, BR-62 |
-| FR-603 | Phòng khám video **chưa có nhà cung cấp WebRTC** — hiện chỉ hiện camera bác sĩ và trạng thái chờ (chưa triển khai). *(Hiện trạng prototype; bản đích V1 thay bằng phòng video 1:1 E2EE — đặc tả và kiểm thử theo FR-1301…FR-1304.)* | Vào: mở phòng khám. Xử lý: prototype chỉ hiển thị camera bác sĩ + chờ. Ra: bản đích — phòng video hoạt động. | Ở V1: phòng khám video hoạt động 1:1 E2EE, không còn trạng thái "chỉ hiện camera bác sĩ + chờ" (kiểm thử theo FR-1301…FR-1304). | caregiver, doctor, nurse | Must | BR-31, BR-32, BR-55, BR-62, BR-82 |
+| FR-603 | Phòng khám video **chưa có nhà cung cấp WebRTC** — hiện chỉ hiện camera bác sĩ và trạng thái chờ (chưa triển khai). *(Hiện trạng prototype; bản đích V1 thay bằng phòng video 1:1 E2EE — đặc tả và kiểm thử theo FR-1301…FR-1304.)* | Vào: mở phòng khám. Xử lý: prototype chỉ hiển thị camera bác sĩ + chờ. Ra: bản đích — phòng video hoạt động. | Ở V1: phòng khám video hoạt động 1:1 E2EE, không còn trạng thái "chỉ hiện camera bác sĩ + chờ" (kiểm thử theo FR-1301…FR-1304). | caregiver, doctor, nurse | Should | BR-31, BR-32, BR-55, BR-62, BR-82 |
 
 #### 3.2.7 Tin nhắn (FR-701…FR-703)
 
@@ -533,12 +534,14 @@ Route: `/doctor/patients/[id]?tab=…` (giá trị tab tiếng Việt; ngoại l
 
 #### 3.2.13 Gọi video (FR-1301…FR-1304 — bổ sung cho bản đích)
 
+> Mức **Should** vì chưa quyết định có làm video call hay không (OQ-107). Nếu làm, mọi tiêu chí chấp nhận dưới đây là bắt buộc trước khi dùng thật, gồm self-host trong nước, kiểm quyền khi cấp vé và E2EE. Nếu không làm, lịch hẹn dùng khám trực tiếp hoặc gọi điện thoại.
+
 | ID | Yêu cầu | Đầu vào / Xử lý / Đầu ra | Tiêu chí chấp nhận (testable) | Vai trò | Ưu tiên | Nguồn BR |
 |---|---|---|---|---|---|---|
-| FR-1301 | Phòng khám video chạy trên **nền tảng video self-host trong nước** (VM cloud VN — phương án A; on-prem BV — phương án B) kèm **TURN tự host**, E2EE (FR-1303): cuộc gọi 1:1 theo lịch hẹn (`roomName = "appt-{aid}"`); không ghi hình ở V1 (ghi hình là P2 — lưu MinIO/vStorage nội địa, cần đồng ý); khi nền tảng video có sự cố hoặc chưa được cấu hình → khám trực tiếp hoặc gọi điện thoại. | Vào: mở phòng khám từ lịch hẹn video. Xử lý: kết nối phòng video. Ra: cuộc gọi 1:1 hai chiều. | Cuộc gọi 1:1 hoạt động hai chiều, kể cả qua TURN tự host khi mạng chặn kết nối trực tiếp; media không đi qua hạ tầng ngoài lãnh thổ VN; phòng không còn trạng thái "chỉ hiện camera bác sĩ + chờ"; không tồn tại bản ghi ở V1. | caregiver, doctor, nurse | Must (P1) | BR-55, BR-62, BR-82 |
-| FR-1302 | Vé vào phòng (token) do **`apps/api` cấp theo lịch hẹn** với quyền `video:join` + scope + ghi audit; Next.js không tự cấp token. | Vào: yêu cầu token theo lịch hẹn. Xử lý: guard `video:join` + kiểm tra lịch đúng bệnh nhân/giờ. Ra: vé vào phòng hoặc 403. | Không có quyền `video:join` → 403; lịch hẹn không thuộc bệnh nhân → từ chối; mỗi lần cấp token ghi audit; Next.js chỉ đóng vai BFF mỏng; token TTL = **min(2 giờ, thời điểm hết cửa sổ vào phòng + 60 phút)**; token cấp theo break-glass không sống quá thời hạn grant (FR-1007; đề xuất, chờ PO — OQ-090); cửa sổ vào phòng: từ **10 phút trước** đến **60 phút sau** giờ hẹn; yêu cầu token ngoài cửa sổ → 403 `VIDEO_WINDOW_CLOSED`; reconnect trong cửa sổ vào phòng được cấp token mới; cùng tài khoản vào từ thiết bị thứ hai bị từ chối (hoặc ghi rõ cho phép — đề xuất cần duyệt). | caregiver, doctor, nurse, head | Must | BR-55, BR-62, BR-82 |
-| FR-1303 | Cuộc gọi dùng **E2EE**. Thiết kế sinh/phân phối/xoay khóa giữa người tham gia chốt theo OQ-029; tuyên bố "server chỉ thấy ciphertext" **chưa được chứng minh** cho tới khi OQ-029 được chốt. | Vào: phiên video. Xử lý: bật E2EE theo thiết kế khóa đã chốt (OQ-029) (khóa không đi qua token/metadata phòng). Ra: phiên mã hóa đầu cuối. | Phiên video cấu hình E2EE trên web và mobile; khóa media không xuất hiện trong token, metadata phòng hay log của máy chủ video; kiểm thử xác nhận server không giải mã được nội dung media. | caregiver, doctor, nurse | Must | BR-55, BR-62, BR-82 |
-| FR-1304 | **Lộ trình video**: P0 (demo hiện tại) → P1 (1:1 E2EE trên nền tảng video self-host trong nước — thuộc V1) → P2 (hội chẩn nhiều bên/ghi hình có đồng ý, bản ghi lưu MinIO/vStorage nội địa). Self-host (P3 cũ) đã gộp vào P1 từ v2.6; P2 ngoài V1. | Vào: quyết định lộ trình. Xử lý: theo giai đoạn. Ra: roadmap ghi nhận. | Roadmap ghi đúng các giai đoạn trên; P2 chỉ triển khai khi có đồng ý ghi hình riêng và lưu trữ nội địa; không có giai đoạn nào dùng dịch vụ video thuê ngoài hoặc đưa media ra ngoài lãnh thổ VN. | Khoa, CNTT | Must (P1) / Won't now (P2 cho V1) | BR-62, BR-70, BR-72, BR-82 |
+| FR-1301 | Phòng khám video chạy trên **nền tảng video self-host trong nước** (VM cloud VN — phương án A; on-prem BV — phương án B) kèm **TURN tự host**, E2EE (FR-1303): cuộc gọi 1:1 theo lịch hẹn (`roomName = "appt-{aid}"`); không ghi hình ở V1 (ghi hình là P2 — lưu MinIO/vStorage nội địa, cần đồng ý); khi nền tảng video có sự cố hoặc chưa được cấu hình → khám trực tiếp hoặc gọi điện thoại. | Vào: mở phòng khám từ lịch hẹn video. Xử lý: kết nối phòng video. Ra: cuộc gọi 1:1 hai chiều. | Cuộc gọi 1:1 hoạt động hai chiều, kể cả qua TURN tự host khi mạng chặn kết nối trực tiếp; media không đi qua hạ tầng ngoài lãnh thổ VN; phòng không còn trạng thái "chỉ hiện camera bác sĩ + chờ"; không tồn tại bản ghi ở V1. | caregiver, doctor, nurse | Should (P1) | BR-55, BR-62, BR-82 |
+| FR-1302 | Vé vào phòng (token) do **`apps/api` cấp theo lịch hẹn** với quyền `video:join` + scope + ghi audit; Next.js không tự cấp token. | Vào: yêu cầu token theo lịch hẹn. Xử lý: guard `video:join` + kiểm tra lịch đúng bệnh nhân/giờ. Ra: vé vào phòng hoặc 403. | Không có quyền `video:join` → 403; lịch hẹn không thuộc bệnh nhân → từ chối; mỗi lần cấp token ghi audit; Next.js chỉ đóng vai BFF mỏng; token TTL = **min(2 giờ, thời điểm hết cửa sổ vào phòng + 60 phút)**; token cấp theo break-glass không sống quá thời hạn grant (FR-1007; đề xuất, chờ PO — OQ-090); cửa sổ vào phòng: từ **10 phút trước** đến **60 phút sau** giờ hẹn; yêu cầu token ngoài cửa sổ → 403 `VIDEO_WINDOW_CLOSED`; reconnect trong cửa sổ vào phòng được cấp token mới; cùng tài khoản vào từ thiết bị thứ hai bị từ chối (hoặc ghi rõ cho phép — đề xuất cần duyệt). | caregiver, doctor, nurse, head | Should | BR-55, BR-62, BR-82 |
+| FR-1303 | Cuộc gọi dùng **E2EE**. Thiết kế sinh/phân phối/xoay khóa giữa người tham gia chốt theo OQ-029; tuyên bố "server chỉ thấy ciphertext" **chưa được chứng minh** cho tới khi OQ-029 được chốt. | Vào: phiên video. Xử lý: bật E2EE theo thiết kế khóa đã chốt (OQ-029) (khóa không đi qua token/metadata phòng). Ra: phiên mã hóa đầu cuối. | Phiên video cấu hình E2EE trên web và mobile; khóa media không xuất hiện trong token, metadata phòng hay log của máy chủ video; kiểm thử xác nhận server không giải mã được nội dung media. | caregiver, doctor, nurse | Should | BR-55, BR-62, BR-82 |
+| FR-1304 | **Lộ trình video**: P0 (demo hiện tại) → P1 (1:1 E2EE trên nền tảng video self-host trong nước — thuộc V1) → P2 (hội chẩn nhiều bên/ghi hình có đồng ý, bản ghi lưu MinIO/vStorage nội địa). Self-host (P3 cũ) đã gộp vào P1 từ v2.6; P2 ngoài V1. | Vào: quyết định lộ trình. Xử lý: theo giai đoạn. Ra: roadmap ghi nhận. | Roadmap ghi đúng các giai đoạn trên; P2 chỉ triển khai khi có đồng ý ghi hình riêng và lưu trữ nội địa; không có giai đoạn nào dùng dịch vụ video thuê ngoài hoặc đưa media ra ngoài lãnh thổ VN. | Khoa, CNTT | Should (P1) / Won't now (P2 cho V1) | BR-62, BR-70, BR-72, BR-82 |
 
 #### 3.2.14 Hợp đồng API & nền tảng (FR-1401…FR-1406 — bổ sung cho bản đích)
 
