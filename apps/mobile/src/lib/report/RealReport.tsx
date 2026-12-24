@@ -399,7 +399,9 @@ function Result({
     noted: 'Đã ghi nhận',
     safety: report
       ? 'Đã gửi, chưa phân loại được mức độ'
-      : { sending: 'Đang gửi', notStored: 'Chưa gửi được', unknown: 'Máy chủ chưa trả lời', stored: '' }[state],
+      : { sending: sendStateText.sending, notStored: 'Chưa gửi được', unknown: 'Máy chủ chưa trả lời', stored: '' }[
+          state
+        ],
   }[guidance]
   return (
     <>
@@ -411,10 +413,8 @@ function Result({
           <Body small muted>
             {receiptText(report, when)}
           </Body>
-        ) : state === 'sending' ? (
-          <Body muted>{sendStateText.sending}</Body>
         ) : (
-          <Notice text={sendStateText[state]} />
+          state !== 'sending' && <Notice text={sendStateText[state]} />
         )}
       </YStack>
       {guidance === 'safety' && <SafetyCard emergencyHref={emergencyHref} />}

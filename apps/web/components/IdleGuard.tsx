@@ -194,7 +194,8 @@ export function IdleGuard({
             busy={busy}
             onUnlock={unlock}
             onSignOut={() => signOut(router)}
-            demo={showDemo ? demo : undefined}
+            // The hint is the mock's code; against the real API it opens nothing.
+            demo={showDemo && !REAL_AUTH ? demo : undefined}
           />
         </YStack>
       )}
