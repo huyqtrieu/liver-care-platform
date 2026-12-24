@@ -114,6 +114,27 @@ test('two relays in parallel never enqueue the same row twice (FOR UPDATE SKIP L
   assert.equal(new Set(ids).size, 40)
 })
 
+test('a relay stuck on a dead Valkey lets its rows go: another one publishes them, nothing crashes (M5-R3, HZ-52)', async () => {
+  const e = event()
+  await db.transaction((tx) => publish(tx, sampleEvent, e))
+  let free
+  const dead = { add: () => new Promise((resolve) => (free = resolve)) }
+  const stuck = relayOnce(db, () => [{ consumer: 'notify', sink: dead }], 100, 300)
+  stuck.catch(() => {})
+  await waitFor(() => free)
+  const sink = memorySink()
+  const second = () => relayOnce(db, () => [{ consumer: 'notify', sink }])
+  await second()
+  assert.ok(!sink.calls.some((c) => c.id === e.id), 'still locked')
+  await waitFor(async () => {
+    await second()
+    return sink.calls.some((c) => c.id === e.id)
+  })
+  free()
+  await assert.rejects(stuck)
+  assert.ok((await outboxRow(e.id)).published_at)
+})
+
 test('a broken row is quarantined and the rows after it are still published (HZ-50)', async () => {
   const broken = event()
   const after = event()
