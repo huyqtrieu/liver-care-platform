@@ -6,13 +6,14 @@ import { after, before, test } from 'node:test'
 import { errorEnvelopeSchema, extractionResultSchema, MAX_UPLOAD_BYTES } from '@liver-care/contracts'
 import { type Env, loadEnv } from '../src/env.ts'
 import { MOCK_ADAPTER_VERSION, mockOcrAdapter } from '../src/mock-ocr.adapter.ts'
+import type { OcrProvider } from '../src/ocr-provider.ts'
 import { createExtractorServer } from '../src/server.ts'
 
 const TOKEN = 'test-only-ai-extractor-token-0123456789'
 const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46])
 
-const start = async (env: Env) => {
-  const server = createExtractorServer(env, mockOcrAdapter)
+const start = async (env: Env, provider: OcrProvider | null = mockOcrAdapter) => {
+  const server = createExtractorServer(env, provider)
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
   return { server, base: `http://127.0.0.1:${(server.address() as AddressInfo).port}` }
 }
@@ -61,6 +62,26 @@ test('missing or wrong token: 401 AUTH_REQUIRED', async () => {
 
 test('flag off: 503 SERVICE_UNAVAILABLE even with the right token', async () => {
   await expectError(await post(off.base, { token: TOKEN }), 503, 'SERVICE_UNAVAILABLE')
+})
+
+test('no OCR provider: 503 and health off even with the flag on (ADR-019)', async () => {
+  const none = await start(loadEnv({ AI_EXTRACTOR_TOKEN: TOKEN, AI_EXTRACTOR_ENABLED: 'true' }), null)
+  try {
+    await expectError(await post(none.base, { token: TOKEN }), 503, 'SERVICE_UNAVAILABLE')
+    assert.deepEqual(await (await fetch(`${none.base}/health`)).json(), { enabled: false })
+  } finally {
+    none.server.close()
+  }
+})
+
+test('OCR_PROVIDER: unset or empty = none; mock refused in production; unknown refused', () => {
+  const env = { AI_EXTRACTOR_TOKEN: TOKEN }
+  assert.equal(loadEnv(env).OCR_PROVIDER, undefined)
+  assert.equal(loadEnv({ ...env, OCR_PROVIDER: '' }).OCR_PROVIDER, undefined)
+  assert.equal(loadEnv({ ...env, OCR_PROVIDER: 'mock' }).OCR_PROVIDER, 'mock')
+  assert.throws(() => loadEnv({ ...env, OCR_PROVIDER: 'mock', NODE_ENV: 'production' }), /OCR_PROVIDER/)
+  assert.doesNotThrow(() => loadEnv({ ...env, NODE_ENV: 'production' }))
+  assert.throws(() => loadEnv({ ...env, OCR_PROVIDER: 'other' }), /OCR_PROVIDER/)
 })
 
 test('health needs no token and reports the flag', async () => {

@@ -276,6 +276,35 @@ test('summary: overdue survives a longer T, a clock that stopped shows as stalle
   assert.deepEqual(await summary(START + T + 1), { overdue: 1, stalled: 0, rotaCoversNow: true })
 })
 
+test('the lock of a sweep on a dead machine ends by itself, on this transaction only (M5-R3, HZ-52)', async () => {
+  await policy()
+  const id = await raise()
+  const timeout = async (tx) => (await tx.execute('SHOW idle_in_transaction_session_timeout')).rows[0]
+  let inside
+  const spy = {
+    ...audit,
+    record: async (tx, entry) => {
+      inside = await timeout(tx)
+      return audit.record(tx, entry)
+    },
+  }
+  await sweepAlerts(db, spy, new Date(START + T))
+  assert.equal((await row(id)).level, 2)
+  assert.deepEqual(inside, { idle_in_transaction_session_timeout: '1min' })
+  assert.deepEqual(await timeout(db), { idle_in_transaction_session_timeout: '0' })
+})
+
+test('PostgreSQL ends a connection in use: that work fails, the process and the pool go on (M5-R3)', async () => {
+  const work = db.transaction(async (tx) => {
+    const { rows } = await tx.execute('SELECT pg_backend_pid() AS pid')
+    await owner.$client.query('SELECT pg_terminate_backend($1)', [rows[0].pid])
+    await sleep(200)
+    await tx.execute('SELECT 1')
+  })
+  await assert.rejects(work)
+  assert.equal((await q('SELECT 1 AS n'))[0].n, 1)
+})
+
 test('one alert that cannot be moved does not hold up the next', async () => {
   await policy()
   const broken = await raise(START - 1)
@@ -355,7 +384,7 @@ test('the worker without Valkey escalates at once, and goes on while its relay h
     // M5-L11: the sweep reports itself; the queue loop cannot reach Valkey, and its missing beat is the alarm.
     const beats = await q('SELECT name FROM worker_heartbeats ORDER BY name')
     assert.deepEqual(
-      beats.map((b) => b.name),
+      beats.map((b) => b.name.split('@')[0]),
       ['alerts.sweep', 'notifications'],
     )
   } finally {

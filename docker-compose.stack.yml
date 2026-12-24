@@ -80,6 +80,8 @@ services:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     image: liver-care-stack/api
     command: ["node", "dist/worker.js"]
+    # Two, as in production (HZ-52): stop one and danger alerts still escalate.
+    scale: 2
     environment: *api-env
     healthcheck: { disable: true }
     restart: unless-stopped

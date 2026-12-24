@@ -12,7 +12,6 @@ import { afterAll, beforeAll, describe, inject, test } from 'vitest'
 const require = createRequire(import.meta.url)
 require('reflect-metadata')
 const { NestFactory } = require('@nestjs/core')
-const Redis = require('ioredis')
 const { documentExtractionSchema, errorEnvelopeSchema, medicalDocumentSchema } = require('@liver-care/contracts')
 
 const LIMIT = 30
@@ -23,7 +22,7 @@ let offApp
 let url
 let offUrl
 let db
-let redis
+let store
 let tokenService
 let takeExtractSlot
 let teamA
@@ -110,11 +109,11 @@ const insertRead = async (documentId) => {
 const requestedEvents = (id) =>
   q("SELECT envelope FROM outbox WHERE type = 'lab.extractRequested.v1' AND envelope->>'aggregateId' = $1", [id])
 const aiOf = async (id) => (await q('SELECT ai FROM medical_documents WHERE id = $1', [id]))[0].ai
-/** `n` accepted requests of `staffId` already in its Valkey window, spread over the last 50 minutes. */
+/** `n` accepted requests of `staffId` already in its key store window, spread over the last 50 minutes. */
 const seedWindow = async (staffId, n) => {
   const now = Date.now()
-  const args = Array.from({ length: n }, (_, i) => [now - 50 * 60_000 + i * 1000, `seed-${i}`]).flat()
-  await redis.zadd(`labs:ai-extract:${staffId}`, ...args)
+  for (let i = 0; i < n; i++)
+    await store.addTime(`labs:ai-extract:${staffId}`, now - 50 * 60_000 + i * 1000, now - HOUR, HOUR)
 }
 /** Audit rows as accepted requests leave them, `minutesAgo` old. */
 const seedAudit = (actorKind, actorId, n, minutesAgo) =>
@@ -130,7 +129,7 @@ beforeAll(async () => {
   const { AppModule } = require('../../dist/app.module.js')
   const { configureApp } = require('../../dist/app.setup.js')
   const { DB } = require('../../dist/platform/db.js')
-  const { REDIS } = require('../../dist/platform/redis.js')
+  const { KEY_STORE } = require('../../dist/platform/key-store.js')
   const { TokenService } = require('../../dist/modules/identity/index.js')
   ;({ takeExtractSlot } = require('../../dist/modules/labs/extract-limit.js'))
   // AI reading off: AI_EXTRACTOR_URL unset.
@@ -143,7 +142,7 @@ beforeAll(async () => {
   await app.listen(0, '127.0.0.1')
   url = await app.getUrl()
   db = app.get(DB)
-  redis = app.get(REDIS)
+  store = app.get(KEY_STORE)
   tokenService = app.get(TokenService)
   ;[{ id: teamA }] = await q("INSERT INTO care_teams (name) VALUES ('Nhóm M3.8') RETURNING id")
   patientA = await insertPatient(teamA)
@@ -266,7 +265,7 @@ describe('gate chain in order (FR-407, exit criterion b)', () => {
 })
 
 describe('rate limit (FR-407, D14)', () => {
-  test('Valkey window: the 30th request passes, the 31st in 60 minutes → 429 RATE_LIMITED + retryAfter', async () => {
+  test('window: the 30th request passes, the 31st in 60 minutes → 429 RATE_LIMITED + retryAfter', async () => {
     const user = await staffUser('nurse', teamA)
     await seedWindow(user.id, LIMIT - 1)
     const ok = await extract(user.token, await insertDocument(patientA))
@@ -280,7 +279,7 @@ describe('rate limit (FR-407, D14)', () => {
     assert.equal(await aiOf(id), 'none')
     assert.deepEqual(await requestedEvents(id), [])
     // A refused request takes no slot; another user has their own window.
-    assert.equal(await redis.zcard(`labs:ai-extract:${user.id}`), LIMIT)
+    assert.equal((await store.timesSince(`labs:ai-extract:${user.id}`, Date.now() - HOUR)).length, LIMIT)
     assert.equal((await extract(await staff('nurse', teamA), id)).status, 202)
   })
 
@@ -293,8 +292,8 @@ describe('rate limit (FR-407, D14)', () => {
   })
 
   test('Valkey down → PostgreSQL counts the audit rows; system jobs and old rows do not count', async () => {
-    const dead = new Redis('redis://127.0.0.1:1', { lazyConnect: true })
-    dead.on('error', () => {})
+    const { createKeyStore } = require('../../dist/platform/key-store.js')
+    const dead = createKeyStore({ KEY_STORE_BACKEND: 'valkey', REDIS_URL: 'redis://127.0.0.1:1' })
     try {
       const staffId = randomUUID()
       await seedAudit('system', null, 40, 5)
@@ -308,7 +307,7 @@ describe('rate limit (FR-407, D14)', () => {
       // Oldest counted row is 30 minutes old.
       assert.ok(Math.abs(shut.retryAfterMs - HOUR / 2) < 5000, String(shut.retryAfterMs))
     } finally {
-      dead.disconnect()
+      await dead.close()
     }
   })
 })

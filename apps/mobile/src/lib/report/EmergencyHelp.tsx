@@ -1,6 +1,7 @@
 import { contacts, emergencySigns } from '@liver-care/core'
 import { Body, Btn, Caption, Heading, SeverityTag, Surface } from '@liver-care/ui'
 import { type Href, router } from 'expo-router'
+import type { ReactNode } from 'react'
 import { Linking } from 'react-native'
 import { XStack, YStack } from 'tamagui'
 import { Page } from '@/lib/Page'
@@ -25,9 +26,10 @@ const Signs = ({ list }: { list: string[] }) => (
 )
 
 /** Shown whenever the app has no severity from the server to go by. */
-export function SafetyCard({ emergencyHref }: { emergencyHref: Href }) {
+export function SafetyCard({ emergencyHref, children }: { emergencyHref: Href; children?: ReactNode }) {
   return (
     <Surface padding={16} gap={12} borderColor="$danger" backgroundColor="$dangerSoft">
+      {children}
       <Body strong>Có một trong các dấu hiệu này thì gọi {contacts.emergency} ngay:</Body>
       <Signs list={emergencySigns.danger} />
       <CallEmergency />

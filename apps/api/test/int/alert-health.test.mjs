@@ -14,9 +14,18 @@ const require = createRequire(import.meta.url)
 const { drizzle } = require('drizzle-orm/node-postgres')
 const { createDb } = require('../../dist/platform/db.js')
 const { alertHealth } = require('../../dist/ops/alert-health.js')
+const { AlertMonitor, alertPathProblems } = require('../../dist/ops/alert-monitor.js')
 const { missingForReporting } = require('../../dist/ops/alert-predeploy.js')
 
-const LIMITS = { heartbeatSec: 60, lateSec: 120, outboxSec: 300 }
+const LIMITS = { heartbeatSec: 60, lateSec: 120, outboxSec: 300, workers: 1 }
+const ENV = {
+  NODE_ENV: 'test',
+  SYMPTOM_REPORTING_ENABLED: true,
+  ALERT_HEALTH_HEARTBEAT_SEC: 60,
+  ALERT_HEALTH_LATE_SEC: 120,
+  ALERT_HEALTH_OUTBOX_SEC: 300,
+  ALERT_HEALTH_WORKERS: 1,
+}
 const NAME = 'Bé Giám Sát Tổng Hợp'
 let owner
 let client
@@ -40,7 +49,8 @@ const alert = async (escalateAt, exhaustedAt = null) => {
   )
   return reportId
 }
-const problems = async () => (await alertHealth(db, now, LIMITS)).problems
+const problems = async (limits = {}) => (await alertHealth(db, now, { ...LIMITS, ...limits })).problems
+const path = (env = {}) => alertPathProblems(db, { ...ENV, ...env }, now)
 
 beforeAll(() => {
   owner = createDb(inject('migrationUrl'))
@@ -71,6 +81,7 @@ beforeEach(async () => {
     [nurse],
   )
   await q('UPDATE outbox SET published_at = now(), quarantined_at = null')
+  await q('DELETE FROM worker_heartbeats')
   await beat('alerts.sweep', 5)
   await beat('queues', 5, 0)
   await beat('notifications', 5)
@@ -138,6 +149,83 @@ test('each other condition of D-30 on its own', async () => {
   }, ['notifications:late'])
 })
 
+test('two workers: one dead is seen, a restarted or replaced one is not counted twice (M5-R3, HZ-52)', async () => {
+  const both = async (host, sec) => {
+    await beat(`alerts.sweep@${host}`, sec)
+    await beat(`queues@${host}`, sec, 0)
+  }
+  // The rows of beforeEach are those of a worker replaced long ago.
+  await beat('alerts.sweep', 3600)
+  await beat('queues', 3600, 4)
+  await both('a', 5)
+  await both('b', 5)
+  assert.deepEqual(await problems({ workers: 2 }), [])
+  await both('b', 61)
+  assert.deepEqual(await problems({ workers: 2 }), ['workers:few'])
+  assert.deepEqual(await problems(), [], 'what is left of a replaced worker is no alarm')
+  await both('b', 0)
+  assert.deepEqual(await problems({ workers: 2 }), [])
+  await both('a', 61)
+  await both('b', 61)
+  assert.deepEqual(await problems({ workers: 2 }), ['silent:alerts.sweep', 'silent:queues'])
+})
+
+test('during an update a worker from before M5-R3 counts too', async () => {
+  await beat('alerts.sweep@new', 5)
+  assert.deepEqual(await problems({ workers: 2 }), [])
+})
+
+test('monitoring hears of a broken alert path, never of alerts nobody answered (M5-R4; NFR-061, FR-1207)', async () => {
+  await q(
+    `INSERT INTO escalation_policies (version, chain, ack_timeout_min, rota, loaded_by, reason)
+     SELECT coalesce(max(version), 0) + 1, '["team"]', 7, '[]', $1, 'Thử tổng hợp' FROM escalation_policies`,
+    [nurse],
+  )
+  assert.deepEqual(await path(), [])
+  // Clinical, or red for days: none of it may hide a worker that dies later.
+  await alert(ago(500), now)
+  await beat('queues', 5, 2)
+  const id = await insertReport(q, patient)
+  await q('UPDATE symptom_reports SET severity = null, ruleset_version = null WHERE id = $1', [id])
+  assert.deepEqual(await path(), [])
+  await beat('alerts.sweep', 61)
+  assert.deepEqual(await path(), ['silent:alerts.sweep'])
+  await beat('alerts.sweep', 5)
+  assert.deepEqual(await path({ ALERT_HEALTH_WORKERS: 2 }), ['workers:few'])
+  await alert(ago(121))
+  assert.deepEqual(await path(), ['alerts:stuck'])
+})
+
+test('monitoring hears of a missing policy or rule set before the first danger report, once families can report', async () => {
+  await q('DELETE FROM escalation_policies')
+  assert.deepEqual(await path(), ['policy:missing'])
+  assert.deepEqual(await path({ NODE_ENV: 'production' }), ['policy:missing', 'ruleset:missing'])
+  assert.deepEqual(await path({ NODE_ENV: 'production', SYMPTOM_REPORTING_ENABLED: undefined }), [])
+  assert.deepEqual(await path({ ALERT_HEALTH_WORKERS: undefined }), ['limits:missing'])
+})
+
+test('a hung database: an answer within 5 s, one check for all who ask, and it works again afterwards (M5-R4)', async () => {
+  const monitor = new AlertMonitor({ ...ENV, DATABASE_URL: inject('databaseUrl') })
+  const locker = await owner.$client.connect()
+  // The transaction of beforeEach wrote heartbeats, so it would keep the lock below waiting.
+  await q('ROLLBACK')
+  try {
+    await locker.query('BEGIN')
+    await locker.query('LOCK TABLE worker_heartbeats IN ACCESS EXCLUSIVE MODE')
+    const start = Date.now()
+    const answers = Array.from({ length: 30 }, () => monitor.ok())
+    assert.equal(new Set(answers).size, 1)
+    assert.equal(await answers[0], false)
+    assert.ok(Date.now() - start < 5000)
+    await locker.query('ROLLBACK')
+    assert.equal(await monitor.ok(), false, 'the answer is kept for 10 s')
+    assert.equal((await monitor.db.$client.query('SELECT 1 AS n')).rows[0].n, 1)
+  } finally {
+    locker.release(true)
+    await monitor.onApplicationShutdown()
+  }
+}, 15_000)
+
 test('the answer names no patient, no report and no symptom', async () => {
   const reportId = await alert(ago(500))
   const text = JSON.stringify(await alertHealth(db, now, LIMITS))
@@ -145,14 +233,10 @@ test('the answer names no patient, no report and no symptom', async () => {
 })
 
 test('before the deployment: policy, signed rule set, real phone, staff apps', async () => {
-  const ready = { reportingOpen: true, staffAppsDeployed: true, phone: '028 3829 5723' }
+  const ready = { reportingOpen: true, staffAppsDeployed: true, phone: '028 3829 5723', familyWaitApproved: true }
   await q('DELETE FROM escalation_policies')
-  assert.deepEqual(await missingForReporting(db, { ...ready, staffAppsDeployed: false, phone: '028 0000 0000' }), [
-    'policy',
-    'ruleset',
-    'phone',
-    'staffApps',
-  ])
+  const nothing = { ...ready, staffAppsDeployed: false, phone: '028 0000 0000', familyWaitApproved: false }
+  assert.deepEqual(await missingForReporting(db, nothing), ['policy', 'ruleset', 'phone', 'familyWait', 'staffApps'])
   await q(
     `INSERT INTO escalation_policies (version, chain, ack_timeout_min, rota, loaded_by, reason)
      VALUES (1, '["team"]', 7, '[]', $1, 'Thử tổng hợp')`,

@@ -60,10 +60,10 @@ const readBody = async (req: IncomingMessage): Promise<Uint8Array | Reply> => {
   return new Uint8Array(Buffer.concat(chunks))
 }
 
-const extract = async (req: IncomingMessage, url: URL, env: Env, provider: OcrProvider): Promise<Reply> => {
+const extract = async (req: IncomingMessage, url: URL, env: Env, provider: OcrProvider | null): Promise<Reply> => {
   if (!tokenMatches(req.headers.authorization, env.AI_EXTRACTOR_TOKEN))
     return fail(401, 'AUTH_REQUIRED', 'Invalid service token')
-  if (!env.AI_EXTRACTOR_ENABLED) return fail(503, 'SERVICE_UNAVAILABLE', 'AI extraction is turned off')
+  if (!env.AI_EXTRACTOR_ENABLED || !provider) return fail(503, 'SERVICE_UNAVAILABLE', 'AI extraction is turned off')
   const kind = docKindSchema.safeParse(url.searchParams.get('kind'))
   if (!kind.success) return fail(400, 'VALIDATION_FAILED', 'Unknown kind')
   const mimeType = uploadMimeSchema.safeParse(req.headers['content-type']?.split(';')[0]?.trim())
@@ -76,14 +76,15 @@ const extract = async (req: IncomingMessage, url: URL, env: Env, provider: OcrPr
   }
 }
 
-const route = (req: IncomingMessage, url: URL, env: Env, provider: OcrProvider): Reply | Promise<Reply> => {
+const route = (req: IncomingMessage, url: URL, env: Env, provider: OcrProvider | null): Reply | Promise<Reply> => {
   if (req.method === 'GET' && url.pathname === '/health')
-    return { status: 200, body: { enabled: env.AI_EXTRACTOR_ENABLED } }
+    return { status: 200, body: { enabled: env.AI_EXTRACTOR_ENABLED && provider !== null } }
   if (req.method === 'POST' && url.pathname === '/extract') return extract(req, url, env, provider)
   return fail(404, 'NOT_FOUND', 'Not found')
 }
 
-export function createExtractorServer(env: Env, provider: OcrProvider): Server {
+/** `provider` null = no OCR configured: same answers as with the flag off. */
+export function createExtractorServer(env: Env, provider: OcrProvider | null): Server {
   return createServer(async (req, res) => {
     let reply: Reply
     try {

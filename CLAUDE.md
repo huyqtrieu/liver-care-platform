@@ -30,6 +30,8 @@ Liver-transplant outpatient follow-up platform (Bệnh viện Nhi Đồng 2). pn
 - No real patient data anywhere outside production; never read or commit `client-docs/`. `.claude/settings.json` denies reading it;
   `.dockerignore` keeps it out of images.
 - No external data egress beyond the allowlist in DEPLOYMENT (no foreign AI APIs; OCR is the hospital's internal server).
+- Vendor SDKs, names, error codes and timings live only in adapters (`apps/api/src/platform/`, `apps/ai-extractor`), never in modules, contracts or
+  core (ADR-019). `pnpm lint` checks names against `scripts/vendor-baseline.json`; its numbers only go down.
 - Docs are Vietnamese; when editing a versioned doc, bump its version and add a history row.
 - Local only, never commit (all gitignored): `client-docs/`, `.env*`, `.mcp.json` (copy `.mcp.example.json`),
   `reports/` (design-review PDF/HTML), agent tooling (`.agents/`, `.claude/agents/`, `.claude/skills/`,

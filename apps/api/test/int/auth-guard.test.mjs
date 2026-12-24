@@ -17,6 +17,8 @@ const { errorEnvelopeSchema } = require('@liver-care/contracts')
 // FR-1006: the only routes reachable without a token.
 const PUBLIC_ROUTES = [
   '/health',
+  // M5-R4: for the hospital's monitoring; the WAF lets only its address in (FR-1006, NFR-061).
+  '/health/alerts',
   '/v1/auth/staff/login',
   '/v1/auth/staff/mfa',
   '/v1/auth/refresh',
@@ -179,7 +181,7 @@ test('every route is @Public, @RequirePerm or @Authenticated; public, authentica
         if (path === undefined) continue
         const full = `/${[base, path].filter((p) => p && p !== '/').join('/')}`
         routes.push({
-          path: full === '/health' ? full : `/v1${full}`,
+          path: full.startsWith('/health') ? full : `/v1${full}`,
           isPublic: Reflect.getMetadata('isPublic', handler) ?? Reflect.getMetadata('isPublic', metatype),
           perm: Reflect.getMetadata('requirePerm', handler) ?? Reflect.getMetadata('requirePerm', metatype),
           authenticated:

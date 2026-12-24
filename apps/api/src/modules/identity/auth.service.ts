@@ -3,13 +3,12 @@ import type { MfaChallenge, StaffLoginBody } from '@liver-care/contracts'
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common'
 import { hash, verify } from '@node-rs/argon2'
 import { eq } from 'drizzle-orm'
-import type Redis from 'ioredis'
 import { AUDIT, type Audit } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
-import { REDIS } from '../../platform/redis'
+import { KEY_STORE, type KeyStore } from '../../platform/key-store'
 import { isLocked, LockoutService } from './lockout'
 import { staffUsers } from './schema'
 
@@ -31,7 +30,7 @@ export class AuthService {
 
   constructor(
     @Inject(DB) private readonly db: Db,
-    @Inject(REDIS) private readonly redis: Redis,
+    @Inject(KEY_STORE) private readonly store: KeyStore,
     @Inject(AUDIT) private readonly audit: Audit,
     @Inject(FIELD_CRYPTO) private readonly crypto: FieldCrypto,
     @Inject(ENV) private readonly env: Env,
@@ -73,11 +72,10 @@ export class AuthService {
     const token = randomBytes(32).toString('base64url')
     const expiresAt = new Date(now.getTime() + this.env.MFA_CHALLENGE_TTL_SEC * 1000).toISOString()
     const state: ChallengeState = { staffId: user.id, expiresAt }
-    await this.redis.set(
+    await this.store.set(
       challengeKey(this.crypto.hashToken(token)),
       JSON.stringify(state),
-      'EX',
-      this.env.MFA_CHALLENGE_TTL_SEC,
+      this.env.MFA_CHALLENGE_TTL_SEC * 1000,
     )
     await this.audit.record(this.db, { actor, category: 'auth', action: 'auth.login', outcome: 'ok' })
     return { challengeToken: token, expiresAt }
@@ -85,7 +83,7 @@ export class AuthService {
 
   /** The challenge behind `token` while it is still valid at `clock.now()`, else null (expired or unknown). */
   async challenge(token: string): Promise<ChallengeState | null> {
-    const raw = await this.redis.get(challengeKey(this.crypto.hashToken(token)))
+    const raw = await this.store.get(challengeKey(this.crypto.hashToken(token)))
     if (!raw) return null
     const state = JSON.parse(raw) as ChallengeState
     return new Date(state.expiresAt) > clock.now() ? state : null

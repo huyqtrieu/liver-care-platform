@@ -1,6 +1,7 @@
 import { type MyRecords, myRecordParamsSchema, myRecordsSchema, recordConsentBodySchema } from '@liver-care/contracts'
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Req } from '@nestjs/common'
+import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Req } from '@nestjs/common'
 import { createZodDto, ZodSerializerDto } from 'nestjs-zod'
+import { auditThisView } from '../../common/passive-views'
 import { RequirePerm } from '../../common/require-perm.decorator'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { DB, type Db } from '../../platform/db'
@@ -23,7 +24,7 @@ export class MyRecordsController {
   @RequirePerm('record:read')
   @Get('records')
   @ZodSerializerDto(myRecordsSchema)
-  async list(@Req() { user }: AuthedRequest): Promise<MyRecords> {
+  async list(@Req() { user, dbNow }: AuthedRequest, @Headers('x-activity') activity?: string): Promise<MyRecords> {
     const cards = await patientCards(
       this.db,
       user.links.map((l) => l.patientId),
@@ -50,13 +51,14 @@ export class MyRecordsController {
           ]
         : []
     })
-    await this.audit.record(this.db, {
-      actor: actorOf(user),
-      category: 'view',
-      action: 'record.list',
-      outcome: 'ok',
-      detail: { count: data.length },
-    })
+    if (auditThisView(activity === 'passive', user.id, 'record.list', dbNow))
+      await this.audit.record(this.db, {
+        actor: actorOf(user),
+        category: 'view',
+        action: 'record.list',
+        outcome: 'ok',
+        detail: { count: data.length },
+      })
     return { data }
   }
 

@@ -41,6 +41,8 @@ const envSchema = z
     REDIS_URL: z
       .url({ protocol: /^rediss?$/ })
       .refine((v) => new URL(v).password !== '', 'must include a password (Valkey AUTH)'),
+    // Where counters and one-time codes live (ADR-019). `memory` is per process: tests and local runs only.
+    KEY_STORE_BACKEND: z.enum(['valkey', 'memory']).default('valkey'),
     JWT_ACCESS_SECRET: secret,
     // AES-256-GCM field key (NFR-016): base64 of exactly 32 bytes.
     AES_KEY_CURRENT: key32,
@@ -66,6 +68,12 @@ const envSchema = z
     PUSH_TOKEN_MAX_AGE_DAYS: z.coerce.number().int().min(1).max(365).default(90),
     // A pass still running after this waits on a dead connection: the worker exits so it is restarted (M5-L5, HZ-52).
     ALERT_SWEEP_DEADLINE_SEC: z.coerce.number().int().min(1).max(600).default(120),
+    // GET /health/alerts (M5-R4): limits and number of workers, set by the hospital's IT (OQ-081). Without them the API
+    // starts, and that route answers 503.
+    ALERT_HEALTH_HEARTBEAT_SEC: z.coerce.number().int().min(1).optional(),
+    ALERT_HEALTH_LATE_SEC: z.coerce.number().int().min(1).optional(),
+    ALERT_HEALTH_OUTBOX_SEC: z.coerce.number().int().min(1).optional(),
+    ALERT_HEALTH_WORKERS: z.coerce.number().int().min(1).optional(),
     // Queue data retention in days (OQ-080, pending legal + CNTT BV): interim 30 / 30 / 14 as proposed.
     OUTBOX_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
     PROCESSED_EVENTS_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
@@ -176,6 +184,10 @@ const envSchema = z
   .refine((e) => e.PUSH_PROVIDER !== 'expo' || e.PUSH_APPROVAL_REF !== undefined, {
     path: ['PUSH_APPROVAL_REF'],
     message: 'required when PUSH_PROVIDER=expo: reference of the approved cross-border assessment (G3)',
+  })
+  .refine((e) => e.NODE_ENV !== 'production' || e.KEY_STORE_BACKEND !== 'memory', {
+    path: ['KEY_STORE_BACKEND'],
+    message: 'must not be memory in production (counters are per process)',
   })
   .refine((e) => e.SMS_PROVIDER !== 'http' || e.SMS_HTTP_URL !== undefined, {
     path: ['SMS_HTTP_URL'],

@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.5 |
+| Phiên bản | 1.6 |
 | Ngày | 2026-12-24 |
 | Nguồn | [BRD](../BRD.md) 2.11 mục 13.2, [SRS](../SRS.md) 2.15 (3.2.2, 3.2.12, 3.2.19 FR-1702, 4, 4.1e, 6.4, 6.7, 6.8), [MOSCOW-PROPOSAL](../MOSCOW-PROPOSAL.md) (đề xuất, chờ OQ-076), [ARCHITECTURE](../../02-architecture/ARCHITECTURE.md) 1.38 (ADR-012, ADR-013, ADR-017), [HAZARD-LOG](../../04-quality/HAZARD-LOG.md) 1.60, [PROTOTYPE-GAPS](../../04-quality/PROTOTYPE-GAPS.md) 1.35, [OPEN-QUESTIONS](../../decisions/OPEN-QUESTIONS.md) 1.24, `tasks/plan.md` mục M5, `spec/capability-map-m5.md` bản 2 (chủ dự án duyệt 2026-12-24) |
 | Phụ thuộc milestone | M2 (phiên, quyền, liên kết), M3 (sự kiện `lab.approved.v1`, `document.scanned.v1`), M4 (lịch hẹn, `appointment.statusChanged.v1`): đều đã có ở `main` (`3eb2412`) |
@@ -17,7 +17,8 @@
 | 1.2 | 2026-12-24 | Nhóm phát triển | Khi viết `spec/SPEC-m5-alerts.md`: chi tiết cảnh báo và `summary` cần dữ liệu của `triage`, mà `alerts` không được gọi ngược `triage`, nên hai endpoint này do `triage` phục vụ và chuyển từ L3 sang L7a. Đường dẫn, contract, quyền không đổi. |
 | 1.3 | 2026-12-24 | Nhóm phát triển | M5-L14: ghi kết quả kiểm phần không cần G1 vào mục 11. Không đổi phạm vi, quyết định hay cổng. |
 | 1.4 | 2026-12-24 | Nhóm phát triển | Merge L1…L14 vào `develop`: chạy lại tiêu chí a–f, i; OQ-097 cũ của M5 đổi thành OQ-106 vì trùng mã; gỡ các spec đã làm xong. Không đổi phạm vi, quyết định hay cổng. |
-| 1.5 | 2026-12-24 | Nhóm phát triển | Mục 11: ghi trạng thái nhóm B (có mã, chưa merge, chờ G1) và kết quả review mã. Không đổi phạm vi, quyết định hay cổng. |
+| 1.5 | 2026-12-24 | Nhóm phát triển | Thêm nhóm C (R0…R7): giảm rủi ro HZ-48…HZ-53. Chủ dự án duyệt làm và merge phần không cần G1 trước G1. Không đổi tiêu chí thoát hay cổng. |
+| 1.6 | 2026-12-24 | Nhóm phát triển | Mục 11: ghi trạng thái nhóm B (có mã, chưa merge, chờ G1) và kết quả review mã. Không đổi phạm vi, quyết định hay cổng. |
 
 ## Thuật ngữ
 
@@ -423,6 +424,24 @@ Quy ước chung cho mọi task:
 - Phụ thuộc: L14…L19
 - Vùng: docs, api (test)
 
+### Nhóm C: giảm rủi ro HZ-48…HZ-53
+
+Chủ dự án duyệt 2026-12-24. R0…R4 và R7 không cần G1; R5, R6 đi cùng nhóm B. Con số và câu chữ lâm sàng là đề xuất, chờ khoa (OQ-108, OQ-071).
+
+| Task | Việc | FR/NFR | HZ | Phụ thuộc |
+|---|---|---|---|---|
+| R0 | Ghi yêu cầu, mối nguy mới và câu hỏi mở trước khi code | FR-206, FR-1203, NFR-061 | HZ-72…HZ-75 | |
+| R1a | Màn kết quả: quá mốc chờ thì nói "chưa thấy khoa nhận" kèm đúng hướng dẫn 115 / gọi khoa, kể cả khi mất mạng | FR-203, FR-206 | HZ-48, HZ-50, HZ-52, HZ-53, HZ-70 | R0 |
+| R1b | Dải báo trên mọi màn của gia đình, xét mọi hồ sơ liên kết | FR-206 | như R1a, HZ-71 | R1a |
+| R2 | Lời nhắc đặt sẵn trên điện thoại ngay lúc bấm gửi | FR-1203 | HZ-48, HZ-50, HZ-52 | R1a |
+| R3 | Hai worker: khóa của máy đã chết tự nhả, nhịp tim theo từng bản | NFR-034, NFR-035 | HZ-52 | |
+| R4 | `GET /health/alerts` để máy khác theo dõi | NFR-061 | HZ-50, HZ-52 | R3 |
+| R5 | Đưa nhóm B theo `develop` và ADR-019 | | | nhóm B |
+| R6 | Nhà cung cấp push/SMS hỏng thì `/health/alerts` báo | NFR-061 | HZ-50 | R4, R5 |
+| R7 | Phiếu để khoa đánh giá từng mối nguy HZ-48…HZ-53 | | HZ-48…HZ-53 | R0 |
+
+HZ-51 không có biện pháp mới ở đây. Chưa làm, chờ quyết định: SMS cùng lúc với push ngay lần báo đầu (OQ-105; FR-1206 chưa cho phép) và khóa tài khoản không cắt phiên đang trực (OQ-078; FR-1008).
+
 ## 8. Thứ tự và song song
 
 | Wave | Task | Ghi chú |
@@ -524,6 +543,18 @@ Rủi ro:
 | i | Đạt | `typecheck`, `test`, `lint` xanh; `test:int` 512 test xanh trên bản merge |
 
 Chạy tay (2026-12-24, dữ liệu tổng hợp, máy phát triển): web ở 1440 px và 500 px; app nhân viên và app gia đình bằng bản Expo web ở 500 px, không phải trên điện thoại. Gồm: tài khoản hai trẻ, người chỉ xem, người chưa đồng ý, gửi lại sau khi mất mạng, tắt API, chế độ demo.
+
+**Nhóm C, phần không cần G1 (R0…R4, R7, 2026-12-24): xong phần mã.**
+
+| Task | Bằng chứng |
+|---|---|
+| R1a, R1b | `report-send.test.ts`, `triage-read.test.mjs`; chạy tay trên Expo web với API thật: mất mạng quá mốc, mất mạng ngay sau khi gửi, hai trẻ, khoa đã nhận, quá 24 giờ, dấu hiệu 115 mới gửi khi còn báo cáo gọi khoa cũ |
+| R2 | `report-send.test.ts` (giờ máy sai một giờ, gửi lại, đổi tài khoản, đã xử lý). **Chưa chạy trên điện thoại thật**: Expo web không có thông báo cục bộ |
+| R3 | `relay.test.mjs`, `alerts-sweep.test.mjs`, `alert-health.test.mjs`; diễn tập hai container worker: tắt một bản, cảnh báo quá hạn vẫn lên mức |
+| R4 | `alert-health.test.mjs`, `platform.test.mjs`; diễn tập: đủ hai bản 200, còn một bản 503, không còn bản nào 503 |
+| R7 | [PHIEU-DANH-GIA-M5](../../04-quality/PHIEU-DANH-GIA-M5.md), chưa gửi khoa |
+
+Review mã nhóm C một lượt: 8 lỗi (1 nặng: gửi báo cáo trước khi đồng ý thì không có lời nhắc mà app không nói); 7 lỗi đã sửa, 1 lỗi ghi thành giới hạn (cảnh báo đã hết chuỗi mà lượt nhắc lại bị lỗi thì `/health/alerts` không thấy, `ops:alert-health` vẫn báo).
 
 **Chưa kiểm:** điện thoại Android và iOS thật (nhắc lịch hẹn, nút gọi, khóa màn); âm báo trên máy ở khoa; màn hình 390 px và 1024 px; T và lịch trực thật; số trực thật (G9); câu chữ chờ khoa duyệt (G9).
 

@@ -143,6 +143,10 @@ beforeAll(async () => {
     ['Binh', 'Dì', 'full', 'active'],
     ['Khac', 'Cô', 'full', 'active'],
   ])
+  await caregiver('poller', 'Bố Tổng Hợp', [
+    ['An', 'Bố', 'full', 'active'],
+    ['Binh', 'Bố', 'full', 'active'],
+  ])
   await caregiver('grandma', 'Bà Tổng Hợp', [['An', 'Bà', 'view', 'active']])
 })
 afterAll(async () => {
@@ -238,6 +242,25 @@ test('history: every report of the record, check-ins too, newest first, for staf
   expectError(await call('GET', `${path}&from=x`, 'nurse'), 400, 'VALIDATION_FAILED')
 })
 
+test('family polling: one audit line per record in a while, also for the second child; opening always (M5-R1b)', async () => {
+  const views = async () =>
+    q(
+      "SELECT action, patient_id FROM audit_events WHERE actor_id = $1 AND action IN ('symptom.list', 'record.list') ORDER BY action, patient_id",
+      [who.poller.id],
+    )
+  const passive = { 'x-activity': 'passive' }
+  const round = async (headers) => {
+    for (const path of ['/me/records', `/patients/${p.An}/symptoms`, `/patients/${p.Binh}/symptoms`])
+      assert.equal((await call('GET', path, 'poller', { headers })).status, 200, path)
+  }
+  for (let i = 0; i < 3; i++) await round(passive)
+  const first = await views()
+  assert.equal(first.length, 3)
+  assert.deepEqual(first.flatMap((r) => r.patient_id ?? []).sort(), [p.An, p.Binh].sort())
+  await round()
+  assert.equal((await views()).length, 6)
+})
+
 test('the family sees taken and handled as two different things, and nothing for merely opened', async () => {
   const id = await send('mom', 'An', { symptoms: ['xuatHuyet'] })
   const seen = async () => {
@@ -331,4 +354,6 @@ test('a phone number that cannot be read does not close the door: the rest of th
   const d = await get(alertDetailSchema, `/alerts/${alert}`, 'nurse')
   assert.deepEqual(d.reporter, { name: 'Cha Tổng Hợp', relation: 'Cha', phone: null, stillLinked: false })
   assert.deepEqual([d.emergencyContact, d.doctorName, d.contactsUnreadable], [null, null, true])
+  // One database for every file: an unreadable contact anywhere blocks the sibling count of labs-review (D26).
+  await q('UPDATE patients SET emergency_contact_enc = NULL WHERE id = $1', [p.Hong])
 })
