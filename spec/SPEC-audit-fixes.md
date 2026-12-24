@@ -101,7 +101,7 @@ Mỗi lô là một nhóm commit xanh, xem lại được riêng.
   - `POST /v1/staff/invites`: thêm trạng thái `sendFailed`. Quyết định duyệt trả kết quả gửi link để màn hình báo
     "Đã duyệt, chưa gửi được link".
   - `POST /v1/staff/{id}/resend-link` (quyền `user:manage` có sẵn, không thêm quyền): cấp link mới 72 giờ tới số điện
-    thoại đã lưu, link cũ hết tác dụng, đếm lại số lần nhập mã, ghi audit. Dùng cho lời mời đã được duyệt và đặt lại MFA
+    thoại đã lưu, link cũ hết tác dụng, đếm lại số lần nhập mã, ghi audit. Mỗi người cách nhau 60 giây, tối đa 5 lần/giờ. Dùng cho lời mời đã được duyệt và đặt lại MFA
     đã được duyệt; chưa duyệt, đã kích hoạt hoặc bị từ chối → 409.
   - Web: nút "Gửi lại link" ở danh sách nhân sự. SRS FR-1004 thêm câu về gửi lại (đề xuất, chờ PO).
 - **AF-08** App nhân viên lưu thời điểm xuống nền trong SecureStore. Mở lại app có phiên cũ: đã ở nền ≥ 5 phút, hoặc
@@ -144,9 +144,9 @@ MinIO thật qua compose). Core/contracts/ui: `node --test`. Lô A và E: test c
 ## 8. Out of Scope (Deferred)
 
 - **AF-16** xóa bản mẫu của ba trang admin: bản demo không có API đang chạy bằng chúng (GAP-28) (quyết định 2, mục 9).
-- Tìm tên không dấu: cần extension `unaccent`; AF-04 tìm theo chữ có dấu, ghi `shortcut:`.
+- ~~Tìm tên không dấu~~: đã làm 2026-12-24 (chủ dự án yêu cầu), gấp dấu trong câu SQL, không cần extension `unaccent`.
 - Nhập CSV chạy tuần tự, các type export thừa: ảnh hưởng nhỏ.
-- Audit code M4 (20 commit): báo cáo audit chỉ đọc code đến M3.
+- ~~Audit code M4~~: làm 2026-12-24 (chủ dự án yêu cầu); kết quả ở mục 10.
 
 ## 9. Quyết định đã chốt và câu hỏi mở
 
@@ -156,3 +156,16 @@ MinIO thật qua compose). Core/contracts/ui: `node --test`. Lô A và E: test c
 3. **AF-02 — mở:** Trưởng khoa hoặc người được ủy quyền ký (OQ-003), trước UAT M7. Không chặn viết code và merge. Lô B kèm
    phiếu ký một trang: quy tắc mới, bảng ví dụ, ô đánh giá rủi ro HZ-18, ô đồng ý/không đồng ý. Người ký tự điền; agent
    không ghi nhận chữ ký.
+
+## 10. Audit code M4 (2026-12-24)
+
+Chủ dự án yêu cầu "fix hết giới hạn" sau khi lô A–E xong. Hai lượt đọc code M4 (API và web/app), đã sửa:
+
+- **Video:** token còn hạn không vào lại được phòng của lịch đã hủy hoặc hoàn tất (LiveKit `auto_create: false`, API tạo
+  phòng rồi đọc lại trạng thái trước khi ký). Token break-glass hết cùng grant. Production từ chối secret LiveKit dev và URL
+  không TLS.
+- **Phòng khám:** lỗi camera/micro không ngắt cuộc gọi; không phá tự kết nối lại; nói đúng lịch đã xong hay đã hủy.
+- **Lịch hẹn:** đặt lặp trả lại lịch đã có; không hiện lịch của trẻ này dưới tên trẻ khác; lỗi tải hiện rõ; ngày theo giờ
+  Việt Nam.
+- **Ghi nhận, chưa làm:** GAP-37 (`with` luôn rỗng, chờ PO), GAP-38 (`Idempotency-Key` khi xác nhận lịch, chờ BA).
+- **Chưa kiểm:** phòng video trên điện thoại thật, cuộc gọi E2EE.

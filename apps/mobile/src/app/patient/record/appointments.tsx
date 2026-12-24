@@ -65,15 +65,16 @@ function Booking({
   const days = nextDays()
   const [kind, setKind] = useState<VisitKind>('taiKham')
   const [mode, setMode] = useState<Appointment['mode']>('trucTiep')
-  const [day, setDay] = useState<number>()
+  // The date itself, not its place in the list: a form left open past midnight must not book the next day.
+  const [day, setDay] = useState<string>()
   const [slot, setSlot] = useState<string>()
   const [reason, setReason] = useState('')
-  const ready = day !== undefined && slot
+  const ready = day !== undefined && days.includes(day) && slot
 
   const submit = () => {
-    if (day === undefined || !slot) return
+    if (!ready) return
     // The slot is Vietnam time whatever the device zone (D-17).
-    onBook({ patientId, at: vnInstant(days[day], slot), kind, mode, reason: reason.trim() || undefined })
+    onBook({ patientId, at: vnInstant(day, slot), kind, mode, reason: reason.trim() || undefined })
   }
 
   return (
@@ -106,8 +107,8 @@ function Booking({
       <YStack gap={8}>
         <Caption>Ngày</Caption>
         <XStack flexWrap="wrap" gap={8}>
-          {days.map((d, i) => (
-            <Chip key={d} selected={day === i} onPress={() => setDay(i)}>
+          {days.map((d) => (
+            <Chip key={d} selected={day === d} onPress={() => setDay(d)}>
               {d === vnDateKey(Date.now() + 86400_000) ? 'Ngày mai' : vnDayLabel(d)}
             </Chip>
           ))}
