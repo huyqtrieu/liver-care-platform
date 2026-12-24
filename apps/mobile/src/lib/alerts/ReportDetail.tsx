@@ -6,6 +6,7 @@ import {
   type RequestKind,
   reportSummary,
   reviewOutcomeLabel,
+  sendLine,
   symptomLabel,
   urineLabel,
   waitedFor,
@@ -206,6 +207,13 @@ function Detail({ d, onChanged }: { d: AlertDetail | SymptomReportDetail; onChan
               }`}
             </Caption>
           ))}
+        {isAlert(d) &&
+          d.sends.map((s) => (
+            <Caption
+              key={`${s.at}-${s.channel}-${s.level}`}
+              color={s.handed ? undefined : '$danger'}
+            >{`${when(s.at)}: ${sendLine(s)}`}</Caption>
+          ))}
         {isAlert(d) && d.acknowledgement && (
           <Caption>{`${when(d.acknowledgement.at)}: ${d.acknowledgement.by} đã nhận`}</Caption>
         )}
@@ -218,7 +226,7 @@ function Detail({ d, onChanged }: { d: AlertDetail | SymptomReportDetail; onChan
           <Caption>Chưa có ai nhận hoặc xử lý.</Caption>
         )}
         {isAlert(d) && d.escalations.length > 0 && (
-          <Caption>"Chuyển tới" nghĩa là đã lên mức đó, không có nghĩa người đó đã đọc.</Caption>
+          <Caption>"Chuyển tới" và "đã gửi" không có nghĩa người đó đã đọc.</Caption>
         )}
       </Surface>
     </>

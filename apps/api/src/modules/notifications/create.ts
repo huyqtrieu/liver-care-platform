@@ -9,10 +9,11 @@ export type Notice = {
   targetId: string
   level?: number
   to: { staff: string[] } | { users: string[] }
+  channel?: 'push' | 'sms'
 }
 
-/** Writes the notifications of one event and their push deliveries; a recipient who already has it is left alone. */
-export async function createNotices(tx: Db | Tx, { to, ...notice }: Notice): Promise<number> {
+/** Writes the notifications of one event and one delivery each, push unless told otherwise; a recipient who already has it is left alone. */
+export async function createNotices(tx: Db | Tx, { to, channel = 'push', ...notice }: Notice): Promise<number> {
   const people = 'staff' in to ? to.staff.map((staffId) => ({ staffId })) : to.users.map((userId) => ({ userId }))
   if (!people.length) return 0
   const created = await tx
@@ -21,6 +22,6 @@ export async function createNotices(tx: Db | Tx, { to, ...notice }: Notice): Pro
     .onConflictDoNothing()
     .returning({ id: notifications.id })
   if (created.length)
-    await tx.insert(notificationDeliveries).values(created.map(({ id }) => ({ notificationId: id, channel: 'push' })))
+    await tx.insert(notificationDeliveries).values(created.map(({ id }) => ({ notificationId: id, channel })))
   return created.length
 }

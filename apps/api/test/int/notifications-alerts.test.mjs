@@ -68,9 +68,10 @@ const deliver = (event) => {
 }
 const told = async (alertId) =>
   (
-    await q('SELECT source, level, staff_id FROM notifications WHERE target_id = $1 ORDER BY created_at, level', [
-      alertId,
-    ])
+    await q(
+      "SELECT source, level, staff_id FROM notifications WHERE target_id = $1 AND source NOT LIKE 'sms:%' ORDER BY created_at, level",
+      [alertId],
+    )
   ).map((n) => ({ level: n.level, who: n.staff_id, source: n.source.split(':')[0] }))
 const who = (rows) => rows.map((r) => r.who).sort()
 const ack = (id) =>
@@ -169,7 +170,8 @@ test('without any event: a pass tells about open alerts nobody was told of, once
   const taken = await raise()
   await ack(taken)
   await sweepAlerts(db, audit, new Date(start))
-  assert.equal(await notifyMissed(deps, new Date(start)), 3)
+  // Two at level 1, the head by push, then SMS to all three.
+  assert.equal(await notifyMissed(deps, new Date(start)), 6)
   assert.equal(await notifyMissed(deps, new Date(start)), 0)
   assert.deepEqual(who(await told(id)), [s.nurse.id, s.doctor.id, s.head.id].sort())
   assert.deepEqual(await told(taken), [])

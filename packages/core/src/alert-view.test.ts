@@ -9,6 +9,7 @@ import {
   closesReport,
   newOpenAlerts,
   reportSummary,
+  sendLine,
   waitedFor,
 } from './alert-view.ts'
 
@@ -111,4 +112,13 @@ test('only "could not reach" leaves the report open', () => {
     [undefined, 'daGoiGiaDinh', 'huongDanDenVien', 'khongLienLacDuoc'].map((o) => closesReport(o as never)),
     [true, true, true, false],
   )
+})
+
+test('a hand-over never reads as somebody having seen it, and failures are said (M5-L19)', () => {
+  assert.equal(
+    sendLine({ channel: 'sms', handed: 3, failed: 1 }),
+    'SMS: đã gửi cho 3 người, không gửi được cho 1 người',
+  )
+  assert.equal(sendLine({ channel: 'push', handed: 2, failed: 0 }), 'Thông báo đẩy: đã gửi cho 2 người')
+  assert.equal(sendLine({ channel: 'sms', handed: 0, failed: 2 }), 'SMS: không gửi được cho ai (2 người)')
 })

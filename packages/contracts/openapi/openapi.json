@@ -30198,6 +30198,44 @@
                           "at"
                         ]
                       }
+                    },
+                    "sends": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "channel": {
+                            "type": "string",
+                            "enum": [
+                              "push",
+                              "sms"
+                            ]
+                          },
+                          "level": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "handed": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "failed": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "channel",
+                          "level",
+                          "handed",
+                          "failed",
+                          "at"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -30223,7 +30261,8 @@
                     "contactsUnreadable",
                     "doctorName",
                     "reviews",
-                    "escalations"
+                    "escalations",
+                    "sends"
                   ]
                 }
               }

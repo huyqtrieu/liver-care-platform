@@ -1,10 +1,24 @@
-import type { AlertListItem, AlertResult, AlertSummary, ReviewOutcome, SymptomQueueItem } from '@liver-care/contracts'
+import type {
+  AlertListItem,
+  AlertResult,
+  AlertSend,
+  AlertSummary,
+  ReviewOutcome,
+  SymptomQueueItem,
+} from '@liver-care/contracts'
 import { symptomLabel } from './labels.ts'
 
 /*
  * What staff read on the alert screens, shared by web and app (M5-L8a, L8b, L9a, L9b; FR-205, FR-1207, FR-1702).
  * Wording and safety logic (HZ-01, HZ-52, HZ-60, HZ-67, HZ-68): proposals, sign-off by khoa pending.
  */
+
+/** One line of the alert's history for a hand-over to push or SMS (M5-L19). "Đã nhận" would sound like a person did. */
+export function sendLine({ channel, handed, failed }: Pick<AlertSend, 'channel' | 'handed' | 'failed'>): string {
+  const what = channel === 'sms' ? 'SMS' : 'Thông báo đẩy'
+  if (!handed) return `${what}: không gửi được cho ai (${failed} người)`
+  return `${what}: đã gửi cho ${handed} người${failed ? `, không gửi được cho ${failed} người` : ''}`
+}
 
 export const reviewOutcomeLabel: Record<ReviewOutcome, string> = {
   daGoiGiaDinh: 'Đã gọi gia đình',

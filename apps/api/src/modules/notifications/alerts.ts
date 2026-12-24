@@ -4,7 +4,7 @@ import { clock } from '../../platform/clock'
 import type { Db, Tx } from '../../platform/db'
 import type { Env } from '../../platform/env'
 import type { Consumer } from '../../platform/subscribe'
-import { alertRecipients, isAlertOpen, openAlerts } from '../alerts'
+import { alertRecipients, alertTeam, isAlertOpen, openAlerts } from '../alerts'
 import { createNotices } from './create'
 import { notifications } from './schema'
 
@@ -17,7 +17,14 @@ const step = (escalationId: string) => `step:${escalationId}`
 /** Recipients are looked up now, not when the event was written: teams, locks and shifts change (HZ-53, HZ-58). */
 async function notifyAlert(tx: Db | Tx, onCall: boolean, { alertId, ...about }: About, now: Date): Promise<number> {
   const staff = await alertRecipients(tx, alertId, about.level, now, onCall)
-  return createNotices(tx, { kind: 'dangerAlert', targetId: alertId, ...about, to: { staff } })
+  const notice = { kind: 'dangerAlert', targetId: alertId, ...about } as const
+  const created = await createNotices(tx, { ...notice, to: { staff } })
+  if (!about.source.startsWith('step:')) return created
+  // T ran out without an acknowledgement: SMS as well, whatever push reported, to the care team and to this level
+  // (FR-1206, M5-L19). Its own source, because the team has no notification of this step.
+  const both = [...new Set([...(await alertTeam(tx, about.patientId, now)), ...staff])]
+  const source = about.source.replace('step:', 'sms:')
+  return created + (await createNotices(tx, { ...notice, source, to: { staff: both }, channel: 'sms' }))
 }
 
 /**

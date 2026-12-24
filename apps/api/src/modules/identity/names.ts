@@ -41,6 +41,30 @@ export async function caregiverContact(
   }
 }
 
+/**
+ * Mobile numbers of staff for the SMS of a danger alert (M5-L19). For the sender's memory only: never into a log, an event
+ * or an audit row. Without one, or with one that cannot be read, the person is left out.
+ */
+export async function staffPhones(
+  db: Pick<Db, 'select'>,
+  crypto: Pick<FieldCrypto, 'decrypt'>,
+  ids: string[],
+): Promise<Map<string, string>> {
+  const found = new Map<string, string>()
+  if (!ids.length) return found
+  const rows = await db
+    .select({ id: staffUsers.id, phoneEnc: staffUsers.phoneEnc })
+    .from(staffUsers)
+    .where(and(inArray(staffUsers.id, ids), eq(staffUsers.status, 'active')))
+  for (const { id, phoneEnc } of rows)
+    try {
+      if (phoneEnc) found.set(id, crypto.decrypt(phoneEnc, `staff_users.phone_enc:${id}`))
+    } catch (err) {
+      log.error(`staff_users.phone_enc unreadable: ${describeError(err)}`)
+    }
+  return found
+}
+
 export type StaffAccount = { id: string; name: string; role: Role; status: AccountStatus; locked: boolean }
 
 /** Staff accounts by id, role or username, with `locked` for an automatic or hard lock at `now` (alerts, M5-L3; HZ-53). */

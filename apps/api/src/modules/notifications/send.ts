@@ -24,7 +24,13 @@ const RECEIPT_AFTER_MS = 15 * MIN
 const RECEIPT_GIVE_UP_MS = 24 * 60 * MIN
 
 /** Takes due work for this worker alone: locked rows are skipped and `dueAt` becomes the end of the lease. */
-export async function claim(db: Db, channel: Channel, status: 'pending' | 'accepted', now: Date): Promise<Claimed[]> {
+export async function claim(
+  db: Db,
+  channel: Channel,
+  status: 'pending' | 'accepted',
+  now: Date,
+  batch = BATCH,
+): Promise<Claimed[]> {
   const ids = await db.transaction(async (tx) => {
     const rows = await tx
       .select({ id: deliveries.id })
@@ -39,7 +45,7 @@ export async function claim(db: Db, channel: Channel, status: 'pending' | 'accep
         ),
       )
       .orderBy(asc(deliveries.dueAt))
-      .limit(BATCH)
+      .limit(batch)
       .for('update', { skipLocked: true })
     if (rows.length)
       await tx
@@ -67,8 +73,17 @@ export async function claim(db: Db, channel: Channel, status: 'pending' | 'accep
 
 const update = (db: Db, id: string, set: Partial<typeof deliveries.$inferInsert>) =>
   db.update(deliveries).set(set).where(eq(deliveries.id, id))
-const finish = (db: Db, id: string, now: Date, status: string, error: string | null = null) =>
+export const finish = (db: Db, id: string, now: Date, status: string, error: string | null = null) =>
   update(db, id, { status, error, tickets: null, finishedAt: now })
+
+/**
+ * Push did not reach this person at all, so SMS instead (FR-1206). Only for the first telling of an alert: later steps
+ * have their own SMS (`sms:` source, alerts.ts).
+ */
+async function smsInstead(db: Db, { notification: n }: Claimed): Promise<void> {
+  if (n.kind !== 'dangerAlert' || !n.source.startsWith('raised:')) return
+  await db.insert(deliveries).values({ notificationId: n.id, channel: 'sms' }).onConflictDoNothing()
+}
 
 /** Checked again right before sending: the alert may be taken, the family's link gone (FR-1208, HZ-51). */
 export async function stillWanted(db: Db, { notification: n }: Claimed): Promise<boolean> {
@@ -122,6 +137,7 @@ export async function sendPushes({ db, env, push }: SendDeps, now: Date): Promis
     if (!devices.length) {
       await finish(db, d.id, now, 'unreachable', 'noDevice')
       tally.add(d, false)
+      await smsInstead(db, d)
     }
     const urgent = d.notification.kind === 'dangerAlert'
     for (const { id, token } of devices)
@@ -141,7 +157,10 @@ export async function sendPushes({ db, env, push }: SendDeps, now: Date): Promis
       }
       const errors = mine.flatMap(({ result }) => (result.ok ? [] : [result]))
       const worst = errors.find((e) => e.retry) ?? errors[0]
-      if (await failed(db, d, now, worst.code, worst.retry)) tally.add(d, false)
+      if (await failed(db, d, now, worst.code, worst.retry)) {
+        tally.add(d, false)
+        await smsInstead(db, d)
+      }
     }
   }
   await tally.save(db, 'push', now)
@@ -165,6 +184,7 @@ export async function readReceipts({ db, push }: SendDeps, now: Date): Promise<n
     } else {
       const [first] = known.flatMap((k) => (k.receipt && !k.receipt.ok ? [k.receipt.code] : []))
       await finish(db, d.id, now, 'failed', first)
+      await smsInstead(db, d)
     }
   }
   return work.length

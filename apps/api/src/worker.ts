@@ -10,9 +10,10 @@ import { sweepAlerts } from './modules/alerts'
 import { purgeVideoRoomKeys } from './modules/appointments'
 import { purgePushTokens } from './modules/identity'
 import { failStuckReads } from './modules/labs'
-import { notifyMissed, readReceipts, sendPushes } from './modules/notifications'
+import { notifyMissed, readReceipts, sendAlertSms, sendPushes } from './modules/notifications'
 import { AUDIT, type Audit } from './platform/audit'
 import { VIRUS_SCANNER, type VirusScanner } from './platform/clamd'
+import { FIELD_CRYPTO, type FieldCrypto } from './platform/crypto'
 import { DB, type Db } from './platform/db'
 import { ENV, type Env } from './platform/env'
 import { beat } from './platform/heartbeat'
@@ -22,6 +23,7 @@ import { PlatformModule } from './platform/platform.module'
 import { PUSH_SENDER, type PushSender } from './platform/push'
 import { closeQueueBackend, createQueueBackend, openQueue } from './platform/queue'
 import { type Routes, relayOnce } from './platform/relay'
+import { SMS_SENDER, type SmsSender } from './platform/sms'
 import { STORAGE, type Storage } from './platform/storage'
 import { queueName, subscribe } from './platform/subscribe'
 
@@ -133,11 +135,19 @@ async function bootstrap(): Promise<void> {
   )
   // M5-L17b: hands waiting notifications to the providers, from the database, so Valkey has no part in it.
   const sender = { db, env, push: ctx.get<PushSender>(PUSH_SENDER) }
+  const texter = { db, env, sms: ctx.get<SmsSender>(SMS_SENDER), crypto: ctx.get<FieldCrypto>(FIELD_CRYPTO) }
   const send = async () => {
     const { rows } = await db.$client.query<{ now: Date }>('select now() as now')
-    await sendPushes(sender, rows[0].now)
-    await readReceipts(sender, rows[0].now)
-    await beat(db, 'notifications')
+    const { now } = rows[0]
+    // Side by side: a push provider that hangs must not hold back the SMS meant for exactly that case.
+    const done = await Promise.allSettled([
+      sendPushes(sender, now),
+      readReceipts(sender, now),
+      sendAlertSms(texter, now),
+    ])
+    const errors = done.flatMap((r) => (r.status === 'rejected' ? [r.reason as unknown] : []))
+    for (const err of errors) logger.error(`notify: ${describe(err)}`)
+    if (!errors.length) await beat(db, 'notifications')
   }
   timers.add(
     timer(0, env.NOTIFY_INTERVAL_SEC * 1000)

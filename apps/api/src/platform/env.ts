@@ -96,6 +96,9 @@ const envSchema = z
     // nothing; `http` posts `{ to, text }` JSON to SMS_HTTP_URL (the dev sink of the test stack until a vendor exists).
     SMS_PROVIDER: z.enum(['fake', 'http']).default('fake'),
     SMS_HTTP_URL: z.url().optional(),
+    // Danger-alert SMS per alert, all recipients together (M5 D-34). Interim, waits for khoa (OQ-105); the rest is shown
+    // on the alert as not sent.
+    SMS_MAX_PER_ALERT: z.coerce.number().int().min(1).max(200).default(30),
     // Push (M5 D-28): `expo` hands data to Expo, Google and Apple abroad, so it needs the reference of the approved
     // assessment (G3, OQ-031). `fake` calls nobody, and in production reports every push as not sent.
     PUSH_PROVIDER: z.enum(['fake', 'expo']).default('fake'),
