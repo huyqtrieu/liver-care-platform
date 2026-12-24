@@ -138,7 +138,7 @@ export class GrantsService {
         outcome: 'ok',
         detail: { count: page.length },
       })
-    const data = await this.toReviews(page, now)
+    const data = await this.toReviews(this.db, page, now)
     return { data, nextCursor: rows.length > limit ? page[page.length - 1].id : null }
   }
 
@@ -156,7 +156,7 @@ export class GrantsService {
         throw ended('The grant has already been reviewed')
       }
       await this.record(tx, me, 'access.breakGlassReviewed', g)
-      return (await this.toReviews([g], now))[0]
+      return (await this.toReviews(tx, [g], now))[0]
     })
   }
 
@@ -171,11 +171,11 @@ export class GrantsService {
     })
   }
 
-  private async toReviews(rows: Grant[], now: Date): Promise<GrantReview[]> {
+  private async toReviews(db: Pick<Db, 'select'>, rows: Grant[], now: Date): Promise<GrantReview[]> {
     const people = [...new Set(rows.flatMap((g) => (g.reviewedBy ? [g.staffId, g.reviewedBy] : [g.staffId])))]
     const [names, codes] = await Promise.all([
-      accountNames(this.db, people),
-      patientCodes(this.db, [...new Set(rows.map((g) => g.patientId))]),
+      accountNames(db, people),
+      patientCodes(db, [...new Set(rows.map((g) => g.patientId))]),
     ])
     const overdueBefore = now.getTime() - this.env.BREAK_GLASS_REVIEW_HOURS * HOUR
     return rows.map((g) => ({

@@ -157,16 +157,19 @@ export class AppointmentsService {
    * core state machine decides. Audit + `appointment.statusChanged.v1` in the same transaction (HZ-37, HZ-66).
    */
   async transition(me: Me, now: Date, id: string, body: TransitionBody): Promise<AppointmentResult> {
-    const result = await this.db.transaction(async (tx) => {
+    // Perms and denied audits stay outside the transaction: they use the pool, and a refusal must not roll its audit back.
+    const [found] = await this.db
+      .select({ patientId: appointments.patientId })
+      .from(appointments)
+      .where(eq(appointments.id, id))
+    if (!found) {
+      await this.record(me, 'appointment.transition', 'denied', { targetId: id })
+      throw notFound()
+    }
+    const about = { patientId: found.patientId, targetId: id }
+    const perms = await this.permsOn(me, now, found.patientId, 'appointment.transition', about)
+    const outcome = await this.db.transaction(async (tx) => {
       const [row] = await tx.select().from(appointments).where(eq(appointments.id, id)).for('update')
-      if (!row) {
-        await this.record(me, 'appointment.transition', 'denied', { targetId: id })
-        throw notFound()
-      }
-      const perms = await this.permsOn(me, now, row.patientId, 'appointment.transition', {
-        patientId: row.patientId,
-        targetId: id,
-      })
       if (row.version !== body.version)
         throw new HttpException(
           { code: 'VERSION_CONFLICT', message: 'The appointment changed since it was read' },
@@ -183,16 +186,7 @@ export class AppointmentsService {
         reason: body.reason,
         rules: this.rules(),
       })
-      if (!decision.ok) {
-        await this.record(
-          me,
-          'appointment.transition',
-          'denied',
-          { patientId: row.patientId, targetId: id },
-          move(from, body.to, decision.denial),
-        )
-        throw refusal(decision.denial)
-      }
+      if (!decision.ok) return { from, denial: decision.denial }
       const cancel = body.to === 'huy' ? { cancelledBy: me.id, cancelReason: body.reason ?? null } : {}
       const [updated] = await tx
         .update(appointments)
@@ -203,8 +197,14 @@ export class AppointmentsService {
       // D-18 destroy step: an ended appointment keeps no E2EE room key.
       if (body.to === 'huy' || body.to === 'hoanTat')
         await tx.delete(videoE2eeKeys).where(eq(videoE2eeKeys.appointmentId, id))
-      return toAppointment(updated)
+      return { result: toAppointment(updated) }
     })
+    if (outcome.denial) {
+      const reason = move(outcome.from, body.to, outcome.denial)
+      await this.record(me, 'appointment.transition', 'denied', about, reason)
+      throw refusal(outcome.denial)
+    }
+    const { result } = outcome
     if (result.mode === 'video' && (result.status === 'huy' || result.status === 'hoanTat'))
       await this.closeRoom(me, result.id)
     return result

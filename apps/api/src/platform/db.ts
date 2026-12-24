@@ -10,4 +10,8 @@ export const DB = Symbol('DB')
 // shortcut: the pool connects on first query, so boot does not check DB reachability; add a readiness probe with terminus.
 // casing must match drizzle.config.ts: schemas are camelCase, columns snake_case.
 export const createDb = (url: string): Db =>
-  drizzle({ client: new Pool({ connectionString: url, max: 10 }), casing: 'snake_case' })
+  drizzle({
+    // Without a timeout a request waits for ever when every connection is taken. 5 s is a proposal, check it at M7 load.
+    client: new Pool({ connectionString: url, max: 10, connectionTimeoutMillis: 5000 }),
+    casing: 'snake_case',
+  })

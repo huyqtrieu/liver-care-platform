@@ -9,7 +9,7 @@ import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { eq, sql } from 'drizzle-orm'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
-import { DB, type Db } from '../../platform/db'
+import { DB, type Db, type Tx } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
 import { teamExists, teamRoster } from '../access'
 import { PatientsService } from './patients.service'
@@ -133,7 +133,7 @@ export class PatientIntakeService {
     if (errors.length) return { errors }
     try {
       const row = await this.db.transaction(async (tx) => {
-        const code = body.code ?? (await this.nextCode())
+        const code = body.code ?? (await this.nextCode(tx))
         const [created] = await tx
           .insert(patients)
           .values({
@@ -190,11 +190,11 @@ export class PatientIntakeService {
   }
 
   /** Server-made record code: PATIENT_CODE_PREFIX + 6-digit number; skips numbers someone already typed in. */
-  private async nextCode(): Promise<string> {
+  private async nextCode(tx: Tx): Promise<string> {
     for (;;) {
-      const { rows } = await this.db.execute<{ n: string }>(sql`select nextval('patient_code_seq') as n`)
+      const { rows } = await tx.execute<{ n: string }>(sql`select nextval('patient_code_seq') as n`)
       const code = `${this.env.PATIENT_CODE_PREFIX}${rows[0].n.padStart(6, '0')}`
-      const [taken] = await this.db.select({ id: patients.id }).from(patients).where(eq(patients.code, code))
+      const [taken] = await tx.select({ id: patients.id }).from(patients).where(eq(patients.code, code))
       if (!taken) return code
     }
   }
