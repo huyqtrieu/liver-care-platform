@@ -113,9 +113,6 @@ export async function api<T>(path: string, init: Init = {}): Promise<T> {
   }
 }
 
-/** Background helper (polling, prefetch): never counts as the person's activity. */
-export const apiBackground = <T>(path: string) => api<T>(path, { kind: 'polling' })
-
 /** Sign-in steps: no session yet; 401 is a wrong answer here, not an ended session. */
 export const publicApi = async <T>(path: string, init: Init = {}): Promise<T> => {
   try {

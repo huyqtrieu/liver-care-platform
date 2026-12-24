@@ -30,7 +30,6 @@ import type {
   Complication,
   Consent,
   ConsentKind,
-  Donor,
   DoseLog,
   ExtractedLab,
   GrowthEntry,
@@ -1012,14 +1011,6 @@ export const api = {
     })
   },
 
-  async updateDonor(pid: string, donor: Donor): Promise<void> {
-    return write(() => {
-      guard('transplant:edit', pid)
-      findPatient(pid).donor = donor
-      log('transplant.edit', { patientId: pid, detail: { step: 'donor' } })
-    })
-  },
-
   async addComplication(pid: string, c: Pick<Complication, 'kind' | 'note'>): Promise<Complication> {
     return write(() => {
       guard('record:edit', pid)
@@ -1513,11 +1504,6 @@ export const api = {
         reason,
       })
     })
-  },
-
-  /** @deprecated use setStaffStatus with a reason; kept until the old admin screen moves to it. */
-  async setStaffActive(sid: string, active: boolean): Promise<void> {
-    return api.setStaffStatus(sid, active ? 'active' : 'deactivated', 'Đổi trạng thái từ danh sách nhân sự')
   },
 
   async resendInvite(sid: string): Promise<{ demoToken: string }> {
