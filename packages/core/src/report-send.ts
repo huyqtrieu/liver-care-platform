@@ -102,6 +102,30 @@ export function waitState(r: Waitable, now: number, when: (iso: string) => strin
   }
 }
 
+const WAIT_ORDER = ['emergency', 'callNow', 'safety', 'stale']
+
+/**
+ * The one report of a child to put on the bar (M5-R1b). By what it says, not by severity: an old report nobody closed
+ * must not hide today's. Then the one nobody took, then the newest.
+ */
+export function pickWaiting<R extends Waitable>(
+  reports: readonly R[],
+  now: number,
+  when: (iso: string) => string,
+): { report: R; wait: WaitState } | undefined {
+  return reports
+    .flatMap((report) => {
+      const wait = waitState(report, now, when)
+      return wait ? [{ report, wait }] : []
+    })
+    .sort(
+      (a, b) =>
+        WAIT_ORDER.indexOf(a.wait.kind) - WAIT_ORDER.indexOf(b.wait.kind) ||
+        Number(a.wait.seen) - Number(b.wait.seen) ||
+        Date.parse(b.report.receivedAt) - Date.parse(a.report.receivedAt),
+    )[0]
+}
+
 /** A resend is the same report only while the record and the content are the same (D-06, HZ-71). */
 export interface Attempt {
   key: string

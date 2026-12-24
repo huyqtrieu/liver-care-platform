@@ -1,5 +1,5 @@
 import { contacts } from '@liver-care/core'
-import { Btn, Caption, EmptyState } from '@liver-care/ui'
+import { Body, Btn, Caption, EmptyState } from '@liver-care/ui'
 import { WifiOff } from 'lucide-react-native'
 import { useState } from 'react'
 import { Linking } from 'react-native'
@@ -39,6 +39,8 @@ export function OfflineStart({ onRetry, onSignIn }: { onRetry: () => Promise<voi
           {`Gọi khoa ${contacts.department}`}
         </Btn>
         <Caption>{contacts.departmentLabel}</Caption>
+        {/* Nothing about a report is kept on the phone, so this is said to everybody (M5-R1b). Wording: proposal. */}
+        <Body>{`Dấu hiệu nặng thì gọi ${contacts.emergency}. Đã gửi báo cáo mà khoa chưa gọi lại thì gọi khoa.`}</Body>
       </YStack>
     </Page>
   )

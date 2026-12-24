@@ -5,6 +5,7 @@ import {
   attemptFor,
   FAMILY_WAIT,
   guidanceOf,
+  pickWaiting,
   receiptText,
   sendFailure,
   sendStateText,
@@ -101,4 +102,26 @@ test('an old report is no longer an alarm, but still says 115 first', () => {
 
 test('without an acknowledgement on the phone it says "chưa thấy", never that nobody has read it', () => {
   assert.match(at(30)?.lead ?? '', /^Chưa thấy/)
+})
+
+test('the bar: today before the day before yesterday, 115 first, untaken first, newest first (HZ-24)', () => {
+  const now = T0 + 60 * MIN
+  const ago = (min: number, patch: object = {}) => ({
+    ...report,
+    ...patch,
+    receivedAt: new Date(now - min * MIN).toISOString(),
+  })
+  const pick = (...reports: ReturnType<typeof ago>[]) => pickWaiting(reports, now, () => '14:00')?.report
+  const old115 = ago(60 * 48)
+  const call = ago(30, { callNow: true })
+  const e115 = ago(40)
+  assert.equal(pick(old115, call), call)
+  assert.equal(pick(call, e115), e115)
+  const taken = ago(20, seen)
+  assert.equal(pick(taken, e115), e115)
+  const newer = ago(15)
+  assert.equal(pick(e115, newer), newer)
+  const mild = Array.from({ length: 20 }, () => ago(5, { severity: 'stable' }))
+  assert.equal(pick(...mild, e115), e115)
+  assert.equal(pick(...mild, ago(1)), undefined)
 })
