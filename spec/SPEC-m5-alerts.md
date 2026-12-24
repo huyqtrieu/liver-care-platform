@@ -96,7 +96,7 @@ export { sweepAlerts } from './sweep'
 
 ### Contract (L1)
 
-- Body nộp báo cáo thêm `at`; phản hồi 200 (contract hiện ghi 201) thêm `severity` nullable, `reasons`, `callNow`,
+- Body nộp báo cáo thêm `at` **tùy chọn** (payload của SRS 5.2 không có; thiếu thì server dùng `receivedAt`); phản hồi 200 (contract hiện ghi 201) thêm `severity` nullable, `reasons`, `callNow`,
   `rulesetVersion`, `receivedAt`; header `Idempotency-Key` bắt buộc (dùng lại `idempotencyHeaderSchema`).
 - Danh sách cảnh báo: query `.strict()` gồm `status?`, `page`, `pageSize`; trả `{data, pagination}`. Mỗi dòng: id,
   `reportId`, `patient {id, code, displayName}`, trạng thái, mức, `receivedAt`, `escalateAt`, `overdue`, `exhausted`,

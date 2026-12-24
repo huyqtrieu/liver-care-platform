@@ -102,7 +102,11 @@ test('HZ-01 anchor: every event type is reviewed, none creates a DangerAlert', (
   // Reviewed: identity.staffTeamsApproved.v1 (M2-L15a) only sets team_members.
   // Reviewed: document.*/lab.* (M3.2) drive scan, extraction and approval only; critical-value alerts are M5 (HZ-16).
   // Reviewed: appointment.statusChanged.v1 (M4-L6, D-10) ids + states only, no consumer in M4 (M5 notifies, FR-1201).
+  // Reviewed: alert.raised/escalated.v1 (M5-L1, D-24) are written with an alert that already exists; they only notify.
+  // Reviewed: symptom.reviewed.v1 (M5-L1, FR-1208) report id only, tells the family staff handled it.
   assert.deepEqual(Object.keys(require('@liver-care/contracts/events')).sort(), [
+    'alertEscalatedEvent',
+    'alertRaisedEvent',
     'appointmentStatusChangedEvent',
     'defineEvent',
     'documentScannedEvent',
@@ -113,5 +117,6 @@ test('HZ-01 anchor: every event type is reviewed, none creates a DangerAlert', (
     'labExtractRequestedEvent',
     'labExtractedEvent',
     'staffTeamsApprovedEvent',
+    'symptomReviewedEvent',
   ])
 })

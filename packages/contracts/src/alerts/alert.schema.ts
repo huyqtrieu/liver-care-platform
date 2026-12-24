@@ -1,0 +1,100 @@
+import { z } from 'zod'
+import { isoDateSchema, isoDateTimeSchema } from '../common/datetime'
+import { idSchema, patientIdSchema } from '../common/ids'
+import { pageQuerySchema, paginatedSchema } from '../common/pagination'
+import { caregiverSchema } from '../patients/patient.schema'
+import { symptomReportSchema } from '../patients/symptom-report.schema'
+
+/** SRS 4.1e. */
+export const alertStatusSchema = z.enum(['open', 'acknowledged', 'resolved'])
+export type AlertStatus = z.infer<typeof alertStatusSchema>
+
+/** Danger alert of one symptom report (FR-1207, SRS 4 `DangerAlert`). */
+export const alertSchema = z.object({
+  id: idSchema,
+  reportId: idSchema,
+  patientId: patientIdSchema,
+  status: alertStatusSchema,
+  /** 1-based step of the escalation chain. */
+  level: z.number().int().min(1),
+  /** When the server stored the report; waiting time counts from here. */
+  receivedAt: isoDateTimeSchema,
+  /** Next escalation; `null` while `open` = no policy loaded, so nothing will escalate (D-09). */
+  escalateAt: isoDateTimeSchema.nullable(),
+  /** `open` for longer than T; always false without a policy. */
+  overdue: z.boolean(),
+  /** The chain ran out with no acknowledgement: phone the ward ("cần gọi điện", D-13). */
+  exhausted: z.boolean(),
+  acknowledgement: z
+    .object({
+      by: z.string().min(1),
+      at: isoDateTimeSchema,
+      /** False when that person is no longer active or lost access to the record (HZ-68). */
+      stillResponsible: z.boolean(),
+    })
+    .nullable(),
+  version: z.number().int().min(1),
+})
+export type AlertResult = z.infer<typeof alertSchema>
+
+export const alertListItemSchema = alertSchema.extend({
+  patient: z.object({ id: patientIdSchema, code: z.string().min(1), displayName: z.string().min(1) }),
+})
+export type AlertListItem = z.infer<typeof alertListItemSchema>
+
+export const alertParamsSchema = z.object({ id: idSchema }).strict()
+
+/** `GET /alerts`; unknown params → 400. */
+export const alertListQuerySchema = pageQuerySchema.extend({ status: alertStatusSchema.optional() }).strict()
+export type AlertListQuery = z.input<typeof alertListQuerySchema>
+export const alertListSchema = paginatedSchema(alertListItemSchema)
+export type AlertList = z.infer<typeof alertListSchema>
+
+/** Counts in the caller's scope, read straight from the tables, never from events (FR-205). */
+export const alertSummarySchema = z.object({
+  /** False = T and the rota are not loaded: alerts show but do not escalate (HZ-67). */
+  policyConfigured: z.boolean(),
+  open: z.number().int().min(0),
+  overdue: z.number().int().min(0),
+  /** `open` without a deadline. */
+  noDeadline: z.number().int().min(0),
+  exhausted: z.number().int().min(0),
+  /** Acknowledged but not handled yet. */
+  acknowledged: z.number().int().min(0),
+  /** Reports stored without a severity (HZ-70). */
+  unclassifiedReports: z.number().int().min(0),
+})
+export type AlertSummary = z.infer<typeof alertSummarySchema>
+
+/** `timeout` = nobody acknowledged in time; `noRecipient` = empty level skipped; `repeat` = last level again. */
+export const escalationCauseSchema = z.enum(['timeout', 'noRecipient', 'repeat'])
+export type EscalationCause = z.infer<typeof escalationCauseSchema>
+
+/** A step up the chain. It says the level was reached, never that anybody was told. */
+export const alertEscalationSchema = z.object({
+  level: z.number().int().min(1),
+  cause: escalationCauseSchema,
+  recipientCount: z.number().int().min(0),
+  at: isoDateTimeSchema,
+})
+export type AlertEscalation = z.infer<typeof alertEscalationSchema>
+
+/** `GET /alerts/{id}` (D-17): everything staff need to act, so no screen has to open the full record. */
+export const alertDetailSchema = alertSchema.extend({
+  patient: z.object({
+    id: patientIdSchema,
+    code: z.string().min(1),
+    fullName: z.string().min(1),
+    dateOfBirth: isoDateSchema,
+  }),
+  report: symptomReportSchema,
+  /** Other unhandled reports of the same patient, oldest first. */
+  otherReports: z.array(symptomReportSchema),
+  /** Who sent the report; `phone` null when none can be read. */
+  reporter: caregiverSchema.extend({ phone: z.string().min(1).nullable() }).nullable(),
+  emergencyContact: caregiverSchema.nullable(),
+  /** "BS phụ trách", display only. */
+  doctorName: z.string().min(1).nullable(),
+  escalations: z.array(alertEscalationSchema),
+})
+export type AlertDetail = z.infer<typeof alertDetailSchema>
