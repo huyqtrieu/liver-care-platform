@@ -27,7 +27,7 @@ Màn hình và phần còn lại (`spec/SPEC-m5-screens.md`):
 - [ ] M5-L10a, L10b App người chăm sóc
 - [x] M5-L11 Giám sát worker, kiểm trước triển khai
 - [x] M5-L12 Grant `onCall` sau cờ
-- [ ] M5-L13 Nhắc lịch hẹn cục bộ
+- [x] M5-L13 Nhắc lịch hẹn cục bộ
 - [ ] M5-L14 Kiểm phần không cần G1
 - [ ] M5-L15…L19 Nhóm B: code được, **chỉ merge sau G1**
 - [ ] M5-L20 Kiểm thoát (chờ G1)

@@ -39,8 +39,8 @@ docs/
 | [TEST-STRATEGY](./04-quality/TEST-STRATEGY.md) | Chiến lược kiểm thử: cấp kiểm thử, cổng CI, dữ liệu tổng hợp, UAT + ký duyệt lâm sàng | 1.6 | Bản nháp |
 | [HAZARD-LOG](./04-quality/HAZARD-LOG.md) | Nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129) | 1.64 | Khung ban đầu, chờ khoa |
 | [PHIEU-KY-HZ-18](./04-quality/PHIEU-KY-HZ-18.md) | Phiếu ký một trang: quy tắc đối chiếu mã hồ sơ (AF-02) | 1.0 | Đề xuất, chờ khoa ký |
-| [PROTOTYPE-GAPS](./04-quality/PROTOTYPE-GAPS.md) | Sai lệch prototype ↔ đặc tả V1 (`GAP-xx`) | 1.36 | Đang cập nhật |
-| [OPEN-QUESTIONS](./decisions/OPEN-QUESTIONS.md) | Sổ câu hỏi mở duy nhất (`OQ-xxx`) | 1.27 | Đang cập nhật |
+| [PROTOTYPE-GAPS](./04-quality/PROTOTYPE-GAPS.md) | Sai lệch prototype ↔ đặc tả V1 (`GAP-xx`) | 1.37 | Đang cập nhật |
+| [OPEN-QUESTIONS](./decisions/OPEN-QUESTIONS.md) | Sổ câu hỏi mở duy nhất (`OQ-xxx`) | 1.28 | Đang cập nhật |
 
 ## Thứ tự đọc theo vai trò
 

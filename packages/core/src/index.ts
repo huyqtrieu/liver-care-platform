@@ -13,6 +13,7 @@ export {
   type TriageItem,
 } from './api'
 export * from './app-lock'
+export * from './appointment-reminders'
 export * from './appointment-status'
 export * from './appointment-view'
 export * from './caregiver-appointments'

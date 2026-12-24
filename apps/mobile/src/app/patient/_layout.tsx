@@ -1,8 +1,11 @@
 import { useMe } from '@liver-care/ui'
 import { Redirect, router, Tabs, usePathname } from 'expo-router'
 import { FolderHeart, Home, MessageCircle, Pill } from 'lucide-react-native'
+import { useEffect } from 'react'
+import { AppState } from 'react-native'
 import { DemoDataBanner } from '@/lib/DemoDataBanner'
 import { FloatingTabBar, type TabSpec } from '@/lib/FloatingTabBar'
+import { syncReminders } from '@/lib/reminders'
 import { nextRoute, useCan } from '@/lib/session'
 
 // Symptom entry is the centre "+" rather than a tab: it is the one action the bar exists for.
@@ -17,6 +20,16 @@ export default function PatientTabs() {
   const me = useMe()
   const path = usePathname()
   const canReport = useCan('symptom:report')
+
+  // D-31: every time the app opens or returns, whatever screen it shows.
+  useEffect(() => {
+    if (me?.kind !== 'patient') return
+    void syncReminders()
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') void syncReminders()
+    })
+    return () => sub.remove()
+  }, [me?.id, me?.kind])
 
   // Signing out lands here too: the redirect unmounts every patient screen and its cached data.
   if (!me) return <Redirect href="/" />

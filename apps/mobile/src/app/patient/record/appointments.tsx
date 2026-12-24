@@ -36,6 +36,8 @@ import { REAL_API } from '@/lib/api/mode'
 import { myRecords } from '@/lib/api/records'
 import { type ApiRow, asRow, loadFailed } from '@/lib/caregiverAppointments'
 import { Page } from '@/lib/Page'
+import { ReminderNotice } from '@/lib/ReminderNotice'
+import { syncReminders } from '@/lib/reminders'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { useCan, usePid } from '@/lib/session'
 import { useOnReturn } from '@/lib/useOnReturn'
@@ -317,6 +319,7 @@ function RecordAppointments({
       await request()
       setNotice({ text: done, tone: 'info' })
       q.reload()
+      void syncReminders()
     } catch (e) {
       const w = appointmentWriteError(e instanceof ApiError ? { status: e.status || undefined, code: e.code } : {})
       setNotice({ text: w.text, tone: 'danger' })
@@ -403,6 +406,7 @@ function RecordAppointments({
           ))}
         </XStack>
       )}
+      <ReminderNotice />
       {rec && !full && (
         <Caption>Bạn có quyền chỉ xem hồ sơ này: không đặt hay hủy lịch, vẫn vào được phòng khám video.</Caption>
       )}

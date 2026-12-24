@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.27 |
+| Phiên bản | 1.28 |
 | Ngày | 2026-12-24 |
 | Chủ sở hữu sổ | PM (cập nhật); BA rà soát vết truy |
 | Phạm vi | Mọi câu hỏi mở / mục chờ chốt của BRD, SRS, ARCHITECTURE, DEPLOYMENT, TECH-STACK, HAZARD-LOG, TEST-STRATEGY |
@@ -11,6 +11,7 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 1.28 | 2026-12-24 | Nhóm phát triển | M5-L13: OQ-101 ghi giá trị tạm đang chạy trong app. |
 | 1.27 | 2026-12-24 | Nhóm phát triển | M5-L12: OQ-033 ghi hiện trạng quyền trực `onCall` sau cờ `ONCALL_GRANT_ENABLED` (mặc định tắt). |
 | 1.26 | 2026-12-24 | Review M5-L6…L7: bổ sung OQ-026, OQ-035, OQ-098, OQ-099. Không câu nào được trả lời ở đây. |
 | 1.25 | 2026-12-24 | Review code M5-L1…L5: bổ sung OQ-032, OQ-033, OQ-097, OQ-098. Không câu nào được trả lời ở đây. |
@@ -123,7 +124,7 @@
 | OQ-098 | **Đóng cảnh báo Nguy hiểm**: kết quả xử lý nào được đóng cảnh báo — đề xuất: "không liên lạc được gia đình" không đóng (M5-BRD D-14); cảnh báo đã nhận nhưng lâu không xử lý có báo lại không, sau bao lâu Gồm cả: bấm nhầm "Đã nhận", người nhận hết ca, nghỉ hoặc mất quyền; có tiếp tục leo thang sau "không liên lạc được" không. Code hiện (M5-L3) không leo thang lại trong mọi trường hợp trên, chỉ hiện và đếm. Bổ sung (review M5-L7b, 2026-12-24): ai được sửa kết quả ghi nhầm, mở lại báo cáo đã đóng, hủy báo cáo gửi nhầm trẻ, và khi đó leo thang có chạy lại không (code hiện không cho sửa). | FR-1207, FR-205 | Khoa | M5 | Mở | Mới (M5-BRD) |
 | OQ-099 | **Server không có bộ luật triage đang hiệu lực** (production, trước khi khoa ký): xử lý báo cáo thế nào — đề xuất: vẫn lưu, xếp ngay sau Nguy hiểm là "chưa phân loại", gia đình thấy hướng dẫn an toàn tĩnh (M5-BRD D-19). Hệ quả: báo cáo loại này không có `DangerAlert` nên không leo thang, kể cả khi có dấu hiệu 115 (HZ-70); cách khác để khoa cân nhắc: coi là Nguy hiểm Bổ sung: sau khi có bộ luật đã ký, báo cáo chưa phân loại trước đó có phân loại lại không (code hiện không). | FR-202, FR-209, FR-1207 | Khoa | M5 | Mở | Mới (M5-BRD) |
 | OQ-100 | **Push token khi phiên nhân viên hết hạn tự nhiên** (12 giờ): giữ để nhân viên trực không mất push giữa ca, hay xóa — đề xuất: giữ, chỉ xóa khi đăng xuất hoặc bị thu hồi (M5-BRD D-27) | FR-1201, FR-1002 | PO + khoa | M5 | Mở | Mới (M5-BRD) |
-| OQ-101 | **Nhắc lịch hẹn trước bao lâu** và nhắc mấy lần — tạm: cấu hình, mặc định 24 giờ, nhãn "chưa duyệt" (M5-BRD D-31) | FR-1203, FR-602 | PO + khoa | M5 | Mở | Mới (M5-BRD) |
+| OQ-101 | **Nhắc lịch hẹn trước bao lâu** và nhắc mấy lần — tạm: cấu hình, mặc định 24 giờ, nhãn "chưa duyệt" (M5-BRD D-31) **Hiện trạng (M5-L13):** một lần, trước 24 giờ, chỉ với lịch đã xác nhận (`REMIND_BEFORE_MIN` trong `packages/core/src/appointment-reminders.ts`), chưa duyệt. | FR-1203, FR-602 | PO + khoa | M5 | Mở | Mới (M5-BRD) |
 | OQ-102 | **Màn hình nhân viên đã khóa** (idle 15 phút) có cần một tín hiệu không chứa dữ liệu người bệnh khi có cảnh báo Nguy hiểm mới không — tạm: không có, màn khóa nói rõ đang không nhận cảnh báo (M5-BRD L8b, L9b) | FR-1207, FR-1009, FR-1702 | Khoa + PO | M5 | Mở | Mới (review M5-BRD) |
 | OQ-103 | **Thứ tự trong cùng một mức của hàng chờ** và mức độ hiển thị của người bệnh có nhiều báo cáo — đề xuất: chờ lâu nhất lên trước; lấy mức nặng nhất trong các báo cáo chưa xử lý (M5-BRD D-22) | FR-205 | Khoa | M5 | Mở | Mới (review M5-BRD) |
 | OQ-104 | **Người nhận mức 1 của cảnh báo Nguy hiểm**: cả nhóm điều trị hay chỉ người phụ trách như SRS FR-1207 — đề xuất: cả nhóm (M5-BRD D-11) | FR-1207, FR-1206 | Khoa | M5 | Mở | Mới (review M5-BRD) |
