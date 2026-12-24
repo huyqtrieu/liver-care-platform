@@ -21,8 +21,10 @@ export const openAlerts = (kind?: RequestKind) => bff<AlertList>('/api/v1/alerts
 export const takenAlerts = (kind?: RequestKind) =>
   bff<AlertList>('/api/v1/alerts?status=acknowledged&pageSize=100', { kind })
 export const reviewQueue = (kind?: RequestKind) => bff<SymptomQueue>('/api/v1/symptom-reports?pageSize=100', { kind })
-export const alertDetail = (alertId: string) => bff<AlertDetail>(`/api/v1/alerts/${id(alertId)}`)
-export const reportDetail = (reportId: string) => bff<SymptomReportDetail>(`/api/v1/symptom-reports/${id(reportId)}`)
+export const alertDetail = (alertId: string, kind?: RequestKind) =>
+  bff<AlertDetail>(`/api/v1/alerts/${id(alertId)}`, { kind })
+export const reportDetail = (reportId: string, kind?: RequestKind) =>
+  bff<SymptomReportDetail>(`/api/v1/symptom-reports/${id(reportId)}`, { kind })
 export const reportHistory = (patientId: string) =>
   bff<SymptomReportList>(`/api/v1/patients/${id(patientId)}/symptoms?pageSize=100`)
 export const acknowledge = (alertId: string) =>

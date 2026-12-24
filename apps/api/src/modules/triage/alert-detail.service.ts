@@ -105,6 +105,7 @@ export class AlertDetailService {
     return {
       patient: { id: patientId, code: card.code, fullName: card.name, dateOfBirth: card.dob },
       report: toReport(row, alerts.get(row.id), relations),
+      alertId: alerts.get(row.id)?.id ?? null,
       otherReports: others.map((r) => toReport(r, alerts.get(r.id), relations)),
       otherReportsTotal: total,
       reporter: sender && { ...sender, relation: link?.relation ?? null, stillLinked: link?.active ?? false },

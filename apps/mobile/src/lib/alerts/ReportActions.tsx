@@ -65,7 +65,7 @@ export function ReportActions({ target, onChanged }: { target: ActionTarget; onC
       {!asking && (
         <Btn
           tone="secondary"
-          aria-label={`Ghi kết quả xử lý báo cáo của ${target.who}`}
+          aria-label={`Đã xử lý báo cáo của ${target.who}, ghi kết quả`}
           onPress={() => setAsking(true)}
         >
           Đã xử lý

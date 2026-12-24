@@ -49,7 +49,8 @@ const waiting = async () => (await Notifications.getAllScheduledNotificationsAsy
 
 /** A record that answers "not yours" has no visits for us; any other failure keeps what the phone has. */
 const visitsOf = (patientId: string) =>
-  patientAppointments(patientId, 'background').then(
+  // From now on: a long history must not push the coming visits off the page.
+  patientAppointments(patientId, { kind: 'background', from: new Date().toISOString() }).then(
     (r) => r.data,
     (e: unknown) => {
       if (e instanceof ApiError && (e.status === 403 || e.status === 404)) return []

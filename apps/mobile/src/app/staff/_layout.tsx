@@ -4,6 +4,7 @@ import { Redirect, router, Tabs, usePathname } from 'expo-router'
 import { CalendarClock, HeartPulse, MessagesSquare, Search, Siren } from 'lucide-react-native'
 import { useEffect } from 'react'
 import { useAlertWatch, useWatchAlerts } from '@/lib/alerts/watch'
+import { REAL_API } from '@/lib/api/mode'
 import { DemoDataBanner } from '@/lib/DemoDataBanner'
 import { FloatingTabBar, type TabSpec } from '@/lib/FloatingTabBar'
 import { webOnly } from '@/lib/session'
@@ -21,6 +22,8 @@ export default function StaffTabs() {
   useWatchAlerts(allowed('alert:ack') ? me?.id : undefined)
   const danger = useAlertWatch().summary?.open
 
+  // Screens on the API carry no "sample data" line, so no sample count may show there either.
+  const real = path === '/staff' || path.startsWith('/staff/alerts')
   const adminHere = !!me && webOnly(me)
   useEffect(() => {
     // [backend] refuses admin tokens for the mobile client id; here the session just ends.
@@ -42,13 +45,19 @@ export default function StaffTabs() {
       },
       { name: 'patients', label: 'Bệnh nhân', icon: HeartPulse, perm: 'record:read' },
       { name: 'appointments', label: 'Lịch hẹn', icon: CalendarClock, perm: 'appointment:manage' },
-      { name: 'messages', label: 'Tin nhắn', icon: MessagesSquare, perm: 'message:send', badge: unanswered },
+      {
+        name: 'messages',
+        label: 'Tin nhắn',
+        icon: MessagesSquare,
+        perm: 'message:send',
+        badge: REAL_API && real ? undefined : unanswered,
+      },
     ] satisfies (TabSpec & { perm: Perm })[]
   ).filter((t) => allowed(t.perm))
   const hidden = (name: string) => (tabs.some((t) => t.name === name) ? {} : { href: null })
 
   return (
-    <DemoDataBanner hidden={path === '/staff' || path.startsWith('/staff/alerts')}>
+    <DemoDataBanner hidden={real}>
       <Tabs
         screenOptions={{ headerShown: false }}
         tabBar={(props) => (

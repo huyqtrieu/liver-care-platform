@@ -187,8 +187,7 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
   // M5-L8a: signed in for real, danger alerts are counted by the API and watched from every page.
   const watching = REAL_AUTH && ready && hasPerm(me, 'alert:ack')
   const watch = useAlertWatch()
-  const uid = me?.id
-  useEffect(() => (watching && uid ? startWatch(uid) : undefined), [watching, uid])
+  useEffect(() => (watching ? startWatch() : undefined), [watching])
   if (cached.uid !== me?.id) cached = { uid: me?.id, counts: {} }
   const prev = cached.counts
   const counts: Record<Count, number | undefined> = {
@@ -217,10 +216,12 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
 
   const items = nav.filter((n) => hasPerm(me, n.perm))
   const sample = REAL_AUTH && !onRealData(path)
+  // Without that label nothing of the sample may show: no search over invented patients, no invented counts.
+  const real = REAL_AUTH && !sample
   const groups = [...new Set(items.map((n) => n.group))]
   const allowed = !required || hasPerm(me, required)
   // The patient list has its own search box; two on one screen looked like a mistake.
-  const search = hasPerm(me, 'record:read') && path !== '/doctor/patients'
+  const search = hasPerm(me, 'record:read') && path !== '/doctor/patients' && !real
   const bell = hasPerm(me, 'symptom:review')
   const inset = search ? WITH_TOP_BAR : bell ? BELL_ONLY : NO_TOP_BAR
 
@@ -285,7 +286,7 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
                 .filter((n) => n.group === g)
                 .map((n) => {
                   const on = matches(n.href, path)
-                  const count = n.count ? counts[n.count] : undefined
+                  const count = n.count && (n.count === 'danger' || !real) ? counts[n.count] : undefined
                   return (
                     <Link
                       key={n.href}

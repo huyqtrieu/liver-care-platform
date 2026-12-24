@@ -28,6 +28,8 @@ export class BffError extends Error {
   }
 }
 
+const READ_TIMEOUT_MS = 15_000
+
 let clockOffset: number | null = null
 /** Server time from the last BFF response's `Date` header (D-31); `null` until one arrived (then the server decides). */
 export const serverNow = () => (clockOffset === null ? null : Date.now() + clockOffset)
@@ -66,6 +68,8 @@ export async function bff<T>(
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     credentials: 'same-origin',
     cache: 'no-store',
+    // A read that never ends would stop the alert watch without a word (HZ-60). Writes may take their time.
+    signal: init.method || init.body !== undefined ? undefined : AbortSignal.timeout(READ_TIMEOUT_MS),
   })
   clockOffset = clockOffsetMs(res.headers.get('date')) ?? clockOffset
   if (res.ok) {

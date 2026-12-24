@@ -5,6 +5,7 @@ import {
   alertState,
   fmt,
   levelLabel,
+  type RequestKind,
   reportSummary,
   reviewOutcomeLabel,
   symptomLabel,
@@ -28,7 +29,7 @@ import {
 } from '@liver-care/ui'
 import { Phone } from 'lucide-react-native'
 import Link from 'next/link'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { PageHead, Shell } from '@/components/Shell'
 import { alertDetail, reportDetail, reportHistory } from '@/lib/client/alerts'
@@ -42,11 +43,20 @@ const isAlert = (d: AlertDetail | SymptomReportDetail): d is AlertDetail => 'esc
 /** A report that reached the server this much after it was written waited on the phone. */
 const LATE_MS = 30 * 60_000
 
+/** Opened from a link that knows only the report, a danger one still shows its alert, or nobody could take it there. */
+async function open(reportId: string, alertId: string | undefined, kind: RequestKind) {
+  if (alertId) return alertDetail(alertId, kind)
+  const report = await reportDetail(reportId, kind)
+  return report.alertId ? alertDetail(report.alertId, kind) : report
+}
+
 /** One report with everything needed to act on it, so nobody has to open a record that is still sample data (D-17). */
 export function ReportDetail({ reportId, alertId }: { reportId: string; alertId?: string }) {
+  // Opening it is the person's; what follows the watch is polling and must not hold off the idle lock (HZ-60).
+  const kind = useRef<RequestKind>('interactive')
   const q = useQuery<AlertDetail | SymptomReportDetail>(
     () =>
-      (alertId ? alertDetail(alertId) : reportDetail(reportId)).catch((e) =>
+      open(reportId, alertId, kind.current).catch((e) =>
         Promise.reject(
           new Error(
             e instanceof BffError && e.status === 404
@@ -63,7 +73,9 @@ export function ReportDetail({ reportId, alertId }: { reportId: string; alertId?
   // Openings are audited one by one, so follow the watch only while this alert can still change under the reader.
   const live = !!d && isAlert(d) && d.status !== 'resolved'
   useEffect(() => {
-    if (updatedAt && live) void refresh()
+    if (!updatedAt || !live) return
+    kind.current = 'polling'
+    void refresh()
   }, [updatedAt, live, refresh])
 
   return (
@@ -112,7 +124,7 @@ function Detail({ d, onChanged }: { d: AlertDetail | SymptomReportDetail; onChan
             <ReportActions
               target={{
                 reportId: report.id,
-                alertId: isAlert(d) ? d.id : null,
+                alertId: d.alertId,
                 taken: report.acknowledgedAt !== null,
                 needsOutcome: urgent,
                 who: d.patient.fullName,

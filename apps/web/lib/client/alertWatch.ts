@@ -25,7 +25,6 @@ let state: Watch = { stale: false, sound: 'off' }
 let seen: Set<string> | undefined
 let audio: AudioContext | undefined
 let running = 0
-let watcher: string | undefined
 let timer: ReturnType<typeof setInterval> | undefined
 const subs = new Set<() => void>()
 const set = (next: Partial<Watch>) => {
@@ -50,17 +49,21 @@ const ring = () => {
 }
 
 let busy = false
+let generation = 0
 export async function refreshAlerts(kind: RequestKind = 'polling'): Promise<void> {
   if (busy || idleClock.isLocked()) return
   busy = true
+  const session = generation
   try {
     const [summary, open] = await Promise.all([alertSummary(kind), openAlerts(kind)])
+    // Signed out while it was on its way.
+    if (session !== generation) return
     const fresh = newOpenAlerts(seen, open.data)
     seen = new Set(open.data.map((a) => a.id))
     set({ summary, updatedAt: Date.now(), stale: false })
     if (fresh > 0) ring()
   } catch {
-    set({ stale: true })
+    if (session === generation) set({ stale: true })
   } finally {
     busy = false
   }
@@ -75,13 +78,15 @@ export async function setSound(on: boolean) {
   ring()
 }
 
-/** One poll however many components watch. Signing in as somebody else starts from nothing. */
-export function startWatch(uid: string): () => void {
-  if (watcher !== uid) {
-    watcher = uid
-    seen = undefined
-    set({ summary: undefined, updatedAt: undefined, stale: false })
-  }
+/** At sign-out: this module outlives the page change, and the next person in this tab must not see these counts. */
+export function resetWatch() {
+  generation++
+  seen = undefined
+  set({ summary: undefined, updatedAt: undefined, stale: false })
+}
+
+/** One poll however many components watch. */
+export function startWatch(): () => void {
   if (running++ === 0) {
     void refreshAlerts()
     timer = setInterval(() => void refreshAlerts(), EVERY_MS)

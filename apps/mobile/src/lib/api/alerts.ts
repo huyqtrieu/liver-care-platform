@@ -19,8 +19,10 @@ export const alertSummary = (kind?: RequestKind) => api<AlertSummary>('/v1/alert
 export const alertsWith = (status: 'open' | 'acknowledged', kind?: RequestKind) =>
   api<AlertList>(`/v1/alerts?status=${status}&pageSize=100`, { kind })
 export const reviewQueue = (kind?: RequestKind) => api<SymptomQueue>('/v1/symptom-reports?pageSize=100', { kind })
-export const alertDetail = (alertId: string) => api<AlertDetail>(`/v1/alerts/${id(alertId)}`)
-export const reportDetail = (reportId: string) => api<SymptomReportDetail>(`/v1/symptom-reports/${id(reportId)}`)
+export const alertDetail = (alertId: string, kind?: RequestKind) =>
+  api<AlertDetail>(`/v1/alerts/${id(alertId)}`, { kind })
+export const reportDetail = (reportId: string, kind?: RequestKind) =>
+  api<SymptomReportDetail>(`/v1/symptom-reports/${id(reportId)}`, { kind })
 export const acknowledge = (alertId: string) => api<AlertResult>(`/v1/alerts/${id(alertId)}/ack`, { method: 'POST' })
 export const reviewReport = (reportId: string, outcome?: ReviewOutcome) =>
   api<SymptomReport>(`/v1/symptom-reports/${id(reportId)}/review`, { body: { outcome } })

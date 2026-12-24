@@ -49,8 +49,9 @@ export async function restoreReal(): Promise<Me | undefined> {
 }
 
 export async function signOutReal(): Promise<void> {
-  await clearReminders()
   await logout()
+  // After the session: a sync still running could set them again until then.
+  await clearReminders()
   await api.logout()
   clearPicked()
 }

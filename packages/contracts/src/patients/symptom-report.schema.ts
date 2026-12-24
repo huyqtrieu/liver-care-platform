@@ -171,6 +171,8 @@ export const symptomReportDetailSchema = z.object({
     dateOfBirth: isoDateSchema,
   }),
   report: symptomReportSchema,
+  /** Its danger alert: still open means somebody has to take it before the report can be closed (D-04). */
+  alertId: idSchema.nullable(),
   /** Other unhandled reports of the same patient, danger first, at most 20; `otherReportsTotal` counts them all. */
   otherReports: z.array(symptomReportSchema),
   otherReportsTotal: z.number().int().min(0),

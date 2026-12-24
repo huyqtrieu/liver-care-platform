@@ -154,6 +154,21 @@ test('level 2 reached: the on-duty doctor opens and acknowledges this patient on
   assert.deepEqual(errors, [])
 })
 
+test('two alerts of one child: closing one leaves the access that belongs to the other', async () => {
+  const now = Date.now()
+  await policy([[now - 60 * MIN, now + 60 * MIN, s.duty]])
+  const first = await overdue(now)
+  await sweep(now)
+  const second = await overdue(now + 1000)
+  await sweep(now + 1000)
+  assert.equal((await grants(second.id)).length, 1, 'its own grant, although the first one already opens the record')
+  for (const { id } of [first, second]) assert.equal((await call('POST', `/alerts/${id}/ack`, s.duty)).status, 200)
+  const review = (r) => call('POST', `/symptom-reports/${r.reportId}/review`, s.duty, { outcome: 'daGoiGiaDinh' })
+  assert.equal((await review(first)).status, 200)
+  assert.equal((await review(second)).status, 200)
+  assert.equal((await call('GET', `/patients/${patient}`, s.duty)).status, 404)
+})
+
 test('the shift ends → no access; the next shift gets its own grant at the next pass, once', async () => {
   const now = Date.now()
   await policy([

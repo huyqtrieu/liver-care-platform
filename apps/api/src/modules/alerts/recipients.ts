@@ -12,18 +12,24 @@ export const shiftsAt = (rota: Shift[], now: Date): Shift[] =>
   rota.filter((s) => Date.parse(s.from) <= now.getTime() && now.getTime() < Date.parse(s.to))
 
 type Subject = { id: string; teamId: string }
-/** `until`: judged as if they already held an on-call grant that long. */
-async function mayAck(db: Reader, account: StaffAccount, patient: Subject, now: Date, until?: Date): Promise<boolean> {
+/** `grants`: judged with these instead of the ones the account holds. */
+async function mayAck(
+  db: Reader,
+  account: StaffAccount,
+  patient: Subject,
+  now: Date,
+  grants?: Me['grants'],
+): Promise<boolean> {
   if (account.locked) return false
-  const me: Me = { ...account, kind: 'staff', links: [], ...(await loadMe(db, account.id, now)) }
-  if (until) {
-    const grant = { id: '', userId: account.id, patientId: patient.id, reason: '', at: now.toISOString() }
-    me.grants.push({ ...grant, expiresAt: until.toISOString() })
-  }
+  const access = await loadMe(db, account.id, now)
+  const me: Me = { ...account, kind: 'staff', links: [], ...access, grants: grants ?? access.grants }
   return can(me, 'alert:ack', patient, now)
 }
 
-/** On duty now, not able to open this patient, but able to with an on-call grant until their shift ends (D-23). */
+/**
+ * On duty now, not in the care team, but able to act with an on-call grant until their shift ends (D-23). A grant they
+ * already hold does not count: it belongs to another alert, or is break-glass, and ends on its own.
+ */
 export async function onDutyOutside(
   db: Reader,
   policy: Policy,
@@ -39,7 +45,15 @@ export async function onDutyOutside(
     const ends = shifts.filter((s) => s.staffIds.includes(account.id)).map((s) => Date.parse(s.to))
     const until = new Date(Math.max(...ends))
     const patient = { id: patientId, teamId }
-    if (!(await mayAck(db, account, patient, now)) && (await mayAck(db, account, patient, now, until)))
+    const grant = {
+      id: '',
+      userId: account.id,
+      patientId,
+      reason: '',
+      at: now.toISOString(),
+      expiresAt: until.toISOString(),
+    }
+    if (!(await mayAck(db, account, patient, now, [])) && (await mayAck(db, account, patient, now, [grant])))
       people.push({ staffId: account.id, until })
   }
   return people

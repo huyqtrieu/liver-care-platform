@@ -85,6 +85,7 @@ test('alert list row and detail parse; the detail may lack every contact', () =>
     ...alert,
     patient: { id: PATIENT, code: 'GN-0001', fullName: 'Bé Mẫu', dateOfBirth: '2024-03-01' },
     report,
+    alertId: null,
     otherReports: [],
     otherReportsTotal: 0,
     contactsUnreadable: false,

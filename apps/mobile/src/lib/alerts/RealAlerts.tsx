@@ -6,6 +6,7 @@ import {
   Caption,
   decisionSupportLabel,
   EmptyState,
+  Notice,
   Pill,
   SeverityTag,
   SkeletonList,
@@ -48,6 +49,13 @@ export function RealAlerts() {
     <Page onRefresh={refresh}>
       <ScreenHeader title="Cảnh báo" description={decisionSupportLabel} />
       <AlertBanners onRetry={q.reload} />
+      {/* The banner speaks for the counts; this list is another request and can fail alone. */}
+      {q.error && q.data && (
+        <Notice
+          text="Không tải lại được danh sách. Các dòng dưới đây có thể đã cũ và thiếu báo cáo mới."
+          onRetry={q.reload}
+        />
+      )}
       <Surface overflow="hidden">
         {q.data ? (
           rows.length ? (

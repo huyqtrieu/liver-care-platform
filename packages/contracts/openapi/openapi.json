@@ -3314,6 +3314,13 @@
                         "reportedBy"
                       ]
                     },
+                    "alertId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
                     "otherReports": {
                       "type": "array",
                       "items": {
@@ -3627,6 +3634,7 @@
                   "required": [
                     "patient",
                     "report",
+                    "alertId",
                     "otherReports",
                     "otherReportsTotal",
                     "reporter",
@@ -29473,6 +29481,13 @@
                         "reportedBy"
                       ]
                     },
+                    "alertId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
                     "otherReports": {
                       "type": "array",
                       "items": {
@@ -29842,6 +29857,7 @@
                     "version",
                     "patient",
                     "report",
+                    "alertId",
                     "otherReports",
                     "otherReportsTotal",
                     "reporter",

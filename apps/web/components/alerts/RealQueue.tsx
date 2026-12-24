@@ -9,6 +9,7 @@ import {
   Caption,
   decisionSupportLabel,
   EmptyState,
+  Notice,
   Pill,
   SectionHead,
   SeverityTag,
@@ -55,6 +56,13 @@ export function RealQueue({ appointments }: { appointments?: number }) {
       <PageHead title="Cần xử lý" description={decisionSupportLabel} />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={32} gap={16} maxWidth={1680}>
         <AlertBanners onRetry={q.reload} />
+        {/* The banner speaks for the counts; this list is another request and can fail alone. */}
+        {q.error && q.data && (
+          <Notice
+            text="Không tải lại được danh sách. Các dòng dưới đây có thể đã cũ và thiếu báo cáo mới."
+            onRetry={q.reload}
+          />
+        )}
         <XStack gap={12} alignItems="center" flexWrap="wrap">
           <SectionHead title="Báo cáo triệu chứng chờ xử lý" count={q.data?.queue.pagination.totalItems} />
           {appointments !== undefined && (
