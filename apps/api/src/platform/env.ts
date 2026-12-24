@@ -55,7 +55,9 @@ const envSchema = z
     // Queue backend (ADR-008, FR-1205): Valkey normally; 'postgres' only by the manual switch of runbook #4.
     QUEUE_BACKEND: z.enum(['valkey', 'postgres']).default('valkey'),
     // How often the worker looks for danger alerts past their deadline (FR-1207, SRS 6.8: 1 minute, not approved yet).
-    ALERT_SWEEP_INTERVAL_SEC: z.coerce.number().int().min(1).max(300).default(60),
+    ALERT_SWEEP_INTERVAL_SEC: z.coerce.number().int().min(1).max(120).default(60),
+    // A pass still running after this waits on a dead connection: the worker exits so it is restarted (M5-L5, HZ-52).
+    ALERT_SWEEP_DEADLINE_SEC: z.coerce.number().int().min(1).max(600).default(120),
     // Queue data retention in days (OQ-080, pending legal + CNTT BV): interim 30 / 30 / 14 as proposed.
     OUTBOX_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
     PROCESSED_EVENTS_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),

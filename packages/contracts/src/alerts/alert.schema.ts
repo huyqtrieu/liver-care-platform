@@ -21,7 +21,7 @@ export const alertSchema = z.object({
   receivedAt: isoDateTimeSchema,
   /** Next escalation; `null` while `open` = no policy loaded, so nothing will escalate (D-09). */
   escalateAt: isoDateTimeSchema.nullable(),
-  /** `open` for longer than T; always false without a policy. */
+  /** `open` and either waiting for T or longer or already past level 1; always false without a policy. */
   overdue: z.boolean(),
   /** The chain ran out with no acknowledgement: phone the ward ("cần gọi điện", D-13). */
   exhausted: z.boolean(),
@@ -29,7 +29,7 @@ export const alertSchema = z.object({
     .object({
       by: z.string().min(1),
       at: isoDateTimeSchema,
-      /** False when that person is no longer active or lost access to the record (HZ-68). */
+      /** False when that person is locked, no longer active or lost access to the record (HZ-68). */
       stillResponsible: z.boolean(),
     })
     .nullable(),
@@ -54,25 +54,36 @@ export type AlertList = z.infer<typeof alertListSchema>
 export const alertSummarySchema = z.object({
   /** False = T and the rota are not loaded: alerts show but do not escalate (HZ-67). */
   policyConfigured: z.boolean(),
+  /** False = the chain has an on-duty level and no shift covers this moment (HZ-67). */
+  rotaCoversNow: z.boolean(),
   open: z.number().int().min(0),
   overdue: z.number().int().min(0),
   /** `open` without a deadline. */
   noDeadline: z.number().int().min(0),
   exhausted: z.number().int().min(0),
+  /** `open` with a deadline that passed minutes ago: the escalation clock is not moving them (HZ-43, HZ-52). */
+  stalled: z.number().int().min(0),
   /** Acknowledged but not handled yet. */
   acknowledged: z.number().int().min(0),
+  /** Of those, the ones whose acknowledger can no longer act: nobody is looking after them (HZ-68). */
+  unattended: z.number().int().min(0),
   /** Reports stored without a severity (HZ-70). */
   unclassifiedReports: z.number().int().min(0),
 })
 export type AlertSummary = z.infer<typeof alertSummarySchema>
 
-/** `timeout` = nobody acknowledged in time; `noRecipient` = empty level skipped; `repeat` = last level again. */
-export const escalationCauseSchema = z.enum(['timeout', 'noRecipient', 'repeat'])
+/**
+ * `timeout` = people were told and did not acknowledge in time; `passedOn` = the level before had nobody;
+ * `noRecipient` = this level has nobody; `repeat` = the chain ran out, told again.
+ */
+export const escalationCauseSchema = z.enum(['timeout', 'passedOn', 'noRecipient', 'repeat'])
 export type EscalationCause = z.infer<typeof escalationCauseSchema>
 
 /** A step up the chain. It says the level was reached, never that anybody was told. */
 export const alertEscalationSchema = z.object({
   level: z.number().int().min(1),
+  /** Who the level was at that time; the chain may change later. */
+  target: z.enum(['team', 'onDuty', 'head']),
   cause: escalationCauseSchema,
   recipientCount: z.number().int().min(0),
   at: isoDateTimeSchema,

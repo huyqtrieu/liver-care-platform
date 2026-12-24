@@ -85,7 +85,7 @@ test('nobody reachable anywhere: one pass, ends on the last level, exhausted', (
   const r = next(1, [0, 0, 0])
   assert.equal(r.level, 3)
   assert.equal(r.exhausted, true)
-  assert.equal(r.escalateAt, NOW + T)
+  assert.equal(r.escalateAt, NOW, 'tried again at the next pass, not after T')
   assert.deepEqual(
     r.steps.map((s) => `${s.level} ${s.cause}`),
     ['1 noRecipient', '2 noRecipient', '3 noRecipient', '3 repeat'],
@@ -96,7 +96,7 @@ test('nobody reachable anywhere: one pass, ends on the last level, exhausted', (
 test('an alert whose own level is empty records that before it moves on', () => {
   assert.deepEqual(next(1, [0, 1, 1]).steps, [
     { level: 1, cause: 'noRecipient', recipientCount: 0 },
-    { level: 2, cause: 'timeout', recipientCount: 1 },
+    { level: 2, cause: 'passedOn', recipientCount: 1 },
   ])
 })
 

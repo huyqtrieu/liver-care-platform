@@ -20,7 +20,8 @@ export function alertTransition(from: AlertStatusValue, action: 'ack' | 'resolve
   return from === 'acknowledged' ? { ok: true, to: 'resolved' } : { ok: false, denial: 'notAcknowledged' }
 }
 
-export type EscalationCauseValue = 'timeout' | 'noRecipient' | 'repeat'
+/** `timeout`: people were told and let T run out. `passedOn`: the level before had nobody, so no time was lost. */
+export type EscalationCauseValue = 'timeout' | 'passedOn' | 'noRecipient' | 'repeat'
 export interface EscalationStep {
   level: number
   cause: EscalationCauseValue
@@ -38,7 +39,10 @@ export interface EscalationInput {
 
 export interface Escalation {
   level: number
-  /** Always now + T, never the old deadline + T: a worker that was down does not run through the chain at once. */
+  /**
+   * now + T, never the old deadline + T: a worker that was down does not run through the chain at once. With nobody to
+   * tell it is `now`: nobody is using that T, and an automatic lock may end any minute (HZ-53).
+   */
   escalateAt: number
   /** The chain ran out: someone has to phone (D-13). */
   exhausted: boolean
@@ -54,12 +58,13 @@ export function nextEscalation({ level, reachable, ackTimeoutMs, now }: Escalati
   const last = reachable.length
   const steps: EscalationStep[] = []
   // Nobody was there to answer: say so, or the history reads as if somebody let T run out.
-  if (reachable[level - 1] === 0) steps.push({ level, cause: 'noRecipient', recipientCount: 0 })
+  const nobodyHere = reachable[level - 1] === 0
+  if (nobodyHere) steps.push({ level, cause: 'noRecipient', recipientCount: 0 })
   // A shorter chain may have been loaded since the alert was raised, so the level can sit past the end.
   for (let next = level + 1; next <= last; next++) {
     const recipientCount = reachable[next - 1]
     if (recipientCount > 0) {
-      steps.push({ level: next, cause: 'timeout', recipientCount })
+      steps.push({ level: next, cause: nobodyHere ? 'passedOn' : 'timeout', recipientCount })
       return { level: next, escalateAt, exhausted: false, steps }
     }
     // D-12: an empty level is skipped at once; waiting T would leave the alert with nobody told.
@@ -70,7 +75,8 @@ export function nextEscalation({ level, reachable, ackTimeoutMs, now }: Escalati
   while (told > 1 && reachable[told - 1] === 0) told--
   if (reachable[told - 1] === 0) told = last
   steps.push({ level: told, cause: 'repeat', recipientCount: reachable[told - 1] })
-  return { level: last, escalateAt, exhausted: true, steps }
+  const nobody = reachable.every((count) => count === 0)
+  return { level: last, escalateAt: nobody ? now : escalateAt, exhausted: true, steps }
 }
 
 /** Due at the deadline itself, not one tick later. `null` = no policy loaded, so never due (D-09). */

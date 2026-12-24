@@ -1,12 +1,15 @@
 import { can, type Me } from '@liver-care/core'
 import type { Db } from '../../platform/db'
-import { loadMe, teamRoster } from '../access'
+import { loadMe, teamMemberIds } from '../access'
 import { type StaffAccount, staffAccounts } from '../identity'
 import { patientCards } from '../patients'
-import type { ChainLevel, escalationPolicies } from './schema'
+import type { ChainLevel, escalationPolicies, Shift } from './schema'
 
 type Policy = Pick<typeof escalationPolicies.$inferSelect, 'chain' | 'rota'>
 type Reader = Pick<Db, 'select'>
+
+export const shiftsAt = (rota: Shift[], now: Date): Shift[] =>
+  rota.filter((s) => Date.parse(s.from) <= now.getTime() && now.getTime() < Date.parse(s.to))
 
 /**
  * Staff ids who can be reached at each level of the chain at `now`, level 1 first (D-11, D-12; proposal waiting khoa,
@@ -19,13 +22,10 @@ export async function recipientsByLevel(db: Reader, policy: Policy, patientId: s
   if (!teamId) return policy.chain.map(() => [])
   const candidates: Record<ChainLevel, () => Promise<StaffAccount[]>> = {
     team: async () => {
-      const ids = (await teamRoster(db)).find((t) => t.id === teamId)?.staffIds ?? []
+      const ids = await teamMemberIds(db, teamId)
       return (await staffAccounts(db, { ids }, now)).filter((a) => a.role === 'nurse' || a.role === 'doctor')
     },
-    onDuty: () => {
-      const shifts = policy.rota.filter((s) => Date.parse(s.from) <= now.getTime() && now.getTime() < Date.parse(s.to))
-      return staffAccounts(db, { ids: [...new Set(shifts.flatMap((s) => s.staffIds))] }, now)
-    },
+    onDuty: () => staffAccounts(db, { ids: [...new Set(shiftsAt(policy.rota, now).flatMap((s) => s.staffIds))] }, now),
     head: () => staffAccounts(db, { role: 'head' }, now),
   }
   const reachable = async (account: StaffAccount) => {

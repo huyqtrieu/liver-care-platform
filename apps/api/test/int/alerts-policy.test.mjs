@@ -136,6 +136,11 @@ test('loading: versions grow, who and why are audited, nothing is defaulted', as
   assert.deepEqual([a.action, a.outcome, a.reason], ['alert.policyLoad', 'ok', 'Thử nghiệm tổng hợp'])
 })
 
+test('the runtime role cannot rewrite a loaded policy, only add a version', async () => {
+  await load(file())
+  await assert.rejects(q('UPDATE escalation_policies SET ack_timeout_min = 999'), /permission denied/)
+})
+
 test('two loads at once both succeed with different versions', async () => {
   const both = await Promise.all([load(file()), load(file())])
   assert.notEqual(both[0].version, both[1].version)
@@ -148,6 +153,7 @@ test('refused files write nothing', async () => {
     'T of 0': file({ ackTimeoutMin: 0 }),
     'empty chain': file({ chain: [] }),
     'level twice': file({ chain: ['team', 'team'] }),
+    'levels out of order': file({ chain: ['onDuty', 'team', 'head'] }),
     'unknown key': { ...file(), note: 'x' },
     'shift that ends first': file({ rota: [shift([s.doctor.id], '2031-03-02T00:00:00Z', '2031-03-01T00:00:00Z')] }),
     'time without offset': file({ rota: [shift([s.doctor.id], '2031-03-01T00:00:00', '2031-03-02T00:00:00')] }),
@@ -172,6 +178,37 @@ test('gaps in the rota are reported, overlaps are not gaps', () => {
   assert.deepEqual(rotaGaps([]), [])
 })
 
+test('a rota that covers nothing now is said out loud: empty, past, wrong year (HZ-67)', async () => {
+  const past = shift([s.doctor.id], '2020-01-01T00:00:00Z', '2020-01-02T00:00:00Z')
+  const nextYear = shift([s.doctor.id], '2032-03-01T17:00:00Z', '2032-03-02T00:00:00Z')
+  const said = async (rota, chain = CHAIN) => {
+    const { rotaCoversNow, rotaEndsAt } = await load(file({ rota, chain }), { now: NOW })
+    return [rotaCoversNow, rotaEndsAt]
+  }
+  assert.deepEqual(await said([shift([s.doctor.id])]), [true, '2031-03-02T00:00:00+00:00'])
+  assert.deepEqual(await said([]), [false, null])
+  assert.deepEqual(await said([past]), [false, past.to])
+  assert.deepEqual(await said([nextYear]), [false, nextYear.to])
+  assert.deepEqual(await said([], ['team', 'head']), [true, null])
+})
+
+test('a lookup that fails never costs the alert: it is stored without a deadline (HZ-01)', async () => {
+  // A broken row, as a code rollback or a hand edit could leave: the query itself fails inside the transaction.
+  await q(
+    `INSERT INTO escalation_policies (version, chain, ack_timeout_min, rota, loaded_by, reason)
+     SELECT max(version) + 1, '["onDuty"]', 7, $1, $2, 'hỏng' FROM escalation_policies`,
+    [JSON.stringify([shift(['khong-phai-uuid'])]), s.head.id],
+  )
+  const reporter = { id: s.nurse.id, kind: 'staff', name: 'NV', role: 'nurse' }
+  const id = await db.transaction(async (tx) => {
+    const input = { reportId: randomUUID(), patientId: patient, receivedAt: NOW, reporter }
+    return raiseAlert(tx, audit, input)
+  })
+  const [alert] = await q('SELECT status, escalate_at FROM danger_alerts WHERE id = $1', [id])
+  assert.deepEqual(alert, { status: 'open', escalate_at: null })
+  await load(file())
+})
+
 test('a new alert waits T from receipt, or is due at once when its team has nobody', async () => {
   const deadline = async () => {
     const reporter = { id: s.nurse.id, kind: 'staff', name: 'NV', role: 'nurse' }
@@ -194,12 +231,12 @@ test('the command line: loads a file, prints the version; a refusal exits 1 and 
     run(process.execPath, [script, join(dir, name), '--by', s.head.username, '--reason', 'Thử lệnh'], { env, cwd: dir })
   try {
     writeFileSync(join(dir, 'ok.json'), JSON.stringify(file()))
-    writeFileSync(join(dir, 'bad.json'), JSON.stringify({ ...file(), ackTimeoutMin: -98765 }))
+    writeFileSync(join(dir, 'bad.json'), JSON.stringify({ ...file(), ackTimeoutMin: -98765, 'Bé Nguyễn Văn Mẫu': 1 }))
     assert.equal(JSON.parse((await cli('ok.json')).stdout).version, await versions())
     await assert.rejects(cli('bad.json'), (e) => {
       assert.equal(e.code, 1)
       assert.match(e.stderr, /ackTimeoutMin/)
-      assert.ok(!e.stderr.includes('98765'))
+      assert.ok(!e.stderr.includes('98765') && !e.stderr.includes('Mẫu'))
       return true
     })
   } finally {

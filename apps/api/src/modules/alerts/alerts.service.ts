@@ -80,6 +80,7 @@ export class AlertsService {
       await denied()
       throw notFound()
     }
+    const basis = me.role === 'head' ? 'head' : me.teamIds.includes(teamId) ? 'team' : 'breakGlass'
     const row = await this.db.transaction(async (tx) => {
       const [current] = await tx.select().from(dangerAlerts).where(eq(dangerAlerts.id, id)).for('update')
       const decision = alertTransition(current.status as AlertStatusValue, 'ack')
@@ -103,7 +104,8 @@ export class AlertsService {
         outcome: 'ok',
         patientId: updated.patientId,
         targetId: id,
-        reason: `level:${updated.level}`,
+        // Who stopped the escalation, and by what right (OQ-105).
+        reason: `level:${updated.level}:basis:${basis}`,
       })
       return updated
     })

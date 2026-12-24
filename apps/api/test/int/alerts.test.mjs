@@ -225,6 +225,51 @@ test('ack refused: caregiver, admin → 403; other team, expired grant, unknown 
   assert.equal((await row(id)).status, 'open')
 })
 
+test('the audit row of an acknowledgement says by what right it was given (OQ-105)', async () => {
+  for (const [key, basis] of [
+    ['nurseA', 'team'],
+    ['head', 'head'],
+    ['granted', 'breakGlass'],
+  ]) {
+    const id = await raise('A1')
+    await ack(id, key)
+    assert.equal((await audits(id)).at(-1).reason, `level:1:basis:${basis}`, key)
+  }
+})
+
+test('acknowledged, then nobody responsible: lock, deactivation, expired grant are shown and counted (HZ-68)', async () => {
+  const { loadMe } = require('../../dist/modules/access/index.js')
+  const head = {
+    ...(await principal('head')),
+    status: 'active',
+    links: [],
+    ...(await loadMe(db, who.head.id, new Date())),
+  }
+  const unattended = async () => (await alerts.alertSummary(db, head, new Date())).unattended
+  const cases = {
+    'automatic lock': "UPDATE staff_users SET locked_until = now() + interval '10 minutes' WHERE id = $1",
+    'hard lock': 'UPDATE staff_users SET lock_needs_admin = true WHERE id = $1',
+    deactivated: "UPDATE staff_users SET status = 'deactivated' WHERE id = $1",
+    'grant expired': "UPDATE access_grants SET expires_at = now() - interval '1 minute' WHERE staff_id = $1",
+  }
+  for (const [label, change] of Object.entries(cases)) {
+    const key = `gone ${label}`
+    await staff(key, 'doctor', label === 'grant expired' ? null : p.A1.teamId)
+    if (label === 'grant expired')
+      await q(
+        "INSERT INTO access_grants (staff_id, patient_id, kind, reason, expires_at) VALUES ($1, $2, 'breakGlass', 'Cấp cứu ngoài giờ, cần xem hồ sơ', now() + interval '1 hour')",
+        [who[key].id, p.A1.id],
+      )
+    const id = await raise('A1')
+    assert.equal((await ack(id, key)).body.acknowledgement.stillResponsible, true, label)
+    const before = await unattended()
+    await q(change, [who[key].id])
+    const detail = await alerts.alertDetail(db, head, new Date(), id)
+    assert.equal(detail.alert.acknowledgement.stillResponsible, false, label)
+    assert.equal(await unattended(), before + 1, label)
+  }
+})
+
 test('two people acknowledge at once: one is recorded, both get 200 with that person', async () => {
   const id = await raise('A1')
   const both = await Promise.all([ack(id, 'nurseA'), ack(id, 'doctorA')])
@@ -274,7 +319,7 @@ test('the database itself refuses closing an alert nobody acknowledged and rewri
     ]),
   )
   await q(
-    "INSERT INTO alert_escalations (alert_id, level, cause, recipient_count, at) VALUES ($1, 2, 'timeout', 1, now())",
+    "INSERT INTO alert_escalations (alert_id, level, target, cause, recipient_count, at, seq) VALUES ($1, 2, 'onDuty', 'timeout', 1, now(), 0)",
     [id],
   )
   await assert.rejects(
@@ -295,7 +340,17 @@ test('summary and detail parts: counts in scope, flags the missing policy, hides
   const [{ n }] = await q("SELECT count(*)::int n FROM danger_alerts WHERE patient_id = $1 AND status = 'open'", [
     p.B1.id,
   ])
-  assert.deepEqual(s, { policyConfigured: false, open: n, overdue: 0, noDeadline: n, exhausted: 0, acknowledged: 0 })
+  assert.deepEqual(s, {
+    policyConfigured: false,
+    rotaCoversNow: false,
+    open: n,
+    overdue: 0,
+    noDeadline: n,
+    exhausted: 0,
+    stalled: 0,
+    acknowledged: 0,
+    unattended: 0,
+  })
   const id = await raise('B1')
   assert.equal((await alerts.alertDetail(db, await me('nurseB'), new Date(), id)).alert.id, id)
   assert.equal(await alerts.alertDetail(db, await me('nurseA'), new Date(), id), undefined)

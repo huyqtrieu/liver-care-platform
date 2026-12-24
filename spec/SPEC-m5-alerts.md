@@ -29,7 +29,7 @@ pnpm typecheck && pnpm test && pnpm lint              # trước mỗi commit
 pnpm --filter @liver-care/api test:int                # test tích hợp
 pnpm --filter @liver-care/api db:generate             # sinh migration
 pnpm contracts:build && pnpm contracts:openapi        # sinh lại OpenAPI
-pnpm --filter @liver-care/api ops:escalation-policy -- <file.json> --by <username> --reason "<lý do>"   # mới, L4
+pnpm --filter @liver-care/api ops:escalation-policy <file.json> --by <username> --reason "<lý do>"   # mới, L4
 ```
 
 ## Project Structure
@@ -127,7 +127,9 @@ export function nextEscalation(input: {
 - Tới hạn → mức kế tiếp có người nhận được; mỗi mức bị bỏ qua là một `step` với `noRecipient`.
 - Đang ở mức cuối, hoặc mọi mức sau đều trống → `level` là mức cuối, `exhausted = true`, `step` là `repeat`. `step.level` là mức
   cao nhất **còn người nhận được**, để không lặp lại cho một mức trống (chờ khoa, OQ-097).
-- Hạn mới luôn là `now + T`, không cộng từ hạn cũ. Worker dừng lâu chỉ lên một lần cho mỗi lần quét, không dồn.
+- Hạn mới là `now + T`, không cộng từ hạn cũ. Worker dừng lâu chỉ lên một lần cho mỗi lần quét, không dồn. Không còn ai nhận
+  được thì hạn là `now`: thử lại mỗi lần quét, lịch sử chỉ ghi một lần.
+- `passedOn`: lên mức vì mức trước trống, để lịch sử không trông như có người để hết T.
 
 ### Policy và người nhận (L4)
 
@@ -150,7 +152,8 @@ File JSON, validate bằng zod, từ chối trường lạ:
   quản lý; đăng nhập thật cần màn quản trị (ngoài phạm vi M5).
 - Cảnh báo `open` chưa có hạn nhận `escalate_at = now + T` ở lần quét kế tiếp (D-09), không ở lúc nạp: như vậy cảnh báo tạo
   đúng lúc đang nạp cũng không bị sót. Cảnh báo đã có hạn giữ hạn
-  cũ, lần lên mức sau dùng T mới.
+  cũ nếu còn trong T mới; hạn xa hơn `now + T` mới thì rút lại, để sửa được T gõ nhầm.
+- `chain` phải theo thứ tự `team`, `onDuty`, `head`; được bỏ bớt mức, không được đảo.
 - `recipientsOf(db, alert, level, now)`: `team` = nurse/doctor của nhóm hiện tại của người bệnh; `onDuty` = người có ca chứa
   `now`; `head` = mọi `head`. Sau đó giữ người `active`, không bị khóa (`isLocked`) và `can('alert:ack')` trên người bệnh đó.
   Quyền xét bằng `loadMe` + `can()`, không viết lại luật. Danh sách này là đề xuất, chờ khoa (OQ-097, OQ-104).
@@ -210,7 +213,7 @@ kiểm, không tắt container dùng chung.
   HZ-67 với "chờ khoa kiểm chứng"; ghi "ký duyệt chờ khoa" trong PR.
 - Ask first: đổi `packages/core/src/access.ts`; thêm dependency; đổi ba bảng ở mục Dữ liệu sau khi L3 đã merge.
 - Never: tạo, ack hay đóng cảnh báo từ consumer; seed hoặc đặt mặc định cho T và lịch trực; ghi tên người bệnh, số điện thoại
-  vào log, sự kiện hay audit; từ chối tạo cảnh báo vì thiếu policy.
+  vào log, sự kiện hay nội dung audit (người thực hiện vẫn có tên như mọi audit khác, kể cả người bệnh tự báo cáo); từ chối tạo cảnh báo vì thiếu policy.
 
 ## Success Criteria
 

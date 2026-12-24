@@ -7,14 +7,21 @@ import { createDb, type Db } from '../../platform/db'
 import { parseEnv } from '../../platform/env'
 import { describeError } from '../../platform/logging'
 import { staffAccounts } from '../identity'
-import { escalationPolicies, type Shift } from './schema'
+import { shiftsAt } from './recipients'
+import { type ChainLevel, escalationPolicies, type Shift } from './schema'
 
+const ORDER: ChainLevel[] = ['team', 'onDuty', 'head']
 const instant = z.iso.datetime({ offset: true })
 const policyFileSchema = z.strictObject({
   chain: z
     .array(z.enum(['team', 'onDuty', 'head']))
     .min(1)
-    .refine((c) => new Set(c).size === c.length, 'a level may appear once'),
+    // SRS FR-1207 order; a level may be left out. A free order would make an alert that is on its way skip somebody.
+    .refine(
+      (c) => c.every((l, i) => i === 0 || ORDER.indexOf(l) > ORDER.indexOf(c[i - 1])),
+      'order: team, onDuty, head',
+    ),
+  // The maximum catches typing errors; it is not a clinical limit (OQ-032).
   ackTimeoutMin: z.number().int().min(1).max(1440),
   rota: z.array(
     z
@@ -25,6 +32,14 @@ const policyFileSchema = z.strictObject({
 
 /** A refusal whose text is safe to print: paths and staff ids, no names and no values from the file. */
 export class PolicyRefused extends Error {}
+
+export type PolicyLoaded = {
+  version: number
+  /** False = nobody is on duty at this moment: wrong year, past shifts or an empty rota show here. */
+  rotaCoversNow: boolean
+  rotaEndsAt: string | null
+  gaps: { from: string; to: string }[]
+}
 
 /** Times between the first and the last shift that nobody covers. */
 export function rotaGaps(rota: Shift[]): { from: string; to: string }[] {
@@ -47,10 +62,15 @@ export async function loadPolicy(
   db: Db,
   audit: Audit,
   input: { file: unknown; by: string; reason: string; now: Date },
-): Promise<{ version: number; gaps: { from: string; to: string }[] }> {
+): Promise<PolicyLoaded> {
   const parsed = policyFileSchema.safeParse(input.file)
   if (!parsed.success)
-    throw new PolicyRefused(parsed.error.issues.map((i) => `${i.path.join('.') || 'file'}: ${i.message}`).join('; '))
+    throw new PolicyRefused(
+      parsed.error.issues
+        // zod's own messages can quote the file; the ones written above cannot.
+        .map((i) => `${i.path.join('.') || 'file'}: ${i.code === 'custom' ? i.message : i.code}`)
+        .join('; '),
+    )
   const reason = input.reason.trim()
   if (!reason || reason.length > 500) throw new PolicyRefused('--reason must have 1 to 500 characters')
   const [by] = await staffAccounts(db, { username: input.by }, input.now)
@@ -77,10 +97,18 @@ export async function loadPolicy(
     })
     return next
   })
-  return { version, gaps: chain.includes('onDuty') ? rotaGaps(rota) : [] }
+  const used = chain.includes('onDuty') ? rota : []
+  const ends = used.map((s) => s.to).sort((a, b) => Date.parse(b) - Date.parse(a))
+  return {
+    version,
+    rotaCoversNow: !chain.includes('onDuty') || shiftsAt(used, input.now).length > 0,
+    rotaEndsAt: ends[0] ?? null,
+    gaps: rotaGaps(used),
+  }
 }
 
 // `pnpm --filter @liver-care/api ops:escalation-policy <file.json> --by <username> --reason "<why>"` (after `build`).
+// The reason is kept in the audit log for good: no patient names in it.
 if (require.main === module) {
   if (existsSync('.env')) process.loadEnvFile('.env')
   const { values, positionals } = parseArgs({

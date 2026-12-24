@@ -57,17 +57,22 @@ export const alertEscalations = pgTable(
       .notNull()
       .references(() => dangerAlerts.id),
     level: integer().notNull(),
+    // SRS 4 `targetRole`: who the level was then; the chain may change later.
+    target: text().notNull(),
     cause: text().notNull(),
     recipientCount: integer().notNull(),
     at: at().notNull(),
+    // Order inside one pass; its rows share `at`.
+    seq: integer().notNull(),
   },
   (t) => [
     index('alert_escalations_alert_id_idx').on(t.alertId, t.at),
-    check('alert_escalations_cause_check', sql`${t.cause} in ('timeout', 'noRecipient', 'repeat')`),
+    check('alert_escalations_target_check', sql`${t.target} in ('team', 'onDuty', 'head')`),
+    check('alert_escalations_cause_check', sql`${t.cause} in ('timeout', 'passedOn', 'noRecipient', 'repeat')`),
   ],
 )
 
-/** T and the rota, given by khoa + BGĐ (OQ-032) and loaded by script. No default and no seed. Highest version wins. */
+/** T and the rota, given by khoa + BGĐ (OQ-032) and loaded by script. No default and no seed. Highest version wins; rows never change. */
 export const escalationPolicies = pgTable(
   'escalation_policies',
   {

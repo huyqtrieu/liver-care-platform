@@ -86,7 +86,7 @@ test('alert list row and detail parse; the detail may lack every contact', () =>
     reporter: null,
     emergencyContact: null,
     doctorName: null,
-    escalations: [{ level: 2, cause: 'timeout', recipientCount: 0, at: AT }],
+    escalations: [{ level: 2, target: 'onDuty', cause: 'timeout', recipientCount: 0, at: AT }],
   }
   assert.ok(ok(alertDetailSchema, detail))
   assert.ok(ok(alertDetailSchema, { ...detail, reporter: { name: 'Mẹ Mẫu', relation: 'Mẹ', phone: null } }))

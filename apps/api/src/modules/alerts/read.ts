@@ -5,11 +5,14 @@ import type { Db } from '../../platform/db'
 import { loadMe, scopeFilter } from '../access'
 import { staffAccounts } from '../identity'
 import { patientCards } from '../patients'
+import { shiftsAt } from './recipients'
 import { alertEscalations, dangerAlerts, escalationPolicies } from './schema'
 
 export type AlertRow = typeof dangerAlerts.$inferSelect
 type Reader = Pick<Db, 'select'>
 const MIN = 60_000
+// Longer than two passes of the sweep at its slowest setting (ALERT_SWEEP_INTERVAL_SEC max 120). Technical, not clinical.
+const STALLED_AFTER_MS = 5 * MIN
 
 /** The policy in force, or undefined when none was ever loaded (OQ-032). */
 export async function currentPolicy(db: Reader) {
@@ -17,9 +20,12 @@ export async function currentPolicy(db: Reader) {
   return row
 }
 
-/** `open` and waiting for T or longer; never without a policy, which has its own flag. */
+/**
+ * `open` and waiting for T or longer, or already past level 1 (a longer T loaded later must not make it look fine).
+ * Never without a policy, which has its own flag.
+ */
 const overdueSql = (now: Date, ackTimeoutMin: number): SQL =>
-  sql`${dangerAlerts.status} = 'open' and ${dangerAlerts.receivedAt} <= ${new Date(now.getTime() - ackTimeoutMin * MIN)}`
+  sql`${dangerAlerts.status} = 'open' and (${dangerAlerts.receivedAt} <= ${new Date(now.getTime() - ackTimeoutMin * MIN)} or ${dangerAlerts.level} > 1 or ${dangerAlerts.exhaustedAt} is not null)`
 
 /** Rows as the contract shows them, with who acknowledged and whether that person can still act (HZ-68). */
 export async function toAlerts(db: Reader, now: Date, rows: AlertRow[]): Promise<AlertResult[]> {
@@ -41,14 +47,17 @@ export async function toAlerts(db: Reader, now: Date, rows: AlertRow[]): Promise
       level: r.level,
       receivedAt: r.receivedAt.toISOString(),
       escalateAt: r.escalateAt?.toISOString() ?? null,
-      overdue: r.status === 'open' && !!policy && r.receivedAt.getTime() + policy.ackTimeoutMin * MIN <= now.getTime(),
+      overdue:
+        r.status === 'open' &&
+        !!policy &&
+        (r.receivedAt.getTime() + policy.ackTimeoutMin * MIN <= now.getTime() || r.level > 1 || r.exhaustedAt !== null),
       exhausted: r.status === 'open' && r.exhaustedAt !== null,
       acknowledgement:
         by && r.ackAt
           ? {
               by: by.name,
               at: r.ackAt.toISOString(),
-              stillResponsible: !!teamId && can(me, 'alert:ack', { id: r.patientId, teamId }, now),
+              stillResponsible: !by.locked && !!teamId && can(me, 'alert:ack', { id: r.patientId, teamId }, now),
             }
           : null,
       version: r.version,
@@ -67,11 +76,21 @@ export async function alertSummary(db: Reader, me: Me, now: Date): Promise<Omit<
       overdue: countOf(policy ? overdueSql(now, policy.ackTimeoutMin) : sql`false`),
       noDeadline: countOf(sql`${status} = 'open' and ${escalateAt} is null`),
       exhausted: countOf(sql`${status} = 'open' and ${exhaustedAt} is not null`),
+      stalled: countOf(sql`${status} = 'open' and ${escalateAt} <= ${new Date(now.getTime() - STALLED_AFTER_MS)}`),
       acknowledged: countOf(sql`${status} = 'acknowledged'`),
     })
     .from(dangerAlerts)
     .where(scopeFilter(me, now, dangerAlerts.patientId))
-  return { policyConfigured: !!policy, ...counts }
+  const taken = await db
+    .select()
+    .from(dangerAlerts)
+    .where(and(eq(status, 'acknowledged'), scopeFilter(me, now, dangerAlerts.patientId)))
+  return {
+    policyConfigured: !!policy,
+    rotaCoversNow: !!policy && (!policy.chain.includes('onDuty') || shiftsAt(policy.rota, now).length > 0),
+    ...counts,
+    unattended: (await toAlerts(db, now, taken)).filter((a) => !a.acknowledgement?.stillResponsible).length,
+  }
 }
 
 /**
@@ -93,12 +112,13 @@ export async function alertDetail(
     .select()
     .from(alertEscalations)
     .where(eq(alertEscalations.alertId, id))
-    .orderBy(asc(alertEscalations.at), asc(alertEscalations.level))
+    .orderBy(asc(alertEscalations.at), asc(alertEscalations.seq))
   const [alert] = await toAlerts(db, now, [row])
   return {
     alert,
     escalations: steps.map((s) => ({
       level: s.level,
+      target: s.target as AlertEscalation['target'],
       cause: s.cause as AlertEscalation['cause'],
       recipientCount: s.recipientCount,
       at: s.at.toISOString(),

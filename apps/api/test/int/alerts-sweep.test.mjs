@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url)
 const { alertEscalatedEvent } = require('@liver-care/contracts/events')
 const { createDb } = require('../../dist/platform/db.js')
 const { createAudit } = require('../../dist/platform/audit.js')
-const { raiseAlert, sweepAlerts } = require('../../dist/modules/alerts/index.js')
+const { alertSummary, raiseAlert, sweepAlerts } = require('../../dist/modules/alerts/index.js')
 const { loadPolicy } = require('../../dist/modules/alerts/load-policy.js')
 
 const T = 7 * 60_000
@@ -67,9 +67,7 @@ const sweep = (at) => sweepAlerts(db, audit, new Date(at), (id) => errors.push(i
 const row = async (id) => (await q('SELECT * FROM danger_alerts WHERE id = $1', [id]))[0]
 const steps = async (id) =>
   (
-    await q('SELECT level, cause, recipient_count n FROM alert_escalations WHERE alert_id = $1 ORDER BY at, level', [
-      id,
-    ])
+    await q('SELECT level, cause, recipient_count n FROM alert_escalations WHERE alert_id = $1 ORDER BY at, seq', [id])
   ).map((r) => `${r.level} ${r.cause} ${r.n}`)
 const events = async (id) =>
   (
@@ -189,7 +187,7 @@ test('empty levels are recorded and passed at once, from an empty team onwards (
   const id = await raise()
   await sweep(START)
   assert.equal((await row(id)).level, 3)
-  assert.deepEqual(await steps(id), ['1 noRecipient 0', '2 noRecipient 0', '3 timeout 1'])
+  assert.deepEqual(await steps(id), ['1 noRecipient 0', '2 noRecipient 0', '3 passedOn 1'])
 })
 
 test('the head cannot be reached: repeats go to the highest level that still has someone', async () => {
@@ -201,18 +199,24 @@ test('the head cannot be reached: repeats go to the highest level that still has
   const r = await row(id)
   assert.deepEqual([r.level, r.exhausted_at.getTime()], [3, START + 2 * T])
   assert.deepEqual((await events(id)).at(-1).payload.level, 2)
-  assert.deepEqual(await steps(id), ['2 timeout 1', '2 repeat 1', '3 noRecipient 0'])
+  assert.deepEqual(await steps(id), ['2 timeout 1', '3 noRecipient 0', '2 repeat 1'])
 })
 
-test('nobody at all: it stays open, marked exhausted, and is tried again every T', async () => {
+test('nobody at all: on record once, tried again at every pass, and told as soon as a lock ends (HZ-53)', async () => {
   await policy({ rota: [] })
   await deactivate(s.nurse, s.onDuty, s.head)
   const id = await raise()
   await sweep(START)
-  await sweep(START + T)
   const r = await row(id)
   assert.deepEqual([r.status, r.level, r.exhausted_at.getTime()], ['open', 3, START])
-  assert.equal(r.escalate_at.getTime(), START + 2 * T)
+  const recorded = ['1 noRecipient 0', '2 noRecipient 0', '3 noRecipient 0', '3 repeat 0']
+  assert.deepEqual(await steps(id), recorded)
+  await sweep(START + 60_000)
+  assert.deepEqual(await steps(id), recorded, 'no new rows while nothing changed')
+  await q("UPDATE staff_users SET status = 'active' WHERE id = $1", [s.nurse.id])
+  await sweep(START + 120_000)
+  assert.deepEqual((await steps(id)).slice(recorded.length), ['3 noRecipient 0', '1 repeat 1'])
+  assert.equal((await row(id)).escalate_at.getTime(), START + 120_000 + T)
 })
 
 test('no policy: nothing escalates; loading one later starts T for the alerts already open (D-09)', async () => {
@@ -225,6 +229,48 @@ test('no policy: nothing escalates; loading one later starts T for the alerts al
   assert.deepEqual([(await row(id)).level, (await row(id)).escalate_at.getTime()], [1, now + T])
   await sweep(now + T)
   assert.equal((await row(id)).level, 2)
+})
+
+test('raised before any policy for an empty team: moves on at the first pass, not after T (D-12)', async () => {
+  await deactivate(s.nurse, s.onDuty)
+  const id = await raise()
+  await policy({ rota: [] })
+  await sweep(START + 5 * T)
+  assert.equal((await row(id)).level, 3)
+})
+
+test('a mistyped long T is corrected: open alerts stop waiting for the old deadline', async () => {
+  await policy({ ackTimeoutMin: 1440 })
+  const id = await raise()
+  await policy()
+  await sweep(START + 60_000)
+  const r = await row(id)
+  assert.deepEqual([r.level, r.escalate_at.getTime()], [1, START + 60_000 + T])
+})
+
+test('summary: overdue survives a longer T, a clock that stopped shows as stalled (HZ-43, HZ-52)', async () => {
+  const head = {
+    id: s.head.id,
+    kind: 'staff',
+    name: 'NV',
+    role: 'head',
+    status: 'active',
+    teamIds: [],
+    grants: [],
+    links: [],
+  }
+  const summary = async (at) => {
+    const { overdue, stalled, rotaCoversNow } = await alertSummary(db, head, new Date(at))
+    return { overdue, stalled, rotaCoversNow }
+  }
+  await policy()
+  await raise()
+  assert.deepEqual(await summary(START + T - 1), { overdue: 0, stalled: 0, rotaCoversNow: true })
+  assert.deepEqual(await summary(START + T), { overdue: 1, stalled: 0, rotaCoversNow: true })
+  assert.deepEqual(await summary(START + T + 5 * 60_000), { overdue: 1, stalled: 1, rotaCoversNow: true })
+  await sweep(START + T)
+  await policy({ ackTimeoutMin: 600 })
+  assert.deepEqual(await summary(START + T + 1), { overdue: 1, stalled: 0, rotaCoversNow: true })
 })
 
 test('one alert that cannot be moved does not hold up the next', async () => {
@@ -245,11 +291,9 @@ test('one alert that cannot be moved does not hold up the next', async () => {
   assert.equal((await row(broken)).level, 2, 'the next pass picks it up')
 })
 
-test('the worker started without Valkey still escalates', async () => {
-  await policy()
-  const id = await raise(Date.now() - 2 * T)
-  const script = fileURLToPath(new URL('../../dist/worker.js', import.meta.url))
-  const worker = spawn(process.execPath, [script], {
+/** The real worker process with Valkey unreachable. */
+const startWorker = (env = {}) =>
+  spawn(process.execPath, [fileURLToPath(new URL('../../dist/worker.js', import.meta.url))], {
     cwd: tmpdir(),
     stdio: 'ignore',
     env: {
@@ -257,13 +301,57 @@ test('the worker started without Valkey still escalates', async () => {
       DATABASE_URL: inject('databaseUrl'),
       REDIS_URL: 'redis://:none@127.0.0.1:1',
       ALERT_SWEEP_INTERVAL_SEC: '1',
+      ...env,
     },
   })
+
+test('a pass that never ends stops the worker with an error, so it gets restarted (HZ-52)', async () => {
+  const client = await owner.$client.connect()
+  await client.query('BEGIN')
+  await client.query('LOCK TABLE escalation_policies IN ACCESS EXCLUSIVE MODE')
+  const worker = startWorker({ ALERT_SWEEP_DEADLINE_SEC: '1' })
   try {
-    for (let i = 0; i < 100 && (await row(id)).level === 1; i++) await sleep(200)
-    assert.equal((await row(id)).level, 2)
+    for (let i = 0; i < 100 && worker.exitCode === null; i++) await sleep(200)
+    assert.equal(worker.exitCode, 1)
+  } finally {
+    worker.kill('SIGKILL')
+    await client.query('ROLLBACK')
+    client.release()
+  }
+}, 30_000)
+
+test('the worker without Valkey escalates at once, and goes on while its relay hangs (HZ-43)', async () => {
+  await policy()
+  // An event with a consumer: enqueueing it never returns, so the relay pass stays open for good.
+  const eventId = randomUUID()
+  const envelope = {
+    id: eventId,
+    type: 'document.uploaded.v1',
+    version: 1,
+    occurredAt: new Date().toISOString(),
+    aggregateId: randomUUID(),
+    aggregateVersion: 1,
+    actor: { kind: 'system' },
+    correlationId: 'sweep-test',
+    payload: {},
+  }
+  await q('INSERT INTO outbox (id, type, envelope) VALUES ($1, $2, $3)', [eventId, envelope.type, envelope])
+  const id = await raise(Date.now() - 2 * T)
+  const worker = startWorker()
+  try {
+    const moved = async (alertId) => {
+      for (let i = 0; i < 60 && (await row(alertId)).level === 1; i++) await sleep(200)
+      return (await row(alertId)).level === 2
+    }
+    assert.ok(await moved(id))
+    await sleep(2500)
+    assert.equal((await q('SELECT published_at FROM outbox WHERE id = $1', [eventId]))[0].published_at, null)
+    assert.ok(await moved(await raise(Date.now() - 2 * T)), 'raised after the relay got stuck')
     assert.equal(worker.exitCode, null, 'and it is still running')
   } finally {
     worker.kill('SIGKILL')
+    // Leave nothing for the relay tests of other files.
+    await sleep(300)
+    await q('UPDATE outbox SET published_at = now() WHERE id = $1', [eventId])
   }
 }, 30_000)

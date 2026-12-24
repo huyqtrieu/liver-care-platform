@@ -1,15 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import { alertEscalatedEvent } from '@liver-care/contracts/events'
 import { nextEscalation } from '@liver-care/core'
-import { and, asc, eq, isNull, lte } from 'drizzle-orm'
+import { and, asc, eq, gt, isNull, lte, or } from 'drizzle-orm'
 import type { Audit } from '../../platform/audit'
-import type { Db } from '../../platform/db'
+import type { Db, Tx } from '../../platform/db'
 import { publish } from '../../platform/outbox'
 import { currentPolicy } from './read'
 import { recipientsByLevel } from './recipients'
 import { alertEscalations, dangerAlerts } from './schema'
 
 const SWEEP = 'alerts.sweep'
+type Policy = NonNullable<Awaited<ReturnType<typeof currentPolicy>>>
 
 /**
  * One pass of the escalation clock (FR-1207, ADR-012, D-10): the deadline in the table is the source of truth, so
@@ -24,70 +25,28 @@ export async function sweepAlerts(
 ): Promise<{ escalated: number; failed: number }> {
   const policy = await currentPolicy(db)
   if (!policy) return { escalated: 0, failed: 0 }
-  const ackTimeoutMs = policy.ackTimeoutMin * 60_000
-  // D-09: raised before any policy existed, so their T starts now.
-  await db
-    .update(dangerAlerts)
-    .set({ escalateAt: new Date(now.getTime() + ackTimeoutMs) })
-    .where(and(eq(dangerAlerts.status, 'open'), isNull(dangerAlerts.escalateAt)))
-  const isDue = and(eq(dangerAlerts.status, 'open'), lte(dangerAlerts.escalateAt, now))
-  const due = await db
+  const latest = new Date(now.getTime() + policy.ackTimeoutMin * 60_000)
+  // Due; or raised before any policy (D-09); or waiting on a longer T that a new policy replaced.
+  const work = and(
+    eq(dangerAlerts.status, 'open'),
+    or(lte(dangerAlerts.escalateAt, now), isNull(dangerAlerts.escalateAt), gt(dangerAlerts.escalateAt, latest)),
+  )
+  const found = await db
     .select({ id: dangerAlerts.id })
     .from(dangerAlerts)
-    .where(isDue)
+    .where(work)
     .orderBy(asc(dangerAlerts.escalateAt))
   let escalated = 0
   let failed = 0
-  for (const { id } of due) {
+  for (const { id } of found) {
     try {
       const moved = await db.transaction(async (tx) => {
         const [alert] = await tx
           .select()
           .from(dangerAlerts)
-          .where(and(eq(dangerAlerts.id, id), isDue))
+          .where(and(eq(dangerAlerts.id, id), work))
           .for('update', { skipLocked: true })
-        if (!alert) return false
-        const reachable = (await recipientsByLevel(tx, policy, alert.patientId, now)).map((ids) => ids.length)
-        const next = nextEscalation({ level: alert.level, reachable, ackTimeoutMs, now: now.getTime() })
-        const rows = await tx
-          .insert(alertEscalations)
-          .values(next.steps.map((step) => ({ ...step, alertId: id, at: now })))
-          .returning()
-        // The last step names the level to tell; the ones before it were empty.
-        const told = rows[rows.length - 1]
-        const version = alert.version + 1
-        await tx
-          .update(dangerAlerts)
-          .set({
-            level: next.level,
-            escalateAt: new Date(next.escalateAt),
-            exhaustedAt: alert.exhaustedAt ?? (next.exhausted ? now : null),
-            version,
-          })
-          .where(eq(dangerAlerts.id, id))
-        await audit.record(tx, {
-          actor: { kind: 'system', name: SWEEP },
-          category: 'alert',
-          action: 'alert.escalate',
-          outcome: 'ok',
-          patientId: alert.patientId,
-          targetId: id,
-          reason: `level:${told.level}:${told.cause}`,
-          detail: { count: told.recipientCount },
-        })
-        await publish(tx, alertEscalatedEvent, {
-          id: randomUUID(),
-          type: 'alert.escalated.v1',
-          version: 1,
-          occurredAt: now.toISOString(),
-          aggregateId: id,
-          aggregateVersion: version,
-          patientId: alert.patientId,
-          actor: { kind: 'system' },
-          correlationId: alert.reportId,
-          payload: { alertId: id, level: told.level, escalationId: told.id },
-        })
-        return true
+        return alert ? advance(tx, audit, policy, alert, now, latest) : false
       })
       if (moved) escalated++
     } catch (err) {
@@ -96,4 +55,67 @@ export async function sweepAlerts(
     }
   }
   return { escalated, failed }
+}
+
+async function advance(
+  tx: Tx,
+  audit: Audit,
+  policy: Policy,
+  alert: typeof dangerAlerts.$inferSelect,
+  now: Date,
+  latest: Date,
+): Promise<boolean> {
+  const { id, patientId } = alert
+  const reachable = (await recipientsByLevel(tx, policy, patientId, now)).map((ids) => ids.length)
+  const due = alert.escalateAt !== null && alert.escalateAt <= now
+  // Somebody at this level can still answer, so they get T from now; an empty level goes on at once (D-12).
+  if (!due && reachable[alert.level - 1] > 0) {
+    await tx.update(dangerAlerts).set({ escalateAt: latest }).where(eq(dangerAlerts.id, id))
+    return false
+  }
+  // Still nobody anywhere: already on record, and still due for the next pass.
+  if (alert.exhaustedAt && due && reachable.every((count) => count === 0)) return false
+  const ackTimeoutMs = policy.ackTimeoutMin * 60_000
+  const next = nextEscalation({ level: alert.level, reachable, ackTimeoutMs, now: now.getTime() })
+  const rows = await tx
+    .insert(alertEscalations)
+    .values(
+      next.steps.map((step, seq) => ({ ...step, seq, target: policy.chain[step.level - 1], alertId: id, at: now })),
+    )
+    .returning()
+  // The last step names the level to tell; the ones before it were empty.
+  const told = rows[rows.length - 1]
+  const version = alert.version + 1
+  await tx
+    .update(dangerAlerts)
+    .set({
+      level: next.level,
+      escalateAt: new Date(next.escalateAt),
+      exhaustedAt: alert.exhaustedAt ?? (next.exhausted ? now : null),
+      version,
+    })
+    .where(eq(dangerAlerts.id, id))
+  await audit.record(tx, {
+    actor: { kind: 'system', name: SWEEP },
+    category: 'alert',
+    action: 'alert.escalate',
+    outcome: 'ok',
+    patientId,
+    targetId: id,
+    reason: `level:${told.level}:${told.cause}`,
+    detail: { count: told.recipientCount },
+  })
+  await publish(tx, alertEscalatedEvent, {
+    id: randomUUID(),
+    type: 'alert.escalated.v1',
+    version: 1,
+    occurredAt: now.toISOString(),
+    aggregateId: id,
+    aggregateVersion: version,
+    patientId,
+    actor: { kind: 'system' },
+    correlationId: alert.reportId,
+    payload: { alertId: id, level: told.level, escalationId: told.id },
+  })
+  return true
 }

@@ -4,7 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { Logger as NestLogger } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { Logger } from 'nestjs-pino'
-import { exhaustMap, interval } from 'rxjs'
+import { exhaustMap, interval, timer } from 'rxjs'
 import { consumers } from './consumers'
 import { sweepAlerts } from './modules/alerts'
 import { purgeVideoRoomKeys } from './modules/appointments'
@@ -25,6 +25,12 @@ const RELAY_INTERVAL_MS = 1000
 // Under Docker's default 10 s stop grace, so workers still close before SIGKILL.
 const SHUTDOWN_WAIT_MS = 8000
 const PURGE_INTERVAL_MS = 3_600_000
+
+const exitAfter = (ms: number, last: () => void) =>
+  setTimeout(() => {
+    last()
+    process.exit(1)
+  }, ms)
 
 /** Worker mode of the same apps/api image (ADR-017 §1): outbox relay + consumers, no HTTP. `pnpm start:worker`. */
 async function bootstrap(): Promise<void> {
@@ -89,11 +95,21 @@ async function bootstrap(): Promise<void> {
   // FR-1207 (M5-L5): its own timer, because a relay pass waits for ever on a dead Valkey and this must not (HZ-43).
   // DB clock, the one `escalate_at` was written with. Ids only in the log.
   const sweep = async () => {
-    const { rows } = await db.$client.query<{ now: Date }>('select now() as now')
-    await sweepAlerts(db, audit, rows[0].now, (id, err) => logger.error(`alert ${id}: ${describe(err)}`))
+    // The pool has no query timeout, and exhaustMap would drop every later pass: stop loudly, let the restart policy
+    // bring a worker with fresh connections.
+    const stuck = exitAfter(env.ALERT_SWEEP_DEADLINE_SEC * 1000, () =>
+      logger.fatal('alert sweep stuck, exiting for a restart'),
+    )
+    try {
+      const { rows } = await db.$client.query<{ now: Date }>('select now() as now')
+      await sweepAlerts(db, audit, rows[0].now, (id, err) => logger.error(`alert ${id}: ${describe(err)}`))
+    } finally {
+      clearTimeout(stuck)
+    }
   }
   timers.add(
-    interval(env.ALERT_SWEEP_INTERVAL_SEC * 1000)
+    // First pass at once: alerts may have waited while the worker was down.
+    timer(0, env.ALERT_SWEEP_INTERVAL_SEC * 1000)
       .pipe(exhaustMap(() => track(sweep().catch((err: unknown) => logger.error(`alert sweep: ${describe(err)}`)))))
       .subscribe(),
   )

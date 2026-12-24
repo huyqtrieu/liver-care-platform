@@ -27875,6 +27875,9 @@
                     "policyConfigured": {
                       "type": "boolean"
                     },
+                    "rotaCoversNow": {
+                      "type": "boolean"
+                    },
                     "open": {
                       "type": "integer",
                       "minimum": 0
@@ -27891,7 +27894,15 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "stalled": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
                     "acknowledged": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "unattended": {
                       "type": "integer",
                       "minimum": 0
                     },
@@ -27902,11 +27913,14 @@
                   },
                   "required": [
                     "policyConfigured",
+                    "rotaCoversNow",
                     "open",
                     "overdue",
                     "noDeadline",
                     "exhausted",
+                    "stalled",
                     "acknowledged",
+                    "unattended",
                     "unclassifiedReports"
                   ]
                 }
@@ -28669,10 +28683,19 @@
                             "type": "integer",
                             "minimum": 1
                           },
+                          "target": {
+                            "type": "string",
+                            "enum": [
+                              "team",
+                              "onDuty",
+                              "head"
+                            ]
+                          },
                           "cause": {
                             "type": "string",
                             "enum": [
                               "timeout",
+                              "passedOn",
                               "noRecipient",
                               "repeat"
                             ]
@@ -28688,6 +28711,7 @@
                         },
                         "required": [
                           "level",
+                          "target",
                           "cause",
                           "recipientCount",
                           "at"
