@@ -41,7 +41,7 @@
 | 2.10 | 2026-12-23 | Nhóm phân tích nghiệp vụ | Gỡ `docs/archive/` (5 khảo sát cũ) khỏi repo 2026-12-23, không đổi yêu cầu; bản cũ xem `git show 7f3a3bd:docs/archive/<tệp>`. |
 | 2.11 | 2026-12-24 | Nhóm phân tích nghiệp vụ | Đồng bộ SRS 2.13 (GAP-21, chủ dự án duyệt thay BA): nhân viên ghi nhận liên kết/đồng ý bằng quyền riêng `link:record`/`consent:record`; break-glass không gồm bốn quyền liên kết/đồng ý; M2 13.2: 35 quyền. Cùng ngày: Bỏ vai trò cán bộ an toàn lâm sàng riêng (quyết định chủ dự án 2026-12-24; OQ-003 đóng): ký duyệt an toàn lâm sàng do khoa — Trưởng khoa hoặc người được ủy quyền. Không đổi yêu cầu khác. |
 | 2.12 | 2026-12-24 | Nhóm phân tích nghiệp vụ | Đồng bộ SRS 2.16 (ADR-019), chủ dự án duyệt thay PO 2026-12-24: yêu cầu video ghi "nền tảng video self-host trong nước" thay cho tên LiveKit (gồm BR-62, BR-70, BR-72, BR-74, BR-82, mục 13.2). Không đổi phạm vi, mức ưu tiên hay tiêu chí. |
-| 2.13 | 2026-12-24 | Nhóm phân tích nghiệp vụ | Đồng bộ SRS 2.17 theo quyết định của chủ dự án 2026-12-24 (thay PO): chưa chọn có làm video call hay không, nên video từ Must xuống **Should** (mục 4 dòng "Gọi video", 6.0, BR-55, BR-82, dòng M4 mục 13.2); thay quyết định 2026-12-22. Lịch hẹn vẫn là Must. OQ-107. |
+| 2.13 | 2026-12-24 | Nhóm phân tích nghiệp vụ | Đồng bộ SRS 2.17 theo quyết định của chủ dự án 2026-12-24 (thay PO): chưa chọn có làm video call hay không, nên video từ Must xuống **Should** (mục 4 dòng "Gọi video", 6.0, BR-55, BR-82, dòng M4 mục 13.2); thay quyết định 2026-12-22. Người bệnh tự đặt lịch video (FR-602) cũng là Should; quản lý lịch hẹn (FR-601) vẫn là Must. OQ-107. |
 
 ### 0.2 Quy ước ID
 
@@ -368,7 +368,7 @@ Nhân viên chỉ xem/ghi hồ sơ thuộc nhóm điều trị được phân c�
 |---|---|
 | Người hưởng lợi | `caregiver` (khám từ xa, đỡ di chuyển); `doctor`/`nurse` (quản lý lịch, khám video khi cần) |
 | Tiêu chí chấp nhận | 1. 100% lịch hẹn có trạng thái đi theo ma trận chuyển trạng thái hợp lệ (đặc tả tại SRS); lịch quá giờ chưa xác nhận, hủy/đổi lịch, vắng mặt được xử lý theo chính sách khoa (chờ khoa, OQ-030). 2. Người bệnh đặt được lịch từ app; bác sĩ xem và xác nhận tại `/doctor/appointments`. 3. Cuộc gọi video V1 là 1:1 mã hóa đầu cuối (E2EE); token phòng họp chỉ cấp cho người có quyền `video:join` trên đúng lịch hẹn, trong cửa sổ 10 phút trước đến 60 phút sau giờ hẹn. 4. Nhắc lịch hẹn tới người bệnh qua thông báo (push/cục bộ). |
-| Ưu tiên (MoSCoW) | **Must** (lịch hẹn); **Should** (video 1:1 E2EE self-host trong nước — chưa quyết định có làm hay không, OQ-107); hội chẩn nhiều bên/ghi hình (P2) — **Won't now** cho V1 |
+| Ưu tiên (MoSCoW) | **Must** (lịch hẹn — FR-601); **Should** (người bệnh tự đặt lịch video — FR-602; video 1:1 E2EE self-host trong nước — chưa quyết định có làm hay không, OQ-107); hội chẩn nhiều bên/ghi hình (P2) — **Won't now** cho V1 |
 | Tham chiếu | FR-601…FR-603; FR-1203; FR-1301…FR-1303; BR-14 |
 
 ### 6.7 BR-56 — Tin nhắn trao đổi hai chiều

@@ -3,13 +3,13 @@
 | Mục | Nội dung |
 |---|---|
 | Trạng thái | **Đề xuất — chờ PO + khoa duyệt (OQ-076)** |
-| Ngày | 2026-12-22; cập nhật 2026-12-24 theo SRS 2.17 (video từ Must xuống Should, chủ dự án quyết định) |
+| Ngày | 2026-12-22; cập nhật 2026-12-24 theo SRS 2.17 (video và FR-602 từ Must xuống Should, chủ dự án quyết định) |
 | Căn cứ | SRS 3.2 (102 FR), BRD 6.0 + 13.2, `docs/04-quality/HAZARD-LOG.md`, `docs/decisions/OPEN-QUESTIONS.md` |
 | Phạm vi | Chỉ đề xuất. **SRS và BRD giữ nguyên** cho tới khi đề xuất này được ký; sau khi ký, BA cập nhật cột Ưu tiên ở SRS 3.2 và bảng BRD 6.0 |
 
 ## 1. Mục đích
 
-OQ-076: hiện 88/102 FR là Must (86%). Must quá rộng thì khi trễ tiến độ không còn gì để cắt. Mục tiêu audit là ~60% Must trước khi ký baseline. Tài liệu này đề xuất hạ tầng cho từng FR, kèm lý do và rủi ro, để PO + khoa quyết.
+OQ-076: hiện 87/102 FR là Must (85%). Must quá rộng thì khi trễ tiến độ không còn gì để cắt. Mục tiêu audit là ~60% Must trước khi ký baseline. Tài liệu này đề xuất hạ tầng cho từng FR, kèm lý do và rủi ro, để PO + khoa quyết.
 
 ## 2. Tóm tắt số lượng
 
@@ -17,10 +17,10 @@ OQ-076: hiện 88/102 FR là Must (86%). Must quá rộng thì khi trễ tiến 
 
 | | Must | Should | Could | Tổng | % Must |
 |---|---|---|---|---|---|
-| Hiện tại (SRS) | 88 | 13 | 1 | 102 | 86% |
+| Hiện tại (SRS) | 87 | 14 | 1 | 102 | 85% |
 | Đề xuất | 71 | 29 | 2 | 102 | 70% |
 
-Hạ 18 FR: FR-107, FR-108, FR-208, FR-502, FR-506, FR-602, FR-603, FR-702, FR-802, FR-803, FR-804, FR-905, FR-1105, FR-1203, FR-1401, FR-1402, FR-1405, FR-1406.
+Hạ 17 FR: FR-107, FR-108, FR-208, FR-502, FR-506, FR-603, FR-702, FR-802, FR-803, FR-804, FR-905, FR-1105, FR-1203, FR-1401, FR-1402, FR-1405, FR-1406.
 
 **Khoảng cách với mục tiêu ~60% (~61 Must):** đề xuất dừng ở 71 Must (70%) vì các FR còn lại đều thuộc nhóm giữ Must ở mục 3 (an toàn, lâm sàng, bảo mật/pháp lý, toàn vẹn, quyết định đã chốt). Muốn xuống ~61 thì khoa phải chấp nhận hạ thêm nghiệp vụ lõi. Ứng viên vòng 2 (chưa đề xuất, cần khoa quyết): FR-109 phần nhập CSV, FR-701/FR-703 (tin nhắn — bù bằng gọi điện), FR-106/FR-801/FR-805 (ghép gan trên hệ thống), FR-103 (ghi chú lâm sàng — nếu HIS đã có), FR-1505.
 
@@ -83,7 +83,7 @@ Hạ 18 FR: FR-107, FR-108, FR-208, FR-502, FR-506, FR-602, FR-603, FR-702, FR-8
 | FR-505 | Cân nặng/chiều cao theo ngày | Must | Must | Có hazard HZ-26; ảnh hưởng PELD. | lõi M2–M5 |
 | FR-506 | Ghi nhận ăn uống/dinh dưỡng | Must | **Should** | Nội dung dinh dưỡng, không hazard, không yêu cầu pháp lý. | lõi M2–M5 |
 | FR-601 | Quản lý lịch hẹn | Must | Must | Video (Should) cấp token theo lịch hẹn. | lõi M2–M5 |
-| FR-602 | Người bệnh tự đặt lịch video từ app | Must | **Should** | Nhân viên vẫn tạo lịch qua FR-601; tự đặt là tiện ích. | lõi M2–M5 |
+| FR-602 | Người bệnh tự đặt lịch video từ app | Should | Should | Nhân viên vẫn tạo lịch qua FR-601; tự đặt là tiện ích. | lõi M2–M5 |
 | FR-603 | Phòng khám video bản demo (P0) | Should | **Could** | Mô tả trạng thái prototype; bị thay bởi FR-1301 (P1). | M4 |
 | FR-701 | Tin nhắn hai chiều theo bệnh nhân | Must | Must | Kênh trao đổi lõi BR-56; có hazard HZ-27/41 cần kiểm soát. | lõi M2–M5 |
 | FR-702 | Nhiều người cùng một phía luồng | Must | **Should** | Tinh chỉnh luồng tin nhắn; V1 chạy được với một người gửi mỗi phía. | lõi M2–M5 |
