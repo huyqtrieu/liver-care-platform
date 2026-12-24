@@ -1,6 +1,6 @@
 'use client'
 
-import type { LabResult, LabUnit, PatientSummary } from '@liver-care/contracts'
+import type { LabResult, LabUnit, PatientSummary, PendingLabResult } from '@liver-care/contracts'
 import {
   checkLabEntry,
   fmt,
@@ -364,33 +364,21 @@ export function ChoiceRow<T extends string>({
 }
 
 /** D23, HZ-62: pending manual entries across the caller's teams; never approvable by the person who typed them. */
-export function PendingLabResults({
-  patients,
-  tick,
-  onChanged,
-}: {
-  patients: readonly PatientSummary[]
-  tick: number
-  onChanged: () => void
-}) {
+export function PendingLabResults({ tick, onChanged }: { tick: number; onChanged: () => void }) {
   const who = useQuery(() => getMe(), [])
   const queue = useQuery(pendingLabResults, [tick])
   const [busyId, setBusyId] = useState<string>()
   const [error, setError] = useState<string>()
   const [done, setDone] = useState<string>()
   const rows = queue.data?.data ?? []
-  const name = (id: string) => {
-    const p = patients.find((x) => x.id === id)
-    return p ? `${p.name} · ${p.code}` : 'Hồ sơ trong nhóm'
-  }
 
-  const approve = async (r: LabResult) => {
+  const approve = async (r: PendingLabResult) => {
     setBusyId(r.id)
     setError(undefined)
     setDone(undefined)
     try {
       await approveLabResult(r.id, r.version)
-      setDone(`Đã duyệt ${labLabel(r.code)} ${valueText(r)}.`)
+      setDone(`Đã duyệt ${labLabel(r.code)} ${valueText(r)} của ${r.patient.name}.`)
     } catch (e) {
       setError(approveFailText(e))
     } finally {
@@ -432,7 +420,7 @@ export function PendingLabResults({
                       {labLabel(r.code)}: {valueText(r)}
                     </Body>
                     <Caption>
-                      {name(r.patientId)} · lấy mẫu {day(r.sampledAt)}
+                      {r.patient.name} · {r.patient.code} · sinh {day(r.patient.dob)} · lấy mẫu {day(r.sampledAt)}
                       {r.dialysis === null ? '' : r.dialysis ? ' · có lọc máu' : ' · không lọc máu'}
                     </Caption>
                   </YStack>
@@ -442,7 +430,7 @@ export function PendingLabResults({
                       size="sm"
                       disabled={!s.canApprove || busyId !== undefined}
                       onPress={() => approve(r)}
-                      aria-label={`Duyệt ${labLabel(r.code)} ${valueText(r)}`}
+                      aria-label={`Duyệt ${labLabel(r.code)} ${valueText(r)} của ${r.patient.name}`}
                     >
                       {busyId === r.id ? 'Đang duyệt…' : 'Duyệt'}
                     </Btn>
