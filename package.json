@@ -24,7 +24,7 @@
     "stack:reset": "docker compose -f docker-compose.stack.yml down -v",
     "stack:logs": "docker compose -f docker-compose.stack.yml logs -f --tail=100",
     "stack:totp": "pnpm --filter @liver-care/api exec node -e \"require('otplib').generate({ secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP' }).then(console.log)\"",
-    "lint": "biome check",
+    "lint": "biome check && node scripts/check-vendors.mjs",
     "format": "biome check --write",
     "prepare": "lefthook install"
   },
