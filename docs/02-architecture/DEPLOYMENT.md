@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc triển khai — Liver Care Platform |
-| Phiên bản | 1.19 |
+| Phiên bản | 1.20 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -45,6 +45,7 @@
 | 1.17 | 2026-12-24 | Nhóm phát triển | M5-L4, M5-L5: runbook #20 ghi bộ quét leo thang và lệnh nạp T + lịch trực; worker trong Docker Compose không còn chờ Valkey khỏe. |
 | 1.18 | 2026-12-24 | Nhóm phát triển | M5-L11: runbook #20 thêm nhịp tim worker, lệnh `ops:alert-health` và lệnh kiểm trước khi mở báo cáo `ops:alert-predeploy`. |
 | 1.19 | 2026-12-24 | Nhóm kiến trúc | DP-09 và dòng M4 theo ADR-019: LiveKit đang dùng để phát triển, nền tảng video chính thức chờ OQ-107; điều kiện self-host trong nước giữ nguyên. Không đổi hướng dẫn vận hành. |
+| 1.20 | 2026-12-24 | Nhóm kiến trúc | Căn cứ 9 và DP-09 theo SRS 2.17: video là Should, chưa quyết định có làm hay không (OQ-107). Không đổi hướng dẫn vận hành, sizing hay TCO. |
 
 ### 0.2 Quy ước ID
 
@@ -88,7 +89,7 @@
 | 6 | AI trích xuất qua **server OCR nội bộ BV đã có** — `ai-extractor` chỉ là adapter gọi server này trong mạng BV/nội địa; không phụ thuộc vendor AI nước ngoài, không egress AI; hợp đồng API, độ chính xác, đơn vị trả về, SLA do CNTT BV cung cấp; FR-408 nhập xét nghiệm thủ công là đường dự phòng | NFR-071; ADR-007 (domestic-first); RK-10; FR-402, FR-408 |
 | 7 | Vendor nước ngoài (Expo Push Service + FCM/APNs mà Expo chuyển tiếp, push service của trình duyệt cho Web Push, EAS) phải có đánh giá chuyển dữ liệu xuyên biên giới trước khi dùng thật; payload push không chứa dữ liệu sức khỏe. Video **không** thuộc danh sách này (LiveKit self-host trong nước) | NFR-073; ARCHITECTURE.md mục 7.6 |
 | 8 | Quy mô phục vụ 2.000 bệnh nhân / 100 nhân viên đồng thời (đề xuất cần duyệt) làm căn cứ sizing | NFR-006 |
-| 9 | Video call giữ trong V1 bằng LiveKit self-host trong nước + TURN tự host; fallback sự cố = khám trực tiếp / gọi điện | ADR-005; nhóm FR-13xx; quyết định người dùng 2026-12-22 |
+| 9 | Video call là Should, chưa quyết định có làm hay không; nếu làm thì self-host trong nước + TURN tự host; fallback sự cố = khám trực tiếp / gọi điện | ADR-019; nhóm FR-13xx; OQ-107; quyết định chủ dự án 2026-12-24 |
 
 ---
 
@@ -118,7 +119,7 @@
 | DP-06 | Môi trường dev tự chủ offline: Docker Compose (postgres:18, minio, valkey 8, clamav) — [`docker-compose.yml`](../../docker-compose.yml) ở gốc repo (mục 9.5) | NFR-062 |
 | DP-07 | Năng lực vận hành & bàn giao: ma trận kỹ năng + runbook + dual-run + điều kiện nghiệm thu gắn BR-74 — hoàn tất trước khi cắt chuyển C3 | BR-74; RK-03; mục 9 |
 | DP-08 | Giám sát & cảnh báo hạ tầng: Prometheus + Grafana + Loki (log) + GlitchTip (crash reporting, tương thích Sentry SDK) **tự host** + uptime check + alert không chứa PHI (đề xuất — CNTT BV chốt; công cụ paging OQ-049); cảnh báo lâm sàng "Nguy hiểm" chưa xử lý đi chuỗi lâm sàng FR-1207, không đi kênh IT | NFR-061; FR-1207; mục 9.6 |
-| DP-09 | Nền tảng video self-host trong nước ngay từ V1; LiveKit đang dùng để phát triển, chưa chốt chính thức (OQ-107) (VM cloud VN — A; on-prem — B) + TURN tự host; năng lực VM theo số cuộc gọi đồng thời (đề xuất cần duyệt, đo bằng kiểm thử tải) | ADR-019; mục 4.3, 5.1, 10.1 |
+| DP-09 | Nếu làm video (Should — OQ-107): nền tảng video self-host trong nước ngay từ V1; LiveKit đang dùng để phát triển, chưa chốt chính thức (OQ-107) (VM cloud VN — A; on-prem — B) + TURN tự host; năng lực VM theo số cuộc gọi đồng thời (đề xuất cần duyệt, đo bằng kiểm thử tải) | ADR-019; mục 4.3, 5.1, 10.1 |
 | DP-10 | Môi trường dev / CI / staging-UAT / prod tách biệt; dưới prod chỉ dùng **dữ liệu tổng hợp** (không PHI thật) | NFR-062, NFR-063; mục 9.5 |
 | DP-11 | Ứng phó sự cố & thông báo vi phạm dữ liệu có runbook, đầu mối, sổ đăng ký sự cố (thời hạn thông báo — cần pháp chế xác minh) | NFR-018; mục 9.2 |
 | DP-12 | Quản trị phát hành mobile & OTA: EAS Update có ký mã, chính sách `runtimeVersion`, phát hành theo giai đoạn + rollback; nội dung an toàn cần khoa ký; logic triage không nằm trong OTA; khóa ký store + APNs/FCM thuộc tài khoản đứng tên BV | NFR-066; FR-209; mục 9.7 |
