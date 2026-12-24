@@ -124,6 +124,9 @@ test('list: q finds the 101st record by name or code, inside the scope only (AF-
   assert.ok(!codes(await find('Bé Tổng Hợp', 'nurseA')).includes(last))
   assert.deepEqual(codes(await find(`đặng tổng 100% hợp_${tag}`, 'nurseA')), [last])
   assert.deepEqual(codes(await find(` q-${tag}-101 `, 'nurseA')), [last])
+  // Diacritics are optional, in either Unicode form (NFC or NFD).
+  for (const term of [`dang tong 100% hop_${tag}`, `ĐẶNG TỔNG 100% HỢP_${tag}`.normalize('NFD')])
+    assert.deepEqual(codes(await find(term, 'nurseA')), [last], term)
   assert.equal((await find(`Q-${tag}`, 'nurseA')).pagination.totalItems, 101)
   // `%`, `_` and `\\` are plain characters, not wildcards.
   for (const term of [`Q_${tag}`, `Q%${tag}`, `Q-${tag}\\`])

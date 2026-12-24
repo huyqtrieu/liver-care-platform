@@ -23,6 +23,7 @@ import { REDIS } from '../../platform/redis'
 import { SMS_SENDER, type SmsSender } from '../../platform/sms'
 import { totpOk } from './mfa'
 import { staffApprovals, staffInvites, staffUsers } from './schema'
+import { takeSendSlot } from './send-limit'
 
 type Role = StaffInviteBody['role']
 
@@ -115,7 +116,10 @@ export class InviteService {
     }
   }
 
-  /** FR-1004 (AF-06, proposal pending PO): a new 72 h link in place of one sent before and not used, expired or not. */
+  /**
+   * FR-1004 (AF-06, proposal pending PO): a new 72 h link in place of one sent before and not used, expired or not;
+   * per person one a minute, five an hour.
+   */
   async resendLink(me: Me, staffId: string): Promise<StaffResendLinkResult> {
     if (staffId === me.id) throw new ForbiddenException({ code: 'SCOPE_DENIED', message: 'Not on yourself' })
     const now = clock.now()
@@ -131,6 +135,8 @@ export class InviteService {
         .for('update', { of: staffInvites })
       if (!invite)
         throw new HttpException({ code: 'INVALID_TRANSITION', message: 'No link to send again' }, HttpStatus.CONFLICT)
+      // Before the new token, so a refused resend leaves the current link working.
+      await takeSendSlot(this.redis, `auth:staff-link-sends:${staffId}`, now.getTime())
       const issued = await this.issue(tx, invite.id, staffId, now)
       await this.audit.record(tx, {
         actor: actorOf(me),

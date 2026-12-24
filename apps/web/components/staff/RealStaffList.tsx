@@ -192,7 +192,9 @@ function ResendLink({ staff: s }: { staff: Staff }) {
         error:
           e instanceof BffError && e.status === 409
             ? 'Chưa có link để gửi lại: đề nghị còn chờ trưởng khoa duyệt, hoặc link đã được dùng.'
-            : 'Không gửi lại được link. Thử lại.',
+            : e instanceof BffError && e.status === 429
+              ? `Vừa gửi lại rồi. Thử lại sau ${Math.ceil((e.retryAfter ?? 60) / 60)} phút.`
+              : 'Không gửi lại được link. Thử lại.',
       })
     }
   }

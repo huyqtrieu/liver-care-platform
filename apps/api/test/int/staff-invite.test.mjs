@@ -255,6 +255,10 @@ const nextTotpStep = () => {
   const t = new Date(clock.now().getTime() + 60_000)
   clock.now = () => t
 }
+const tick = (seconds) => {
+  const t = new Date(clock.now().getTime() + seconds * 1000)
+  clock.now = () => t
+}
 const assertLogged = (lines) => {
   assert.equal(lines.length, 1, 'one line per failure')
   assert.ok(!lines[0].includes(lines.lost.phone) && !lines[0].includes(lines.lost.token), lines[0])
@@ -305,6 +309,7 @@ test('AF-06: SMS down on approve → 200 failed and the decision stays; resend r
   assert.deepEqual([again.status, again.body.link], [200, 'failed'])
   assertLogged(log)
   vi.restoreAllMocks()
+  tick(60)
   assert.equal((await resend(person.staffId)).body.link, 'sent')
   assert.equal((await activate(linkSentTo(person.phone))).status, 204)
 })
@@ -365,16 +370,39 @@ test('AF-06: waiting or rejected invite → 409 and nothing sent; oneself → 40
   assert.equal((await resend(person.staffId, head)).status, 403)
 })
 
-test('AF-06: two resends at the same time: both answer, exactly one of the two links works', async () => {
+test('resend limit per person: 60 s apart, 5 an hour; a refused resend keeps the current link', async () => {
+  const person = await invite('admin')
+  const other = await invite('admin')
+  tick(0)
+  assert.equal((await resend(person.staffId)).status, 200)
+  const link = linkSentTo(person.phone)
+  tick(59)
+  const early = await resend(person.staffId)
+  assert.deepEqual([early.status, envelope(early).code, early.body.retryAfter], [429, 'RATE_LIMITED', 1])
+  assert.equal(linkSentTo(person.phone), link)
+  assert.equal(await linkStatus(link), 200)
+  assert.equal((await resend(other.staffId)).status, 200, 'counted per person')
+  tick(1)
+  for (let i = 0; i < 4; i++) {
+    assert.equal((await resend(person.staffId)).status, 200, `resend ${i + 2}`)
+    tick(60)
+  }
+  const sixth = await resend(person.staffId)
+  assert.deepEqual([sixth.status, sixth.body.retryAfter], [429, 3600 - 300])
+  assert.equal(
+    (await q("SELECT 1 FROM audit_events WHERE action = 'admin.staffResendLink' AND target_id = $1", [person.staffId]))
+      .length,
+    5,
+  )
+})
+
+test('AF-06: two resends at the same time: one is sent, the other is refused (429)', async () => {
   const person = await invite('admin')
   const before = sms.sent.length
   const results = await blockedOnAudit(db, 2, () => [resend(person.staffId), resend(person.staffId)])
-  assert.deepEqual(
-    results.map((r) => r.status),
-    [200, 200],
-  )
-  const tokens = sms.sent.slice(before).map((m) => m.text.match(/\/activate\/([\w-]+)/)[1])
-  assert.deepEqual((await Promise.all(tokens.map(linkStatus))).sort(), [200, 404])
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 429])
+  assert.equal(sms.sent.length, before + 1)
+  assert.equal(await linkStatus(linkSentTo(person.phone)), 200)
 })
 
 test('AF-06: resend and activation with the old link at the same time: only the first one takes effect', async () => {

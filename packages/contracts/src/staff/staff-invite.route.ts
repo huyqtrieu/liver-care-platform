@@ -180,7 +180,8 @@ registry.registerPath({
   summary: 'Gửi lại liên kết kích hoạt hoặc đặt lại xác thực 2 bước',
   description:
     'FR-1004 (AF-06, đề xuất, chờ PO): admin (`user:manage`) gửi lại liên kết đã từng được gửi và chưa dùng, kể cả đã hết ' +
-    'hạn. Liên kết mới có hạn 72 giờ, liên kết cũ hết tác dụng, số lần nhập mã đếm lại. Ghi audit `admin.staffResendLink`.',
+    'hạn. Liên kết mới có hạn 72 giờ, liên kết cũ hết tác dụng, số lần nhập mã đếm lại. Mỗi người cách nhau 60 giây, ' +
+    'tối đa 5 lần/giờ. Ghi audit `admin.staffResendLink`.',
   tags: ['Staff'],
   security: bearerAuth,
   request: { params: staffParamsSchema, headers: activityHeaderSchema },
@@ -190,5 +191,6 @@ registry.registerPath({
     403: err('Không có `user:manage`, hoặc gửi cho chính mình (SCOPE_DENIED).'),
     404: err('Không có nhân viên (NOT_FOUND).'),
     409: err('Không có liên kết để gửi lại: chưa duyệt, đã dùng hoặc tài khoản bị khóa, ngừng (INVALID_TRANSITION).'),
+    429: err('Gửi lại quá nhanh hoặc quá 5 lần/giờ (RATE_LIMITED, `retryAfter` giây).'),
   },
 })

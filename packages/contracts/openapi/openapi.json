@@ -1426,7 +1426,7 @@
     "/patients": {
       "get": {
         "summary": "Danh sách người bệnh trong phạm vi",
-        "description": "Phạm vi theo SRS 6.7: nhân viên lâm sàng — người bệnh của nhóm điều trị hoặc có grant còn hiệu lực; head — toàn khoa; caregiver — người bệnh có PatientLink active; admin — 403 (FR-1006). `q` tìm một phần mã hoặc tên trong phạm vi đó, không phân biệt hoa thường, phải đúng dấu.",
+        "description": "Phạm vi theo SRS 6.7: nhân viên lâm sàng — người bệnh của nhóm điều trị hoặc có grant còn hiệu lực; head — toàn khoa; caregiver — người bệnh có PatientLink active; admin — 403 (FR-1006). `q` tìm một phần mã hoặc tên trong phạm vi đó, không phân biệt hoa thường, có dấu hay không dấu.",
         "tags": [
           "Patients"
         ],
@@ -9957,7 +9957,7 @@
     "/staff/{id}/resend-link": {
       "post": {
         "summary": "Gửi lại liên kết kích hoạt hoặc đặt lại xác thực 2 bước",
-        "description": "FR-1004 (AF-06, đề xuất, chờ PO): admin (`user:manage`) gửi lại liên kết đã từng được gửi và chưa dùng, kể cả đã hết hạn. Liên kết mới có hạn 72 giờ, liên kết cũ hết tác dụng, số lần nhập mã đếm lại. Ghi audit `admin.staffResendLink`.",
+        "description": "FR-1004 (AF-06, đề xuất, chờ PO): admin (`user:manage`) gửi lại liên kết đã từng được gửi và chưa dùng, kể cả đã hết hạn. Liên kết mới có hạn 72 giờ, liên kết cũ hết tác dụng, số lần nhập mã đếm lại. Mỗi người cách nhau 60 giây, tối đa 5 lần/giờ. Ghi audit `admin.staffResendLink`.",
         "tags": [
           "Staff"
         ],
@@ -10288,6 +10288,93 @@
           },
           "409": {
             "description": "Không có liên kết để gửi lại: chưa duyệt, đã dùng hoặc tài khoản bị khóa, ngừng (INVALID_TRANSITION).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Gửi lại quá nhanh hoặc quá 5 lần/giờ (RATE_LIMITED, `retryAfter` giây).",
             "content": {
               "application/json": {
                 "schema": {

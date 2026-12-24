@@ -48,7 +48,7 @@ export type PatientDetail = z.infer<typeof patientDetailSchema>
 
 export const patientParamsSchema = z.object({ id: patientIdSchema }).strict()
 export const patientListQuerySchema = pageQuerySchema.extend({
-  /** Part of the record code or name, any case; diacritics must match. */
+  /** Part of the record code or name, any case, with or without diacritics. */
   q: z.string().trim().min(1).max(100).optional(),
 })
 export const patientListSchema = paginatedSchema(patientSummarySchema)

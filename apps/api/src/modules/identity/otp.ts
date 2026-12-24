@@ -1,4 +1,4 @@
-import { randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
+import { randomInt, timingSafeEqual } from 'node:crypto'
 import type { OtpSent, PatientSignIn } from '@liver-care/contracts'
 import { authPolicy } from '@liver-care/core'
 import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
@@ -13,11 +13,11 @@ import { REDIS } from '../../platform/redis'
 import { SMS_SENDER, type SmsSender } from '../../platform/sms'
 import { linksOf } from '../access'
 import { patientUsers } from './schema'
+import { takeSendSlot } from './send-limit'
 import { TokenService } from './tokens'
 
 const HOUR = 3_600_000
 const TTL_MS = authPolicy.otpTtlSec * 1000
-const RESEND_MS = authPolicy.otpResendSec * 1000
 // Real-time expiry of the Valkey keys; decisions use the stored times against platform/clock.
 const KEY_TTL_MS = 2 * HOUR
 const codeKey = (h: string) => `auth:otp:${h}`
@@ -32,11 +32,6 @@ export const normPhone = (phone: string): string | null => {
 }
 
 const badPhone = () => invalid('phone', 'invalid', 'Invalid phone number')
-const limited = (retryAfterMs: number) =>
-  new HttpException(
-    { code: 'RATE_LIMITED', message: 'Too many codes', retryAfter: Math.max(1, Math.ceil(retryAfterMs / 1000)) },
-    HttpStatus.TOO_MANY_REQUESTS,
-  )
 const expired = () => new HttpException({ code: 'OTP_EXPIRED', message: 'Code expired' }, HttpStatus.BAD_REQUEST)
 const mismatch = () => invalid('code', 'mismatch', 'Wrong code')
 
@@ -64,26 +59,7 @@ export class OtpService {
     const h = this.crypto.phoneHmac(local)
     const now = clock.now().getTime()
 
-    // One send = one sorted-set member; the window and the 60 s gap are read in the same MULTI that adds it.
-    const member = randomUUID()
-    const res = await this.redis
-      .multi()
-      .zremrangebyscore(sendsKey(h), 0, now - HOUR)
-      .zadd(sendsKey(h), now, member)
-      .zrange(sendsKey(h), 0, -1, 'WITHSCORES')
-      .pexpire(sendsKey(h), KEY_TTL_MS)
-      .exec()
-    const flat = (res?.[2]?.[1] as string[] | undefined) ?? []
-    const others = flat.flatMap((v, i) => (i % 2 === 0 && v !== member ? [Number(flat[i + 1])] : []))
-    const last = Math.max(-Infinity, ...others)
-    const wait = Math.max(
-      last + RESEND_MS - now,
-      others.length >= authPolicy.otpMaxSendsPerHour ? Math.min(...others) + HOUR - now : 0,
-    )
-    if (wait > 0) {
-      await this.redis.zrem(sendsKey(h), member)
-      throw limited(wait)
-    }
+    await takeSendSlot(this.redis, sendsKey(h), now)
 
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
     await this.redis

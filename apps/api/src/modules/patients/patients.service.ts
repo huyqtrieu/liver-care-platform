@@ -6,9 +6,9 @@ import type {
   PatientTeamResult,
   patientListQuerySchema,
 } from '@liver-care/contracts'
-import { can, type Me } from '@liver-care/core'
+import { can, type Me, normName } from '@liver-care/core'
 import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
-import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm'
+import { type AnyColumn, and, asc, count, eq, or, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import { invalid, notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
@@ -19,6 +19,13 @@ import { patients } from './schema'
 
 type Row = typeof patients.$inferSelect
 type Query = z.output<typeof patientListQuerySchema>
+
+/**
+ * SQL twin of core `normName(s, false)`: no diacritics, đ → d, lower case. Needs no extension.
+ * shortcut: unindexed scan; store the folded name with a pg_trgm index past ~10k records.
+ */
+const folded = (c: AnyColumn) =>
+  sql`lower(translate(regexp_replace(normalize(${c}, NFD), '[\\u0300-\\u036f]', '', 'g'), 'Đđ', 'dd'))`
 
 const toSummary = (r: Row): PatientSummary => ({
   id: r.id,
@@ -45,11 +52,10 @@ export class PatientsService {
 
   /** In-scope page only: the scope is in the WHERE clause, so totalItems counts in-scope rows (FR-1006, HZ-54). */
   async findAll(me: Me, now: Date, { page, pageSize, q }: Query): Promise<PatientList> {
-    // shortcut: diacritics must match and the scan is unindexed; add unaccent + pg_trgm past ~10k records.
-    const like = q && `%${q.replace(/[\\%_]/g, '\\$&')}%`
+    const like = q && `%${normName(q, false).replace(/[\\%_]/g, '\\$&')}%`
     const where = and(
       scopeFilter(me, now, patients.id),
-      like ? or(ilike(patients.code, like), ilike(patients.name, like)) : undefined,
+      like ? or(sql`${folded(patients.code)} LIKE ${like}`, sql`${folded(patients.name)} LIKE ${like}`) : undefined,
     )
     const [{ total }] = await this.db.select({ total: count() }).from(patients).where(where)
     const rows = await this.db

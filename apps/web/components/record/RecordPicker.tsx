@@ -33,7 +33,7 @@ export function RecordPicker({
       <SearchField
         value={text}
         onChangeText={(v) => setText(v.slice(0, 100))}
-        placeholder="Tìm theo tên hoặc mã, gõ đủ dấu"
+        placeholder="Tìm theo tên hoặc mã"
         label="Tìm hồ sơ trên hệ thống"
         width="100%"
       />
