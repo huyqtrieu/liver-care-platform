@@ -1,5 +1,7 @@
+import type { AccountStatus, Role } from '@liver-care/core'
 import { and, eq, inArray } from 'drizzle-orm'
 import type { Db } from '../../platform/db'
+import { isLocked } from './lockout'
 import { patientUsers, staffUsers } from './schema'
 
 /** Display names of staff and caregiver accounts by id, for lists of other modules (audit log, M2-L12). */
@@ -10,6 +12,28 @@ export async function accountNames(db: Pick<Db, 'select'>, ids: string[]): Promi
     db.select({ id: patientUsers.id, name: patientUsers.name }).from(patientUsers).where(inArray(patientUsers.id, ids)),
   ])
   return new Map([...staff, ...users].map((r) => [r.id, r.name]))
+}
+
+export type StaffAccount = { id: string; name: string; role: Role; status: AccountStatus; locked: boolean }
+
+/** Staff accounts by id or by role, with `locked` for an automatic or hard lock at `now` (alerts, M5-L3; HZ-53). */
+export async function staffAccounts(
+  db: Pick<Db, 'select'>,
+  by: { ids: string[] } | { role: 'head' },
+  now: Date,
+): Promise<StaffAccount[]> {
+  if ('ids' in by && !by.ids.length) return []
+  const rows = await db
+    .select()
+    .from(staffUsers)
+    .where('ids' in by ? inArray(staffUsers.id, by.ids) : eq(staffUsers.role, by.role))
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    role: r.role as Role,
+    status: r.status as AccountStatus,
+    locked: isLocked(r, now),
+  }))
 }
 
 /** Of `ids`, the nurses and doctors whose account is `active` (M2-L11, HZ-58): locked, invited, deactivated do not count. */

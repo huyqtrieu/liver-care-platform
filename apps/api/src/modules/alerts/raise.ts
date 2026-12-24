@@ -1,0 +1,72 @@
+import { randomUUID } from 'node:crypto'
+import { alertRaisedEvent } from '@liver-care/contracts/events'
+import { type AlertStatusValue, alertTransition, type Me } from '@liver-care/core'
+import { eq, sql } from 'drizzle-orm'
+import { invalidTransition } from '../../common/errors'
+import { type Audit, actorOf } from '../../platform/audit'
+import type { Tx } from '../../platform/db'
+import { publish } from '../../platform/outbox'
+import { dangerAlerts } from './schema'
+
+/**
+ * FR-1207, ADR-017 §5: the synchronous safety command. Writes the alert, its audit row and `alert.raised.v1` in the
+ * transaction that stores the danger report, so neither Valkey nor the worker can lose it (HZ-01). A missing policy
+ * never stops it (D-09). A second alert for one report breaks the unique key and the caller's transaction.
+ */
+export async function raiseAlert(
+  tx: Tx,
+  audit: Audit,
+  input: { reportId: string; patientId: string; receivedAt: Date; reporter: Me },
+): Promise<string> {
+  const { reportId, patientId, receivedAt, reporter } = input
+  const [alert] = await tx.insert(dangerAlerts).values({ reportId, patientId, receivedAt }).returning()
+  const actor = actorOf(reporter)
+  await audit.record(tx, {
+    actor,
+    category: 'alert',
+    action: 'alert.raise',
+    outcome: 'ok',
+    patientId,
+    targetId: alert.id,
+  })
+  await publish(tx, alertRaisedEvent, {
+    id: randomUUID(),
+    type: 'alert.raised.v1',
+    version: 1,
+    occurredAt: receivedAt.toISOString(),
+    aggregateId: alert.id,
+    aggregateVersion: alert.version,
+    patientId,
+    actor: { kind: actor.kind, id: actor.id },
+    correlationId: reportId,
+    payload: { alertId: alert.id, level: alert.level },
+  })
+  return alert.id
+}
+
+/**
+ * Closes the alert of a handled report in the caller's transaction (SRS 4.1e). Still `open` → 409: somebody has to
+ * acknowledge first (D-04). A report without an alert needs nothing. The caller checked `symptom:review` and scope.
+ */
+export async function resolveAlert(
+  tx: Tx,
+  audit: Audit,
+  input: { reportId: string; me: Me; now: Date },
+): Promise<void> {
+  const { reportId, me, now } = input
+  const [row] = await tx.select().from(dangerAlerts).where(eq(dangerAlerts.reportId, reportId)).for('update')
+  if (!row) return
+  if (!alertTransition(row.status as AlertStatusValue, 'resolve').ok) throw invalidTransition()
+  await tx
+    .update(dangerAlerts)
+    .set({ status: 'resolved', resolvedBy: me.id, resolvedAt: now, version: sql`${dangerAlerts.version} + 1` })
+    .where(eq(dangerAlerts.id, row.id))
+  await audit.record(tx, {
+    actor: actorOf(me),
+    category: 'alert',
+    action: 'alert.resolve',
+    outcome: 'ok',
+    patientId: row.patientId,
+    targetId: row.id,
+  })
+}

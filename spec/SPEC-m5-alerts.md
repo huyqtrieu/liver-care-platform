@@ -179,7 +179,8 @@ File JSON, validate bằng zod, từ chối trường lạ:
 - `POST /v1/alerts/:id/ack`: `can('alert:ack')` trên người bệnh, ngoài phạm vi → 404; `FOR UPDATE`; đã ack → 200 với người
   ack đầu tiên; đã đóng → 409 `INVALID_TRANSITION`. Ack xóa `escalate_at`. Audit `alert.ack`; từ chối ghi `denied` ở giao dịch
   riêng.
-- Seed: vài cảnh báo tổng hợp ở mỗi trạng thái, không có policy nào được seed.
+- Không seed gì ở đây: cảnh báo không có báo cáo thật sẽ chặn khóa ngoại mà L6b thêm vào `report_id`. L6a seed báo cáo kèm cảnh
+  báo. Policy không bao giờ được seed.
 
 ## Code Style
 
@@ -192,12 +193,12 @@ const next = levels.findIndex((count, i) => i >= level && count > 0)
 
 ## Testing Strategy
 
-| Tầng      | Ở đâu                                                         | Kiểm gì                                                       |
-| --------- | ------------------------------------------------------------- | ------------------------------------------------------------- |
-| Contract  | `packages/contracts` (`node --test`)                          | Payload hợp lệ/không hợp lệ, trường thừa, payload mẫu SRS 5.2 |
-| Hàm thuần | `packages/core/src/alert-escalation.test.ts`                  | Đủ ma trận trạng thái; 1 ms trước hạn, đúng hạn; chuỗi trống  |
-| Tích hợp  | `apps/api/test/int/alerts-raise`, `-ack`, `-policy`, `-sweep` | Giao dịch, khóa, quyền, bộ quét với `now` tùy ý               |
-| Quyền     | `authz-matrix.test.mjs`                                       | Route mới × mọi vai trò                                       |
+| Tầng      | Ở đâu                                                                               | Kiểm gì                                                       |
+| --------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Contract  | `packages/contracts` (`node --test`)                                                | Payload hợp lệ/không hợp lệ, trường thừa, payload mẫu SRS 5.2 |
+| Hàm thuần | `packages/core/src/alert-escalation.test.ts`                                        | Đủ ma trận trạng thái; 1 ms trước hạn, đúng hạn; chuỗi trống  |
+| Tích hợp  | `apps/api/test/int/alerts.test.mjs` (L3), `alerts-policy` (L4), `alerts-sweep` (L5) | Giao dịch, khóa, quyền, bộ quét với `now` tùy ý               |
+| Quyền     | `authz-matrix.test.mjs`                                                             | Route mới × mọi vai trò                                       |
 
 Test tự đặt T và ghi rõ là giá trị thử. Test "tắt Valkey" dùng một địa chỉ Valkey không tồn tại cho riêng tiến trình đang
 kiểm, không tắt container dùng chung.

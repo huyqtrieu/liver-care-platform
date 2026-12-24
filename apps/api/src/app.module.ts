@@ -8,6 +8,7 @@ import { AuthGuard } from './common/auth.guard'
 import { HttpExceptionFilter } from './common/http-exception.filter'
 import { PermissionGuard } from './common/permission.guard'
 import { AccessModule } from './modules/access'
+import { AlertsModule } from './modules/alerts'
 import { AppointmentsModule } from './modules/appointments'
 import { AuditModule } from './modules/audit'
 import { IdentityModule } from './modules/identity'
@@ -17,7 +18,16 @@ import { PlatformModule } from './platform/platform.module'
 import { ValidationPipe } from './platform/validation'
 
 @Module({
-  imports: [PlatformModule, IdentityModule, PatientsModule, AuditModule, AccessModule, LabsModule, AppointmentsModule],
+  imports: [
+    PlatformModule,
+    IdentityModule,
+    PatientsModule,
+    AuditModule,
+    AccessModule,
+    LabsModule,
+    AppointmentsModule,
+    AlertsModule,
+  ],
   controllers: [AppController],
   providers: [
     AppService,
