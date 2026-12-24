@@ -25,7 +25,7 @@ const NAME = 'labs.scanDocument'
 
 /**
  * FR-1103 (M3.5b): streams a pending document to clamd and writes `clean` / `infected` / `failed` with
- * `document.scanned.v1` and its audit in the same transaction. A scan error is thrown back to BullMQ while retries
+ * `document.scanned.v1` and its audit in the same transaction. A scan error is thrown back to the queue while retries
  * remain (D8, `CLAMAV_SCAN_RETRIES`); the last attempt records `failed` instead. Infected: the object is deleted, the
  * row stays with `ai: none` (D16). The document row is locked for the scan, so a rescan cannot race it. Never creates
  * a DangerAlert (HZ-01).

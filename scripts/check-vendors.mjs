@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 
 // Adding a vendor adds its name here. `expo-notifications` is not a vendor service: it sets reminders on the phone.
-const VENDOR = /livekit|expo[a-z()? -]{0,8}push|expo-server-sdk|DeviceNotRegistered|@aws-sdk|bullmq|ioredis/i
+const VENDOR = /livekit|expo[a-z()? -]{0,8}push|expo-server-sdk|DeviceNotRegistered|@aws-sdk|bullmq|ioredis|\bredis\b/i
 const SCANNED = [
   'apps/api/src',
   'apps/web',
@@ -17,7 +17,13 @@ const SCANNED = [
 const ADAPTERS = ['apps/api/src/platform/']
 const BASELINE = 'scripts/vendor-baseline.json'
 
-for (const bad of ["from 'livekit-client'", '/^Expo(nent)?PushToken/', 'getExpoPushTokenAsync()', "from 'ioredis'"])
+for (const bad of [
+  "from 'livekit-client'",
+  '/^Expo(nent)?PushToken/',
+  'getExpoPushTokenAsync()',
+  "from 'ioredis'",
+  'this.redis.del(key)',
+])
   assert.match(bad, VENDOR)
 assert.doesNotMatch("import * as Notifications from 'expo-notifications'", VENDOR)
 

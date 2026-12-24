@@ -3,13 +3,12 @@ import type { Me } from '@liver-care/core'
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common'
 import { verify } from '@node-rs/argon2'
 import { eq } from 'drizzle-orm'
-import type Redis from 'ioredis'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
-import { REDIS } from '../../platform/redis'
+import { KEY_STORE, type KeyStore } from '../../platform/key-store'
 import { isLocked, LockoutService } from './lockout'
 import { totpOk } from './mfa'
 import { staffSessions, staffUsers } from './schema'
@@ -25,7 +24,7 @@ const attemptsKey = (sessionId: string) => `auth:reauth-attempts:${sessionId}`
 export class ReauthService {
   constructor(
     @Inject(DB) private readonly db: Db,
-    @Inject(REDIS) private readonly redis: Redis,
+    @Inject(KEY_STORE) private readonly store: KeyStore,
     @Inject(AUDIT) private readonly audit: Audit,
     @Inject(FIELD_CRYPTO) private readonly crypto: FieldCrypto,
     @Inject(ENV) private readonly env: Env,
@@ -64,11 +63,7 @@ export class ReauthService {
     }
 
     // Counted before the check, so parallel attempts cannot exceed REAUTH_MAX_ATTEMPTS.
-    const [[, attempts]] = (await this.redis
-      .multi()
-      .incr(attemptsKey(sessionId))
-      .expire(attemptsKey(sessionId), 86_400)
-      .exec()) as [[null, number]]
+    const attempts = await this.store.increment(attemptsKey(sessionId), 86_400_000)
     if (attempts > this.env.REAUTH_MAX_ATTEMPTS) {
       await this.tokens.revokeFamily(this.db, sessionId, now)
       return deny()
@@ -78,7 +73,7 @@ export class ReauthService {
     const codeOk =
       passwordOk &&
       !!row.totpSecretEnc &&
-      (await totpOk(this.redis, this.crypto, me.id, row.totpSecretEnc, body.code, now))
+      (await totpOk(this.store, this.crypto, me.id, row.totpSecretEnc, body.code, now))
     if (!codeOk) {
       // Wrong passwords count toward the lockout, wrong codes only if configured (OQ-077); never while already
       // locked, as at sign-in (keep-session mode lets a locked account's session reach here).
@@ -88,7 +83,7 @@ export class ReauthService {
       return deny()
     }
 
-    await this.redis.del(attemptsKey(sessionId))
+    await this.store.remove(attemptsKey(sessionId))
     await this.lockout.reset(me.id, 'password', 'totp')
     return this.db.transaction(async (tx) => {
       const tokens = await this.tokens.continueSession(tx, sessionId, now)

@@ -17,7 +17,7 @@ let url
 let db
 let sms
 let crypto
-let redis
+let store
 let clock
 let base
 
@@ -73,14 +73,14 @@ beforeAll(async () => {
   const { DB } = require('../../dist/platform/db.js')
   const { SMS_SENDER } = require('../../dist/platform/sms.js')
   const { FIELD_CRYPTO } = require('../../dist/platform/crypto.js')
-  const { REDIS } = require('../../dist/platform/redis.js')
+  const { KEY_STORE } = require('../../dist/platform/key-store.js')
   app = configureApp(await NestFactory.create(AppModule, { logger: false }))
   await app.listen(0, '127.0.0.1')
   url = await app.getUrl()
   db = app.get(DB)
   sms = app.get(SMS_SENDER)
   crypto = app.get(FIELD_CRYPTO)
-  redis = app.get(REDIS)
+  store = app.get(KEY_STORE)
 })
 afterEach(() => {
   clock.now = () => new Date()
@@ -105,7 +105,7 @@ test('send: same answer with and without an account; SMS only to an account; the
   const code = codeSentTo(known)
   assert.match(code, /^\d{6}$/)
   assert.equal(codeSentTo(unknown), undefined)
-  const stored = JSON.parse(await redis.get(`auth:otp-code:${crypto.phoneHmac(known)}`))
+  const stored = JSON.parse(await store.get(`auth:otp-code:${crypto.phoneHmac(known)}`))
   assert.ok(stored.hash && !stored.hash.includes(code))
 })
 

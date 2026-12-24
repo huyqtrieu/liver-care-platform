@@ -3,13 +3,12 @@ import type { OtpSent, PatientSignIn } from '@liver-care/contracts'
 import { authPolicy } from '@liver-care/core'
 import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
 import { eq } from 'drizzle-orm'
-import type Redis from 'ioredis'
 import { invalid } from '../../common/errors'
 import { AUDIT, type Audit } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
-import { REDIS } from '../../platform/redis'
+import { KEY_STORE, type KeyStore } from '../../platform/key-store'
 import { SMS_SENDER, type SmsSender } from '../../platform/sms'
 import { linksOf } from '../access'
 import { patientUsers } from './schema'
@@ -50,7 +49,7 @@ export class OtpService {
 
   constructor(
     @Inject(DB) private readonly db: Db,
-    @Inject(REDIS) private readonly redis: Redis,
+    @Inject(KEY_STORE) private readonly store: KeyStore,
     @Inject(AUDIT) private readonly audit: Audit,
     @Inject(FIELD_CRYPTO) private readonly crypto: FieldCrypto,
     @Inject(SMS_SENDER) private readonly sms: SmsSender,
@@ -63,11 +62,11 @@ export class OtpService {
     const h = this.crypto.phoneHmac(local)
     const now = clock.now().getTime()
 
-    await takeSendSlot(this.redis, sendsKey(h), now)
+    await takeSendSlot(this.store, sendsKey(h), now)
 
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
     const stored: StoredCode = { hash: this.hash(h, code), issuedAt: now }
-    await this.redis.set(codeKey(h), JSON.stringify(stored), 'PX', KEY_TTL_MS)
+    await this.store.set(codeKey(h), JSON.stringify(stored), KEY_TTL_MS)
     const [user] = await this.db.select({ id: patientUsers.id }).from(patientUsers).where(eq(patientUsers.phoneHmac, h))
     if (user) {
       try {
@@ -92,28 +91,27 @@ export class OtpService {
     if (!local) throw badPhone()
     const h = this.crypto.phoneHmac(local)
     const now = clock.now()
-    const raw = await this.redis.get(codeKey(h))
+    const raw = await this.store.get(codeKey(h))
     const stored = raw ? (JSON.parse(raw) as StoredCode) : null
     if (!stored || now.getTime() - stored.issuedAt >= TTL_MS) {
-      await this.redis.del(codeKey(h))
+      await this.store.remove(codeKey(h))
       throw expired()
     }
     // Counted before the comparison, so parallel guesses cannot pass the limit.
-    const counter = triesKey(h, stored.issuedAt)
-    const [[, tries]] = (await this.redis.multi().incr(counter).pexpire(counter, KEY_TTL_MS).exec()) as [[null, number]]
+    const tries = await this.store.increment(triesKey(h, stored.issuedAt), KEY_TTL_MS)
     if (tries > authPolicy.otpFailVoid) {
-      await this.redis.del(codeKey(h))
+      await this.store.remove(codeKey(h))
       throw expired()
     }
     const [user] = await this.db.select().from(patientUsers).where(eq(patientUsers.phoneHmac, h))
     const right = timingSafeEqual(Buffer.from(this.hash(h, code)), Buffer.from(stored.hash))
     if (!right) {
-      if (tries >= authPolicy.otpFailVoid) await this.redis.del(codeKey(h))
+      if (tries >= authPolicy.otpFailVoid) await this.store.remove(codeKey(h))
       if (user) await this.denied(user.id, 'auth.otpFailed')
       throw tries >= authPolicy.otpFailVoid ? expired() : mismatch()
     }
     // Single use: only the request that deletes the key goes on.
-    if (!(await this.redis.del(codeKey(h))) || !user) throw expired()
+    if (!(await this.store.remove(codeKey(h))) || !user) throw expired()
     if (user.status !== 'active') {
       await this.denied(user.id, 'auth.login')
       throw new HttpException(
