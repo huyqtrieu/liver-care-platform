@@ -4,7 +4,7 @@ Nguồn: `spec/SPEC-m5-alerts.md` (duyệt 2026-12-24), M5-BRD 1.2 mục 7. Tiê
 và trạng thái. Mỗi task một nhánh `feat/m5-l<n>-…` xếp chồng, một commit, không push.
 
 - [x] M5-L1 Contract báo cáo, hàng chờ, cảnh báo, sự kiện (`packages/contracts`)
-- [ ] M5-L2 Máy trạng thái + tính mức/hạn (`packages/core/src/alert-escalation.ts`)
+- [x] M5-L2 Máy trạng thái + tính mức/hạn (`packages/core/src/alert-escalation.ts`)
 - [ ] M5-L3 Module `alerts`: bảng, `raiseAlert`, `resolveAlert`, danh sách, ack
 - [ ] M5-L4 Policy, script nạp, tìm người nhận
 - [ ] **Checkpoint:** `test:int` xanh; xem lại bảng trước khi L6b dựa vào

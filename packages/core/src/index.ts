@@ -1,5 +1,6 @@
 export * from './access'
 export * from './aiReview'
+export * from './alert-escalation'
 export {
   api,
   demo,

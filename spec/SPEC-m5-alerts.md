@@ -125,7 +125,8 @@ export function nextEscalation(input: {
 ```
 
 - Tới hạn → mức kế tiếp có người nhận được; mỗi mức bị bỏ qua là một `step` với `noRecipient`.
-- Đang ở mức cuối, hoặc mọi mức sau đều trống → ở lại mức cuối, `exhausted = true`, `step` là `repeat`.
+- Đang ở mức cuối, hoặc mọi mức sau đều trống → `level` là mức cuối, `exhausted = true`, `step` là `repeat`. `step.level` là mức
+  cao nhất **còn người nhận được**, để không lặp lại cho một mức trống (chờ khoa, OQ-097).
 - Hạn mới luôn là `now + T`, không cộng từ hạn cũ. Worker dừng lâu chỉ lên một lần cho mỗi lần quét, không dồn.
 
 ### Policy và người nhận (L4)
@@ -221,7 +222,7 @@ kiểm, không tắt container dùng chung.
    cảnh báo, ca trống, người trực ngoài nhóm. Nạp policy sau khi đã có cảnh báo mở → cảnh báo có hạn. File sai, `--by` không hợp
    lệ → không ghi gì.
 6. **L5:** hai bộ quét song song trên cùng cảnh báo → đúng một lần lên mức; ack chen trước → không lên mức; worker dừng ba chu kỳ
-   T → lên đúng một mức; mức cuối lặp mỗi T và `exhausted_at` không đổi sau lần đầu; một cảnh báo lỗi không chặn cảnh báo sau;
+   T → lên đúng một mức; mức cuối lặp mỗi T, mức cuối trống thì báo mức cao nhất còn người và `exhausted_at` không đổi sau lần đầu; một cảnh báo lỗi không chặn cảnh báo sau;
    worker khởi động khi Valkey tắt vẫn quét.
 7. Không log, sự kiện hay audit nào trong các test trên chứa tên người bệnh.
 8. `pnpm typecheck && pnpm test && pnpm lint` và `test:int` xanh. HAZARD-LOG cập nhật cột biện pháp, trạng thái giữ nguyên.
