@@ -106,6 +106,15 @@ test('Valkey URL must carry a password (AUTH), and rediss:// in production', () 
   )
 })
 
+test('ADR-019 key store: valkey by default; the in-memory one is refused in production', () => {
+  assert.equal(parseEnv(TEST_ENV).KEY_STORE_BACKEND, 'valkey')
+  assert.equal(parseEnv({ ...TEST_ENV, KEY_STORE_BACKEND: 'memory' }).KEY_STORE_BACKEND, 'memory')
+  assert.throws(
+    () => parseEnv({ ...TEST_ENV, NODE_ENV: 'production', KEY_STORE_BACKEND: 'memory' }),
+    /KEY_STORE_BACKEND: must not be memory/,
+  )
+})
+
 test('M3.5a clamd env: dev defaults match docker-compose clamav; provisional 60 s scan timeout', () => {
   const env = parseEnv(TEST_ENV)
   assert.deepEqual([env.CLAMAV_HOST, env.CLAMAV_PORT, env.CLAMAV_SCAN_TIMEOUT_MS], ['localhost', 3310, 60_000])

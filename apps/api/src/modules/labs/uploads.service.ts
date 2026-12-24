@@ -12,13 +12,12 @@ import { documentUploadedEvent } from '@liver-care/contracts/events'
 import { type Me } from '@liver-care/core'
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { eq } from 'drizzle-orm'
-import type Redis from 'ioredis'
 import { invalid } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { DB, type Db } from '../../platform/db'
+import { KEY_STORE, type KeyStore } from '../../platform/key-store'
 import { describeError } from '../../platform/logging'
 import { publish } from '../../platform/outbox'
-import { REDIS } from '../../platform/redis'
 import { STORAGE, type Storage } from '../../platform/storage'
 import { MAGIC_BYTES, matchesMime } from './magic'
 import { medicalDocuments } from './schema'
@@ -29,7 +28,7 @@ type Row = typeof medicalDocuments.$inferSelect
 type Pending = { patientId: string; kind: DocKind; mime: UploadMime; key: string; uploaderId: string }
 
 // shortcut: fixed 1 h for a slow mobile upload to finish after the 60 s URL; make it env config if ops ask.
-const PENDING_TTL_SECONDS = 3600
+const PENDING_TTL_MS = 3_600_000
 const UPLOAD = { category: 'document', action: 'document.upload' } as const
 const pendingKey = (documentId: string) => `labs:upload:${documentId}`
 
@@ -57,7 +56,7 @@ export class UploadsService {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(AUDIT) private readonly audit: Audit,
-    @Inject(REDIS) private readonly redis: Redis,
+    @Inject(KEY_STORE) private readonly store: KeyStore,
     @Inject(STORAGE) private readonly storage: Storage,
   ) {}
 
@@ -69,7 +68,7 @@ export class UploadsService {
     const key = `uploads/${patientId}/${documentId}`
     const { url, fields } = await this.storage.presignPost(key, mime)
     const pending: Pending = { patientId, kind, mime, key, uploaderId: me.id }
-    await this.redis.set(pendingKey(documentId), JSON.stringify(pending), 'EX', PENDING_TTL_SECONDS)
+    await this.store.set(pendingKey(documentId), JSON.stringify(pending), PENDING_TTL_MS)
     return {
       documentId,
       uploadUrl: url,
@@ -88,7 +87,7 @@ export class UploadsService {
       await this.assertOwnUpload(me, now, done.patientId, done.uploaderId)
       return toDocument(done)
     }
-    const raw = await this.redis.get(pendingKey(documentId))
+    const raw = await this.store.get(pendingKey(documentId))
     if (!raw) throw new NotFoundException({ code: 'NOT_FOUND', message: 'No pending upload for this id' })
     const p = JSON.parse(raw) as Pending
     await this.assertOwnUpload(me, now, p.patientId, p.uploaderId)
@@ -107,7 +106,7 @@ export class UploadsService {
       if (!matchesMime(p.mime, await this.storage.readHead(objectKey, MAGIC_BYTES))) {
         // D9: a file that is not what it claims never stays in the bucket; the client starts over.
         await this.storage.remove(p.key)
-        await this.redis.del(pendingKey(documentId))
+        await this.store.remove(pendingKey(documentId))
         throw invalid('file', 'typeMismatch', 'File content does not match its type')
       }
 
@@ -153,7 +152,7 @@ export class UploadsService {
         keepCopy = true
         return created
       })
-      await this.redis.del(pendingKey(documentId))
+      await this.store.remove(pendingKey(documentId))
       await this.discard(p.key, documentId)
       return toDocument(row)
     } finally {

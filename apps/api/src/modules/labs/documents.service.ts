@@ -11,14 +11,13 @@ import { documentUploadedEvent, labExtractRequestedEvent } from '@liver-care/con
 import { type Me, type Perm } from '@liver-care/core'
 import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm'
-import type Redis from 'ioredis'
 import type { z } from 'zod'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
+import { KEY_STORE, type KeyStore } from '../../platform/key-store'
 import { publish } from '../../platform/outbox'
-import { REDIS } from '../../platform/redis'
 import { STORAGE, type Storage } from '../../platform/storage'
 import { hasValidConsent, scopeFilter } from '../access'
 import { EXTRACT_REQUEST_ACTION, takeExtractSlot } from './extract-limit'
@@ -53,7 +52,7 @@ export class DocumentsService {
     @Inject(DB) private readonly db: Db,
     @Inject(AUDIT) private readonly audit: Audit,
     @Inject(STORAGE) private readonly storage: Storage,
-    @Inject(REDIS) private readonly redis: Redis,
+    @Inject(KEY_STORE) private readonly store: KeyStore,
     @Inject(ENV) private readonly env: Env,
     @Inject(FIELD_CRYPTO) private readonly crypto: FieldCrypto,
   ) {}
@@ -178,7 +177,7 @@ export class DocumentsService {
         HttpStatus.CONFLICT,
       )
     if (!READABLE.includes(doc.ai)) throw notReadable()
-    const slot = await takeExtractSlot(this.redis, this.db, me.id, now.getTime(), this.env.AI_EXTRACT_RATE_PER_HOUR)
+    const slot = await takeExtractSlot(this.store, this.db, me.id, now.getTime(), this.env.AI_EXTRACT_RATE_PER_HOUR)
     if (!slot.ok)
       throw new HttpException(
         {

@@ -354,4 +354,6 @@ test('a phone number that cannot be read does not close the door: the rest of th
   const d = await get(alertDetailSchema, `/alerts/${alert}`, 'nurse')
   assert.deepEqual(d.reporter, { name: 'Cha Tổng Hợp', relation: 'Cha', phone: null, stillLinked: false })
   assert.deepEqual([d.emergencyContact, d.doctorName, d.contactsUnreadable], [null, null, true])
+  // One database for every file: an unreadable contact anywhere blocks the sibling count of labs-review (D26).
+  await q('UPDATE patients SET emergency_contact_enc = NULL WHERE id = $1', [p.Hong])
 })

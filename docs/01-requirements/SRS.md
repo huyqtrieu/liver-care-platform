@@ -19,7 +19,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Đặc tả Yêu cầu Phần mềm (SRS) — Liver Care Platform |
-| Phiên bản | 2.17 |
+| Phiên bản | 2.18 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm phân tích nghiệp vụ |
 | Trạng thái | Chờ phê duyệt |

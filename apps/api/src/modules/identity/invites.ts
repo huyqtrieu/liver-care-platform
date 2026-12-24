@@ -10,7 +10,6 @@ import { authPolicy, type Me } from '@liver-care/core'
 import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
 import { hash } from '@node-rs/argon2'
 import { and, eq, gt, inArray, isNotNull, isNull, or } from 'drizzle-orm'
-import type Redis from 'ioredis'
 import { generateSecret, generateURI } from 'otplib'
 import { invalid, notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
@@ -18,8 +17,8 @@ import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db, type Tx } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
+import { KEY_STORE, type KeyStore } from '../../platform/key-store'
 import { describeError } from '../../platform/logging'
-import { REDIS } from '../../platform/redis'
 import { SMS_SENDER, type SmsSender } from '../../platform/sms'
 import { totpOk } from './mfa'
 import { staffApprovals, staffInvites, staffUsers } from './schema'
@@ -52,7 +51,7 @@ export class InviteService {
 
   constructor(
     @Inject(DB) private readonly db: Db,
-    @Inject(REDIS) private readonly redis: Redis,
+    @Inject(KEY_STORE) private readonly store: KeyStore,
     @Inject(AUDIT) private readonly audit: Audit,
     @Inject(FIELD_CRYPTO) private readonly crypto: FieldCrypto,
     @Inject(SMS_SENDER) private readonly sms: SmsSender,
@@ -136,7 +135,7 @@ export class InviteService {
       if (!invite)
         throw new HttpException({ code: 'INVALID_TRANSITION', message: 'No link to send again' }, HttpStatus.CONFLICT)
       // Before the new token, so a refused resend leaves the current link working.
-      await takeSendSlot(this.redis, `auth:staff-link-sends:${staffId}`, now.getTime())
+      await takeSendSlot(this.store, `auth:staff-link-sends:${staffId}`, now.getTime())
       const issued = await this.issue(tx, invite.id, staffId, now)
       await this.audit.record(tx, {
         actor: actorOf(me),
@@ -146,8 +145,8 @@ export class InviteService {
         targetId: staffId,
       })
       const link = await this.withPhone(tx, staffId, issued)
-      // Before the commit: if Redis is down nothing changes, instead of a new link that is saved but never sent.
-      await this.redis.del(triesKey(invite.id))
+      // Before the commit: if the key store is down nothing changes, instead of a new link that is saved but never sent.
+      await this.store.remove(triesKey(invite.id))
       return { link, expiresAt: issued.expiresAt }
     })
     return { link: await this.deliver(link), expiresAt: expiresAt.toISOString() }
@@ -176,12 +175,12 @@ export class InviteService {
       throw invalid('pledgeVersion', 'outdated', 'Pledge version is not the current one')
     // The link holder may guess codes: a few tries per invite, then the link stops (an admin resends it).
     const key = triesKey(invite.id)
-    const [[, tries]] = (await this.redis.multi().incr(key).expire(key, 86_400).exec()) as [[null, number]]
+    const tries = await this.store.increment(key, 86_400_000)
     if (tries > ACTIVATE_MAX_TRIES)
       throw new HttpException({ code: 'RATE_LIMITED', message: 'Too many codes' }, HttpStatus.TOO_MANY_REQUESTS)
     if (
       !invite.totpSecretEnc ||
-      !(await totpOk(this.redis, this.crypto, staff.id, invite.totpSecretEnc, body.code, now))
+      !(await totpOk(this.store, this.crypto, staff.id, invite.totpSecretEnc, body.code, now))
     )
       throw invalid('code', 'mismatch', 'Wrong code')
     const passwordHash = await hash(body.password)
@@ -221,7 +220,7 @@ export class InviteService {
         targetId: staff.id,
       })
     })
-    await this.redis.del(key)
+    await this.store.remove(key)
   }
 
   /** An approved invite (M2-L14): new link for its unused invite row, or nothing when the row is gone. */
