@@ -184,7 +184,7 @@ export function StoolStrip({
       <XStack gap={6} width="100%" aria-label={label}>
         {history.map((h) => (
           <YStack key={h.at} flex={1} flexBasis={0} gap={4} alignItems="center">
-            <YStack alignSelf="stretch" gap={3}>
+            <YStack alignSelf="stretch" gap={4}>
               <YStack
                 height={28}
                 borderRadius={8}
@@ -212,7 +212,7 @@ export function StoolStrip({
     <YStack gap={2} aria-label={label}>
       <XStack gap={4}>
         {history.map((h) => (
-          <YStack key={h.at} gap={3}>
+          <YStack key={h.at} gap={4}>
             <YStack
               width={16}
               height={16}
@@ -275,7 +275,7 @@ export function LabTrend({
       <YStack width={104} flexShrink={0} gap={1}>
         <XStack
           alignItems="baseline"
-          gap={3}
+          gap={4}
           aria-label={`${labValueText(lab, latest)}${mark ? ', ' + mark.word : ''}`}
         >
           <Num fontSize={18} lineHeight="22px" fontWeight="600" tone={flagged ? 'danger' : undefined}>
@@ -311,7 +311,7 @@ export function StepList({ steps, activeSlot }: { steps: TransplantStep[]; activ
         const active = s.status === 'active'
         const last = i === steps.length - 1
         return (
-          <XStack key={s.key} role="listitem" gap={14} alignItems="stretch">
+          <XStack key={s.key} role="listitem" gap={12} alignItems="stretch">
             <YStack alignItems="center" width={30}>
               <YStack
                 width={30}

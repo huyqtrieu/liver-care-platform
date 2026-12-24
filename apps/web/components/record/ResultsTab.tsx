@@ -94,7 +94,7 @@ export function ResultsTab({ patient, onChanged }: { patient: Patient; onChanged
               <XStack
                 key={d.id}
                 minHeight={52}
-                paddingHorizontal={14}
+                paddingHorizontal={16}
                 paddingVertical={6}
                 gap={12}
                 alignItems="center"
@@ -146,7 +146,7 @@ export function ResultsTab({ patient, onChanged }: { patient: Patient; onChanged
           Measured, not a breakpoint: the sidebar leaves too little room for both until ~1430px. */}
       <XStack
         flexDirection={wide ? 'row-reverse' : 'column'}
-        gap={14}
+        gap={12}
         alignItems={wide ? 'flex-start' : 'stretch'}
         onLayout={(e) => setWide(e.nativeEvent.layout.width >= SIDE_BY_SIDE)}
       >

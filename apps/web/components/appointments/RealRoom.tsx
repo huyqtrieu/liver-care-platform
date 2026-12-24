@@ -261,7 +261,7 @@ export function RealRoom({ aid }: { aid: string }) {
           <RoomAudioRenderer />
         </LiveKitRoom>
       ) : (
-        <Surface padding={24} gap={14} maxWidth={720}>
+        <Surface padding={24} gap={12} maxWidth={720}>
           {problem ? (
             <YStack gap={6}>
               <Heading>{problem.title}</Heading>

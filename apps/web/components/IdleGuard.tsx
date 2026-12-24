@@ -37,7 +37,11 @@ const keepAlive = (force = false) => {
  * Mock: local clock only. Real sign-in (M2-L9, FR-1009): the server decides; the deadline comes from token responses
  * and interactive requests (`idleClock`), a 401 `idle` locks at once, and reauth continues the same session.
  */
-export function IdleGuard({ inset = { md: 24, xl: 24 } }: { inset?: { md: number; xl: number } }) {
+export function IdleGuard({
+  inset = { default: 12, md: 24, xl: 24 },
+}: {
+  inset?: { default: number; md: number; xl: number }
+}) {
   const me = useMe()
   const router = useRouter()
   const last = useRef(Date.now())
@@ -124,7 +128,7 @@ export function IdleGuard({ inset = { md: 24, xl: 24 } }: { inset?: { md: number
   return (
     <>
       {(warnIdle || warnEnd) && (
-        <YStack paddingLeft={{ default: 12, md: 24 }} paddingRight={{ default: 12, ...inset }} paddingTop={12} gap={8}>
+        <YStack paddingLeft={{ default: 12, md: 24 }} paddingRight={inset} paddingTop={12} gap={8}>
           {warnIdle && (
             <Notice
               tone="caution"

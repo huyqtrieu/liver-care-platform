@@ -34,7 +34,7 @@ export function IdentityCard({
     { label: 'Mã', sheet: identity?.code, record: patient.code, v: check.code, outside: check.codeOutside },
   ]
   return (
-    <Surface padding={14} gap={6}>
+    <Surface padding={16} gap={6}>
       <Heading>Đối chiếu người bệnh</Heading>
       <XStack gap={12} paddingVertical={2}>
         <Caption width={72} fontWeight="600" display={{ default: 'none', xl: 'flex' }}>

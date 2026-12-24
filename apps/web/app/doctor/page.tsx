@@ -234,7 +234,7 @@ function TriageRow({ item, first, onReview }: { item: TriageItem; first: boolean
                 </Body>
               )}
               {report.photoCount > 0 && (
-                <XStack gap={3} alignItems="center" flexShrink={0} aria-label={`${report.photoCount} ảnh`}>
+                <XStack gap={4} alignItems="center" flexShrink={0} aria-label={`${report.photoCount} ảnh`}>
                   <Icon as={Camera} size={12} color="$inkSubtle" />
                   <Caption>{report.photoCount}</Caption>
                 </XStack>

@@ -120,7 +120,7 @@ export default function ActivatePage() {
 
   return (
     <AuthCard>
-      <YStack gap={14}>
+      <YStack gap={12}>
         <XStack gap={6} alignItems="center" aria-label={`Bước ${step + 1} trên 3`}>
           {titles.map((t, i) => (
             <YStack
