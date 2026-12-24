@@ -88,7 +88,8 @@ export class TokenService {
         .where(eq(staffUsers.id, row.staffId))
       const deny = async (reason: AuthFailureReason | undefined, action = 'auth.refresh'): Promise<RefreshOutcome> => {
         await this.revokeFamily(tx, session.id, now)
-        if (reason === 'refreshReused') await dropSessionPush(tx, session.id)
+        // Only on a live session: after a lock or the 12 h cap every refresh token reads as used (HZ-53).
+        if (reason === 'refreshReused' && !session.revokedAt) await dropSessionPush(tx, session.id)
         return { ok: false, actor: { kind: 'staff', id: row.staffId }, reason, action }
       }
 
@@ -211,7 +212,7 @@ export class TokenService {
     const actor = { kind: 'patientUser' as const, id: row.userId }
     const deny = async (reason: AuthFailureReason | undefined, action = 'auth.refresh'): Promise<RefreshOutcome> => {
       await this.revokePatientFamily(tx, session.id, now)
-      if (reason === 'refreshReused') await dropSessionPush(tx, session.id)
+      if (reason === 'refreshReused' && !session.revokedAt) await dropSessionPush(tx, session.id)
       return { ok: false, actor, reason, action }
     }
 

@@ -122,12 +122,34 @@ test('sign-out without a network: the key removes that registration later, never
   assert.equal((await call('POST', '/push-tokens/remove', null, { removeKey: 'x'.repeat(43) })).status, 204)
 })
 
+test('a registration whose answer got lost: the key of the one before still removes the phone', async () => {
+  const s = await signIn(await account())
+  const token = phone()
+  const kept = await register(s, token)
+  await register(s, token)
+  assert.equal((await call('POST', '/push-tokens/remove', null, { removeKey: kept })).status, 204)
+  assert.equal(await has(token), false)
+})
+
+test('signed out while a registration was on its way → it is refused, nothing is left behind', async () => {
+  const id = await account()
+  const s = await signIn(id)
+  const [{ id: session }] = await q('SELECT id FROM staff_sessions WHERE staff_id = $1', [id])
+  await call('POST', '/auth/logout', s.accessToken)
+  const token = phone()
+  const service = app.get(require('../../dist/modules/identity/push-tokens.js').PushTokenService)
+  const me = { id, kind: 'staff', name: 'NV', role: 'doctor' }
+  await assert.rejects(service.register(me, session, { token, platform: 'ios' }, clock.now()), { status: 401 })
+  assert.equal(await has(token), false)
+})
+
 test('12 h cap reached → the session ends, the person on duty still gets push (D-27)', async () => {
   const s = await signIn(await account())
   const token = phone()
   await register(s, token)
   at(12 * HOUR)
-  assert.equal((await call('POST', '/auth/refresh', null, { refreshToken: s.refreshToken })).status, 401)
+  for (let i = 0; i < 2; i++)
+    assert.equal((await call('POST', '/auth/refresh', null, { refreshToken: s.refreshToken })).status, 401)
   assert.deepEqual(await sendsTo(s.id), [token])
 })
 
@@ -145,6 +167,8 @@ test('automatic lock by wrong passwords → sessions may end, push stays (HZ-53)
   env.LOCKOUT_SESSIONS = before
   const [row] = await q('SELECT locked_until FROM staff_users WHERE id = $1', [s.id])
   assert.ok(row.locked_until, 'the account is locked')
+  // The phone wakes up and refreshes: refused, and still no reason to silence it.
+  assert.equal((await call('POST', '/auth/refresh', null, { refreshToken: s.refreshToken })).status, 401)
   assert.deepEqual(await sendsTo(s.id), [token])
 })
 

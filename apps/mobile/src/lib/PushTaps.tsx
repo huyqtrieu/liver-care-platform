@@ -3,7 +3,9 @@ import { useMe } from '@liver-care/ui'
 import * as Notifications from 'expo-notifications'
 import { type Href, router } from 'expo-router'
 import { useEffect, useRef } from 'react'
+import { AppState } from 'react-native'
 import { openNotification } from './api/notifications'
+import { settlePush } from './push'
 import { useStaffLocked } from './StaffLock'
 
 /**
@@ -27,5 +29,14 @@ export function PushTaps() {
       () => router.navigate(staff ? '/staff' : '/patient/notifications'),
     )
   }, [tapped, kind, locked])
+  // Also on the sign-in screen: that is where a phone stands after signing out without a network (D-27).
+  useEffect(() => {
+    const tidy = () => void settlePush().catch(() => undefined)
+    tidy()
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') tidy()
+    })
+    return () => sub.remove()
+  }, [])
   return null
 }

@@ -29,14 +29,16 @@ const gone = async (): Promise<string[]> => {
 const keepGone = (keys: string[]) =>
   keys.length ? SecureStore.setItemAsync(GONE, JSON.stringify(keys), HERE_ONLY) : SecureStore.deleteItemAsync(GONE)
 
-/** Registrations left behind by a sign-out without a network: tried at every start until the server took them. */
-async function settle(): Promise<void> {
+/** Registrations left behind by a sign-out: tried at every start and return, signed in or not, until the server took them. */
+export async function settlePush(): Promise<void> {
+  if (!PUSH) return
   const keys = await gone()
   if (!keys.length) return
   const left: string[] = []
   for (const removeKey of keys)
     await publicApi('/v1/push-tokens/remove', { body: { removeKey } }).catch(() => left.push(removeKey))
-  await keepGone(left)
+  // One signed out meanwhile may have been added.
+  await keepGone((await gone()).filter((k) => !keys.includes(k) || left.includes(k)))
 }
 
 /** At each start and return of a signed-in app: the server keeps only phones it has heard from lately. */
@@ -44,7 +46,7 @@ export async function registerPush(): Promise<void> {
   if (!PUSH) return
   const mine = session
   try {
-    await settle()
+    await settlePush()
     // Set with the store accounts (G4); without it Expo gives no token.
     const projectId = (Constants.expoConfig?.extra?.eas as { projectId?: string } | undefined)?.projectId
     if (!projectId || (await permission()) !== 'granted' || mine !== session) return
@@ -58,21 +60,24 @@ export async function registerPush(): Promise<void> {
       kind: 'background',
     })
     if (mine === session) await SecureStore.setItemAsync(KEY, removeKey, HERE_ONLY)
-    else await keepGone([...(await gone()), removeKey]).then(settle)
+    else await keepGone([...(await gone()), removeKey]).then(settlePush)
   } catch {
     // Tried again the next time the app comes to the front.
   }
 }
 
-/** `told`: the server ended the session and took the phone off in the same step. If not, it is asked until it does. */
-export async function pushSignedOut(told: boolean): Promise<void> {
+/**
+ * The server takes the phone off together with the session, but not when it was not reached, or when the phone is still
+ * registered under an earlier session (12 h cap). So the key is always sent, until it was taken.
+ */
+export async function pushSignedOut(): Promise<void> {
   if (!PUSH) return
   session++
   try {
     const key = await SecureStore.getItemAsync(KEY)
     await SecureStore.deleteItemAsync(KEY)
-    if (key && !told) await keepGone([...(await gone()), key])
-    if (!told) await settle()
+    if (key) await keepGone([...(await gone()), key])
+    await settlePush()
   } catch {
     // An unreadable store: the server drops the phone by age (PUSH_TOKEN_MAX_AGE_DAYS).
   }

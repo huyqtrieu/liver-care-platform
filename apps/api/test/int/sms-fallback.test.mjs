@@ -207,6 +207,24 @@ test('no number, provider down, limit reached: each is written on the alert with
   assert.deepEqual(new Set(failed.map((f) => f.status)), new Set(['failed']))
 })
 
+test('close to the limit the new level comes before repeats to the team', async () => {
+  const id = await raise(new Date(Date.now() - 8 * MIN))
+  await q('DELETE FROM push_tokens WHERE staff_id = ANY($1)', [[s.nurse.id, s.doctor.id]])
+  await missed()
+  await pushes()
+  await texts({ SMS_MAX_PER_ALERT: 3 })
+  assert.deepEqual(numbers(), [s.nurse.number, s.doctor.number].sort())
+  await sweepAlerts(db, audit, new Date())
+  await missed()
+  await texts({ SMS_MAX_PER_ALERT: 3 })
+  assert.equal(sent.length, 3)
+  assert.equal(sent[2].phone, s.head.number)
+  assert.deepEqual(
+    (await sends(id)).filter((x) => x.startsWith('sms')),
+    ['sms 2 0', 'sms 1 2'],
+  )
+})
+
 test('the stand-in never claims an SMS in production; no number in alerts, notifications, events or audit', async () => {
   const id = await raise(new Date(Date.now() - 8 * MIN))
   await sweepAlerts(db, audit, new Date())

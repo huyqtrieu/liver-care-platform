@@ -1,12 +1,11 @@
-import { randomBytes } from 'node:crypto'
 import type { PushRegistration, PushTokenBody } from '@liver-care/contracts'
 import type { Me } from '@liver-care/core'
-import { Inject, Injectable } from '@nestjs/common'
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common'
 import { and, eq, gt, inArray, lte, ne, or } from 'drizzle-orm'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db, type Tx } from '../../platform/db'
-import { patientUsers, pushTokens, staffUsers } from './schema'
+import { patientSessions, patientUsers, pushTokens, staffSessions, staffUsers } from './schema'
 
 /** FR-1201 (M5-L17a, D-27). The token itself never goes into a log line or an audit row. */
 @Injectable()
@@ -19,10 +18,20 @@ export class PushTokenService {
 
   /** Called at each app start: same phone and account → refreshed; another account's phone → now this one's. */
   async register(me: Me, sessionId: string, { token, platform }: PushTokenBody, now: Date): Promise<PushRegistration> {
-    const removeKey = randomBytes(32).toString('base64url')
+    // The same for the same phone and session, so an answer that got lost leaves the phone with a key that still works.
+    const removeKey = this.crypto.hashToken(`push-remove:${sessionId}:${token}`)
     const owner = me.kind === 'staff' ? { staffId: me.id, userId: null } : { staffId: null, userId: me.id }
     const row = { ...owner, platform, sessionId, removeKeyHash: this.crypto.hashToken(removeKey), seenAt: now }
     await this.db.transaction(async (tx) => {
+      // Signed out while this was on its way: held until commit, so the sign-out comes either before or after it.
+      const sessions = me.kind === 'staff' ? staffSessions : patientSessions
+      const [session] = await tx
+        .select({ revokedAt: sessions.revokedAt })
+        .from(sessions)
+        .where(eq(sessions.id, sessionId))
+        .for('update')
+      if (!session || session.revokedAt)
+        throw new UnauthorizedException({ code: 'AUTH_REQUIRED', message: 'Authentication required' })
       const [before] = await tx.select().from(pushTokens).where(eq(pushTokens.token, token)).for('update')
       // Expo may give an install a new token: the session's old one would only collect errors.
       await tx.delete(pushTokens).where(and(eq(pushTokens.sessionId, sessionId), ne(pushTokens.token, token)))

@@ -42,7 +42,8 @@ export class InboxController {
   @ZodSerializerDto(notificationListSchema)
   async list(@Req() { user }: AuthedRequest, @Query() { cursor, limit }: ListQuery): Promise<NotificationList> {
     assertCursor(cursor)
-    const mine = eq(notifications.userId, user.id)
+    // Of records still open to them: a notice that can no longer be opened would stay unread for ever.
+    const mine = and(eq(notifications.userId, user.id), scopeFilter(user, clock.now(), notifications.patientId))
     const rows = await this.db
       .select()
       .from(notifications)

@@ -260,7 +260,8 @@ test('Expo: batches of 100, the agreed payload and nothing else; a phone without
 
 test('Expo receipts: not there yet → asked again; a phone that dropped the app since is forgotten', async () => {
   const token = await phone(nurse)
-  const id = await notice(await alert(), nurse)
+  const alertId = await alert()
+  const id = await notice(alertId, nurse)
   answer = () => ({ json: { data: [{ status: 'ok', id: 've-1' }] } })
   await pass(expo)
   answer = () => ({ json: { data: {} } })
@@ -272,6 +273,30 @@ test('Expo receipts: not there yet → asked again; a phone that dropped the app
   await receipts(expo, now + 32 * MIN)
   assert.deepEqual([(await delivery(id)).status, (await delivery(id)).error], ['failed', 'DeviceNotRegistered'])
   assert.equal((await q('SELECT 1 FROM push_tokens WHERE token = $1', [token])).length, 0)
+  assert.deepEqual(await history(alertId), [
+    { channel: 'push', took: 1, failed: 0 },
+    { channel: 'push', took: 0, failed: 1 },
+  ])
+})
+
+test('one token of another app in the batch: refused alone, everybody else is told', async () => {
+  const alertId = await alert()
+  const stranger = await staff()
+  const foreign = await phone(stranger)
+  const bad = await notice(alertId, stranger)
+  const good = []
+  for (let i = 0; i < 5; i++) {
+    const person = await staff()
+    await phone(person)
+    good.push(await notice(alertId, person))
+  }
+  answer = (_, messages) =>
+    messages.some((m) => m.to === foreign)
+      ? { status: 400, json: { errors: [{ code: 'PUSH_TOO_MANY_EXPERIENCE_IDS', message: foreign }] } }
+      : { json: { data: messages.map((m) => ({ status: 'ok', id: `ve-${m.to.slice(18, 26)}` })) } }
+  await pass(expo)
+  assert.deepEqual([(await delivery(bad)).status, (await delivery(bad)).error], ['failed', 'refused'])
+  for (const id of good) assert.equal((await delivery(id)).status, 'accepted')
 })
 
 test('Expo answers an error page → tried again, and its text is kept nowhere', async () => {

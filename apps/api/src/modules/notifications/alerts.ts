@@ -1,5 +1,5 @@
 import { alertEscalatedEvent, alertRaisedEvent } from '@liver-care/contracts/events'
-import { eq } from 'drizzle-orm'
+import { and, eq, isNotNull } from 'drizzle-orm'
 import { clock } from '../../platform/clock'
 import type { Db, Tx } from '../../platform/db'
 import type { Env } from '../../platform/env'
@@ -84,7 +84,8 @@ export async function notifyMissed(
         const [known] = await db
           .select({ id: notifications.id })
           .from(notifications)
-          .where(eq(notifications.source, source.source))
+          // Both columns, so the partial unique index answers it.
+          .where(and(eq(notifications.source, source.source), isNotNull(notifications.staffId)))
           .limit(1)
         if (!known) created += await db.transaction((tx) => notifyAlert(tx, env.ONCALL_GRANT_ENABLED, source, now))
       } catch (err) {

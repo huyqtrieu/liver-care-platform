@@ -31,6 +31,8 @@ const RELAY_INTERVAL_MS = 1000
 // Under Docker's default 10 s stop grace, so workers still close before SIGKILL.
 const SHUTDOWN_WAIT_MS = 8000
 const PURGE_INTERVAL_MS = 3_600_000
+// Far above what the providers' own time limits add up to in one pass.
+const SEND_DEADLINE_MS = 300_000
 
 const exitAfter = (ms: number, last: () => void) =>
   setTimeout(() => {
@@ -121,7 +123,7 @@ async function bootstrap(): Promise<void> {
         env.ONCALL_GRANT_ENABLED,
       )
       // Same pass, after the escalation: telling people must not depend on Valkey either (M5-L15, HZ-48).
-      await notifyMissed({ db, env }, rows[0].now, (id, err) => logger.error(`notify ${id}: ${describe(err)}`))
+      await notifyMissed({ db, env }, rows[0].now, (_, err) => logger.error(`notify missed: ${describe(err)}`))
       await beat(db, 'alerts.sweep')
     } finally {
       clearTimeout(stuck)
@@ -136,7 +138,7 @@ async function bootstrap(): Promise<void> {
   // M5-L17b: hands waiting notifications to the providers, from the database, so Valkey has no part in it.
   const sender = { db, env, push: ctx.get<PushSender>(PUSH_SENDER) }
   const texter = { db, env, sms: ctx.get<SmsSender>(SMS_SENDER), crypto: ctx.get<FieldCrypto>(FIELD_CRYPTO) }
-  const send = async () => {
+  const sendWaiting = async () => {
     const { rows } = await db.$client.query<{ now: Date }>('select now() as now')
     const { now } = rows[0]
     // Side by side: a push provider that hangs must not hold back the SMS meant for exactly that case.
@@ -148,6 +150,11 @@ async function bootstrap(): Promise<void> {
     const errors = done.flatMap((r) => (r.status === 'rejected' ? [r.reason as unknown] : []))
     for (const err of errors) logger.error(`notify: ${describe(err)}`)
     if (!errors.length) await beat(db, 'notifications')
+  }
+  // As the sweep: a query on a dead connection never ends and would stop every later pass without a word.
+  const send = () => {
+    const stuck = exitAfter(SEND_DEADLINE_MS, () => logger.fatal('notification sending stuck, exiting for a restart'))
+    return sendWaiting().finally(() => clearTimeout(stuck))
   }
   timers.add(
     timer(0, env.NOTIFY_INTERVAL_SEC * 1000)

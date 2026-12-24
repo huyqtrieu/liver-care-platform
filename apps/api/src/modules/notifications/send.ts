@@ -1,6 +1,6 @@
 import { pushText } from '@liver-care/core'
 import { and, asc, eq, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm'
-import type { Db } from '../../platform/db'
+import type { Db, Tx } from '../../platform/db'
 import type { Env } from '../../platform/env'
 import type { PushMessage, PushSender } from '../../platform/push'
 import { linkRelations } from '../access'
@@ -24,13 +24,7 @@ const RECEIPT_AFTER_MS = 15 * MIN
 const RECEIPT_GIVE_UP_MS = 24 * 60 * MIN
 
 /** Takes due work for this worker alone: locked rows are skipped and `dueAt` becomes the end of the lease. */
-export async function claim(
-  db: Db,
-  channel: Channel,
-  status: 'pending' | 'accepted',
-  now: Date,
-  batch = BATCH,
-): Promise<Claimed[]> {
+export async function claim(db: Db, channel: Channel, status: 'pending' | 'accepted', now: Date): Promise<Claimed[]> {
   const ids = await db.transaction(async (tx) => {
     const rows = await tx
       .select({ id: deliveries.id })
@@ -45,7 +39,7 @@ export async function claim(
         ),
       )
       .orderBy(asc(deliveries.dueAt))
-      .limit(batch)
+      .limit(BATCH)
       .for('update', { skipLocked: true })
     if (rows.length)
       await tx
@@ -71,19 +65,26 @@ export async function claim(
   return rows.map((r) => ({ ...r.notification_deliveries, notification: r.notifications }))
 }
 
-const update = (db: Db, id: string, set: Partial<typeof deliveries.$inferInsert>) =>
+const update = (db: Db | Tx, id: string, set: Partial<typeof deliveries.$inferInsert>) =>
   db.update(deliveries).set(set).where(eq(deliveries.id, id))
-export const finish = (db: Db, id: string, now: Date, status: string, error: string | null = null) =>
+export const finish = (db: Db | Tx, id: string, now: Date, status: string, error: string | null = null) =>
   update(db, id, { status, error, tickets: null, finishedAt: now })
 
 /**
  * Push did not reach this person at all, so SMS instead (FR-1206). Only for the first telling of an alert: later steps
  * have their own SMS (`sms:` source, alerts.ts).
  */
-async function smsInstead(db: Db, { notification: n }: Claimed): Promise<void> {
+async function smsInstead(db: Tx, { notification: n }: Claimed): Promise<void> {
   if (n.kind !== 'dangerAlert' || !n.source.startsWith('raised:')) return
   await db.insert(deliveries).values({ notificationId: n.id, channel: 'sms' }).onConflictDoNothing()
 }
+
+/** Ends a push for good and queues the SMS in one step: a crash in between would leave that person with neither. */
+const giveUp = (db: Db, d: Claimed, now: Date, status: string, error: string) =>
+  db.transaction(async (tx) => {
+    await finish(tx, d.id, now, status, error)
+    await smsInstead(tx, d)
+  })
 
 /** Checked again right before sending: the alert may be taken, the family's link gone (FR-1208, HZ-51). */
 export async function stillWanted(db: Db, { notification: n }: Claimed): Promise<boolean> {
@@ -108,7 +109,7 @@ export class AlertTally {
 }
 
 /** Not taken this time: again later, or for good after the last try. Returns true when it is final. */
-export async function failed(db: Db, d: Claimed, now: Date, code: string, retry: boolean): Promise<boolean> {
+export async function failed(db: Db | Tx, d: Claimed, now: Date, code: string, retry: boolean): Promise<boolean> {
   if (retry && d.attempts < MAX_ATTEMPTS) {
     await update(db, d.id, { error: code, dueAt: new Date(now.getTime() + backoff(d.attempts)) })
     return false
@@ -127,43 +128,48 @@ export async function sendPushes({ db, env, push }: SendDeps, now: Date): Promis
   const owner = ({ notification: n }: Claimed) => n.staffId ?? n.userId ?? ''
   const phones = await pushTokensOf(db, [...new Set(work.map(owner))], now, env.PUSH_TOKEN_MAX_AGE_DAYS)
   const tally = new AlertTally()
-  const outgoing: { delivery: Claimed; device: string; message: PushMessage }[] = []
-  for (const d of work) {
-    if (!(await stillWanted(db, d))) {
-      await finish(db, d.id, now, 'dropped')
-      continue
-    }
-    const devices = phones.get(owner(d)) ?? []
-    if (!devices.length) {
-      await finish(db, d.id, now, 'unreachable', 'noDevice')
-      tally.add(d, false)
-      await smsInstead(db, d)
-    }
-    const urgent = d.notification.kind === 'dangerAlert'
-    for (const { id, token } of devices)
-      outgoing.push({ delivery: d, device: id, message: { token, id: d.notification.id, urgent, ...pushText } })
-  }
-  if (outgoing.length) {
-    const results = await push.send(outgoing.map((o) => o.message))
-    for (const d of new Set(outgoing.map((o) => o.delivery))) {
-      const mine = outgoing.flatMap((o, i) => (o.delivery === d ? [{ device: o.device, result: results[i] }] : []))
-      for (const { device, result } of mine) if (!result.ok && result.gone) await dropPushToken(db, device)
-      const tickets = mine.flatMap(({ device, result }) => (result.ok ? [{ ticket: result.ticket, device }] : []))
-      if (tickets.length) {
-        const dueAt = new Date(now.getTime() + RECEIPT_AFTER_MS)
-        await update(db, d.id, { status: 'accepted', error: null, tickets, dueAt })
-        tally.add(d, true)
+  try {
+    const outgoing: { delivery: Claimed; device: string; message: PushMessage }[] = []
+    for (const d of work) {
+      if (!(await stillWanted(db, d))) {
+        await finish(db, d.id, now, 'dropped')
         continue
       }
-      const errors = mine.flatMap(({ result }) => (result.ok ? [] : [result]))
-      const worst = errors.find((e) => e.retry) ?? errors[0]
-      if (await failed(db, d, now, worst.code, worst.retry)) {
+      const devices = phones.get(owner(d)) ?? []
+      if (!devices.length) {
+        await giveUp(db, d, now, 'unreachable', 'noDevice')
         tally.add(d, false)
-        await smsInstead(db, d)
+      }
+      const urgent = d.notification.kind === 'dangerAlert'
+      for (const { id, token } of devices)
+        outgoing.push({ delivery: d, device: id, message: { token, id: d.notification.id, urgent, ...pushText } })
+    }
+    if (outgoing.length) {
+      const results = await push.send(outgoing.map((o) => o.message))
+      for (const d of new Set(outgoing.map((o) => o.delivery))) {
+        const mine = outgoing.flatMap((o, i) => (o.delivery === d ? [{ device: o.device, result: results[i] }] : []))
+        for (const { device, result } of mine) if (!result.ok && result.gone) await dropPushToken(db, device)
+        const tickets = mine.flatMap(({ device, result }) => (result.ok ? [{ ticket: result.ticket, device }] : []))
+        if (tickets.length) {
+          const dueAt = new Date(now.getTime() + RECEIPT_AFTER_MS)
+          await update(db, d.id, { status: 'accepted', error: null, tickets, dueAt })
+          tally.add(d, true)
+          continue
+        }
+        const errors = mine.flatMap(({ result }) => (result.ok ? [] : [result]))
+        const worst = errors.find((e) => e.retry) ?? errors[0]
+        const final = await db.transaction(async (tx) => {
+          const over = await failed(tx, d, now, worst.code, worst.retry)
+          if (over) await smsInstead(tx, d)
+          return over
+        })
+        if (final) tally.add(d, false)
       }
     }
+  } finally {
+    // What already went out stays on the alert, whatever stopped the pass.
+    await tally.save(db, 'push', now)
   }
-  await tally.save(db, 'push', now)
   return work.length
 }
 
@@ -171,21 +177,28 @@ export async function sendPushes({ db, env, push }: SendDeps, now: Date): Promis
 export async function readReceipts({ db, push }: SendDeps, now: Date): Promise<number> {
   const work = await claim(db, 'push', 'accepted', now)
   if (!work.length) return 0
+  const tally = new AlertTally()
   const receipts = await push.receipts(work.flatMap((d) => d.tickets?.map((t) => t.ticket) ?? []))
-  for (const d of work) {
-    const tickets = d.tickets ?? []
-    const known = tickets.map((t) => ({ ...t, receipt: receipts.get(t.ticket) }))
-    for (const { device, receipt } of known) if (receipt && !receipt.ok && receipt.gone) await dropPushToken(db, device)
-    if (known.some((k) => k.receipt?.ok)) await finish(db, d.id, now, 'delivered')
-    else if (known.some((k) => !k.receipt)) {
-      if (now.getTime() - d.notification.createdAt.getTime() > RECEIPT_GIVE_UP_MS)
-        await finish(db, d.id, now, 'accepted', 'noReceipt')
-      else await update(db, d.id, { dueAt: new Date(now.getTime() + RECEIPT_AFTER_MS) })
-    } else {
-      const [first] = known.flatMap((k) => (k.receipt && !k.receipt.ok ? [k.receipt.code] : []))
-      await finish(db, d.id, now, 'failed', first)
-      await smsInstead(db, d)
+  try {
+    for (const d of work) {
+      const tickets = d.tickets ?? []
+      const known = tickets.map((t) => ({ ...t, receipt: receipts.get(t.ticket) }))
+      for (const { device, receipt } of known)
+        if (receipt && !receipt.ok && receipt.gone) await dropPushToken(db, device)
+      if (known.some((k) => k.receipt?.ok)) await finish(db, d.id, now, 'delivered')
+      else if (known.some((k) => !k.receipt)) {
+        if (now.getTime() - d.notification.createdAt.getTime() > RECEIPT_GIVE_UP_MS)
+          await finish(db, d.id, now, 'accepted', 'noReceipt')
+        else await update(db, d.id, { dueAt: new Date(now.getTime() + RECEIPT_AFTER_MS) })
+      } else {
+        const [first] = known.flatMap((k) => (k.receipt && !k.receipt.ok ? [k.receipt.code] : []))
+        await giveUp(db, d, now, 'failed', first)
+        // The history says "handed over" from the first answer; this line corrects it.
+        tally.add(d, false)
+      }
     }
+  } finally {
+    await tally.save(db, 'push', now)
   }
   return work.length
 }

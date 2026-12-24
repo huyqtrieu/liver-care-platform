@@ -58,6 +58,21 @@ const refused = ({ details }: Pick<ExpoPushErrorReceipt, 'details'>): PushFailur
 /** Expo Push Service (→ FCM / APNs). Only after the cross-border assessment (G3, OQ-031): see `parseEnv`. */
 export function expoPush(accessToken?: string): PushSender {
   const expo = new Expo({ accessToken, retryMinTimeout: 500 })
+  const sendChunk = async (chunk: ExpoPushMessage[]): Promise<PushResult[]> => {
+    try {
+      const tickets = await within(expo.sendPushNotificationsAsync(chunk))
+      return tickets.map((t): PushResult => (t.status === 'ok' ? { ok: true, ticket: t.id } : refused(t)))
+    } catch (err) {
+      // Refused as a whole, so nothing of it went out: one bad token (another project's app) must not cost the others.
+      if ((err as { statusCode?: number }).statusCode === 400) {
+        if (chunk.length === 1) return [failure('refused')]
+        const half = Math.ceil(chunk.length / 2)
+        return [...(await sendChunk(chunk.slice(0, half))), ...(await sendChunk(chunk.slice(half)))]
+      }
+      // It may or may not have arrived, and telling twice beats not telling.
+      return chunk.map(() => failure('noAnswer', true))
+    }
+  }
   return {
     async send(messages) {
       const results: PushResult[] = []
@@ -72,14 +87,7 @@ export function expoPush(accessToken?: string): PushSender {
           channelId: m.urgent ? 'urgent' : 'general',
         }),
       )
-      for (const chunk of expo.chunkPushNotifications(wire))
-        try {
-          const tickets = await within(expo.sendPushNotificationsAsync(chunk))
-          results.push(...tickets.map((t): PushResult => (t.status === 'ok' ? { ok: true, ticket: t.id } : refused(t))))
-        } catch {
-          // The other chunks still go; this one may or may not have arrived, and telling twice beats not telling.
-          results.push(...chunk.map(() => failure('noAnswer', true)))
-        }
+      for (const chunk of expo.chunkPushNotifications(wire)) results.push(...(await sendChunk(chunk)))
       return results
     },
     async receipts(tickets) {

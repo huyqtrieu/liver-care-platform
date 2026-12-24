@@ -223,6 +223,7 @@ test('the link ends → the detail does not open any more, and that is audited',
   const [n] = (await call('GET', '/me/notifications', w.mom)).body.data
   await q("UPDATE patient_links SET status = 'revoked' WHERE id = $1", [w.mom.link])
   assert.equal((await call('POST', `/me/notifications/${n.id}/open`, w.mom)).status, 404)
+  assert.equal((await call('GET', '/me/notifications', w.mom)).body.unread, 0, 'nothing left that cannot be opened')
   const [row] = await q("SELECT outcome FROM audit_events WHERE action = 'notification.open' AND target_id = $1", [
     n.id,
   ])

@@ -35,6 +35,7 @@ export const notifications = pgTable(
     check('notifications_level_check', sql`(${t.kind} = 'dangerAlert') = (${t.level} is not null)`),
     uniqueIndex('notifications_source_staff_unique').on(t.source, t.staffId).where(sql`${t.staffId} is not null`),
     uniqueIndex('notifications_source_user_unique').on(t.source, t.userId).where(sql`${t.userId} is not null`),
+    index('notifications_target_id_idx').on(t.targetId),
     index('notifications_user_created_idx').on(t.userId, t.createdAt).where(sql`${t.userId} is not null`),
   ],
 )
