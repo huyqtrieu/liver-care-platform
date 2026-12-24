@@ -5,10 +5,10 @@ import {
   appointmentWriteError,
   caregiverCanCancel,
   caregiverJoinButton,
-  fmt,
   type VisitKind,
   visitKindLabel,
   vnDateKey,
+  vnDayLabel,
   vnInstant,
 } from '@liver-care/core'
 import {
@@ -34,10 +34,11 @@ import { bookAppointment, patientAppointments, transitionAppointment } from '@/l
 import { ApiError, serverClockOffset } from '@/lib/api/client'
 import { REAL_API } from '@/lib/api/mode'
 import { myRecords } from '@/lib/api/records'
-import { type ApiRow, asRow } from '@/lib/caregiverAppointments'
+import { type ApiRow, asRow, loadFailed } from '@/lib/caregiverAppointments'
 import { Page } from '@/lib/Page'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { useCan, usePid } from '@/lib/session'
+import { useOnReturn } from '@/lib/useOnReturn'
 
 type Row = Awaited<ReturnType<typeof api.appointments>>[number]
 
@@ -107,8 +108,7 @@ function Booking({
         <XStack flexWrap="wrap" gap={8}>
           {days.map((d, i) => (
             <Chip key={d} selected={day === i} onPress={() => setDay(i)}>
-              {/* Noon in Vietnam falls on the same calendar day in any device zone from UTC−5 to UTC+12. */}
-              {fmt.day(vnInstant(d, '12:00'))}
+              {d === vnDateKey(Date.now() + 86400_000) ? 'Ngày mai' : vnDayLabel(d)}
             </Chip>
           ))}
         </XStack>
@@ -130,6 +130,7 @@ function Booking({
         value={reason}
         onChangeText={setReason}
         placeholder="Ví dụ: muốn hỏi kết quả siêu âm tuần trước"
+        maxLength={500}
       />
       <Btn disabled={!ready} onPress={submit}>
         Gửi yêu cầu đặt lịch
@@ -254,7 +255,7 @@ function CancelAction({ busy, onCancel }: { busy: boolean; onCancel: (reason?: s
     )
   return (
     <YStack gap={8} marginTop={4}>
-      <TextField label="Lý do hủy (không bắt buộc)" value={reason} onChangeText={setReason} />
+      <TextField label="Lý do hủy (không bắt buộc)" value={reason} onChangeText={setReason} maxLength={500} />
       <XStack gap={8} flexWrap="wrap">
         <Btn tone="danger" size="sm" disabled={busy} onPress={() => onCancel(reason.trim() || undefined)}>
           Xác nhận hủy lịch
@@ -272,13 +273,29 @@ function CancelAction({ busy, onCancel }: { busy: boolean; onCancel: (reason?: s
  * "Vào phòng" by server time (D-31); a `view` link sees the list and the room button, never book or cancel (FR-1504).
  */
 function RealAppointments() {
-  const records = useQuery(() => myRecords(), [])
+  const records = useQuery(() => myRecords().catch(loadFailed), [])
+  // The department confirms or cancels, and links change, while this screen stays mounted.
+  useOnReturn(records.reload)
   const [chosen, setChosen] = useState<string>()
-  const rec: Rec | undefined = records.data?.data.find((r) => r.patientId === chosen) ?? records.data?.data[0]
+  const rec = records.data?.data.find((r) => r.patientId === chosen) ?? records.data?.data[0]
+  // Keyed: rows, cancel buttons and messages of one child never stay on screen under another.
+  return <RecordAppointments key={rec?.patientId} records={records} rec={rec} onChoose={setChosen} />
+}
+
+function RecordAppointments({
+  records,
+  rec,
+  onChoose,
+}: {
+  records: ReturnType<typeof useQuery<MyRecords>>
+  rec?: Rec
+  onChoose: (patientId: string) => void
+}) {
   const q = useQuery(
-    async () => (rec ? (await patientAppointments(rec.patientId)).data.map(asRow) : []),
+    async () => (rec ? (await patientAppointments(rec.patientId).catch(loadFailed)).data.map(asRow) : []),
     [rec?.patientId],
   )
+  useOnReturn(q.reload)
   const [now, setNow] = useState(Date.now())
   // The join window and the cancel deadline move with the clock, not only with a reload.
   useEffect(() => {
@@ -379,14 +396,7 @@ function RealAppointments() {
       {(records.data?.data.length ?? 0) > 1 && (
         <XStack flexWrap="wrap" gap={8}>
           {records.data?.data.map((r) => (
-            <Chip
-              key={r.patientId}
-              selected={r.patientId === rec?.patientId}
-              onPress={() => {
-                setChosen(r.patientId)
-                setBooking(false)
-              }}
-            >
+            <Chip key={r.patientId} selected={r.patientId === rec?.patientId} onPress={() => onChoose(r.patientId)}>
               {r.name}
             </Chip>
           ))}
@@ -419,7 +429,11 @@ function RealAppointments() {
         </Heading>
         <Surface overflow="hidden">
           {!records.data || !q.data ? (
-            <SkeletonList rows={2} label="Đang tải lịch hẹn" />
+            error ? (
+              <EmptyState title="Chưa xem được lịch hẹn" body="Bấm Thử lại, hoặc gọi khoa nếu cần biết giờ hẹn." />
+            ) : (
+              <SkeletonList rows={2} label="Đang tải lịch hẹn" />
+            )
           ) : !rec ? (
             <EmptyState title="Chưa có hồ sơ nào" body="Tài khoản chưa được liên kết với hồ sơ người bệnh nào." />
           ) : !upcoming.length ? (

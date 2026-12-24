@@ -1,4 +1,13 @@
-import { type Appointment, api, appointmentTimeVn, canJoin, caregiverJoinButton, contacts, fmt } from '@liver-care/core'
+import {
+  type Appointment,
+  api,
+  appointmentTimeVn,
+  canJoin,
+  caregiverJoinButton,
+  contacts,
+  fmt,
+  vnDateKey,
+} from '@liver-care/core'
 import {
   Avatar,
   Body,
@@ -111,11 +120,14 @@ export default function Today() {
   const guide = p
     ? articles.data?.find((a) => a.topic === 'dinhDuong' && a.audience === (isChild(p) ? 'tre' : 'nguoiLon'))
     : undefined
+  // Real appointments are Vietnam time, so "today" is the Vietnam day whatever the device zone (D-17).
+  const isToday = (at: string) =>
+    REAL_API ? vnDateKey(at) === vnDateKey(Date.now()) : fmt.todayKey(new Date(at)) === fmt.todayKey()
   const todaysAppts = (appts.data ?? [])
     .filter(
       (a) =>
         (a.status === 'daXacNhan' || a.status === 'choXacNhan') &&
-        fmt.todayKey(new Date(a.at)) === fmt.todayKey() &&
+        isToday(a.at) &&
         new Date(a.at).getTime() > Date.now() - 3600_000,
     )
     .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())

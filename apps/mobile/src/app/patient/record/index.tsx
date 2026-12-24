@@ -30,6 +30,7 @@ import { Page } from '@/lib/Page'
 import { signOut } from '@/lib/realSession'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { usePid } from '@/lib/session'
+import { useOnReturn } from '@/lib/useOnReturn'
 import { isChild, isSelf } from '@/lib/who'
 
 /** One row per section: icon chip, title, and a one-line status so nothing needs opening to be checked. */
@@ -79,10 +80,12 @@ export default function RecordHub() {
     ])
     return { p, docs, appts, links, ai }
   }, [pid])
+  // The tab stays mounted: a visit confirmed or cancelled meanwhile must show when the family comes back to it.
+  useOnReturn(q.reload)
   const d = q.data
   const p = d?.p
 
-  if (q.error)
+  if (q.error && !d)
     return (
       <Page>
         <Notice text={q.error} onRetry={q.reload} />
@@ -111,6 +114,7 @@ export default function RecordHub() {
   return (
     <Page onRefresh={q.refresh}>
       <ScreenHeader title="Hồ sơ" description={p ? `${p.name}, mã ${p.code}` : 'Đang tải'} />
+      {q.error && <Notice text={q.error} onRetry={q.reload} />}
 
       {!p || !d || !h ? (
         // Same geometry as the loaded hub: three bordered groups of two-line rows.
