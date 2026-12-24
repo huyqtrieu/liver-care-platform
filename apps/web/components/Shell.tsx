@@ -39,6 +39,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
+import { startWatch, useAlertWatch } from '@/lib/client/alertWatch'
 import { isLeaving, restore, signOut } from '@/lib/demoSession'
 import { REAL_AUTH } from '@/lib/mode'
 import { IdleGuard } from './IdleGuard'
@@ -119,6 +120,10 @@ export const useTopBarInset = () => useContext(TopBarInset)
 const matches = (href: string, path: string) =>
   href === '/doctor' || href === '/admin' ? path === href : path === href || path.startsWith(`${href}/`)
 
+// Pages that read the API after a real sign-in: a real alert must not stand under "sample data" (GAP-28).
+const onRealData = (path: string) =>
+  path === '/doctor' || path.startsWith('/doctor/reports/') || path.startsWith('/doctor/appointments')
+
 /** Permission a path needs: the longest matching nav entry's. Unlisted paths need only a session. */
 export function routePerm(path: string): Perm | undefined {
   return nav.filter((n) => matches(n.href, path)).sort((a, b) => b.href.length - a.href.length)[0]?.perm
@@ -179,10 +184,15 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
     () => (wantAudit ? api.auditReviewCount() : Promise.resolve(undefined)),
     [path, wantAudit, me?.id, version],
   )
+  // M5-L8a: signed in for real, danger alerts are counted by the API and watched from every page.
+  const watching = REAL_AUTH && ready && hasPerm(me, 'alert:ack')
+  const watch = useAlertWatch()
+  const uid = me?.id
+  useEffect(() => (watching && uid ? startWatch(uid) : undefined), [watching, uid])
   if (cached.uid !== me?.id) cached = { uid: me?.id, counts: {} }
   const prev = cached.counts
   const counts: Record<Count, number | undefined> = {
-    danger: stats.data?.dangerReports ?? prev.danger,
+    danger: REAL_AUTH ? watch.summary?.open : (stats.data?.dangerReports ?? prev.danger),
     docs: stats.data?.pendingDocs ?? prev.docs,
     msgs: inbox.data?.filter((t) => t.unanswered).length ?? prev.msgs,
     audit: audit.data ?? prev.audit,
@@ -206,6 +216,7 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
     )
 
   const items = nav.filter((n) => hasPerm(me, n.perm))
+  const sample = REAL_AUTH && !onRealData(path)
   const groups = [...new Set(items.map((n) => n.group))]
   const allowed = !required || hasPerm(me, required)
   // The patient list has its own search box; two on one screen looked like a mistake.
@@ -353,7 +364,7 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
             role="button"
             tabIndex={0}
             aria-expanded={menu}
-            aria-label={`${me.name}${REAL_AUTH ? ', dữ liệu mẫu' : ''}, mở menu tài khoản`}
+            aria-label={`${me.name}${sample ? ', dữ liệu mẫu' : ''}, mở menu tài khoản`}
             onPress={() => setMenu(!menu)}
             {...pressKeys(() => setMenu(!menu))}
             cursor="pointer"
@@ -370,7 +381,7 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
               </Text>
               <Caption numberOfLines={1}>{roleLabel[me.role]}</Caption>
               {/* GAP-28: signed in for real, screens still on the prototype mock (lib/mode.ts) */}
-              {REAL_AUTH && <Caption color="$caution">Dữ liệu mẫu, chưa nối API</Caption>}
+              {sample && <Caption color="$caution">Dữ liệu mẫu, chưa nối API</Caption>}
             </YStack>
           </XStack>
         </YStack>

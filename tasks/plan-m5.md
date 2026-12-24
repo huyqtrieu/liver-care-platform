@@ -21,8 +21,8 @@ L6a → L6b → L7a → L7b. Review một lượt: `feat/m5-triage-review-fixes`
 
 Màn hình và phần còn lại (`spec/SPEC-m5-screens.md`):
 
-- [ ] M5-L8a Web: hàng chờ, bộ đếm, ack, xử lý
-- [ ] M5-L8b Web: chi tiết, banner, âm báo, màn khóa
+- [x] M5-L8a Web: hàng chờ, bộ đếm, ack, xử lý
+- [x] M5-L8b Web: chi tiết, banner, âm báo, màn khóa
 - [ ] M5-L9a, L9b App nhân viên
 - [ ] M5-L10a, L10b App người chăm sóc
 - [ ] M5-L11 Giám sát worker, kiểm trước triển khai
