@@ -23,13 +23,16 @@ Màn hình và phần còn lại (`spec/SPEC-m5-screens.md`):
 
 - [x] M5-L8a Web: hàng chờ, bộ đếm, ack, xử lý
 - [x] M5-L8b Web: chi tiết, banner, âm báo, màn khóa
-- [ ] M5-L9a, L9b App nhân viên
-- [ ] M5-L10a, L10b App người chăm sóc
+- [x] M5-L9a, L9b App nhân viên
+- [x] M5-L10a, L10b App người chăm sóc
 - [x] M5-L11 Giám sát worker, kiểm trước triển khai
 - [x] M5-L12 Grant `onCall` sau cờ
 - [x] M5-L13 Nhắc lịch hẹn cục bộ
 - [x] M5-L14 Kiểm phần không cần G1
-- [ ] M5-L15…L19 Nhóm B: code được, **chỉ merge sau G1**
-- [ ] M5-L20 Kiểm thoát (chờ G1)
+- [x] M5-L15…L19 Nhóm B: có mã trên nhánh, **chưa merge, chờ G1**
+- [ ] M5-L20 Kiểm thoát (**chờ G1**, không làm trước được)
+
+Nhánh để merge: phần không cần G1 dừng ở `feat/m5-screens-review-fixes`; nhóm B là các commit sau đó tới
+`feat/m5-group-b-review-fixes`.
 
 Kiểm mỗi task: `pnpm typecheck && pnpm test && pnpm lint`; thêm `pnpm --filter @liver-care/api test:int` từ L3.

@@ -1,6 +1,6 @@
 # Spec: m5-notifications — Thông báo, push, SMS dự phòng (M5-L15…L19) — V1
 
-Status: in progress. **Mã nằm trên nhánh, chỉ merge sau khi khoa đánh giá HZ-48…HZ-53 (gate G1).**
+Status: implemented on branches (2026-12-24). **Mã nằm trên nhánh, chỉ merge sau khi khoa đánh giá HZ-48…HZ-53 (gate G1).**
 
 Nguồn: [M5-BRD](../docs/01-requirements/milestones/M5-BRD.md) 1.3 mục 6 (D-15, D-24…D-29, D-32, D-34) và mục 7 (L15…L19);
 SRS FR-1201, FR-1204…FR-1208; ADR-012, ADR-017; HZ-01, HZ-48…HZ-53, HZ-66, HZ-67.

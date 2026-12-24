@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.3 |
+| Phiên bản | 1.4 |
 | Ngày | 2026-12-24 |
 | Nguồn | [BRD](../BRD.md) 2.11 mục 13.2, [SRS](../SRS.md) 2.15 (3.2.2, 3.2.12, 3.2.19 FR-1702, 4, 4.1e, 6.4, 6.7, 6.8), [MOSCOW-PROPOSAL](../MOSCOW-PROPOSAL.md) (đề xuất, chờ OQ-076), [ARCHITECTURE](../../02-architecture/ARCHITECTURE.md) 1.38 (ADR-012, ADR-013, ADR-017), [HAZARD-LOG](../../04-quality/HAZARD-LOG.md) 1.60, [PROTOTYPE-GAPS](../../04-quality/PROTOTYPE-GAPS.md) 1.35, [OPEN-QUESTIONS](../../decisions/OPEN-QUESTIONS.md) 1.24, `tasks/plan.md` mục M5, `spec/capability-map-m5.md` bản 2 (chủ dự án duyệt 2026-12-24) |
 | Phụ thuộc milestone | M2 (phiên, quyền, liên kết), M3 (sự kiện `lab.approved.v1`, `document.scanned.v1`), M4 (lịch hẹn, `appointment.statusChanged.v1`): đều đã có ở `main` (`3eb2412`) |
@@ -16,6 +16,7 @@
 | 1.1 | 2026-12-24 | Nhóm phân tích nghiệp vụ | Sửa sau review chéo 5 vai (BA, an toàn lâm sàng, kiến trúc, bảo mật, QA). Chính: chống gửi trùng không còn nuốt báo cáo đã sửa hoặc của trẻ khác (D-06); app gửi vào đúng hồ sơ thật (L10a); bỏ câu "khoa đã nhận" khi chưa ai xem; bảng quyền từng endpoint; báo cáo chưa phân loại không leo thang được nói rõ (D-19, HZ-70); khóa tự động không xóa push token (D-27); hạn leo thang không dồn (D-10); SMS luôn tới nhóm điều trị; cờ mở đường báo cáo thật (D-33). Tách L6, L7, L8, L9, L10, L16, L17: tổng 27 task. Thêm G11, OQ-102…OQ-105, HZ-70, HZ-71, GAP-39. |
 | 1.2 | 2026-12-24 | Nhóm phát triển | Khi viết `spec/SPEC-m5-alerts.md`: chi tiết cảnh báo và `summary` cần dữ liệu của `triage`, mà `alerts` không được gọi ngược `triage`, nên hai endpoint này do `triage` phục vụ và chuyển từ L3 sang L7a. Đường dẫn, contract, quyền không đổi. |
 | 1.3 | 2026-12-24 | Nhóm phát triển | M5-L14: ghi kết quả kiểm phần không cần G1 vào mục 11. Không đổi phạm vi, quyết định hay cổng. |
+| 1.4 | 2026-12-24 | Nhóm phát triển | Mục 11: ghi trạng thái nhóm B (có mã, chưa merge, chờ G1) và kết quả review mã. Không đổi phạm vi, quyết định hay cổng. |
 
 ## Thuật ngữ
 
@@ -508,7 +509,7 @@ Rủi ro:
 
 ## 11. Kết quả kiểm thoát
 
-**Phần không cần G1 (L14, 2026-12-24): xong phần mã. Đây chưa phải thoát M5.** Mã nằm trên chuỗi nhánh `docs/m5-brd` … `feat/m5-l14-check`, chưa merge vào `main` và chưa push. Vì vậy tiêu chí "chạy lại trên `main`" của L14 phải làm lại sau khi merge.
+**Phần không cần G1 (L14, 2026-12-24): xong phần mã. Đây chưa phải thoát M5.** Mã nằm trên chuỗi nhánh `docs/m5-brd` … `feat/m5-screens-review-fixes`, chưa merge vào `main` và chưa push. Vì vậy tiêu chí "chạy lại trên `main`" của L14 phải làm lại sau khi merge.
 
 | # | Kết quả | Bằng chứng |
 |---|---|---|
@@ -518,9 +519,20 @@ Rủi ro:
 | d | Đạt | `alerts.test.mjs`, `triage-review.test.mjs`, `authz-matrix.test.mjs`; chạy tay trên web và app |
 | e | Đạt | `alerts-sweep.test.mjs`, `alerts-policy.test.mjs` |
 | f | Đạt | `alert-health.test.mjs`; chạy tay: worker tắt khi có cảnh báo quá hạn → mã thoát 1, worker chạy lại → 0 |
-| g, h | Chưa | Nhóm B, chờ G1 |
-| i | Đạt | `typecheck`, `test`, `lint` xanh; `test:int` 511 test xanh |
+| g, h | Có mã và test trên nhánh, **chưa tính là đạt**: chưa merge, chờ G1 | xem "Nhóm B" bên dưới |
+| i | Đạt | `typecheck`, `test`, `lint` xanh; `test:int` xanh (512 test ở nhánh `feat/m5-screens-review-fixes`) |
 
 Chạy tay (2026-12-24, dữ liệu tổng hợp, máy phát triển): web ở 1440 px và 500 px; app nhân viên và app gia đình bằng bản Expo web ở 500 px, không phải trên điện thoại. Gồm: tài khoản hai trẻ, người chỉ xem, người chưa đồng ý, gửi lại sau khi mất mạng, tắt API, chế độ demo.
 
 **Chưa kiểm:** điện thoại Android và iOS thật (nhắc lịch hẹn, nút gọi, khóa màn); âm báo trên máy ở khoa; màn hình 390 px và 1024 px; T và lịch trực thật; số trực thật (G9); câu chữ chờ khoa duyệt (G9).
+
+**Nhóm B (L15…L19, 2026-12-24): có mã, không merge trước G1.** Nhánh từ `feat/m5-l15-notifications` tới `feat/m5-group-b-review-fixes`, xếp trên phần không cần G1. `test:int` 555 test xanh ở nhánh cuối.
+
+| # | Bằng chứng | Còn thiếu |
+|---|---|---|
+| g | `notifications-alerts.test.mjs`, `push-send.test.mjs`, `sms-fallback.test.mjs`: mỗi người nhận một bản ghi gửi; phát lại không báo hai lần; đã nhận thì không gửi; Valkey tắt vẫn tạo và gửi | Push và SMS thật (G3, G4, G5) |
+| h | `notifications-other.test.mjs`, `push-send.test.mjs`, `notification-text.test.ts`: mọi loại thông báo ra ngoài cùng một câu và một id ngẫu nhiên; không tên, `patientId`, token hay số điện thoại trong payload, log, audit | Câu chữ thật (G6) |
+
+**Review mã:** mỗi phần một lượt, người soát độc lập với người viết: L1…L5, L6a…L7b, L8…L13 (12 lỗi), L15…L19 (12 lỗi); mọi lỗi được xác nhận đã sửa và chạy lại test. Lỗi nặng nhất: `.gitignore` chặn trang chi tiết báo cáo trên web nên trang không nằm trong git; đã sửa.
+
+**L20 chưa làm:** chờ G1, rồi chạy lại a–i trên `main`.

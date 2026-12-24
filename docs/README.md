@@ -34,13 +34,13 @@ docs/
 | [TECH-STACK](./02-architecture/TECH-STACK.md) | Stack kỹ thuật đã chốt (tóm tắt từ nghiên cứu) | 1.25 | Khuyến nghị đã chốt kỹ thuật, chờ hội đồng xác nhận (OQ-007) |
 | [M3-BRD](./01-requirements/milestones/M3-BRD.md) | BRD milestone M3 — Upload + AI chuỗi cổng + nhập tay (FR-401…FR-409, FR-1101…FR-1105, FR-1604): tiêu chí thoát, phạm vi, GAP/OQ/HZ liên quan (HZ-61, HZ-62), 23 task cho workflow brd-to-pr, 11 wave | 1.1 | Chờ phê duyệt |
 | [M4-BRD](./01-requirements/milestones/M4-BRD.md) | BRD milestone M4 — Video LiveKit P1 self-host trong nước (FR-1301…FR-1304) và lịch hẹn (FR-601, FR-602): tiêu chí thoát, phạm vi, GAP-34…GAP-36, OQ-090…OQ-093, HZ-63…HZ-66, sổ mâu thuẫn C-01…C-20, task L1…L15 cho workflow brd-to-pr | 1.2 | Chờ phê duyệt |
-| [M5-BRD](./01-requirements/milestones/M5-BRD.md) | BRD milestone M5 — cảnh báo Nguy hiểm, ack/leo thang, thông báo (FR-1201…FR-1208, FR-1702) và lát cắt triage server (FR-201…FR-206, FR-209 một phần): tiêu chí thoát, gate G1…G11, OQ-097…OQ-105, HZ-67…HZ-71, 27 task (L1…L20) | 1.2 | Chủ dự án duyệt 2026-12-24 |
+| [M5-BRD](./01-requirements/milestones/M5-BRD.md) | BRD milestone M5 — cảnh báo Nguy hiểm, ack/leo thang, thông báo (FR-1201…FR-1208, FR-1702) và lát cắt triage server (FR-201…FR-206, FR-209 một phần): tiêu chí thoát, gate G1…G11, OQ-097…OQ-105, HZ-67…HZ-71, 27 task (L1…L20) | 1.4 | Chủ dự án duyệt 2026-12-24 |
 | [Sơ đồ kiến trúc](./02-architecture/diagrams/diagrams-summary.md) | 4 sơ đồ (ngữ cảnh, container, triển khai cloud, on-prem) + bảng đối chiếu | — | Đã finalize 2026-12-22 |
 | [TEST-STRATEGY](./04-quality/TEST-STRATEGY.md) | Chiến lược kiểm thử: cấp kiểm thử, cổng CI, dữ liệu tổng hợp, UAT + ký duyệt lâm sàng | 1.6 | Bản nháp |
-| [HAZARD-LOG](./04-quality/HAZARD-LOG.md) | Nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129) | 1.65 | Khung ban đầu, chờ khoa |
+| [HAZARD-LOG](./04-quality/HAZARD-LOG.md) | Nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129) | 1.66 | Khung ban đầu, chờ khoa |
 | [PHIEU-KY-HZ-18](./04-quality/PHIEU-KY-HZ-18.md) | Phiếu ký một trang: quy tắc đối chiếu mã hồ sơ (AF-02) | 1.0 | Đề xuất, chờ khoa ký |
-| [PROTOTYPE-GAPS](./04-quality/PROTOTYPE-GAPS.md) | Sai lệch prototype ↔ đặc tả V1 (`GAP-xx`) | 1.37 | Đang cập nhật |
-| [OPEN-QUESTIONS](./decisions/OPEN-QUESTIONS.md) | Sổ câu hỏi mở duy nhất (`OQ-xxx`) | 1.30 | Đang cập nhật |
+| [PROTOTYPE-GAPS](./04-quality/PROTOTYPE-GAPS.md) | Sai lệch prototype ↔ đặc tả V1 (`GAP-xx`) | 1.38 | Đang cập nhật |
+| [OPEN-QUESTIONS](./decisions/OPEN-QUESTIONS.md) | Sổ câu hỏi mở duy nhất (`OQ-xxx`) | 1.31 | Đang cập nhật |
 
 ## Thứ tự đọc theo vai trò
 
