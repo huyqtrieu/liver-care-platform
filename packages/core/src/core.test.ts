@@ -131,7 +131,7 @@ test('adminStats: PELD and MELD medians are kept apart', async () => {
   assert.equal('medianScore' in s, false)
 })
 
-import { identityCheck } from './identity.ts'
+import { identityCheck, parentMatches } from './identity.ts'
 
 test('identityCheck: name, dob and code rules', () => {
   const p = {
@@ -156,6 +156,43 @@ test('identityCheck: name, dob and code rules', () => {
   const nameOnly = identityCheck(p, { name: 'Trần Minh Khang' })
   assert.deepEqual([nameOnly.blocked, nameOnly.needsTick], [false, true])
   assert.equal(identityCheck(p).needsTick, true)
+})
+
+test('identityCheck nameVia (D26): child, parent ("CON BÀ …") or null; the other fields as before', () => {
+  const p = {
+    name: 'Trần Minh Khang',
+    dob: '2026-04-02',
+    code: 'GN-2411',
+    caregiver: { name: 'Nguyễn Thị Hạnh', relation: 'Mẹ', phone: '' },
+  }
+  const child = identityCheck(p, { name: 'TRAN MINH KHANG', dob: '2026-04-02' })
+  assert.deepEqual(child, {
+    name: 'match',
+    dob: 'match',
+    code: 'unsure',
+    codeOutside: false,
+    blocked: false,
+    needsTick: false,
+    nameVia: 'child',
+  })
+  const parentOnly = identityCheck(p, { name: 'CON BÀ NGUYỄN THỊ HẠNH' })
+  assert.deepEqual(
+    [parentOnly.name, parentOnly.nameVia, parentOnly.dob, parentOnly.code, parentOnly.blocked, parentOnly.needsTick],
+    ['match', 'parent', 'unsure', 'unsure', false, true],
+  )
+  assert.equal(identityCheck(p, { name: 'CON BA NGUYEN THI HANH', code: 'GN-2411' }).needsTick, false)
+  const wrong = identityCheck(p, { name: 'CON BÀ LÊ THỊ HOA' })
+  assert.deepEqual([wrong.name, wrong.nameVia, wrong.blocked], ['mismatch', null, true])
+  assert.equal(identityCheck(p).nameVia, null)
+  assert.equal(identityCheck(p, { name: 'CON BÀ NGUYỄN THỊ HẠNH', dob: '2026-04-03' }).blocked, true)
+})
+
+test('parentMatches: "CON BÀ/CHỊ/CỦA …" names the caregiver; ASCII sheets ignore diacritics; plain names never', () => {
+  assert.equal(parentMatches('CON BÀ NGUYỄN THỊ HẠNH', 'Nguyễn Thị Hạnh'), true)
+  assert.equal(parentMatches('con chi nguyen thi hanh', 'Nguyễn Thị Hạnh'), true)
+  assert.equal(parentMatches('CON CỦA NGUYỄN THỊ HẠNH', 'Nguyễn Thị Hành'), false)
+  assert.equal(parentMatches('NGUYỄN THỊ HẠNH', 'Nguyễn Thị Hạnh'), false)
+  assert.equal(parentMatches('CON BÀ NGUYỄN THỊ HẠNH', ''), false)
 })
 
 import { isDuplicate, labDefaultRef } from './labs.ts'

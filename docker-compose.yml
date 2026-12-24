@@ -53,10 +53,12 @@ services:
     environment:
       MINIO_ROOT_USER: liver-care-dev
       MINIO_ROOT_PASSWORD: liver-care-dev-secret
+      # CORS is server-wide in MinIO (no per-bucket CORS): only the dev web origin may POST/GET from a browser.
+      MINIO_API_CORS_ALLOW_ORIGIN: http://localhost:${WEB_PORT:-3100}
     ports: ["127.0.0.1:${MINIO_PORT:-9000}:9000", "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"]
     volumes: [miniodata:/data]
 
-  # One-shot: create bucket `liver-care` (retries until MinIO accepts connections, then exits 0).
+  # One-shot: create bucket `liver-care`, private (no anonymous policy); retries until MinIO accepts connections, then exits 0.
   minio-init:
     image: cgr.dev/chainguard/minio-client@sha256:42e12600bb3c827e81f6d65edd19d1f627f781963c614061b8b00d4453b02a86
     environment:
@@ -85,7 +87,7 @@ services:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     image: liver-care/api
     profiles: [app]
-    environment:
+    environment: &api-env
       NODE_ENV: development
       DATABASE_URL: postgres://liver_care_app:liver_care_app@postgres:5432/liver_care
       REDIS_URL: redis://:${VALKEY_PASSWORD:-liver_care_dev}@valkey:6379
@@ -93,7 +95,26 @@ services:
       AES_KEY_CURRENT: ZGV2LW9ubHktYWVzLWtleS1ub3QtZm9yLXByb2QhISE= # "dev-only-aes-key-not-for-prod!!!"
       PHONE_HMAC_KEY: ZGV2LW9ubHktcGhvbmUtaG1hYy1rZXktbm90LXByb2Q= # "dev-only-phone-hmac-key-not-prod"
       TOKEN_HASH_PEPPER: ZGV2LW9ubHktdG9rZW4tcGVwcGVyLW5vdC1wcm9kISE= # "dev-only-token-pepper-not-prod!!"
+      # Server-side calls go over the compose network; presigned URLs carry the host-facing MinIO address.
+      S3_ENDPOINT: http://minio:9000
+      S3_PUBLIC_ENDPOINT: http://localhost:${MINIO_PORT:-9000}
+      CLAMAV_HOST: clamav
+      # Same dev token as the `ai-extractor` service below (D3, M3.7).
+      AI_EXTRACTOR_URL: http://ai-extractor:3300
+      AI_EXTRACTOR_TOKEN: dev-only-ai-extractor-token-not-for-production
     ports: ["127.0.0.1:${API_PORT:-3200}:3200"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+
+  # Outbox relay + consumers (scan M3.5b, extraction M3.7): same image and env as `api`, no HTTP.
+  worker:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    image: liver-care/api
+    profiles: [app]
+    command: ["node", "dist/worker.js"]
+    environment: *api-env
+    healthcheck: { disable: true }
     depends_on:
       postgres: { condition: service_healthy }
       valkey: { condition: service_healthy }
@@ -110,6 +131,30 @@ services:
       API_BASE_URL: http://api:3200
     ports: ["127.0.0.1:${WEB_PORT:-3100}:3100"]
     depends_on: [api]
+
+  # Internal AI extraction (ADR-015, D3): MockOcrAdapter only (D17), no external OCR/AI. Deliberately no `ports`:
+  # reachable only from containers on this project's network (api at http://ai-extractor:3300), never from the
+  # host. Dev-only token; the api gets the same value as AI_EXTRACTOR_TOKEN (M3.7). Debug from the host with
+  # `docker compose exec ai-extractor node -e "fetch('http://127.0.0.1:3300/health').then(r=>r.text()).then(console.log)"`.
+  ai-extractor:
+    build: { context: ., dockerfile: apps/ai-extractor/Dockerfile }
+    image: liver-care/ai-extractor
+    profiles: [app]
+    environment:
+      PORT: 3300
+      AI_EXTRACTOR_TOKEN: dev-only-ai-extractor-token-not-for-production
+      AI_EXTRACTOR_ENABLED: ${AI_EXTRACTOR_ENABLED:-true}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3300/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
 volumes:
   pgdata:

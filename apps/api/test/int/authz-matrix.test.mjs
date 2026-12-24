@@ -4,6 +4,7 @@
 import '../env.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { afterAll, beforeAll, inject, test } from 'vitest'
 
@@ -29,6 +30,10 @@ let routes
 let teamId
 let patientIn
 let patientOut
+// M3.8: AI reading on (fake ai-extractor health), so @AiGate() routes reach AuthGuard and the role check.
+const extractor = createServer((_req, res) =>
+  res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ enabled: true })),
+)
 
 const q = async (text, params) => (await db.$client.query(text, params)).rows
 const call = async ({ method, path }, token) => {
@@ -98,11 +103,14 @@ const registeredRoutes = () => {
 
 beforeAll(async () => {
   process.env.DATABASE_URL = inject('databaseUrl')
+  await new Promise((resolve) => extractor.listen(0, '127.0.0.1', resolve))
+  process.env.AI_EXTRACTOR_URL = `http://127.0.0.1:${extractor.address().port}`
   const { AppModule } = require('../../dist/app.module.js')
   const { configureApp } = require('../../dist/app.setup.js')
   const { DB } = require('../../dist/platform/db.js')
   const { TokenService } = require('../../dist/modules/identity/index.js')
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile()
+  delete process.env.AI_EXTRACTOR_URL
   app = configureApp(moduleRef.createNestApplication({ logger: false }))
   await app.listen(0, '127.0.0.1')
   url = await app.getUrl()
@@ -113,8 +121,27 @@ beforeAll(async () => {
   const otherTeam = (await q("INSERT INTO care_teams (name) VALUES ('Nhóm khác (L6)') RETURNING id"))[0].id
   patientIn = await insertPatient(teamId)
   patientOut = await insertPatient(otherTeam)
+  // `/v1/documents/:id` routes take a document id: a pending document sharing the patient's id serves both sweeps.
+  await q(
+    "INSERT INTO medical_documents (id, patient_id, kind, mime, size, object_key, uploaded_by, uploader_id, idempotency_key) VALUES ($1, $1, 'xetNghiem', 'image/png', 1, $2, 'staff', $3, $3)",
+    [patientIn, `documents/${patientIn}/${patientIn}`, randomUUID()],
+  )
+  // `aiReading` on the in-team patient, so a granted role on the extract route gets past the consent gate too.
+  const [guardian] = await q(
+    "INSERT INTO patient_users (name, phone_enc, phone_hmac, status) VALUES ('Mẹ Đồng Ý', 'x', $1, 'active') RETURNING id",
+    [`h_${randomUUID()}`],
+  )
+  await q(
+    `INSERT INTO consents (patient_id, kind, granted, notice_version, by_user_id, by_basis, channel, at)
+     VALUES ($1, 'aiReading', true, 'TB-2026.1', $2, 'guardian', 'app', now())`,
+    [patientIn, guardian.id],
+  )
 })
-afterAll(() => app?.close())
+afterAll(async () => {
+  await app?.close()
+  extractor.closeAllConnections()
+  extractor.close()
+})
 
 test('the route table is what this file covers: public, authenticated or one @RequirePerm each', () => {
   assert.ok(routes.length >= 8)
@@ -160,8 +187,18 @@ test('FR-1006: admin is denied every clinical (patient-scoped) route', async () 
 
 test('FR-903: a patient outside the team is 404 for nurse and doctor (OQ-083 proposal), visible to head', async () => {
   // `/v1/me/...` routes act for the caller's own links (caregivers, M2-L17): staff get 403 there, not a scope 404.
+  // `/v1/documents/:id` takes a document id, not a patient id: its scope is covered by labs-upload.test.mjs (M3.3b).
+  // Document routes answer 403 SCOPE_DENIED (FR-1104), not the OQ-083 404: covered by labs-view.test.mjs (M3.4).
+  // Lab results answer 403 SCOPE_DENIED as documents do: covered by labs-manual.test.mjs (M3.10a, M3.10b).
   const byId = routes.filter(
-    (r) => PATIENT_SCOPED.includes(r.perm) && /:[A-Za-z]+/.test(r.path) && !r.path.startsWith('/v1/me/'),
+    (r) =>
+      PATIENT_SCOPED.includes(r.perm) &&
+      /:[A-Za-z]+/.test(r.path) &&
+      !r.path.startsWith('/v1/me/') &&
+      !r.path.startsWith('/v1/documents/') &&
+      !r.path.endsWith('/documents') &&
+      !r.path.endsWith('/lab-results') &&
+      !r.path.startsWith('/v1/lab-results/'),
   )
   assert.ok(byId.length > 0)
   for (const route of byId) {

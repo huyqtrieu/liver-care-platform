@@ -16,6 +16,9 @@ x-api-env: &api-env
   AES_KEY_CURRENT: ZGV2LW9ubHktYWVzLWtleS1ub3QtZm9yLXByb2QhISE= # "dev-only-aes-key-not-for-prod!!!"
   PHONE_HMAC_KEY: ZGV2LW9ubHktcGhvbmUtaG1hYy1rZXktbm90LXByb2Q= # "dev-only-phone-hmac-key-not-prod"
   TOKEN_HASH_PEPPER: ZGV2LW9ubHktdG9rZW4tcGVwcGVyLW5vdC1wcm9kISE= # "dev-only-token-pepper-not-prod!!"
+  # Extraction (M3.7) needs MinIO + ClamAV too, which this stack does not run yet; uploads stay off here.
+  AI_EXTRACTOR_URL: http://ai-extractor:3300
+  AI_EXTRACTOR_TOKEN: dev-only-ai-extractor-token-not-for-production
   # Expo web of apps/mobile (M2-L5) calls the API directly: the dev servers on 8081/8082 (real-API build) only.
   CORS_ORIGIN: http://localhost:8081,http://localhost:8082
   # FR-1005/FR-1004: OTPs and invite links go to the dev SMS sink below (vendor open — OQ-006).
@@ -32,6 +35,11 @@ services:
   valkey:
     extends: { file: docker-compose.yml, service: valkey }
     ports: !reset []
+    restart: unless-stopped
+
+  ai-extractor:
+    extends: { file: docker-compose.yml, service: ai-extractor }
+    profiles: !reset []
     restart: unless-stopped
 
   # Every `stack:up`: apply new migrations, insert missing seed rows, set the demo sign-in on seeded staff. Idempotent.

@@ -3,7 +3,7 @@
 export { AccessModule } from './access.module'
 export { applyStaffTeams } from './consumers'
 
-export { consentsOf, linksOf } from './links'
+export { caregiverLinks, consentsOf, hasValidConsent, linksOf } from './links'
 export { type AccessPart, loadLinks, loadMe } from './me'
 export { type ScopeSubject, scopeFilter } from './scope'
 export { teamExists, teamRoster } from './teams'

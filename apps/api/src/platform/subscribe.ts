@@ -1,6 +1,7 @@
 import type { EventEnvelope } from '@liver-care/contracts/events'
 import { Logger } from '@nestjs/common'
 import { type Job, UnrecoverableError } from 'bullmq'
+import { and, eq } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { Audit } from './audit'
 import type { Db } from './db'
@@ -13,6 +14,8 @@ type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 /**
  * A consumer of one event type (ADR-017 §8). Not a general bus (SL-04): a name, the event schema it accepts, and its
  * handler. `currentVersion` and `precheck` let it drop stale events and re-check consent/grants at run time (HZ-49).
+ * `attempts` overrides the relay's default job attempts; the handler learns when it runs the last one, so it can
+ * record a final outcome instead of throwing into the DLQ (scan `failed`, D8).
  */
 export type Consumer<E extends EventEnvelope = EventEnvelope> = {
   name: string
@@ -20,7 +23,11 @@ export type Consumer<E extends EventEnvelope = EventEnvelope> = {
   schema: z.ZodType<E>
   currentVersion?: (aggregateId: string) => Promise<number | null>
   precheck?: (event: E) => Promise<boolean>
-  handle: (event: E, tx: Tx) => Promise<void>
+  attempts?: number
+  /** Slow I/O run before, and outside, the claim transaction (an HTTP call must not hold a transaction open); its
+   * result reaches `handle` as `run.prepared`. Not run once this consumer has processed the event. */
+  prepare?: (event: E, run: { lastAttempt: boolean }) => Promise<unknown>
+  handle: (event: E, tx: Tx, run: { lastAttempt: boolean; prepared?: unknown }) => Promise<void>
 }
 
 export const queueName = (consumer: string) => `events-${consumer}`
@@ -35,6 +42,17 @@ export function processorFor<E extends EventEnvelope>(db: Db, audit: Audit, cons
     const parsed = consumer.schema.safeParse(job.data)
     if (!parsed.success) throw new UnrecoverableError('Event does not match the consumer schema')
     const event = parsed.data
+    // BullMQ counts failed attempts in attemptsMade; a bare `{ data }` (tests) is a single attempt.
+    const lastAttempt = (job.attemptsMade ?? 0) + 1 >= (job.opts?.attempts ?? 1)
+    let prepared: unknown
+    if (consumer.prepare) {
+      const done = await db
+        .select({ eventId: processedEvents.eventId })
+        .from(processedEvents)
+        .where(and(eq(processedEvents.consumer, consumer.name), eq(processedEvents.eventId, event.id)))
+      if (done.length) return
+      prepared = await consumer.prepare(event, { lastAttempt })
+    }
     const skipped = await db.transaction(async (tx) => {
       const claimed = await tx
         .insert(processedEvents)
@@ -45,7 +63,7 @@ export function processorFor<E extends EventEnvelope>(db: Db, audit: Audit, cons
       const current = await consumer.currentVersion?.(event.aggregateId)
       if (current != null && event.aggregateVersion < current) return 'event.skipStale'
       if (consumer.precheck && !(await consumer.precheck(event))) return 'event.skipPrecheck'
-      await consumer.handle(event, tx)
+      await consumer.handle(event, tx, { lastAttempt, prepared })
       return null
     })
     if (skipped)

@@ -190,20 +190,24 @@ export function Chip({
   children,
   tone = 'brand',
   role = 'checkbox',
+  disabled,
 }: {
   selected: boolean
   onPress: () => void
   children: ReactNode
   tone?: 'brand' | 'danger'
   role?: 'checkbox' | 'radio'
+  disabled?: boolean
 }) {
   return (
     <XStack
       role={role}
       aria-checked={selected}
-      tabIndex={0}
-      onPress={onPress}
-      cursor="pointer"
+      aria-disabled={disabled || undefined}
+      tabIndex={disabled ? -1 : 0}
+      onPress={disabled ? undefined : onPress}
+      cursor={disabled ? 'not-allowed' : 'pointer'}
+      opacity={disabled ? 0.5 : 1}
       minHeight={{ default: 32, touchable: 44 }}
       paddingHorizontal={14}
       alignItems="center"

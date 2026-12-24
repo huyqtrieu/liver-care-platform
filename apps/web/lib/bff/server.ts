@@ -17,7 +17,7 @@ const ACCESS = 'lc_at'
 const REFRESH = 'lc_rt'
 // proxy.ts checks REFRESH ('lc_rt') by name for its optimistic redirect: rename both together.
 // Headers from the browser that the API reads; nothing else is forwarded.
-const FORWARDED = ['x-request-id', 'x-activity']
+const FORWARDED = ['x-request-id', 'x-activity', 'idempotency-key']
 
 const apiBase = () => {
   const base = process.env.API_BASE_URL

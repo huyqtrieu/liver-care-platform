@@ -1,8 +1,8 @@
 export * from './access'
+export * from './aiReview'
 export {
   api,
   demo,
-  mockAiGate,
   score,
   scoreBand,
   scoreKind,
@@ -11,15 +11,20 @@ export {
   type TriageItem,
 } from './api'
 export * from './app-lock'
+export * from './caregiverDocuments'
 export * from './consent-gate'
 export * from './csv'
 export * from './demo-guard'
 export { DEMO_IDS } from './demoIds'
+export * from './documentStatus'
 export * as fmt from './format'
 export * from './identity'
 export * from './idle'
+export * from './intakeRead'
+export * from './labEntry'
 export * from './labels'
 export * from './labs'
+export * from './labUnits'
 export * from './meld'
 export * from './peld'
 export * from './session'

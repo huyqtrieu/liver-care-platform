@@ -60,6 +60,8 @@ export const accountStatusSchema = z.enum(['invited', 'active', 'locked', 'deact
  * (a break-glass grant carries patientId + reason), no links. Not `.strict()`: response schema, extra keys are dropped.
  */
 export const meSchema = z.object({
+  /** The caller's own account id (M3.14): the web greys out approving a value this account entered (D23). */
+  id: idSchema,
   role: roleSchema,
   status: accountStatusSchema,
   name: z.string().min(1),

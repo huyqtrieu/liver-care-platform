@@ -82,10 +82,61 @@ test('BR-4 any two equal keys → error names both variables, never the value', 
   }
 })
 
+// Production needs real S3 values (M3.3a); the dev defaults are refused there.
+const PROD_S3 = { S3_SECRET_KEY: 'prod-secret-from-vault', S3_PUBLIC_ENDPOINT: 'https://s3.example.invalid' }
+
 test('Valkey URL must carry a password (AUTH), and rediss:// in production', () => {
   assert.throws(() => parseEnv({ ...TEST_ENV, REDIS_URL: 'redis://127.0.0.1:6379' }), /REDIS_URL/)
   assert.throws(() => parseEnv({ ...TEST_ENV, NODE_ENV: 'production' }), /REDIS_URL/)
-  assert.doesNotThrow(() => parseEnv({ ...TEST_ENV, NODE_ENV: 'production', REDIS_URL: 'rediss://:pw@valkey:6380' }))
+  assert.doesNotThrow(() =>
+    parseEnv({ ...TEST_ENV, ...PROD_S3, NODE_ENV: 'production', REDIS_URL: 'rediss://:pw@valkey:6380' }),
+  )
+})
+
+test('M3.5a clamd env: dev defaults match docker-compose clamav; provisional 60 s scan timeout', () => {
+  const env = parseEnv(TEST_ENV)
+  assert.deepEqual([env.CLAMAV_HOST, env.CLAMAV_PORT, env.CLAMAV_SCAN_TIMEOUT_MS], ['localhost', 3310, 60_000])
+  assert.throws(() => parseEnv({ ...TEST_ENV, CLAMAV_PORT: '70000' }), /CLAMAV_PORT/)
+})
+
+test('M3.3a S3 env: dev defaults match MinIO; production rejects the dev secret and a non-https public endpoint', () => {
+  const { S3_ENDPOINT, S3_PUBLIC_ENDPOINT, ...noS3 } = TEST_ENV
+  const dev = parseEnv(noS3)
+  assert.equal(dev.S3_BUCKET, 'liver-care')
+  assert.equal(dev.S3_PUBLIC_ENDPOINT, 'http://localhost:9000')
+  const prod = { ...TEST_ENV, NODE_ENV: 'production', REDIS_URL: 'rediss://:pw@valkey:6380' }
+  assert.throws(
+    () => parseEnv({ ...prod, S3_PUBLIC_ENDPOINT: 'http://s3.example.invalid' }),
+    (err) => {
+      assert.match(err.message, /S3_SECRET_KEY/)
+      assert.match(err.message, /S3_PUBLIC_ENDPOINT/)
+      assert.doesNotMatch(err.message, /liver-care-dev-secret/)
+      return true
+    },
+  )
+  assert.doesNotThrow(() => parseEnv({ ...prod, ...PROD_S3 }))
+  assert.throws(() => parseEnv({ ...TEST_ENV, S3_ENDPOINT: 'ftp://minio:9000' }), /S3_ENDPOINT/)
+})
+
+test('M3.8a AI env: URL optional (empty = unset); production rejects the dev token only when the URL is set', () => {
+  const dev = parseEnv(TEST_ENV)
+  assert.equal(dev.AI_EXTRACTOR_URL, undefined)
+  assert.equal(dev.AI_EXTRACT_TIMEOUT_MS, 30_000)
+  assert.equal(parseEnv({ ...TEST_ENV, AI_EXTRACTOR_URL: '' }).AI_EXTRACTOR_URL, undefined)
+  assert.throws(() => parseEnv({ ...TEST_ENV, AI_EXTRACTOR_URL: 'ftp://ai:3300' }), /AI_EXTRACTOR_URL/)
+  assert.throws(() => parseEnv({ ...TEST_ENV, AI_EXTRACTOR_TOKEN: 'short' }), /AI_EXTRACTOR_TOKEN/)
+  const prod = { ...TEST_ENV, ...PROD_S3, NODE_ENV: 'production', REDIS_URL: 'rediss://:pw@valkey:6380' }
+  assert.doesNotThrow(() => parseEnv(prod))
+  const withUrl = { ...prod, AI_EXTRACTOR_URL: 'http://ai-extractor:3300' }
+  assert.throws(
+    () => parseEnv(withUrl),
+    (err) => {
+      assert.match(err.message, /AI_EXTRACTOR_TOKEN/)
+      assert.doesNotMatch(err.message, /dev-only-ai-extractor-token/)
+      return true
+    },
+  )
+  assert.doesNotThrow(() => parseEnv({ ...withUrl, AI_EXTRACTOR_TOKEN: 'p'.repeat(40) }))
 })
 
 // Test-only controller, decorated by hand (.mjs has no decorator syntax): POST /v1/echo validates a zod DTO.

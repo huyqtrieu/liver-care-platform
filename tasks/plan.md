@@ -76,6 +76,7 @@ cho tới khi bật CI (OQ-060).
 - Worker tạo job trích xuất sau scan sạch → `ai-extractor` (`BvOcrAdapter` nếu có spec) · cổng `aiReading`
 - Duyệt kết quả (`document:approve`) · FR-408 nhập tay · FR-409 chuẩn hóa đơn vị + kiểm tra hợp lý
 - Thoát: upload chạy cả web/mobile/api; chuỗi cổng có test 503/401/403.
+- **Trạng thái 2026-12-24:** đã thực hiện trên nhánh `feat/m3-*` (ghép trên `main`, chưa merge) — kết quả, lệch so với BRD và việc còn chờ ở M3-BRD mục 10. Chưa làm: `BvOcrAdapter` + spike OCR thật (D17, chờ OQ-009/OQ-023), FR-1105 ảnh trong tin nhắn (D11, lát cắt tin nhắn), M3.16 app nhân viên (D25).
 
 ### M4 — Video LiveKit self-host trong nước
 

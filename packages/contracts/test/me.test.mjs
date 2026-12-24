@@ -21,9 +21,9 @@ const fullMe = {
   grants: [{ id: 'g1', userId: 'u1', patientId: PATIENT, reason: 'Cấp cứu ngoài giờ', at: 'x', expiresAt: 'y' }],
 }
 
-test('meSchema keeps exactly role, status, name, teamIds and patientCodes; grants, links and ids are dropped', () => {
+test('meSchema keeps exactly id (M3.14), role, status, name, teamIds and patientCodes; grants and links are dropped', () => {
   const parsed = meSchema.parse(fullMe)
-  assert.deepEqual(Object.keys(parsed).sort(), ['name', 'patientCodes', 'role', 'status', 'teamIds'])
+  assert.deepEqual(Object.keys(parsed).sort(), ['id', 'name', 'patientCodes', 'role', 'status', 'teamIds'])
   assert.ok(!JSON.stringify(parsed).includes(PATIENT))
 })
 
@@ -32,7 +32,7 @@ test('meSchema accepts an empty teamIds (head, admin)', () => {
 })
 
 test('meSchema rejects a missing key, an unknown role or a non-UUID team id', () => {
-  for (const key of ['role', 'status', 'name', 'teamIds', 'patientCodes']) {
+  for (const key of ['id', 'role', 'status', 'name', 'teamIds', 'patientCodes']) {
     const { [key]: _, ...rest } = fullMe
     assert.equal(meSchema.safeParse(rest).success, false, key)
   }

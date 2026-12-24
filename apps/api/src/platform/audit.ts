@@ -1,3 +1,4 @@
+import { and, count, eq, gt, min } from 'drizzle-orm'
 import { z } from 'zod'
 import { AUDIT_ACTOR_KINDS, AUDIT_CATEGORIES, AUDIT_OUTCOMES, auditEvents } from '../modules/audit/schema'
 import type { Db } from './db'
@@ -59,3 +60,25 @@ export const actorOf = (me: { id: string; kind: 'staff' | 'patient'; name: strin
 })
 
 export const AUDIT = Symbol('AUDIT')
+
+/** A staff member's successful `action` rows after `since`: count and oldest time, for DB-side rate limits (D14). */
+export async function recentStaffActions(
+  db: Db,
+  staffId: string,
+  action: string,
+  since: Date,
+): Promise<{ n: number; oldest: Date | null }> {
+  const [row] = await db
+    .select({ n: count(), oldest: min(auditEvents.at) })
+    .from(auditEvents)
+    .where(
+      and(
+        eq(auditEvents.actorKind, 'staff'),
+        eq(auditEvents.actorId, staffId),
+        eq(auditEvents.action, action),
+        eq(auditEvents.outcome, 'ok'),
+        gt(auditEvents.at, since),
+      ),
+    )
+  return row
+}

@@ -22,6 +22,8 @@ export const errorCodeSchema = z.enum([
   'NOT_FOUND',
   'VERSION_CONFLICT',
   'INVALID_TRANSITION',
+  /** FR-404 / HZ-18: the identity read off the sheet does not match the record; approval blocked, no override. */
+  'IDENTITY_MISMATCH',
   'INTERNAL_ERROR',
   /** Any other 4xx with no specific code (413 body too large, 415 unsupported media type…). */
   'BAD_REQUEST',

@@ -118,6 +118,7 @@ test('GET /me: role caregiver and the codes of active links only', async () => {
   const res = await call('GET', '/me', mom.accessToken)
   assert.equal(res.status, 200)
   assert.deepEqual(meSchema.parse(res.body), {
+    id: mom.id,
     role: 'caregiver',
     status: 'active',
     name: 'Mẹ Tổng Hợp',

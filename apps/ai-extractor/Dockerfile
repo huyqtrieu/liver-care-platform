@@ -39,5 +39,6 @@ COPY apps/ai-extractor/package.json apps/ai-extractor/
 COPY apps/ai-extractor/src apps/ai-extractor/src
 WORKDIR /app/apps/ai-extractor
 USER node
-# No network listener yet: the call protocol waits for OQ-008; the default command self-checks the adapter.
+# Internal HTTP (D3): POST /extract, GET /health on PORT (default 3300); env in apps/ai-extractor/.env.example.
+EXPOSE 3300
 CMD ["node", "src/main.ts"]

@@ -1,4 +1,4 @@
-import { inArray } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import type { Db } from '../../platform/db'
 import { patients } from './schema'
 
@@ -20,4 +20,10 @@ export async function patientCards(
     .from(patients)
     .where(inArray(patients.id, ids))
   return new Map(rows.map(({ id, ...card }) => [id, card]))
+}
+
+/** Care team of one record, or null when it does not exist: what `can()` needs to scope a patient-bound write. */
+export async function patientTeamId(db: Pick<Db, 'select'>, id: string): Promise<string | null> {
+  const [row] = await db.select({ teamId: patients.teamId }).from(patients).where(eq(patients.id, id))
+  return row?.teamId ?? null
 }

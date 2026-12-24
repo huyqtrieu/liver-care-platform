@@ -8,6 +8,11 @@ const key32 = z
   .transform((v) => Buffer.from(v, 'base64'))
   .refine((b) => b.length === 32, 'must decode to 32 bytes')
 
+// docker-compose MinIO dev values; production must replace the secret (refine below).
+const DEV_S3_SECRET = 'liver-care-dev-secret'
+// docker-compose `ai-extractor` dev token; production must replace it (refine below).
+const DEV_AI_EXTRACTOR_TOKEN = 'dev-only-ai-extractor-token-not-for-production'
+
 // Each key has one purpose; equal keys would let one leak or rotation affect the others (M1-L2 BR-4).
 const KEY_NAMES = ['AES_KEY_CURRENT', 'PHONE_HMAC_KEY', 'TOKEN_HASH_PEPPER'] as const
 
@@ -71,6 +76,39 @@ const envSchema = z
     STAFF_PLEDGE_VERSION: z.coerce.number().int().min(1).default(1),
     // FR-1601 (M2-L17): privacy notice version a consent must name; the legal team owns the text and its version.
     CONSENT_NOTICE_VERSION: z.string().min(1).max(32).default('TB-2026.1'),
+    // S3-compatible storage (ADR-006): MinIO in dev, vStorage in prod. S3_ENDPOINT = server-side calls (private
+    // network); S3_PUBLIC_ENDPOINT = host clients see in presigned URLs. Defaults match docker-compose MinIO.
+    S3_ENDPOINT: z.url({ protocol: /^https?$/ }).default('http://localhost:9000'),
+    S3_PUBLIC_ENDPOINT: z.url({ protocol: /^https?$/ }).default('http://localhost:9000'),
+    S3_REGION: z.string().min(1).default('us-east-1'),
+    S3_BUCKET: z.string().min(3).max(63).default('liver-care'),
+    S3_ACCESS_KEY: z.string().min(3).default('liver-care-dev'),
+    S3_SECRET_KEY: z.string().min(8).default(DEV_S3_SECRET),
+    // ClamAV clamd for upload scanning (FR-1103, D10); defaults match docker-compose `clamav`.
+    CLAMAV_HOST: z.string().min(1).default('localhost'),
+    CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
+    // Whole-scan deadline (D8): 60 s is a provisional value, not approved (giá trị tạm, chưa duyệt — HZ-62).
+    CLAMAV_SCAN_TIMEOUT_MS: z.coerce.number().int().min(1000).default(60_000),
+    // Retries after a timed-out or failed scan before `failed` (D8): 2 is provisional (giá trị tạm, chưa duyệt — HZ-62).
+    CLAMAV_SCAN_RETRIES: z.coerce.number().int().min(0).max(10).default(2),
+    // Internal `ai-extractor` (D3, private network). Unset or empty = AI reading off: @AiGate() routes answer 503.
+    AI_EXTRACTOR_URL: z
+      .url({ protocol: /^https?$/ })
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    // Service token sent as `Authorization: Bearer` to `POST /extract`; same value as the extractor's own env.
+    AI_EXTRACTOR_TOKEN: secret.default(DEV_AI_EXTRACTOR_TOKEN),
+    // Per-request OCR deadline (D8, NFR-005): 30 s is a proposal pending approval (đề xuất cần duyệt, OQ-023 SLA).
+    AI_EXTRACT_TIMEOUT_MS: z.coerce.number().int().min(1000).default(30_000),
+    // Retries after a failed or timed-out read before `ai: failed` (D8): 2 is provisional (giá trị tạm, chưa duyệt).
+    AI_EXTRACT_RETRIES: z.coerce.number().int().min(0).max(10).default(2),
+    // FR-407 rate limit per staff user per sliding 60 minutes (D14): 30 — đề xuất cần duyệt (SRS 6.8).
+    AI_EXTRACT_RATE_PER_HOUR: z.coerce.number().int().min(1).default(30),
+    // D6: always flag PELD/MELD inputs for review whatever their confidence. ON — chưa duyệt, chờ khoa (FR-405).
+    AI_FLAG_SCORE_INPUTS: z.stringbool().default(true),
+    // FR-408 dual control (D23): manual lab entries wait for a second person. ON by default — chủ dự án chọn tạm,
+    // chờ khoa (OQ-025).
+    LAB_DUAL_CONTROL: z.stringbool().default(true),
     // NFR-060: pino level; `silent` for tests.
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })
@@ -81,6 +119,19 @@ const envSchema = z
   .refine((e) => e.SMS_PROVIDER !== 'http' || e.SMS_HTTP_URL !== undefined, {
     path: ['SMS_HTTP_URL'],
     message: 'required when SMS_PROVIDER=http',
+  })
+  .refine((e) => e.NODE_ENV !== 'production' || e.S3_SECRET_KEY !== DEV_S3_SECRET, {
+    path: ['S3_SECRET_KEY'],
+    message: 'must be set in production (dev default rejected)',
+  })
+  .refine(
+    (e) => e.NODE_ENV !== 'production' || !e.AI_EXTRACTOR_URL || e.AI_EXTRACTOR_TOKEN !== DEV_AI_EXTRACTOR_TOKEN,
+    { path: ['AI_EXTRACTOR_TOKEN'], message: 'must be set in production (dev default rejected)' },
+  )
+  // Presigned URLs travel over the Internet to clients (NFR-016 TLS).
+  .refine((e) => e.NODE_ENV !== 'production' || e.S3_PUBLIC_ENDPOINT.startsWith('https://'), {
+    path: ['S3_PUBLIC_ENDPOINT'],
+    message: 'must use https:// in production',
   })
   .superRefine((e, ctx) => {
     // Runs even when a key failed above; then that value is still a string and is already reported.

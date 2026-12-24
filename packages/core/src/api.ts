@@ -1887,14 +1887,4 @@ export const api = {
   },
 }
 
-/** Gate for the AI route: may this account send this patient's document to the model? */
-export function mockAiGate(userId: string | undefined, pid: string): 'ok' | 'unauth' | 'forbidden' | 'noConsent' {
-  // shortcut: checks seed data on the server; client-side consent changes are invisible here, replace with a real session lookup.
-  const u = userId ? account(userId) : undefined
-  if (!u || u.status !== 'active') return 'unauth'
-  const p = db.patients.find((x) => x.id === pid)
-  if (!p || !can(toMe(u), 'document:upload', p)) return 'forbidden'
-  return consentOk(pid, 'aiReading') ? 'ok' : 'noConsent'
-}
-
 export type Api = typeof api
