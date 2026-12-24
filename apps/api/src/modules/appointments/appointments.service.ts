@@ -23,10 +23,11 @@ import {
   videoTokenExpiry,
   videoWindow,
 } from '@liver-care/core'
-import { HttpException, HttpStatus, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common'
+import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
 import { and, asc, count, eq, gte, lt, type SQL, sql } from 'drizzle-orm'
 import { AccessToken, WebhookReceiver } from 'livekit-server-sdk'
 import type { z } from 'zod'
+import { invalid, notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
@@ -67,8 +68,6 @@ const filters = ({ status, from, to }: Query): SQL[] => [
 ]
 
 // OQ-083 interim (D-07): out of scope looks exactly like missing, so an appointment's existence never leaks.
-const notFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'Not found' })
-
 // D-08 mapping of the state machine's refusals (packages/core appointment-status.ts).
 const refusal = (denial: TransitionDenial): HttpException => {
   switch (denial) {
@@ -76,14 +75,7 @@ const refusal = (denial: TransitionDenial): HttpException => {
     case 'beforeAppointment':
       return new HttpException({ code: 'INVALID_TRANSITION', message: 'Transition not allowed' }, HttpStatus.CONFLICT)
     case 'reasonRequired':
-      return new HttpException(
-        {
-          code: 'VALIDATION_FAILED',
-          message: 'A cancel reason is required',
-          details: [{ path: 'reason', code: 'required', message: 'A cancel reason is required' }],
-        },
-        HttpStatus.BAD_REQUEST,
-      )
+      return invalid('reason', 'required', 'A cancel reason is required')
     default:
       return new HttpException({ code: 'SCOPE_DENIED', message: 'Forbidden' }, HttpStatus.FORBIDDEN)
   }

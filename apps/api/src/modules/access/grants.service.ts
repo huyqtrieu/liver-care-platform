@@ -7,9 +7,10 @@ import type {
   grantReviewListQuerySchema,
 } from '@liver-care/contracts'
 import { authPolicy, type Me } from '@liver-care/core'
-import { HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { and, count, desc, eq, gt, gte, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { z } from 'zod'
+import { assertCursor, notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
@@ -21,8 +22,6 @@ type Grant = typeof accessGrants.$inferSelect
 type Query = z.output<typeof grantReviewListQuerySchema>
 
 const HOUR = 3_600_000
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const notFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'Not found' })
 const ended = (message: string) => new HttpException({ code: 'INVALID_TRANSITION', message }, HttpStatus.CONFLICT)
 const iso = (d: Date | null) => d?.toISOString() ?? null
 const toResult = (g: Grant): AccessGrantResult => ({
@@ -112,15 +111,7 @@ export class GrantsService {
 
   /** Newest first, keyset on (granted_at, id) like the audit log; reading the first page leaves an audit row. */
   async list(me: Me, now: Date, { pending, cursor, limit }: Query): Promise<GrantReviewList> {
-    if (cursor !== undefined && !UUID.test(cursor))
-      throw new HttpException(
-        {
-          code: 'VALIDATION_FAILED',
-          message: 'Invalid cursor',
-          details: [{ path: 'cursor', code: 'invalid', message: 'Invalid cursor' }],
-        },
-        HttpStatus.BAD_REQUEST,
-      )
+    assertCursor(cursor)
     const rows = await this.db
       .select()
       .from(accessGrants)

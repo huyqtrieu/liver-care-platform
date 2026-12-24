@@ -1,15 +1,13 @@
 import type { StaffRoleBody, StaffStatusBody } from '@liver-care/contracts'
 import type { Me } from '@liver-care/core'
-import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common'
 import { and, count, eq, ne } from 'drizzle-orm'
+import { invalid, notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { DB, type Db, type Tx } from '../../platform/db'
 import { staffUsers } from './schema'
 import { TokenService } from './tokens'
-
-const invalid = (path: string, code: string, message: string) =>
-  new HttpException({ code: 'VALIDATION_FAILED', message, details: [{ path, code, message }] }, HttpStatus.BAD_REQUEST)
 
 /**
  * FR-901, FR-1008 (M2-L15b): what the admin changes directly — role and account status. Invites (L14), teams and MFA
@@ -73,7 +71,7 @@ export class StaffAdminService {
       .from(staffUsers)
       .where(eq(staffUsers.id, staffId))
       .for('update')
-    if (!target) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Not found' })
+    if (!target) throw notFound()
     return target
   }
 

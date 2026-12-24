@@ -1,7 +1,8 @@
 import { authPolicy, type Me } from '@liver-care/core'
-import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common'
 import { eq, sql } from 'drizzle-orm'
 import type Redis from 'ioredis'
+import { notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { DB, type Db } from '../../platform/db'
@@ -112,7 +113,7 @@ export class LockoutService {
         .set({ lockedUntil: null, lockNeedsAdmin: false, updatedAt: now })
         .where(eq(staffUsers.id, staffId))
         .returning({ id: staffUsers.id })
-      if (!unlocked.length) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Not found' })
+      if (!unlocked.length) throw notFound()
       await this.audit.record(tx, {
         actor: actorOf(me),
         category: 'admin',

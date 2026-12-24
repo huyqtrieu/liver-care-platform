@@ -1,11 +1,12 @@
 import { randomBytes } from 'node:crypto'
 import type { ActivationBody, ActivationInfo, StaffInviteBody, StaffInviteResult } from '@liver-care/contracts'
 import { authPolicy, type Me } from '@liver-care/core'
-import { HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { hash } from '@node-rs/argon2'
 import { and, eq, gt, inArray, isNull, or } from 'drizzle-orm'
 import type Redis from 'ioredis'
 import { generateSecret, generateURI } from 'otplib'
+import { invalid, notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
@@ -23,10 +24,6 @@ const INVITE_MS = authPolicy.inviteTtlHours * 3_600_000
 // skipping the approval for it would be the easiest way around the rule (proposal, pending PO).
 const NEEDS_APPROVAL: readonly Role[] = ['nurse', 'doctor', 'head']
 const ACTIVATE_MAX_TRIES = 5
-
-const notFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'Not found' })
-const invalid = (path: string, code: string, message: string) =>
-  new HttpException({ code: 'VALIDATION_FAILED', message, details: [{ path, code, message }] }, HttpStatus.BAD_REQUEST)
 
 /**
  * FR-1004 staff invites and activation, FR-901 approval of clinical invites (M2-L14). `staff_approvals` is the store of

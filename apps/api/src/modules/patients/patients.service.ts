@@ -7,9 +7,10 @@ import type {
   pageQuerySchema,
 } from '@liver-care/contracts'
 import { can, type Me } from '@liver-care/core'
-import { HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { and, asc, count, eq, sql } from 'drizzle-orm'
 import type { z } from 'zod'
+import { invalid, notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
@@ -34,8 +35,6 @@ const toSummary = (r: Row): PatientSummary => ({
 })
 
 // OQ-083 interim (user 2026-12-23): out of scope looks exactly like missing, so a record's existence never leaks.
-const notFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'Not found' })
-
 @Injectable()
 export class PatientsService {
   constructor(
@@ -78,15 +77,7 @@ export class PatientsService {
    * next request of either team already sees the change. Stale `version` → 409, never a silent overwrite.
    */
   async assignTeam(me: Me, id: string, { teamId, version }: PatientTeamBody): Promise<PatientTeamResult> {
-    if (!(await teamExists(this.db, teamId)))
-      throw new HttpException(
-        {
-          code: 'VALIDATION_FAILED',
-          message: 'Unknown team',
-          details: [{ path: 'teamId', code: 'unknownTeam', message: 'Unknown team' }],
-        },
-        HttpStatus.BAD_REQUEST,
-      )
+    if (!(await teamExists(this.db, teamId))) throw invalid('teamId', 'unknownTeam', 'Unknown team')
     return this.db.transaction(async (tx) => {
       const [row] = await tx
         .update(patients)

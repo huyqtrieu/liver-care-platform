@@ -24,6 +24,7 @@ import {
 import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { z } from 'zod'
+import { invalid } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db, type Tx } from '../../platform/db'
@@ -45,9 +46,6 @@ const isLabKey = (code: string): code is LabKey => (labKeys as readonly string[]
 const outOfScope = () => new ForbiddenException({ code: 'SCOPE_DENIED', message: 'Out of scope' })
 const conflict = (code: 'INVALID_TRANSITION' | 'VERSION_CONFLICT', message: string) =>
   new HttpException({ code, message }, HttpStatus.CONFLICT)
-const invalid = (path: string, code: string, message: string) =>
-  new HttpException({ code: 'VALIDATION_FAILED', message, details: [{ path, code, message }] }, HttpStatus.BAD_REQUEST)
-
 export const toLabResult = (r: Row): LabResult => ({
   id: r.id,
   patientId: r.patientId,

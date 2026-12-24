@@ -1,8 +1,9 @@
 import type { AuditEventList, auditEventListQuerySchema } from '@liver-care/contracts'
 import type { Me } from '@liver-care/core'
-import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
+import { Inject, Injectable } from '@nestjs/common'
 import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm'
 import type { z } from 'zod'
+import { assertCursor } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { DB, type Db } from '../../platform/db'
 import { accountNames } from '../identity'
@@ -10,8 +11,6 @@ import { patientCodes } from '../patients'
 import { auditEvents } from './schema'
 
 type Query = z.output<typeof auditEventListQuerySchema>
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
 @Injectable()
 export class AuditService {
   constructor(
@@ -24,15 +23,7 @@ export class AuditService {
    * last row's id; its exact `at` is read in SQL, so microsecond timestamps never skip or repeat a row.
    */
   async list(me: Me, { category, outcome, since, cursor, limit }: Query): Promise<AuditEventList> {
-    if (cursor !== undefined && !UUID.test(cursor))
-      throw new HttpException(
-        {
-          code: 'VALIDATION_FAILED',
-          message: 'Invalid cursor',
-          details: [{ path: 'cursor', code: 'invalid', message: 'Invalid cursor' }],
-        },
-        HttpStatus.BAD_REQUEST,
-      )
+    assertCursor(cursor)
     const rows = await this.db
       .select()
       .from(auditEvents)

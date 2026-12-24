@@ -4,6 +4,7 @@ import { authPolicy } from '@liver-care/core'
 import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
 import { eq } from 'drizzle-orm'
 import type Redis from 'ioredis'
+import { invalid } from '../../common/errors'
 import { AUDIT, type Audit } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
@@ -30,30 +31,14 @@ export const normPhone = (phone: string): string | null => {
   return /^0\d{9}$/.test(local) ? local : null
 }
 
-const badPhone = () =>
-  new HttpException(
-    {
-      code: 'VALIDATION_FAILED',
-      message: 'Invalid phone number',
-      details: [{ path: 'phone', code: 'invalid', message: 'Invalid phone number' }],
-    },
-    HttpStatus.BAD_REQUEST,
-  )
+const badPhone = () => invalid('phone', 'invalid', 'Invalid phone number')
 const limited = (retryAfterMs: number) =>
   new HttpException(
     { code: 'RATE_LIMITED', message: 'Too many codes', retryAfter: Math.max(1, Math.ceil(retryAfterMs / 1000)) },
     HttpStatus.TOO_MANY_REQUESTS,
   )
 const expired = () => new HttpException({ code: 'OTP_EXPIRED', message: 'Code expired' }, HttpStatus.BAD_REQUEST)
-const mismatch = () =>
-  new HttpException(
-    {
-      code: 'VALIDATION_FAILED',
-      message: 'Wrong code',
-      details: [{ path: 'code', code: 'mismatch', message: 'Wrong code' }],
-    },
-    HttpStatus.BAD_REQUEST,
-  )
+const mismatch = () => invalid('code', 'mismatch', 'Wrong code')
 
 /**
  * FR-1005 (M2-L8b): caregiver sign-in by SMS code. A code exists for every number asked, with or without an account

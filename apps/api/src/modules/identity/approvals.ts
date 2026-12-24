@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto'
 import type { StaffApprovalList, StaffList, StaffRequestResult } from '@liver-care/contracts'
 import { staffTeamsApprovedEvent } from '@liver-care/contracts/events'
 import type { Me } from '@liver-care/core'
-import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { and, asc, eq } from 'drizzle-orm'
+import { invalid, notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { DB, type Db } from '../../platform/db'
@@ -17,12 +18,8 @@ import { TokenService } from './tokens'
 type Kind = StaffApprovalList['data'][number]['kind']
 type Role = StaffApprovalList['data'][number]['target']['role']
 
-const notFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'Not found' })
 const denied = (message: string) => new ForbiddenException({ code: 'SCOPE_DENIED', message })
 const conflict = (message: string) => new HttpException({ code: 'INVALID_TRANSITION', message }, HttpStatus.CONFLICT)
-const invalid = (path: string, code: string, message: string) =>
-  new HttpException({ code: 'VALIDATION_FAILED', message, details: [{ path, code, message }] }, HttpStatus.BAD_REQUEST)
-
 /**
  * FR-901 two-person rule (M2-L14 invites, M2-L15a teams and MFA reset): an admin files a request, a head
  * (`staff:approve`) decides. Nobody decides their own request or a request about themselves, and nobody asks for
