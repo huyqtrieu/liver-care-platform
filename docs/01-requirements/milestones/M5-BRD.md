@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.1 |
+| Phiên bản | 1.2 |
 | Ngày | 2026-12-24 |
 | Nguồn | [BRD](../BRD.md) 2.11 mục 13.2, [SRS](../SRS.md) 2.15 (3.2.2, 3.2.12, 3.2.19 FR-1702, 4, 4.1e, 6.4, 6.7, 6.8), [MOSCOW-PROPOSAL](../MOSCOW-PROPOSAL.md) (đề xuất, chờ OQ-076), [ARCHITECTURE](../../02-architecture/ARCHITECTURE.md) 1.38 (ADR-012, ADR-013, ADR-017), [HAZARD-LOG](../../04-quality/HAZARD-LOG.md) 1.60, [PROTOTYPE-GAPS](../../04-quality/PROTOTYPE-GAPS.md) 1.35, [OPEN-QUESTIONS](../../decisions/OPEN-QUESTIONS.md) 1.24, `tasks/plan.md` mục M5, `spec/capability-map-m5.md` bản 2 (chủ dự án duyệt 2026-12-24) |
 | Phụ thuộc milestone | M2 (phiên, quyền, liên kết), M3 (sự kiện `lab.approved.v1`, `document.scanned.v1`), M4 (lịch hẹn, `appointment.statusChanged.v1`): đều đã có ở `main` (`3eb2412`) |
@@ -14,6 +14,7 @@
 |---|---|---|---|
 | 1.0 | 2026-12-24 | Nhóm phân tích nghiệp vụ | Tạo mới từ capability map M5 bản 2. Phạm vi theo BRD 13.2 cộng lát cắt triage server (FR-201…FR-206, một phần FR-209) theo quyết định chủ dự án 2026-12-24. Task L1…L20; L15…L19 chỉ merge sau khi khoa đánh giá HZ-48…HZ-53. |
 | 1.1 | 2026-12-24 | Nhóm phân tích nghiệp vụ | Sửa sau review chéo 5 vai (BA, an toàn lâm sàng, kiến trúc, bảo mật, QA). Chính: chống gửi trùng không còn nuốt báo cáo đã sửa hoặc của trẻ khác (D-06); app gửi vào đúng hồ sơ thật (L10a); bỏ câu "khoa đã nhận" khi chưa ai xem; bảng quyền từng endpoint; báo cáo chưa phân loại không leo thang được nói rõ (D-19, HZ-70); khóa tự động không xóa push token (D-27); hạn leo thang không dồn (D-10); SMS luôn tới nhóm điều trị; cờ mở đường báo cáo thật (D-33). Tách L6, L7, L8, L9, L10, L16, L17: tổng 27 task. Thêm G11, OQ-102…OQ-105, HZ-70, HZ-71, GAP-39. |
+| 1.2 | 2026-12-24 | Nhóm phát triển | Khi viết `spec/SPEC-m5-alerts.md`: chi tiết cảnh báo và `summary` cần dữ liệu của `triage`, mà `alerts` không được gọi ngược `triage`, nên hai endpoint này do `triage` phục vụ và chuyển từ L3 sang L7a. Đường dẫn, contract, quyền không đổi. |
 
 ## Thuật ngữ
 
@@ -230,7 +231,7 @@ Chủ dự án duyệt cả bảng một lần, chỉ sửa dòng không đồng
 | `GET /v1/patients/:id/symptoms` | `record:read` | Lịch sử báo cáo, gồm `noSymptoms` (FR-204). Caregiver có liên kết `active` xem được |
 | `GET /v1/symptom-reports` | `symptom:review` | Hàng chờ |
 | `POST /v1/symptom-reports/:id/review` | `symptom:review` | Kèm kết quả (D-14) |
-| `GET /v1/alerts`, `GET /v1/alerts/summary` | `alert:ack` | Mở danh sách ghi audit; lần polling không ghi (đề xuất, chờ CNTT BV) |
+| `GET /v1/alerts`, `GET /v1/alerts/summary` | `alert:ack` | `summary` và chi tiết do `triage` phục vụ (cần nội dung báo cáo). Mở danh sách ghi audit; lần polling không ghi (đề xuất, chờ CNTT BV) |
 | `GET /v1/alerts/:id` | `alert:ack` | Mỗi lần mở ghi audit |
 | `POST /v1/alerts/:id/ack` | `alert:ack` | Qua break-glass vẫn được theo SRS 6.7; có nên cho không: OQ-105 |
 
@@ -263,7 +264,7 @@ Quy ước chung cho mọi task:
 
 ### L3: Module `alerts`: bảng, tạo, đọc, ack, đóng
 - FR: đóng góp FR-1207; GAP-01
-- Tiêu chí chấp nhận: Given `alerts.raise(tx, …)`, Then thêm một `DangerAlert` (có cột `version`) và sự kiện `alert.raised.v1` trong giao dịch của người gọi; unique theo `reportId`; rollback thì không còn cảnh báo lẫn sự kiện. `alerts.resolve(tx, …)` chỉ nhận cảnh báo `acknowledged`. Ack ghi người và giờ DB, audit; hai người ack cùng lúc thì chỉ người đầu được ghi. Danh sách, `summary`, chi tiết theo D-03, D-17.
+- Tiêu chí chấp nhận: Given `alerts.raise(tx, …)`, Then thêm một `DangerAlert` (có cột `version`) và sự kiện `alert.raised.v1` trong giao dịch của người gọi; unique theo `reportId`; rollback thì không còn cảnh báo lẫn sự kiện. `alerts.resolve(tx, …)` chỉ nhận cảnh báo `acknowledged`. Ack ghi người và giờ DB, audit; hai người ack cùng lúc thì chỉ người đầu được ghi. Danh sách theo D-03; facade cho phần cảnh báo của chi tiết và `summary`.
 - Phụ thuộc: L1, L2
 - Vùng: api
 
@@ -292,8 +293,8 @@ Quy ước chung cho mọi task:
 - Vùng: api
 
 ### L7a: Hàng chờ, bộ đếm và lịch sử báo cáo
-- FR: đóng góp FR-204, FR-205
-- Tiêu chí chấp nhận: Given báo cáo chưa xử lý trong phạm vi, Then hàng chờ xếp `danger`, "chưa phân loại", `caution`, `stable`, trong mỗi mức theo D-22; `noSymptoms` không vào hàng chờ và bộ đếm nhưng có trong lịch sử của hồ sơ; bộ đếm đọc thẳng từ bảng và khớp danh sách; báo cáo ổn định gửi sau không hạ mức của người bệnh.
+- FR: đóng góp FR-204, FR-205, FR-1207
+- Tiêu chí chấp nhận: Given báo cáo chưa xử lý trong phạm vi, Then `GET /v1/alerts/:id` (D-17) và `GET /v1/alerts/summary` ghép dữ liệu `triage` với facade `alerts`; hàng chờ xếp `danger`, "chưa phân loại", `caution`, `stable`, trong mỗi mức theo D-22; `noSymptoms` không vào hàng chờ và bộ đếm nhưng có trong lịch sử của hồ sơ; bộ đếm đọc thẳng từ bảng và khớp danh sách; báo cáo ổn định gửi sau không hạ mức của người bệnh.
 - Phụ thuộc: L6b
 - Vùng: api
 
