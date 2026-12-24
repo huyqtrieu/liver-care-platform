@@ -176,7 +176,11 @@ test('seed is idempotent, synthetic, covers every role and status, and encrypts 
     assert.ok(!s.totp_secret_enc.includes(secret))
   }
   assert.ok(staff.every((s) => /^0900\d{6}$/.test(crypto.decrypt(s.phone_enc, `staff_users.phone_enc:${s.id}`))))
-  assert.equal((await q("SELECT count(*)::int AS n FROM access_grants WHERE kind <> 'breakGlass'"))[0].n, 0)
+  // Other files leave `onCall` grants in the shared database: count only those of the seeded staff (OQ-033).
+  const onCall = await q(
+    "SELECT id FROM access_grants WHERE kind <> 'breakGlass' AND staff_id::text LIKE '00000000-0000-4000-8000-%'",
+  )
+  assert.equal(onCall.length, 0)
 
   // M4-L5: every SRS 4.1a status in both modes, once each.
   const appts = await q(
