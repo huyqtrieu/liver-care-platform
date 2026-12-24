@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "pnpm --filter @liver-care/core --filter @liver-care/contracts build && nest build && vitest run --dir test --exclude \"int/**\"",
     "test:int": "pnpm --filter @liver-care/core --filter @liver-care/contracts build && nest build && vitest run -c vitest.int.config.mjs",
+    "test:int:memory": "nest build && KEY_STORE_BACKEND=memory vitest run -c vitest.int.config.mjs lockout caregiver-otp auth-mfa reauth staff-invite labs-upload labs-extract-route",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "nest build && node dist/db/seed.js",

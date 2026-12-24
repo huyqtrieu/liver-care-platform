@@ -17,7 +17,7 @@ let url
 let db
 let sms
 let crypto
-let redis
+let store
 let clock
 let base
 
@@ -73,14 +73,14 @@ beforeAll(async () => {
   const { DB } = require('../../dist/platform/db.js')
   const { SMS_SENDER } = require('../../dist/platform/sms.js')
   const { FIELD_CRYPTO } = require('../../dist/platform/crypto.js')
-  const { REDIS } = require('../../dist/platform/redis.js')
+  const { KEY_STORE } = require('../../dist/platform/key-store.js')
   app = configureApp(await NestFactory.create(AppModule, { logger: false }))
   await app.listen(0, '127.0.0.1')
   url = await app.getUrl()
   db = app.get(DB)
   sms = app.get(SMS_SENDER)
   crypto = app.get(FIELD_CRYPTO)
-  redis = app.get(REDIS)
+  store = app.get(KEY_STORE)
 })
 afterEach(() => {
   clock.now = () => new Date()
@@ -105,7 +105,7 @@ test('send: same answer with and without an account; SMS only to an account; the
   const code = codeSentTo(known)
   assert.match(code, /^\d{6}$/)
   assert.equal(codeSentTo(unknown), undefined)
-  const stored = await redis.hgetall(`auth:otp:${crypto.phoneHmac(known)}`)
+  const stored = JSON.parse(await store.get(`auth:otp-code:${crypto.phoneHmac(known)}`))
   assert.ok(stored.hash && !stored.hash.includes(code))
 })
 
@@ -187,6 +187,24 @@ test('4 wrong answers then the right one → 200; 5 wrong answers void the code 
   )
   assert.equal(failed[0].n, 5)
 })
+
+// The race shows only in some rounds, hence many of them.
+test('parallel wrong answers: a code is never compared more than 5 times', async () => {
+  for (let round = 0; round < 40; round++) {
+    const p = phone()
+    const id = await account(p)
+    fresh()
+    await send(p)
+    const code = codeSentTo(p)
+    await Promise.all(Array.from({ length: 30 }, () => verify(p, wrong(code))))
+    const [{ n }] = await q(
+      "SELECT count(*)::int AS n FROM audit_events WHERE action = 'auth.otpFailed' AND actor_id = $1",
+      [id],
+    )
+    assert.equal(n, 5, `round ${round}`)
+    assert.equal(envelope(await verify(p, code)).code, 'OTP_EXPIRED')
+  }
+}, 30_000)
 
 test('an unknown number never gets past verify: wrong → mismatch, no code ever sent', async () => {
   fresh()

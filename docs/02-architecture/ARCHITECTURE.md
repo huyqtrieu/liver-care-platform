@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.41 |
+| Phiên bản | 1.42 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -67,6 +67,7 @@
 | 1.39 | 2026-12-24 | Nhóm phát triển | M5-L6a: ADR-017 mục 7 thêm bảng `symptom_reviews` của module `triage`. |
 | 1.40 | 2026-12-24 | Nhóm phát triển | M5-L11: ADR-017 mục 7 thêm bảng `worker_heartbeats` của hạ tầng `platform`. |
 | 1.41 | 2026-12-24 | Nhóm kiến trúc | **ADR-019 mới**: dịch vụ ngoài đi qua port, không có nhà cung cấp mặc định; thay ADR-005 (quyết định chủ dự án 2026-12-24). ADR-018 ghi chú xem lại khi chọn nhà cung cấp video. Kiểm tra tự động `scripts/check-vendors.mjs` trong `pnpm lint`. |
+| 1.42 | 2026-12-24 | Nhóm kiến trúc | ADR-019: cập nhật hiện trạng OCR, lưu trữ, Redis/hàng đợi sau khi `identity` và `labs` chuyển sang port `KeyStore`; mẫu quét có thêm `redis`. ADR-015: adapter OCR chọn bằng `OCR_PROVIDER`. |
 
 ### 0.2 Quy ước ID
 
@@ -636,6 +637,7 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
   - Ngôn ngữ: TypeScript (Node, cùng toolchain monorepo).
 - **Phương án khác:** module trong tiến trình worker (đơn giản hơn nhưng trộn quy tắc mạng tới BV vào worker); gọi trực tiếp từ web (vi phạm ARC-02).
 - **Hệ quả:** thêm một container + quy tắc mạng riêng; hợp đồng API/SLA phụ thuộc CNTT BV (OQ-009, OQ-023); VPN sự cố → AI tạm ngừng, nhập tay; dev/CI chạy được bằng `MockOcrAdapter` khi chưa có hợp đồng API OCR.
+- **Chọn adapter (2026-12-24, ADR-019):** biến `OCR_PROVIDER` của `ai-extractor`. Không đặt: `/health` báo tắt và `/extract` trả 503, khoa nhập tay (FR-408). `mock` không khởi động được khi `NODE_ENV=production`, vì mock trả số xét nghiệm giả. Có spec thì thêm một adapter và một giá trị, `apps/api` không đổi.
 - **Trạng thái:** Chốt 2026-12-22 (vị trí/pattern); hợp đồng API OCR còn mở (OQ-009/OQ-023).
 - **Kết luận spike S1 (M1-L14/L16b, 2026-12-23): chờ spec.** CNTT BV chưa cấp spec API OCR nên không có `BvOcrAdapter`; M1 có `apps/ai-extractor` (port `OcrProvider`, `MockOcrAdapter` với phiếu tổng hợp, không gọi mạng, không ngưỡng độ tin cậy) và `extractionResultSchema` trong `@liver-care/contracts` (giá trị + đơn vị như trên phiếu + `sourceText` + độ tin cậy; thiếu → `null`; không trường chẩn đoán). Phần đầu ra FR-402 còn lại (`findings`, `identity`, `sheetDate`, `quality`, dải tham chiếu/cờ) và spike với server OCR thật đề xuất dời M3 — chờ CNTT BV. Giao thức gọi: đề xuất HTTP nội bộ (OQ-008).
 
@@ -767,9 +769,9 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
   | Push | Kết quả từng tin; báo thiết bị không còn dùng; báo nên thử lại. Tùy chọn: biên nhận đã giao, adapter tự cho biết khi nào hỏi lại | Port `PushSender` nằm ở M5 nhóm B, chưa merge |
   | SMS | Gửi văn bản tới một số | Port `SmsSender` |
   | Zalo ZNS | Gửi theo mẫu đã duyệt kèm tham số — cần xác nhận với nhà cung cấp (OQ-006) | Chưa có |
-  | OCR | Theo ADR-015 | Port `OcrProvider`; chưa chọn adapter được bằng cấu hình |
-  | Lưu trữ | Presigned POST có giới hạn dung lượng, GET ngắn hạn, đọc, xóa (NFR-064) | Port `Storage` |
-  | Redis, hàng đợi | Chỉ những thao tác nghiệp vụ đang dùng | Hàng đợi đã gói ở `platform/`; Redis còn lộ kiểu ra module |
+  | OCR | Theo ADR-015 | Port `OcrProvider`, adapter chọn bằng `OCR_PROVIDER`. Mới có `mock` (dữ liệu tổng hợp), bị từ chối ở production; không đặt thì đọc AI trả 503 |
+  | Lưu trữ | Presigned POST có giới hạn dung lượng, GET ngắn hạn, đọc, xóa (NFR-064) | Port `Storage`; luật tải lên có test chạy với kho giả trong bộ nhớ |
+  | Redis, hàng đợi | Chỉ những thao tác nghiệp vụ đang dùng | Hàng đợi gói ở `platform/`, chạy trên Valkey hoặc PostgreSQL. Bộ đếm, mã dùng một lần và cửa sổ trượt qua port `KeyStore`; bản trong bộ nhớ chỉ dùng cho test, bị từ chối ở production |
 
 - **Phương án khác:** giữ LiveKit làm mặc định và chỉ tách code (không chọn: nhà cung cấp chưa chốt); chấp nhận dịch vụ video thuê có máy chủ trong nước (không chọn: chủ dự án yêu cầu self-host).
 - **Hệ quả:** đổi nhà cung cấp video hoặc push vẫn phải phát hành lại app mobile vì SDK nằm trong app; V1 chưa có nền tảng video chính thức; Jitsi đã bị loại ở TECH-STACK 6.3 vì xung đột phiên bản React Native nên số ứng viên self-host ít, cần khảo sát trước khi chốt port video.

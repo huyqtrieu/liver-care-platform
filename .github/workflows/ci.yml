@@ -54,6 +54,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: docker compose up -d --wait postgres valkey minio
       - run: pnpm --filter @liver-care/api test:int
+      # ADR-019: sign-in, lockout and upload rules also pass on the in-memory key store.
+      - run: pnpm --filter @liver-care/api test:int:memory
       - if: always()
         run: docker compose down -v
 

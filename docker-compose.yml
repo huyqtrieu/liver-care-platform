@@ -164,6 +164,9 @@ services:
     image: liver-care/ai-extractor
     profiles: [app]
     environment:
+      # The image sets production, which refuses the mock.
+      NODE_ENV: development
+      OCR_PROVIDER: mock
       PORT: 3300
       AI_EXTRACTOR_TOKEN: dev-only-ai-extractor-token-not-for-production
       AI_EXTRACTOR_ENABLED: ${AI_EXTRACTOR_ENABLED:-true}

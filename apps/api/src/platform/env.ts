@@ -41,6 +41,8 @@ const envSchema = z
     REDIS_URL: z
       .url({ protocol: /^rediss?$/ })
       .refine((v) => new URL(v).password !== '', 'must include a password (Valkey AUTH)'),
+    // Where counters and one-time codes live (ADR-019). `memory` is per process: tests and local runs only.
+    KEY_STORE_BACKEND: z.enum(['valkey', 'memory']).default('valkey'),
     JWT_ACCESS_SECRET: secret,
     // AES-256-GCM field key (NFR-016): base64 of exactly 32 bytes.
     AES_KEY_CURRENT: key32,
@@ -158,6 +160,10 @@ const envSchema = z
   .refine((e) => e.NODE_ENV !== 'production' || e.REDIS_URL.startsWith('rediss://'), {
     path: ['REDIS_URL'],
     message: 'must use rediss:// (TLS) in production',
+  })
+  .refine((e) => e.NODE_ENV !== 'production' || e.KEY_STORE_BACKEND !== 'memory', {
+    path: ['KEY_STORE_BACKEND'],
+    message: 'must not be memory in production (counters are per process)',
   })
   .refine((e) => e.SMS_PROVIDER !== 'http' || e.SMS_HTTP_URL !== undefined, {
     path: ['SMS_HTTP_URL'],

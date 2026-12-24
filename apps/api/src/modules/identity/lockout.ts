@@ -1,13 +1,12 @@
 import { authPolicy, type Me } from '@liver-care/core'
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common'
 import { eq, sql } from 'drizzle-orm'
-import type Redis from 'ioredis'
 import { notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
-import { REDIS } from '../../platform/redis'
+import { KEY_STORE, type KeyStore } from '../../platform/key-store'
 import { staffUsers } from './schema'
 import { TokenService } from './tokens'
 
@@ -26,7 +25,7 @@ export const isLocked = (s: LockState, now: Date): boolean =>
   s.lockNeedsAdmin || (s.lockedUntil !== null && s.lockedUntil > now)
 
 /**
- * FR-1003 lockout (M2-L2). Counters live in Valkey (SRS: server-side, Redis); the lock itself is in `staff_users`, so
+ * FR-1003 lockout (M2-L2). Counters live in the key store (SRS: server-side); the lock itself is in `staff_users`, so
  * losing Valkey forgets failures, never a lock. An automatic lock leaves `status` alone: with LOCKOUT_SESSIONS=revoke
  * (SRS FR-1008 default) it ends the open sessions here; with `keep` they go on and only new sign-ins wait (HZ-53).
  */
@@ -34,7 +33,7 @@ export const isLocked = (s: LockState, now: Date): boolean =>
 export class LockoutService {
   constructor(
     @Inject(DB) private readonly db: Db,
-    @Inject(REDIS) private readonly redis: Redis,
+    @Inject(KEY_STORE) private readonly store: KeyStore,
     @Inject(AUDIT) private readonly audit: Audit,
     @Inject(ENV) private readonly env: Env,
     private readonly tokens: TokenService,
@@ -45,22 +44,13 @@ export class LockoutService {
    * in 24 h is hard. A burst of parallel failures locks once: one caller wins a short Valkey mutex and re-reads the row.
    */
   async recordFailure(staffId: string, now: Date, kind: FailureKind = 'password'): Promise<void> {
-    const key = failuresKey(staffId, kind)
-    const [[, failures]] = (await this.redis
-      .multi()
-      .incr(key)
-      .expire(key, DAY_MS / 1000)
-      .exec()) as [[null, number]]
+    const failures = await this.store.increment(failuresKey(staffId, kind), DAY_MS)
     if (failures < authPolicy.failLock) return
-    if (!(await this.redis.set(lockingKey(staffId), '1', 'PX', 10_000, 'NX'))) return
+    if (!(await this.store.setIfAbsent(lockingKey(staffId), '1', 10_000))) return
     try {
       const at = now.getTime()
-      const [, [, before]] = (await this.redis
-        .multi()
-        .zremrangebyscore(autoLocksKey(staffId), '-inf', at - DAY_MS)
-        .zcard(autoLocksKey(staffId))
-        .exec()) as [unknown, [null, number]]
-      const hard = before + 1 >= authPolicy.hardLockPer24h
+      const before = await this.store.timesSince(autoLocksKey(staffId), at - DAY_MS)
+      const hard = before.length + 1 >= authPolicy.hardLockPer24h
       const locked = await this.db.transaction(async (tx) => {
         const [row] = await tx
           .select({ lockedUntil: staffUsers.lockedUntil, lockNeedsAdmin: staffUsers.lockNeedsAdmin })
@@ -89,17 +79,17 @@ export class LockoutService {
         return true
       })
       // Valkey follows the committed lock, so a failed DB write never leaves a phantom entry in the 24 h history.
-      const after = this.redis.multi().del(failuresKey(staffId, 'password'), failuresKey(staffId, 'totp'))
-      if (locked) after.zadd(autoLocksKey(staffId), at, String(at)).expire(autoLocksKey(staffId), DAY_MS / 1000)
-      await after.exec()
+      // History first: if the second step is lost, the account locks sooner, never later.
+      if (locked) await this.store.addTime(autoLocksKey(staffId), at, at - DAY_MS, DAY_MS)
+      await this.store.remove(failuresKey(staffId, 'password'), failuresKey(staffId, 'totp'))
     } finally {
-      await this.redis.del(lockingKey(staffId))
+      await this.store.remove(lockingKey(staffId))
     }
   }
 
   /** A correct password (or code) ends the run of consecutive failures of that kind. */
   async reset(staffId: string, ...kinds: FailureKind[]): Promise<void> {
-    await this.redis.del(...kinds.map((kind) => failuresKey(staffId, kind)))
+    await this.store.remove(...kinds.map((kind) => failuresKey(staffId, kind)))
   }
 
   /** Admin unlock (FR-1003): clears the automatic and hard lock and the 24 h history, audited with the reason. */
@@ -123,6 +113,6 @@ export class LockoutService {
         reason,
       })
     })
-    await this.redis.del(failuresKey(staffId, 'password'), failuresKey(staffId, 'totp'), autoLocksKey(staffId))
+    await this.store.remove(failuresKey(staffId, 'password'), failuresKey(staffId, 'totp'), autoLocksKey(staffId))
   }
 }
