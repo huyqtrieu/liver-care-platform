@@ -7,7 +7,7 @@ export function Skeleton(props: YStackProps) {
   return (
     <YStack
       backgroundColor="$skeleton"
-      borderRadius={6}
+      borderRadius={4}
       height={14}
       opacity={on ? 0.55 : 1}
       transition="slow"

@@ -79,11 +79,6 @@ export default function Nutrition() {
       <ScreenHeader
         back="Hồ sơ"
         title={p && isChild(p) ? 'Cân nặng, chiều cao và dinh dưỡng' : 'Cân nặng và dinh dưỡng'}
-        description={
-          p && isChild(p)
-            ? 'Ghi mỗi lần cân để khoa theo dõi tăng trưởng'
-            : 'Ghi mỗi lần cân để khoa theo dõi dinh dưỡng và tình trạng phù, báng'
-        }
       />
       {opt.error && <Notice text={`${opt.error} Lần cân vừa nhập chưa được lưu.`} onClose={opt.clearError} />}
 
@@ -91,7 +86,7 @@ export default function Nutrition() {
         <YStack gap={10}>
           <Skeleton width={120} height={12} />
           <Skeleton width={140} height={44} />
-          <Skeleton height={170} borderRadius={22} />
+          <Skeleton height={170} borderRadius={16} />
         </YStack>
       ) : (
         <>

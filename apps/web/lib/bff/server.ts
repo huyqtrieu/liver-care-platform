@@ -57,8 +57,11 @@ export async function callApi(path: string, { method = 'GET', body, token, from 
   return { status: res.status, body: parsed }
 }
 
+// no-store: replies carry health data and video tokens (M4-L10), never kept by the browser or a proxy.
 export const reply = ({ status, body }: ApiReply) =>
-  status === 204 || body === null ? new Response(null, { status }) : Response.json(body, { status })
+  status === 204 || body === null
+    ? new Response(null, { status })
+    : Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
 
 export const failure = (status: number, code: ErrorCode, message: string, reason?: string) =>
   Response.json(

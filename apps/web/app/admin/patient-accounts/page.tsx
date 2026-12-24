@@ -115,13 +115,19 @@ function PatientAccounts() {
       key: 'status',
       label: 'Trạng thái',
       width: 110,
-      render: (u) => <Pill tint={u.status === 'locked' ? 'danger' : 'neutral'}>{statusLabel[u.status]}</Pill>,
+      // Only exceptions get a pill; a working account reads as quiet text.
+      render: (u) =>
+        u.status === 'active' ? (
+          <Caption>{statusLabel.active}</Caption>
+        ) : (
+          <Pill tint={u.status === 'locked' ? 'danger' : 'neutral'}>{statusLabel[u.status]}</Pill>
+        ),
     },
   ]
 
   return (
     <Shell>
-      <PageHead title="Tài khoản người bệnh" description="Tài khoản ứng dụng của người bệnh và người nhà" />
+      <PageHead title="Tài khoản người bệnh" />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48} gap={14} maxWidth={1280}>
         <XStack gap={12} flexWrap="wrap" alignItems="center">
           <TabBar

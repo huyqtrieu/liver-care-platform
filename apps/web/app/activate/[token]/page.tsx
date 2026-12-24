@@ -188,7 +188,7 @@ export default function ActivatePage() {
               borderWidth={2}
               borderStyle="dashed"
               borderColor="$lineStrong"
-              borderRadius={14}
+              borderRadius={12}
               alignItems="center"
               justifyContent="center"
             >

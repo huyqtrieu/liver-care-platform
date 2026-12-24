@@ -22,11 +22,11 @@ export class PermissionGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const targets = [context.getHandler(), context.getClass()]
     if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, targets)) return true
-    const perm = this.reflector.getAllAndOverride<Perm>(REQUIRE_PERM_KEY, targets)
+    const perms = this.reflector.getAllAndOverride<Perm[]>(REQUIRE_PERM_KEY, targets)
     const me = context.switchToHttp().getRequest<{ user?: Me }>().user
-    if (perm && hasPerm(me, perm)) return true
+    if (perms?.some((perm) => hasPerm(me, perm))) return true
     // Only routes marked @Authenticated() and without @RequirePerm pass on a principal alone; anything else stays 403.
-    if (!perm && me && this.reflector.getAllAndOverride<boolean>(IS_AUTHENTICATED_KEY, targets)) return true
+    if (!perms && me && this.reflector.getAllAndOverride<boolean>(IS_AUTHENTICATED_KEY, targets)) return true
     await this.audit.record(this.db, {
       actor: me ? actorOf(me) : { kind: 'staff' },
       category: 'access',

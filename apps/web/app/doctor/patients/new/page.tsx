@@ -65,7 +65,7 @@ const why = (e: unknown) =>
 export default function NewPatientPage() {
   return (
     <Shell need="patient:create">
-      <PageHead title="Tạo hồ sơ người bệnh" description="Thông tin hành chính tối thiểu. Mã hồ sơ cấp cho gia đình." />
+      <PageHead title="Tạo hồ sơ người bệnh" />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48} gap={20} maxWidth={760}>
         {REAL_AUTH ? (
           <>

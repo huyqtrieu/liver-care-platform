@@ -1,4 +1,4 @@
-import { api, canJoin, contacts, fmt } from '@liver-care/core'
+import { type Appointment, api, appointmentTimeVn, canJoin, caregiverJoinButton, contacts, fmt } from '@liver-care/core'
 import {
   Avatar,
   Body,
@@ -27,6 +27,9 @@ import { useCallback, useState } from 'react'
 import { Linking } from 'react-native'
 import { Text, XStack, YStack } from 'tamagui'
 import { ApptRow } from '@/lib/ApptRow'
+import { serverClockOffset } from '@/lib/api/client'
+import { REAL_API } from '@/lib/api/mode'
+import { firstRecordAppointments } from '@/lib/caregiverAppointments'
 import { Page } from '@/lib/Page'
 import { useCan, usePid } from '@/lib/session'
 import { nextDose, useDoses } from '@/lib/useDoses'
@@ -70,7 +73,11 @@ const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/
 export default function Today() {
   const pid = usePid()
   const patient = useQuery(() => api.patient(pid), [pid])
-  const appts = useQuery(() => api.appointments(pid), [pid])
+  // M4-L9: signed in for real, appointments come from the API (Vietnam time, server-time join button).
+  const appts = useQuery(
+    (): Promise<Appointment[]> => (REAL_API ? firstRecordAppointments() : api.appointments(pid)),
+    [pid],
+  )
   // The tab stays mounted: a stool report or a confirmed visit must show when the family comes back to it.
   useFocusEffect(
     useCallback(() => {
@@ -92,7 +99,8 @@ export default function Today() {
     (a) => (a.status === 'daXacNhan' || a.status === 'choXacNhan') && new Date(a.at).getTime() > Date.now() - 3600_000,
   )
   // One primary per screen: a live video visit outranks the dose button.
-  const joinNow = !!upcoming && canJoin(upcoming)
+  const join = upcoming && REAL_API ? caregiverJoinButton(upcoming, serverClockOffset()) : undefined
+  const joinNow = !!upcoming && (join ? join.enabled : canJoin(upcoming))
   const paleTone = paleDays >= 2 ? '$danger' : '$caution'
   const guide = p
     ? articles.data?.find((a) => a.topic === 'dinhDuong' && a.audience === (isChild(p) ? 'tre' : 'nguoiLon'))
@@ -106,13 +114,16 @@ export default function Today() {
     )
     .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
   const summaryBits: string[] = []
-  if (todaysAppts.length === 1) summaryBits.push(`1 lịch hẹn lúc ${fmt.time(todaysAppts[0].at)}`)
+  if (todaysAppts.length === 1)
+    summaryBits.push(
+      `1 lịch hẹn lúc ${REAL_API ? appointmentTimeVn(todaysAppts[0].at).slice(0, 5) : fmt.time(todaysAppts[0].at)}`,
+    )
   else if (todaysAppts.length > 1) summaryBits.push(`${todaysAppts.length} lịch hẹn hôm nay`)
   if (doses.data?.doses.length && left > 0) summaryBits.push(`${left} liều thuốc`)
   const stool = (alert: boolean) =>
     p && (
       // shortcut: red from 2 pale days in 3, caution for 1; the department has not signed this threshold.
-      <Surface padding={18} gap={10} borderWidth={alert ? 1 : undefined} borderColor={alert ? paleTone : undefined}>
+      <Surface padding={16} gap={8} borderWidth={alert ? 1 : undefined} borderColor={alert ? paleTone : undefined}>
         {alert ? (
           <>
             <Body strong color={paleTone}>
@@ -167,7 +178,7 @@ export default function Today() {
       )
     const delta = p.growth[p.growth.length - 1].weightKg - p.growth[p.growth.length - 2].weightKg
     return (
-      <Surface padding={18} gap={10}>
+      <Surface padding={16} gap={8}>
         <Heading>Cân nặng gần đây</Heading>
         <TrendChart
           label="Cân nặng"
@@ -198,7 +209,7 @@ export default function Today() {
     <Page>
       {/* Header: whose record this is and today's date; no greeting. */}
       <XStack alignItems="center" gap={12}>
-        {p ? <Avatar name={p.name} size={52} /> : <Skeleton width={52} height={52} borderRadius={9999} />}
+        {p ? <Avatar name={p.name} size={44} /> : <Skeleton width={44} height={44} borderRadius={9999} />}
         <YStack flex={1}>
           <Text fontFamily="$body" fontSize="$5" lineHeight="$5" fontWeight="600" color="$ink" numberOfLines={1}>
             {p ? p.name : 'Đang tải'}
@@ -227,7 +238,7 @@ export default function Today() {
 
       {/* 1. Next dose: the one action that repeats every day. */}
       {doses.error && <Notice text={doses.error} onClose={doses.clearError} />}
-      <Surface padding={20} gap={12}>
+      <Surface padding={16} gap={12}>
         {doses.loading && !doses.data ? (
           <YStack gap={10}>
             <Skeleton width={120} height={14} />
@@ -299,7 +310,12 @@ export default function Today() {
       {/* 2. Next appointment, in the same row form as Lịch hẹn; a video visit can be joined from here. */}
       {upcoming && (
         <Surface overflow="hidden">
-          <ApptRow a={upcoming} first />
+          <ApptRow
+            a={upcoming}
+            first
+            vn={REAL_API ? { now: Date.now() + (serverClockOffset() ?? 0) } : undefined}
+            join={join}
+          />
         </Surface>
       )}
 
@@ -311,7 +327,7 @@ export default function Today() {
           weight(p)
         )
       ) : (
-        <Skeleton height={120} borderRadius={22} />
+        <Skeleton height={120} borderRadius={16} />
       )}
 
       {/* One approved care read from the library; it yields to an active warning. */}
@@ -357,7 +373,10 @@ export default function Today() {
               size="sm"
               alignSelf="flex-start"
               iconAfter={<Icon as={ChevronRight} size={16} color="$brand" />}
-              onPress={() => (setQ(''), router.push(hit.href))}
+              onPress={() => {
+                setQ('')
+                router.push(hit.href)
+              }}
             >
               Mở mục phù hợp
             </Btn>

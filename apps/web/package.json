@@ -9,10 +9,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@livekit/components-react": "^2.9.26",
     "@liver-care/contracts": "workspace:*",
     "@liver-care/core": "workspace:*",
     "@liver-care/ui": "workspace:*",
     "@tamagui/react-native-svg": "3.3.3",
+    "livekit-client": "^2.26.3",
     "lucide-react-native": "^1.92.0",
     "next": "16.5.1",
     "react": "19.3.0",

@@ -53,7 +53,7 @@ beforeAll(async () => {
   crypto = fieldCrypto(parseEnv(TEST_ENV))
   const moduleRef = await Test.createTestingModule({ imports: [AppModule], controllers: [LeakyController] }).compile()
   // The leaky route needs a permission like any other; head has record:read.
-  Reflect.defineMetadata('requirePerm', 'record:read', LeakyController.prototype.get)
+  Reflect.defineMetadata('requirePerm', ['record:read'], LeakyController.prototype.get)
   app = configureApp(moduleRef.createNestApplication({ logger: false }))
   await app.listen(0, '127.0.0.1')
   url = await app.getUrl()

@@ -9,14 +9,17 @@ export async function patientCodes(db: Pick<Db, 'select'>, ids: string[]): Promi
   return new Map(rows.map((r) => [r.id, r.code]))
 }
 
-/** Code, name and date of birth by patient id, for a caregiver's own record list (M2-L8a `GET /me/records`). */
+/**
+ * Code, name, date of birth and team by patient id, for a caregiver's own record list (M2-L8a `GET /me/records`) and
+ * appointments (M4-L5: the team feeds `can()`, so scope is decided without reading this module's table elsewhere).
+ */
 export async function patientCards(
   db: Pick<Db, 'select'>,
   ids: string[],
-): Promise<Map<string, { code: string; name: string; dob: string }>> {
+): Promise<Map<string, { code: string; name: string; dob: string; teamId: string }>> {
   if (!ids.length) return new Map()
   const rows = await db
-    .select({ id: patients.id, code: patients.code, name: patients.name, dob: patients.dob })
+    .select({ id: patients.id, code: patients.code, name: patients.name, dob: patients.dob, teamId: patients.teamId })
     .from(patients)
     .where(inArray(patients.id, ids))
   return new Map(rows.map(({ id, ...card }) => [id, card]))

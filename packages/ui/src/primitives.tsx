@@ -13,7 +13,7 @@ export const Surface = styled(YStack, {
   backgroundColor: '$surface',
   borderColor: '$line',
   borderWidth: 1,
-  borderRadius: 18,
+  borderRadius: 16,
   boxShadow: elevation.card,
 })
 
@@ -93,7 +93,7 @@ export const Divider = styled(Separator, { borderColor: '$line' })
 /** Resolve "$token" to a raw colour for non-Tamagui children (SVG icons, charts). */
 export function tokenColor(c: string): string {
   if (!c.startsWith('$')) return c
-  // Let SVG fills/strokes inherit the active theme on web; raw tokens bypass the Care theme.
+  // Let SVG fills/strokes inherit the active theme on web.
   if (isWeb) return `var(--c-color-${c.slice(1)})`
   const t = (getTokens().color as Record<string, { val: string } | undefined>)[c.slice(1)]
   return t?.val ?? c
@@ -250,8 +250,8 @@ const initials = (name: string) => {
 const avatarTints = ['#DCE8FD', '#FDE7D2', '#D9F2EC', '#FCE1EE', '#E2F1FB', '#EDE7DA']
 const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7)
 
-/** Initials avatar with an optional online dot. The name always sits beside it, so it is decorative. */
-export function Avatar({ name, size = 44, online }: { name: string; size?: number; online?: boolean }) {
+/** Initials avatar. The name always sits beside it, so it is decorative. */
+export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
   return (
     <YStack
       width={size}
@@ -262,10 +262,6 @@ export function Avatar({ name, size = 44, online }: { name: string; size?: numbe
       justifyContent="center"
       flexShrink={0}
       aria-hidden
-      position="relative"
-      borderWidth={2}
-      borderColor="$surface"
-      boxShadow={elevation.chip}
     >
       <Text
         fontFamily="$body"
@@ -276,19 +272,6 @@ export function Avatar({ name, size = 44, online }: { name: string; size?: numbe
       >
         {initials(name)}
       </Text>
-      {online ? (
-        <YStack
-          position="absolute"
-          top={0}
-          right={0}
-          width={Math.max(10, size * 0.24)}
-          height={Math.max(10, size * 0.24)}
-          borderRadius={9999}
-          backgroundColor="$online"
-          borderWidth={2}
-          borderColor="$surface"
-        />
-      ) : null}
     </YStack>
   )
 }
@@ -302,8 +285,9 @@ export function Pill({ tint = 'neutral', children, icon }: { tint?: Tint; childr
       paddingHorizontal={10}
       paddingVertical={3}
       alignItems="center"
-      gap={5}
-      alignSelf="flex-start"
+      gap={4}
+      // Hugs its text without leaving the row's vertical centring; native has no fit-content.
+      {...(isWeb ? { width: 'fit-content' as never } : { alignSelf: 'flex-start' })}
     >
       {icon && <Icon as={icon} size={13} color={tintFg[tint]} strokeWidth={2.25} />}
       <Text fontFamily="$body" fontSize={13} lineHeight="16px" fontWeight="600" color={tintFg[tint]}>
@@ -313,19 +297,18 @@ export function Pill({ tint = 'neutral', children, icon }: { tint?: Tint; childr
   )
 }
 
-/** KPI card, compact: icon chip, then the number with its label beside it. */
+/** KPI card: the number, with its label and one line of context beside it. */
 export function StatCard({
   label,
   value,
-  icon,
-  tint = 'brand',
+  tone,
   hint,
   onPress,
 }: {
   label: string
   value?: ReactNode
-  icon: LucideIcon
-  tint?: Tint
+  /** Colours the number, and only while it is above zero: "0 báo cáo nguy hiểm" is good news. */
+  tone?: 'danger' | 'caution'
   hint?: string
   onPress?: () => void
 }) {
@@ -335,44 +318,41 @@ export function StatCard({
         tabIndex: 0,
         onPress,
         cursor: 'pointer',
-        boxShadow: { default: elevation.card, hover: elevation.raised },
-        y: { default: 0, hover: -2 },
-        transition: 'quick',
+        backgroundColor: { default: '$surface', hover: '$surfaceMuted' },
+        outlineColor: { 'focus-visible': '$brand' },
+        outlineWidth: { 'focus-visible': 2 },
+        outlineStyle: { 'focus-visible': 'solid' },
       } as const)
     : {}
-  // Red only when there is something to act on: "0 báo cáo nguy hiểm" is good news.
-  const alarm = tint === 'danger' && typeof value === 'number' && value > 0
+  const alarm = tone && typeof value === 'number' && value > 0
   return (
     <Surface
       flex={1}
-      minWidth={170}
+      minWidth={168}
       paddingVertical={12}
-      paddingHorizontal={14}
+      paddingHorizontal={16}
       gap={12}
       flexDirection="row"
-      alignItems="flex-start"
+      alignItems="center"
       {...interactive}
     >
-      <IconBadge icon={icon} tint={alarm ? 'danger' : tint === 'danger' ? 'neutral' : tint} size={40} />
       {value === undefined ? (
-        <YStack gap={6} flex={1} aria-busy>
-          <Skeleton width={40} height={22} />
-          <Skeleton width="70%" height={10} />
+        <YStack gap={8} flex={1} aria-busy>
+          <Skeleton width={40} height={20} />
+          <Skeleton width="70%" height={12} />
         </YStack>
       ) : (
-        <YStack flex={1} minWidth={0}>
-          <Num scale="large" fontSize="$6" lineHeight="$6" color={alarm ? '$danger' : '$ink'}>
+        <>
+          <Num scale="large" color={alarm ? `$${tone}` : '$ink'}>
             {value}
           </Num>
-          <Caption numberOfLines={1} fontWeight="500">
-            {label}
-          </Caption>
-          {hint ? (
-            <Caption numberOfLines={1} color="$inkSubtle">
-              {hint}
-            </Caption>
-          ) : null}
-        </YStack>
+          <YStack flex={1} minWidth={0}>
+            <Body small fontWeight="500">
+              {label}
+            </Body>
+            {hint ? <Caption>{hint}</Caption> : null}
+          </YStack>
+        </>
       )}
     </Surface>
   )
@@ -492,20 +472,8 @@ export function Field({
   )
 }
 
-/** Section header: icon badge, heading, optional count and action. */
-export function SectionHead({
-  title,
-  icon,
-  tint = 'brand',
-  action,
-  count,
-}: {
-  title: string
-  icon?: LucideIcon
-  tint?: Tint
-  action?: ReactNode
-  count?: number
-}) {
+/** Section header: heading, optional count and action. */
+export function SectionHead({ title, action, count }: { title: string; action?: ReactNode; count?: number }) {
   return (
     // minHeight matches a small Btn, so heads with and without an action line up across columns.
     <XStack
@@ -513,10 +481,9 @@ export function SectionHead({
       justifyContent="space-between"
       gap={12}
       flexWrap="wrap"
-      minHeight={{ default: 32, touchable: 44 }}
+      minHeight={{ default: 32, touchable: action ? 44 : 24 }}
     >
-      <XStack alignItems="center" gap={10} flexShrink={1}>
-        {icon && <IconBadge icon={icon} tint={tint} size={30} />}
+      <XStack alignItems="center" gap={8} flexShrink={1}>
         <Heading>{title}</Heading>
         {count ? (
           <Num scale="small" color="$inkMuted" fontWeight="600">

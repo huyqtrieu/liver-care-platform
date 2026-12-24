@@ -31,7 +31,6 @@ import {
   useQuery,
 } from '@liver-care/ui'
 import * as WebBrowser from 'expo-web-browser'
-import { FileUp } from 'lucide-react-native'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { ApiError } from './api/client'
@@ -65,7 +64,7 @@ export function RealDocuments() {
 
   return (
     <YStack gap={12}>
-      <SectionHead title="Tài liệu trên hệ thống" icon={FileUp} tint="neutral" />
+      <SectionHead title="Tài liệu trên hệ thống" />
       <Surface padding={16} gap={12}>
         <Caption>Danh sách bên dưới còn là dữ liệu mẫu. Tài liệu thật của hồ sơ bạn chọn hiện ở đây.</Caption>
         {records.error && !records.data ? (
@@ -152,7 +151,7 @@ function RecordDocuments({ record }: { record: LinkedRecord }) {
       <YStack
         gap={2}
         padding={12}
-        borderRadius={14}
+        borderRadius={12}
         backgroundColor="$brandSoft"
         aria-label={`Hồ sơ đang chọn: ${record.name}, sinh ngày ${fmt.date(record.dob)}`}
       >
@@ -165,7 +164,7 @@ function RecordDocuments({ record }: { record: LinkedRecord }) {
 
       {denied && documentsDenied(denied) ? null : actions.canUpload ? (
         file ? (
-          <YStack gap={8} padding={12} borderRadius={14} borderWidth={1} borderColor="$line">
+          <YStack gap={8} padding={12} borderRadius={12} borderWidth={1} borderColor="$line">
             <Body small>
               Tải <Body strong>{file.name}</Body> ({docKindLabel[kind]}) lên hồ sơ của {record.name}, sinh ngày{' '}
               {fmt.date(record.dob)}?

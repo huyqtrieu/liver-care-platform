@@ -47,7 +47,7 @@ export default function Transplant() {
     return (
       <Page>
         <ScreenHeader back="Hồ sơ" title="Ghép gan" description="Đang tải tiến độ" />
-        <Skeleton height={280} borderRadius={22} />
+        <Skeleton height={280} borderRadius={16} />
       </Page>
     )
   }
@@ -99,7 +99,7 @@ export default function Transplant() {
 
   return (
     <Page>
-      <ScreenHeader back="Hồ sơ" title="Ghép gan" description="Tiến độ tư vấn, người hiến và hồ sơ còn thiếu" />
+      <ScreenHeader back="Hồ sơ" title="Ghép gan" />
       {opt.error && <Notice text={`${opt.error} Đăng ký tư vấn chưa được gửi.`} onClose={opt.clearError} />}
 
       {!p.transplant.length ? (

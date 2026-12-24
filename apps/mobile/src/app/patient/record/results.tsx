@@ -82,7 +82,7 @@ function DocRow({
 
       {/* The doctor's conclusion is what the family needs most, so it leads. */}
       {d.conclusion && (
-        <YStack gap={2} padding={10} borderRadius={10} backgroundColor="$surfaceMuted">
+        <YStack gap={2} padding={10} borderRadius={8} backgroundColor="$surfaceMuted">
           <Caption>{d.ai === 'rejected' ? 'Lý do' : `Hướng điều trị tiếp, ${d.reviewedBy ?? 'khoa'}`}</Caption>
           <Body small>{d.conclusion}</Body>
         </YStack>
@@ -170,7 +170,7 @@ export default function Results() {
       <YStack
         borderWidth={1}
         borderColor="$line"
-        borderRadius={22}
+        borderRadius={16}
         boxShadow={elevation.card}
         overflow="hidden"
         backgroundColor="$surface"

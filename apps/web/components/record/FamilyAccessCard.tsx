@@ -32,7 +32,6 @@ import {
   useMe,
   useQuery,
 } from '@liver-care/ui'
-import { Users } from 'lucide-react-native'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 
@@ -73,7 +72,7 @@ export function FamilyAccessCard({ patient }: { patient: Patient }) {
 
   return (
     <YStack gap={12}>
-      <SectionHead title="Người nhà và quyền truy cập" icon={Users} tint="sky" count={shown.length || undefined} />
+      <SectionHead title="Người nhà và quyền truy cập" count={shown.length || undefined} />
       <Surface overflow="hidden">
         {links.loading && !links.data ? (
           <SkeletonList rows={2} />
@@ -138,6 +137,7 @@ function LinkRow({
   onRevoked: () => void
 }) {
   const [reason, setReason] = useState('')
+  const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
 
@@ -169,22 +169,25 @@ function LinkRow({
         <Pill>{linkLevelLabel[l.level]}</Pill>
         {STATUS[l.status] && <Pill tint="caution">{STATUS[l.status]}</Pill>}
         {l.userLocked && <Pill tint="caution">Tài khoản tạm khóa</Pill>}
+        {manage && (
+          <Btn tone="quiet" size="sm" aria-expanded={open} onPress={() => setOpen(!open)}>
+            {open ? 'Đóng' : 'Thu hồi'}
+          </Btn>
+        )}
       </XStack>
-      {manage && (
-        <Disclosure label="Thu hồi">
-          <YStack gap={10} paddingTop={4}>
-            <TextField
-              label="Lý do thu hồi"
-              value={reason}
-              onChangeText={setReason}
-              placeholder="Ví dụ: người bệnh yêu cầu"
-            />
-            {error && <Notice text={error} onClose={() => setError(undefined)} />}
-            <Btn tone="secondary" size="sm" alignSelf="flex-start" disabled={!reason.trim() || busy} onPress={revoke}>
-              {busy ? 'Đang thu hồi…' : `Thu hồi quyền của ${l.userName}`}
-            </Btn>
-          </YStack>
-        </Disclosure>
+      {manage && open && (
+        <YStack gap={10} paddingTop={4}>
+          <TextField
+            label="Lý do thu hồi"
+            value={reason}
+            onChangeText={setReason}
+            placeholder="Ví dụ: người bệnh yêu cầu"
+          />
+          {error && <Notice text={error} onClose={() => setError(undefined)} />}
+          <Btn tone="secondary" size="sm" alignSelf="flex-start" disabled={!reason.trim() || busy} onPress={revoke}>
+            {busy ? 'Đang thu hồi…' : `Thu hồi quyền của ${l.userName}`}
+          </Btn>
+        </YStack>
       )}
     </YStack>
   )

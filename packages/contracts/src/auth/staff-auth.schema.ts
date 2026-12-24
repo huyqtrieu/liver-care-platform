@@ -44,9 +44,16 @@ export type RefreshBody = z.infer<typeof refreshBodySchema>
 
 /**
  * Why a 401 AUTH_REQUIRED happened, for clients that must react differently (FR-1002, FR-1009). Sent inside the
- * standard envelope (ADR-010) as `details: [{ path: 'reason', code: <reason>, message }]`.
+ * standard envelope (ADR-010) as `details: [{ path: 'reason', code: <reason>, message }]`. `webhookSignature`: the LiveKit
+ * webhook's signature is missing or wrong (M4-L7b, SRS deviation FR-1006 — C-20), not a session failure.
  */
-export const authFailureReasonSchema = z.enum(['accessExpired', 'idle', 'sessionMax', 'refreshReused'])
+export const authFailureReasonSchema = z.enum([
+  'accessExpired',
+  'idle',
+  'sessionMax',
+  'refreshReused',
+  'webhookSignature',
+])
 export type AuthFailureReason = z.infer<typeof authFailureReasonSchema>
 
 /** SRS 6.7 roles; same values as `Role` in @liver-care/core (the API checks both ways at type level). */

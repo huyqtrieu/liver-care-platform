@@ -213,28 +213,32 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
         aria-label="Điều hướng chính"
         width={{ default: '100%', lg: 228 }}
         backgroundColor="$surface"
-        borderRadius={{ default: 0, lg: 24 }}
+        borderRadius={{ default: 0, lg: 16 }}
         boxShadow={elevation.card}
-        paddingVertical={{ default: 10, lg: 18 }}
-        paddingHorizontal={10}
+        paddingVertical={{ default: 8, lg: 16 }}
+        paddingHorizontal={12}
         gap={{ default: 8, lg: 20 }}
         alignSelf="flex-start"
-        minHeight={{ default: 0, lg: 'calc(100vh - 24px)' } as never}
+        // Stays in view on long pages; scrolls on its own when the window is shorter than the menu.
+        position={{ default: 'relative', lg: 'sticky' } as never}
+        top={{ default: 0, lg: 12 }}
+        height={{ default: 'auto', lg: 'calc(100vh - 24px)' } as never}
+        {...({ overflowY: { default: 'visible', lg: 'auto' } } as object)}
       >
         <YStack paddingHorizontal={8}>
-          <AppLogo size={34} />
+          <AppLogo size={32} subtitle={null} />
         </YStack>
 
         <XStack
           flexDirection={{ default: 'row', lg: 'column' }}
           gap={{ default: 4, lg: 16 }}
           flexWrap="wrap"
-          flex={{ default: 0, lg: 1 }}
+          flex={{ default: 'none', lg: 1 }}
         >
           {groups.map((g) => (
-            <YStack key={g} gap={4} flexDirection={{ default: 'row', lg: 'column' }} flexWrap="wrap">
+            <YStack key={g} gap={2} maxWidth="100%" flexDirection={{ default: 'row', lg: 'column' }} flexWrap="wrap">
               <Caption
-                paddingHorizontal={12}
+                paddingHorizontal={8}
                 paddingBottom={4}
                 display={{ default: 'none', lg: 'flex' }}
                 fontWeight="600"
@@ -256,42 +260,40 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
                       aria-label={n.label}
                     >
                       <XStack
-                        paddingHorizontal={10}
-                        height={38}
-                        borderRadius={11}
+                        paddingHorizontal={8}
+                        height={36}
+                        borderRadius={8}
                         alignItems="center"
-                        gap={12}
-                        backgroundColor={on ? '$brand' : { default: 'transparent', hover: '$surfaceMuted' }}
+                        gap={8}
+                        backgroundColor={on ? '$brandSoft' : { default: 'transparent', hover: '$surfaceMuted' }}
                       >
-                        <Icon as={n.icon} size={17} color={on ? '$surface' : '$inkMuted'} />
+                        <Icon as={n.icon} color={on ? '$brand' : '$inkMuted'} />
                         <Text
                           flex={1}
                           fontFamily="$body"
                           fontSize="$2"
                           fontWeight={on ? '600' : '500'}
-                          color={on ? '$surface' : '$ink'}
+                          color={on ? '$brand' : '$ink'}
                           display={{ default: on ? 'flex' : 'none', md: 'flex' }}
                         >
                           {n.label}
                         </Text>
                         {count ? (
                           <YStack
-                            minWidth={22}
-                            height={22}
+                            minWidth={20}
+                            height={20}
                             paddingHorizontal={6}
                             borderRadius={9999}
                             alignItems="center"
                             justifyContent="center"
-                            backgroundColor={
-                              on ? 'rgba(255,255,255,0.22)' : n.count === 'danger' ? '$danger' : '$brandSoft'
-                            }
+                            backgroundColor={n.count === 'danger' ? '$danger' : on ? '$surface' : '$surfaceMuted'}
                           >
                             <Text
                               fontFamily="$body"
                               fontVariant={['tabular-nums']}
                               fontSize={11}
                               fontWeight="600"
-                              color={on || n.count === 'danger' ? '$surface' : '$brand'}
+                              color={n.count === 'danger' ? '$surface' : on ? '$brand' : '$inkMuted'}
                             >
                               {count}
                             </Text>
@@ -319,13 +321,13 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
             onPress={() => setMenu(!menu)}
             {...pressKeys(() => setMenu(!menu))}
             cursor="pointer"
-            gap={10}
+            gap={8}
             alignItems="center"
             padding={8}
-            borderRadius={14}
-            backgroundColor={{ default: '$surfaceMuted', hover: '$line' }}
+            borderRadius={8}
+            backgroundColor={{ default: 'transparent', hover: '$surfaceMuted' }}
           >
-            <Avatar name={me.name} size={32} online />
+            <Avatar name={me.name} size={32} />
             <YStack flex={1} minWidth={0}>
               <Text fontFamily="$body" fontSize="$2" fontWeight="600" color="$ink" numberOfLines={1}>
                 {me.name}
@@ -435,7 +437,7 @@ function TopBar({ danger, search, bell }: { danger?: number; search: boolean; be
                 left={0}
                 right={0}
                 backgroundColor="$surface"
-                borderRadius={18}
+                borderRadius={16}
                 boxShadow={elevation.raised}
                 padding={6}
                 role="list"
@@ -502,8 +504,8 @@ export function PageHead({
       paddingLeft={{ default: 12, md: 24 }}
       paddingRight={{ default: 12, md: 24, xl: inset }}
       paddingTop={12}
-      paddingBottom={14}
-      minHeight={{ default: 0, xl: 72 }}
+      paddingBottom={12}
+      minHeight={{ default: 0, xl: 64 }}
       gap={16}
       alignItems="center"
       justifyContent="space-between"

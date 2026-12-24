@@ -19,20 +19,23 @@ import {
   useMe,
   useQuery,
 } from '@liver-care/ui'
-import { CalendarClock, Pill, Video } from 'lucide-react-native'
+import { Video } from 'lucide-react-native'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
+import { REAL_AUTH } from '@/lib/mode'
 import { ApptWhen } from '../ApptWhen'
+import { RealFollowUp } from './RealFollowUp'
 
 export function TreatmentTab({ patient }: { patient: Patient }) {
   return (
     <XStack gap={16} flexDirection={{ default: 'column', lg: 'row' }} alignItems="flex-start">
-      <YStack flex={3} gap={12} width="100%">
+      <YStack flex={{ default: 'none', lg: 3 }} gap={12} width="100%">
         <Prescription patient={patient} />
       </YStack>
-      <YStack flex={2} gap={12} width="100%" minWidth={300}>
+      <YStack flex={{ default: 'none', lg: 2 }} gap={12} width="100%" minWidth={300}>
         <FollowUp patient={patient} />
+        {REAL_AUTH && <RealFollowUp />}
       </YStack>
     </XStack>
   )
@@ -68,8 +71,6 @@ function Prescription({ patient }: { patient: Patient }) {
     <>
       <SectionHead
         title="Đơn thuốc đang dùng"
-        icon={Pill}
-        tint="pink"
         action={
           canPrescribe && editing !== 'new' && !(q.data && active.length === 0) ? (
             <Btn size="sm" onPress={() => setEditing('new')}>
@@ -270,14 +271,13 @@ function FollowUp({ patient }: { patient: Patient }) {
     const at = new Date(day)
     at.setHours(h, m)
     try {
-      const saved = await api.bookAppointment({
+      await api.bookAppointment({
         patientId: patient.id,
         at: at.toISOString(),
         kind,
         mode,
         with: me?.name,
       })
-      await api.setAppointmentStatus(saved.id, 'daXacNhan') // booked by staff = confirmed
       setAdding(false)
       q.reload()
     } catch (e) {
@@ -289,8 +289,6 @@ function FollowUp({ patient }: { patient: Patient }) {
     <>
       <SectionHead
         title="Lịch tái khám, tư vấn"
-        icon={CalendarClock}
-        tint="mint"
         action={
           canBook && !adding && !(q.data && upcoming.length === 0) ? (
             <Btn tone="secondary" size="sm" onPress={() => setAdding(true)}>
@@ -387,7 +385,7 @@ function FollowUp({ patient }: { patient: Patient }) {
                   size="sm"
                   tone="secondary"
                   icon={Video}
-                  onPress={() => router.push('/doctor/appointments/' + a.id)}
+                  onPress={() => router.push(`/doctor/appointments/${a.id}`)}
                 >
                   Vào phòng khám video
                 </Btn>

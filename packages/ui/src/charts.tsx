@@ -224,7 +224,7 @@ export function AreaChart({
               />
             ))}
             {refLabel && (
-              <SvgText x={2} y={refY} textAnchor="start" fontSize={10} fill={tokenColor('$inkSubtle')} {...svgFont()}>
+              <SvgText x={2} y={refY} textAnchor="start" fontSize={11} fill={tokenColor('$inkSubtle')} {...svgFont()}>
                 {fmt.num(ref, digits)}
               </SvgText>
             )}

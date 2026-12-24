@@ -79,7 +79,7 @@ export default function StaffDetail() {
           flexDirection={{ default: 'column', lg: 'row' }}
           maxWidth={1280}
         >
-          <Surface flex={1} padding={20} gap={12}>
+          <Surface flex={{ default: 'none', lg: 1 }} width="100%" padding={20} gap={12}>
             <Skeleton height={20} width={160} />
             <Skeleton height={34} width="80%" />
             <Skeleton height={20} width={160} />
@@ -165,7 +165,7 @@ export default function StaffDetail() {
         )}
 
         <XStack gap={16} flexDirection={{ default: 'column', lg: 'row' }} alignItems="flex-start">
-          <YStack flex={1} gap={16} width="100%" minWidth={0}>
+          <YStack flex={{ default: 'none', lg: 1 }} gap={16} width="100%" minWidth={0}>
             <RoleCard
               key={`${u.role}:${u.teamIds.join()}`}
               role={u.role}
@@ -200,12 +200,6 @@ export default function StaffDetail() {
             </Section>
 
             <Section title="Trạng thái tài khoản">
-              <Row label="Trạng thái">
-                {/* Pill sets alignSelf flex-start; the wrapper keeps it centred on the label. */}
-                <YStack>
-                  <Pill tint={u.status === 'locked' ? 'danger' : 'neutral'}>{statusLabel[u.status]}</Pill>
-                </YStack>
-              </Row>
               {u.lastLoginAt && (
                 <Row label="Đăng nhập gần nhất">
                   <Num scale="small">{fmt.ago(u.lastLoginAt)}</Num>

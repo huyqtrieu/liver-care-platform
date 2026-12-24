@@ -16,19 +16,25 @@ import {
   useOptimistic,
   useQuery,
 } from '@liver-care/ui'
-import { CalendarDays, CalendarPlus, Video } from 'lucide-react-native'
+import { Video } from 'lucide-react-native'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Fragment } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { ApptWhen } from '@/components/ApptWhen'
+import { RealAppointments } from '@/components/appointments/RealAppointments'
 import { PageHead, Shell } from '@/components/Shell'
+import { REAL_AUTH } from '@/lib/mode'
 
 type Row = Appointment & { patient: Patient }
 
 const dayKey = (iso: string) => fmt.todayKey(new Date(iso))
 
-export default function AppointmentsPage() {
+export default function Page() {
+  return REAL_AUTH ? <RealAppointments /> : <AppointmentsPage />
+}
+
+function AppointmentsPage() {
   const q = useQuery(() => api.appointments())
   const { run, error, clearError } = useOptimistic(q.data, q.setData)
   const router = useRouter()
@@ -36,7 +42,7 @@ export default function AppointmentsPage() {
 
   const setStatus = (a: Row, status: Appointment['status']) =>
     run(
-      q.data!.map((x) => (x.id === a.id ? { ...x, status } : x)),
+      (q.data ?? []).map((x) => (x.id === a.id ? { ...x, status } : x)),
       () => api.setAppointmentStatus(a.id, status),
     )
 
@@ -66,23 +72,19 @@ export default function AppointmentsPage() {
               : 'Đang tải lịch hẹn'
         }
       />
-      <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={32} gap={18} maxWidth={1280}>
+      <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={32} gap={20} maxWidth={1280}>
         {error && <Notice text={`${error} Trạng thái lịch hẹn đã được hoàn lại.`} onClose={clearError} />}
 
         {/* Requests waiting on the department come first */}
         {pending.length > 0 && (
           <YStack gap={12}>
-            <SectionHead
-              title="Yêu cầu hẹn từ app, chờ xác nhận"
-              icon={CalendarPlus}
-              tint="orange"
-              count={pending.length}
-            />
+            <SectionHead title="Yêu cầu hẹn từ app, chờ xác nhận" count={pending.length} />
             <Surface overflow="hidden">
               {pending.map((a, i) => (
                 <XStack
                   key={a.id}
-                  padding={16}
+                  paddingVertical={12}
+                  paddingHorizontal={16}
                   gap={16}
                   alignItems="center"
                   borderTopWidth={i ? 1 : 0}
@@ -127,11 +129,11 @@ export default function AppointmentsPage() {
         ) : (
           <>
             <YStack gap={12}>
-              <SectionHead title="Hôm nay" icon={CalendarDays} tint="brand" count={todayRows.length} />
+              <SectionHead title="Hôm nay" count={todayRows.length} />
               <Surface overflow="hidden">
                 {todayRows.length === 0 ? (
                   <Body small muted padding={16}>
-                    Không có lịch hẹn hôm nay.
+                    Không có lịch hẹn hôm nay
                   </Body>
                 ) : (
                   todayRows.map((a, i) => (
@@ -149,7 +151,7 @@ export default function AppointmentsPage() {
             </YStack>
             {later.length > 0 && (
               <YStack gap={12}>
-                <SectionHead title="Sắp tới" icon={CalendarDays} tint="neutral" count={later.length} />
+                <SectionHead title="Sắp tới" count={later.length} />
                 <Surface overflow="hidden">
                   {later.map((a, i) => {
                     const newDay = i === 0 || dayKey(a.at) !== dayKey(later[i - 1].at)
@@ -205,7 +207,8 @@ function ConfirmedRow({
   const overdue = !join && new Date(a.at).getTime() < Date.now()
   return (
     <XStack
-      padding={16}
+      paddingVertical={12}
+      paddingHorizontal={16}
       gap={16}
       alignItems="center"
       borderTopWidth={border ? 1 : 0}

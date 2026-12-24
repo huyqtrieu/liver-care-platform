@@ -51,11 +51,7 @@ export default function Privacy() {
 
   return (
     <Page>
-      <ScreenHeader
-        back="Hồ sơ"
-        title="Quyền riêng tư"
-        description="Khoa được dùng thông tin trong hồ sơ vào việc gì."
-      />
+      <ScreenHeader back="Hồ sơ" title="Quyền riêng tư" />
       {q.error ? (
         <Notice text={q.error} onRetry={q.reload} />
       ) : !c ? (

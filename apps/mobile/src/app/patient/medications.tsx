@@ -72,7 +72,7 @@ export default function Medicines() {
                 <YStack
                   borderWidth={1}
                   borderColor="$line"
-                  borderRadius={22}
+                  borderRadius={16}
                   boxShadow={elevation.card}
                   backgroundColor="$surface"
                   overflow="hidden"

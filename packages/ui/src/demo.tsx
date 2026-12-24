@@ -52,7 +52,7 @@ export function DemoPicker({
             maxWidth="90vw"
             maxHeight={isWeb ? ('70vh' as never) : 460}
             backgroundColor="$surface"
-            borderRadius={18}
+            borderRadius={16}
             borderWidth={1}
             borderColor="$line"
             boxShadow={elevation.raised}
@@ -135,7 +135,7 @@ export function DemoPicker({
           paddingHorizontal={16}
           gap={8}
           alignItems="center"
-          borderRadius={22}
+          borderRadius={16}
           backgroundColor={{ default: '$surface', hover: '$surfaceMuted' }}
           borderWidth={1}
           borderColor="$line"

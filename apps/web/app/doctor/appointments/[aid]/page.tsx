@@ -21,15 +21,22 @@ import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
+import { RealRoom } from '@/components/appointments/RealRoom'
 import { IdleGuard } from '@/components/IdleGuard'
 import { restore } from '@/lib/demoSession'
+import { REAL_AUTH } from '@/lib/mode'
+
+export default function CallPage() {
+  const { aid } = useParams<{ aid: string }>()
+  return REAL_AUTH ? <RealRoom aid={aid} /> : <MockRoom />
+}
 
 /**
- * Video consult room. Shows the doctor's own camera and the patient summary side by side.
- * shortcut: no media server yet — the remote side is a waiting state. Plug in a WebRTC
- * provider (e.g. Stream, Agora, Twilio) that offers a data-processing agreement for health data.
+ * [mock] Video consult room. Shows the doctor's own camera and the patient summary side by side.
+ * shortcut: demo only, no media server — the remote side is a waiting state. Real sign-in uses LiveKit self-hosted
+ * (RealRoom, M4-L10).
  */
-export default function CallPage() {
+function MockRoom() {
   const { aid } = useParams<{ aid: string }>()
   const router = useRouter()
   // Full-screen room outside <Shell>, so it restores the session itself. api.appointment checks
@@ -64,11 +71,17 @@ export default function CallPage() {
           'Trình duyệt chưa cho phép dùng camera và micro. Bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép.',
         ),
       )
-    return () => s?.getTracks().forEach((t) => t.stop())
+    return () => {
+      for (const t of s?.getTracks() ?? []) t.stop()
+    }
   }, [])
 
-  useEffect(() => stream?.getAudioTracks().forEach((t) => (t.enabled = mic)), [mic, stream])
-  useEffect(() => stream?.getVideoTracks().forEach((t) => (t.enabled = cam)), [cam, stream])
+  useEffect(() => {
+    for (const t of stream?.getAudioTracks() ?? []) t.enabled = mic
+  }, [mic, stream])
+  useEffect(() => {
+    for (const t of stream?.getVideoTracks() ?? []) t.enabled = cam
+  }, [cam, stream])
 
   async function hangUp() {
     setSaveError(undefined)
@@ -82,7 +95,7 @@ export default function CallPage() {
         return setSaveError(`Chưa lưu được ghi chép: ${(e as Error).message}. Hãy thử lại.`)
       }
     }
-    stream?.getTracks().forEach((t) => t.stop())
+    for (const t of stream?.getTracks() ?? []) t.stop()
     router.push('/doctor/appointments')
   }
 
@@ -176,7 +189,7 @@ export default function CallPage() {
             bottom={16}
             width={220}
             height={150}
-            borderRadius={6}
+            borderRadius={4}
             overflow="hidden"
             backgroundColor="#0E131A"
             borderWidth={1}
@@ -238,13 +251,13 @@ export default function CallPage() {
               Xét nghiệm gần nhất,{' '}
               {fmt.date(
                 keyLabs
-                  .map((k) => p.labs[k]!.at(-1)!.at)
+                  .map((k) => p.labs[k]?.at(-1)?.at ?? '')
                   .sort()
-                  .at(-1)!,
+                  .at(-1) ?? '',
               )}
             </Caption>
             {keyLabs.map((k) => (
-              <LabTrend key={k} lab={k} points={p.labs[k]!} height={24} adult={adult} />
+              <LabTrend key={k} lab={k} points={p.labs[k] ?? []} height={24} adult={adult} />
             ))}
           </YStack>
         )}

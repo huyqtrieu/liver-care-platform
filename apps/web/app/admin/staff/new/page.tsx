@@ -88,11 +88,7 @@ export default function InviteStaff() {
 
   return (
     <Shell need="user:manage">
-      <PageHead
-        title="Mời nhân sự"
-        description="Tạo tài khoản và gửi liên kết kích hoạt"
-        back={{ href: '/admin/staff', label: 'Nhân sự' }}
-      />
+      <PageHead title="Mời nhân sự" back={{ href: '/admin/staff', label: 'Nhân sự' }} />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48}>
         <Surface padding={24} gap={16} maxWidth={560}>
           {sent ? (

@@ -66,7 +66,7 @@ function TeamsPage() {
         ) : teams.loading || staff.loading ? (
           <XStack flexWrap="wrap" gap={16} role="progressbar" aria-label="Đang tải nhóm điều trị" aria-busy>
             {[0, 1, 2].map((i) => (
-              <Skeleton key={i} width={cardWidth} height={140} borderRadius={20} />
+              <Skeleton key={i} width={cardWidth} height={140} borderRadius={16} />
             ))}
           </XStack>
         ) : !teams.data?.length && draft === undefined ? (
@@ -94,7 +94,6 @@ function TeamsPage() {
             ))}
           </XStack>
         )}
-        <Caption>Trưởng khoa chuyển nhóm cho người bệnh bằng nút Chuyển nhóm trong hồ sơ.</Caption>
       </YStack>
     </Shell>
   )

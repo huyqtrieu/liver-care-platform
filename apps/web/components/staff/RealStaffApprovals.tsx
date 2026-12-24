@@ -3,7 +3,6 @@
 import type { StaffApproval } from '@liver-care/contracts'
 import { fmt, roleLabel } from '@liver-care/core'
 import { Body, Btn, Caption, Notice, SectionHead, Surface, useQuery } from '@liver-care/ui'
-import { ShieldCheck } from 'lucide-react-native'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { BffError } from '@/lib/client/fetch'
@@ -51,7 +50,7 @@ export function RealStaffApprovals() {
     return list.error ? <Notice text={list.error} onRetry={list.reload} /> : null
   return (
     <YStack gap={10}>
-      <SectionHead title="Chờ trưởng khoa duyệt" icon={ShieldCheck} tint="caution" count={list.data.data.length} />
+      <SectionHead title="Chờ trưởng khoa duyệt" count={list.data.data.length} />
       {error && <Notice text={error} onClose={() => setError(undefined)} />}
       <Surface overflow="hidden">
         {list.data.data.map((a, i) => (

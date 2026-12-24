@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc triển khai — Liver Care Platform |
-| Phiên bản | 1.10 |
+| Phiên bản | 1.11 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -36,6 +36,7 @@
 | 1.8 | 2026-12-23 | Nhóm kiến trúc | M1-L13: runbook #5 và #19 ghi lệnh thật — `ops:queue-stats` (outbox lag, số dòng cách ly, độ dài DLQ theo consumer; chỉ số đếm, không payload) và `ops:replay --from --to` (phát lại outbox theo khoảng thời gian); dọn DLQ theo `DLQ_RETENTION_DAYS` trong worker (OQ-080 tạm). Cảnh báo vận hành tự động (NFR-061) đề xuất dời M5, chờ Tech lead + CNTT BV (paging OQ-049, trước M6). |
 | 1.9 | 2026-12-23 | Nhóm kiến trúc | Runbook #4 ghi lệnh thật cho việc chuyển queue Valkey → PostgreSQL: `ops:queue-migrate` (chuẩn bị trước), biến `QUEUE_BACKEND=postgres`, `ops:replay` từ mốc `t0`, `ops:queue-stats`; cả hai backend có test tích hợp. Ghi rõ challenge MFA/mã TOTP đã dùng vẫn ở Valkey nên đăng nhập nhân viên vẫn cần Valkey. |
 | 1.10 | 2026-12-24 | Nhóm kiến trúc | Bỏ vai trò cán bộ an toàn lâm sàng riêng (quyết định chủ dự án 2026-12-24; OQ-003 đóng): ký duyệt an toàn lâm sàng do khoa — Trưởng khoa hoặc người được ủy quyền. Không đổi yêu cầu khác. |
+| 1.11 | 2026-12-23 | Nhóm kiến trúc | M4-BRD 1.0 (C-18, quyết định chủ dự án 2026-12-23): dòng M4 của bảng phụ thuộc hạ tầng đổi "trước M4" thành "trước kiểm thoát staging (OQ-028)" — thoát M4 kiểm trên Docker Compose local/LAN, kiểm "media trong lãnh thổ VN" và TURN/TLS ở staging (D-24 của M4-BRD, đề xuất, chờ PO + CNTT BV). |
 
 ### 0.2 Quy ước ID
 
@@ -357,7 +358,7 @@ Phạm vi và tiêu chí exit từng milestone lấy theo **BRD 13.2 (bản 2.7)
 | M1 — Nền tảng: repo/CI, Docker Compose local, contracts + DB/migration + khung xác thực nhân viên, spike OCR + spike BullMQ backend PostgreSQL | CNTT BV (spec + môi trường thử server OCR) | Repo có remote GitHub `origin` do chủ repo cấu hình (chủ repo tự kiểm tra repo private và tự push); kiểm tra `pnpm typecheck && pnpm test && pnpm lint` chạy local trước mỗi commit; CI ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) chưa bật — remote đích dài hạn và bật CI còn mở (OQ-060); staging chỉ dựng khi chốt phương án hạ tầng (OQ-012) | ADR-001/002/003/008; RK-07 |
 | M2 — Xác thực & phân quyền | — | **SMS brandname sẵn sàng cho OTP** (cần trước M2 — OQ-006); staging dựng khi đã chốt OQ-012 | ADR-004; ADR-010 |
 | M3 — Upload + AI chuỗi cổng + nhập tay (FR-408) | Pháp chế (đồng ý `aiReading`) + CNTT BV (server OCR + VPN) | clamd + `ai-extractor` trên staging; VPN cloud ↔ BV (A) | ADR-006/008/015; RK-01 |
-| M4 — Video LiveKit self-host (VM/DMZ + TURN) | CNTT BV (VM, cổng, chứng chỉ TURN/TLS) | Phê duyệt mở cổng UDP/TCP + domain trước M4 (OQ-028) | ADR-005; RK-01 |
+| M4 — Video LiveKit self-host (VM/DMZ + TURN) | CNTT BV (VM, cổng, chứng chỉ TURN/TLS) | Phê duyệt mở cổng UDP/TCP + domain trước kiểm thoát staging (OQ-028) | ADR-005; RK-01 |
 | M5 — Push + kênh dự phòng + leo thang FR-1207 | Khoa (giá trị T, lịch trực — OQ-032) | Tài khoản APNs/FCM đứng tên BV; vendor SMS/ZNS | ADR-008/012; RK-06 |
 | M6 — Ký duyệt lâm sàng & pháp lý | Khoa + pháp chế + CNTT BV | Hồ sơ ATTT lập song song từ M3 | RK-08/RK-09; ARCHITECTURE.md mục 8.5 |
 | M7 — UAT + ký duyệt lâm sàng | Khoa | Staging dữ liệu tổng hợp; bản mobile phân phối thử (TestFlight/internal testing — cần tài khoản store BV) | Chờ kế hoạch dự án |

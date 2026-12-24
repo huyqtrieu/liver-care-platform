@@ -14,7 +14,7 @@ import {
   useQuery,
 } from '@liver-care/ui'
 import { useState } from 'react'
-import { Text, XStack, YStack } from 'tamagui'
+import { XStack, YStack } from 'tamagui'
 import { Page } from '@/lib/Page'
 import { ScreenHeader } from '@/lib/ScreenHeader'
 import { useCan, usePid } from '@/lib/session'
@@ -96,7 +96,7 @@ export default function History() {
       {opt.error && <Notice text={`${opt.error} Tiền sử cũ đã được giữ lại.`} onClose={opt.clearError} />}
 
       {!p ? (
-        <Skeleton height={260} borderRadius={22} />
+        <Skeleton height={260} borderRadius={16} />
       ) : draft ? (
         <YStack gap={20}>
           <TextField

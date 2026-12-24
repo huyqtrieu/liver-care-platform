@@ -152,6 +152,7 @@ export function Thread({ patientId, header, emptyBody }: { patientId: string; he
                   fontFamily="$body"
                   fontSize="$2"
                   borderWidth={0}
+                  paddingHorizontal={0}
                   backgroundColor="transparent"
                   outlineWidth={0}
                 />
@@ -185,8 +186,8 @@ export function Thread({ patientId, header, emptyBody }: { patientId: string; he
 
         {q.loading && !q.data ? (
           <YStack gap={12}>
-            <Skeleton width="70%" height={56} borderRadius={20} />
-            <Skeleton width="60%" height={72} borderRadius={20} alignSelf="flex-end" />
+            <Skeleton width="70%" height={56} borderRadius={16} />
+            <Skeleton width="60%" height={72} borderRadius={16} alignSelf="flex-end" />
           </YStack>
         ) : !q.data?.length ? (
           <EmptyState title="Chưa có tin nhắn" body={emptyBody} />
@@ -222,9 +223,9 @@ export function Thread({ patientId, header, emptyBody }: { patientId: string; he
                       paddingHorizontal={16}
                       paddingVertical={10}
                       gap={10}
-                      borderRadius={20}
-                      borderBottomLeftRadius={mine ? 20 : 6}
-                      borderBottomRightRadius={mine ? 6 : 20}
+                      borderRadius={16}
+                      borderBottomLeftRadius={mine ? 16 : 4}
+                      borderBottomRightRadius={mine ? 4 : 16}
                       backgroundColor={m.failed ? '$surface' : mine ? '$brand' : '$surface'}
                       borderWidth={m.failed ? 1 : 0}
                       borderColor="$danger"
@@ -242,7 +243,7 @@ export function Thread({ patientId, header, emptyBody }: { patientId: string; he
                           alignItems="center"
                           gap={10}
                           padding={10}
-                          borderRadius={14}
+                          borderRadius={12}
                           backgroundColor={{ default: mine ? '$surface' : '$surfaceMuted', press: '$surfaceMuted' }}
                         >
                           <IconBadge icon={ImageIcon} tint="neutral" size={36} />

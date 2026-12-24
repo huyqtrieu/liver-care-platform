@@ -11,6 +11,7 @@ import {
   symptomLabel,
   type TriageItem,
   urineLabel,
+  vnDayRange,
 } from '@liver-care/core'
 import {
   Avatar,
@@ -25,83 +26,84 @@ import {
   SectionHead,
   SeverityTag,
   SkeletonList,
-  StatCard,
   StoolStrip,
   Surface,
   useMe,
   useOptimistic,
   useQuery,
 } from '@liver-care/ui'
-import {
-  CalendarClock,
-  Camera,
-  Check,
-  ClipboardCheck,
-  FileText,
-  HeartHandshake,
-  Inbox,
-  WifiOff,
-} from 'lucide-react-native'
+import { Camera, Check, Inbox, WifiOff } from 'lucide-react-native'
 import { useRouter } from 'next/navigation'
 import { Text, XStack, YStack } from 'tamagui'
 import { PageHead, Shell } from '@/components/Shell'
+import { staffAppointments } from '@/lib/client/appointments'
+import { REAL_AUTH } from '@/lib/mode'
+
+// M4-L8: signed in for real, the count is confirmed appointments of the Vietnam day from the API (D-17).
+const todayConfirmed = () =>
+  staffAppointments({ status: 'daXacNhan', ...vnDayRange(Date.now()), pageSize: 1 }, 'background').then(
+    (r) => r.pagination.totalItems,
+  )
 
 export default function TriagePage() {
   const q = useQuery(() => api.triageQueue())
   const stats = useQuery(() => api.adminStats())
-  const appts = useQuery(() => api.appointments())
   const router = useRouter()
   const me = useMe()
+  const today = fmt.todayKey()
+  const todayAppts = useQuery(
+    () =>
+      REAL_AUTH
+        ? hasPerm(me, 'appointment:manage')
+          ? todayConfirmed()
+          : Promise.resolve(undefined)
+        : api
+            .appointments()
+            .then((l) => l.filter((a) => fmt.todayKey(new Date(a.at)) === today && a.status === 'daXacNhan').length),
+    [me?.id],
+  ).data
   const canReview = hasPerm(me, 'symptom:review')
   const { run, error, clearError } = useOptimistic(q.data, q.setData)
   const open = q.data?.filter((i) => i.report.status === 'new') ?? []
   const done = q.data?.filter((i) => i.report.status === 'reviewed') ?? []
   const dangerCount = open.filter((i) => i.severity === 'danger').length
-  const today = fmt.todayKey()
-  const todayAppts = appts.data?.filter(
-    (a) => fmt.todayKey(new Date(a.at)) === today && a.status === 'daXacNhan',
-  ).length
 
   const review = (id: string) =>
     run(
-      q.data!.map((i) => (i.report.id === id ? { ...i, report: { ...i.report, status: 'reviewed' as const } } : i)),
+      (q.data ?? []).map((i) =>
+        i.report.id === id ? { ...i, report: { ...i.report, status: 'reviewed' as const } } : i,
+      ),
       () => api.markReviewed(id),
     )
 
   return (
     <Shell>
-      <PageHead title="Cần xử lý" description="Báo cáo nguy hiểm luôn ở đầu danh sách" />
+      <PageHead title="Cần xử lý" />
 
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={32} gap={16} maxWidth={1680}>
-        {/* Report counts live on the section head below; these cards point to the other queues */}
-        <XStack gap={16} flexWrap="wrap">
-          <StatCard
-            label="Kết quả chờ duyệt"
-            value={stats.data?.pendingDocs}
-            icon={ClipboardCheck}
-            tint="orange"
-            hint="AI đã đọc xong"
-            onPress={() => router.push('/doctor/review')}
-          />
-          <StatCard
-            label="Lịch hẹn hôm nay"
-            value={todayAppts}
-            icon={CalendarClock}
-            tint="mint"
-            onPress={() => router.push('/doctor/appointments')}
-          />
-        </XStack>
-
         {error && <Notice text={`${error} Báo cáo đã được trả về danh sách.`} onClose={clearError} />}
 
-        <YStack gap={14}>
-          <XStack gap={12} alignItems="center">
-            <SectionHead title="Báo cáo triệu chứng mới" icon={FileText} count={open.length} />
+        <YStack gap={12}>
+          <XStack gap={12} alignItems="center" flexWrap="wrap">
+            <SectionHead title="Báo cáo triệu chứng mới" count={open.length} />
             {dangerCount > 0 && !q.loading && (
               <Caption color="$danger" fontWeight="600">
                 {dangerCount} nguy hiểm
               </Caption>
             )}
+            {/* The other two queues of the day, one tap away */}
+            <XStack gap={4} marginLeft="auto">
+              {stats.data ? (
+                <Btn tone="quiet" size="sm" onPress={() => router.push('/doctor/review')}>
+                  {`${stats.data.pendingDocs} kết quả chờ duyệt`}
+                </Btn>
+              ) : null}
+              {todayAppts !== undefined ? (
+                <Btn tone="quiet" size="sm" onPress={() => router.push('/doctor/appointments')}>
+                  {`${todayAppts} lịch hẹn hôm nay`}
+                </Btn>
+              ) : null}
+            </XStack>
           </XStack>
           <Surface overflow="hidden">
             {q.loading ? (
@@ -292,8 +294,8 @@ function ConsultRequests() {
   const rows = (q.data ?? []).filter((p) => p.consultRequest?.status === 'moi')
   if (!rows.length) return null
   return (
-    <YStack gap={14}>
-      <SectionHead title="Đăng ký nghe tư vấn ghép gan" icon={HeartHandshake} tint="pink" count={rows.length} />
+    <YStack gap={12}>
+      <SectionHead title="Đăng ký nghe tư vấn ghép gan" count={rows.length} />
       <Surface overflow="hidden">
         {rows.map((p, i) => (
           <XStack

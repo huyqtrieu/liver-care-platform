@@ -30,7 +30,6 @@ import {
   useMe,
   useQuery,
 } from '@liver-care/ui'
-import { FileText, ScanText } from 'lucide-react-native'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
@@ -87,7 +86,7 @@ export function ResultsTab({ patient, onChanged }: { patient: Patient; onChanged
       {/* What needs review comes first; the review itself happens on its own page, next to the source image. */}
       {pending.length > 0 && (
         <YStack gap={12}>
-          <SectionHead title="Tài liệu chờ duyệt" icon={ScanText} tint="neutral" count={pending.length} />
+          <SectionHead title="Tài liệu chờ duyệt" count={pending.length} />
           <Surface overflow="hidden">
             {pending.map((d, i) => (
               <XStack
@@ -179,7 +178,7 @@ export function ResultsTab({ patient, onChanged }: { patient: Patient; onChanged
       </XStack>
 
       <YStack gap={12}>
-        <SectionHead title="Tài liệu: xét nghiệm, siêu âm, nội soi" icon={FileText} tint="neutral" />
+        <SectionHead title="Tài liệu: xét nghiệm, siêu âm, nội soi" />
         <Surface overflow="hidden">
           {docs.loading && !docs.data ? (
             <SkeletonList rows={3} />

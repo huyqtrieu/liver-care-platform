@@ -6,6 +6,7 @@ import { NestFactory } from '@nestjs/core'
 import { Logger } from 'nestjs-pino'
 import { exhaustMap, interval } from 'rxjs'
 import { consumers } from './consumers'
+import { purgeVideoRoomKeys } from './modules/appointments'
 import { AUDIT, type Audit } from './platform/audit'
 import { VIRUS_SCANNER, type VirusScanner } from './platform/clamd'
 import { DB, type Db } from './platform/db'
@@ -69,6 +70,7 @@ async function bootstrap(): Promise<void> {
     interval(PURGE_INTERVAL_MS).subscribe(() => {
       const days = { outbox: env.OUTBOX_RETENTION_DAYS, processedEvents: env.PROCESSED_EVENTS_RETENTION_DAYS }
       track(purge(db, new Date(), days).catch((err: unknown) => logger.error(`purge: ${describe(err)}`)))
+      track(purgeVideoRoomKeys(db, new Date()).catch((err: unknown) => logger.error(`video keys: ${describe(err)}`)))
       // DLQ retention (OQ-080 interim): failed jobs older than DLQ_RETENTION_DAYS.
       for (const queue of queues.values())
         track(

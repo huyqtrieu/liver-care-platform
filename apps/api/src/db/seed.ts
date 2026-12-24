@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { hash } from '@node-rs/argon2'
 import { eq } from 'drizzle-orm'
 import { careTeams, consents, patientLinks, teamMembers } from '../modules/access/schema'
+import { appointments } from '../modules/appointments/schema'
 import { patientUsers, staffUsers } from '../modules/identity/schema'
 import { patients } from '../modules/patients/schema'
 import { type FieldCrypto, fieldCrypto } from '../platform/crypto'
@@ -68,6 +69,20 @@ const LINKS: LinkSeed[] = [
   [509, 408, 303, 'Dì', 'legalRep', 'full', 'expired'],
 ]
 const SEED_AT = new Date('2026-12-01T00:00:00Z')
+
+// M4-L5: every SRS 4.1a status in both modes, fixed instants (UTC). Manual video checks book a slot in the room window
+// through the L6 API instead of relying on these (M4-BRD L5).
+type AppointmentSeed = [n: number, patient: number, at: string, kind: string, mode: string, status: string, by: number]
+const APPOINTMENTS: AppointmentSeed[] = [
+  [701, 301, '2027-01-05T02:00:00Z', 'taiKham', 'trucTiep', 'choXacNhan', 401],
+  [702, 301, '2027-01-12T03:00:00Z', 'tuVanGhep', 'video', 'daXacNhan', 202],
+  [703, 302, '2026-12-10T02:30:00Z', 'xetNghiem', 'trucTiep', 'hoanTat', 202],
+  [704, 302, '2027-01-08T08:00:00Z', 'taiKham', 'video', 'choXacNhan', 401],
+  [705, 303, '2026-12-28T01:30:00Z', 'bilan', 'trucTiep', 'daXacNhan', 204],
+  [706, 303, '2026-12-15T07:00:00Z', 'taiKham', 'video', 'hoanTat', 204],
+  [707, 304, '2026-12-20T04:00:00Z', 'taiKham', 'trucTiep', 'huy', 403],
+  [708, 304, '2027-01-15T02:00:00Z', 'tuVanGhep', 'video', 'huy', 203],
+]
 
 /** RFC 4648 base32, the TOTP secret format authenticator apps use. */
 const base32 = (bytes: Buffer): string => {
@@ -256,6 +271,28 @@ export async function seed(db: Db, crypto: FieldCrypto): Promise<void> {
           ...notice,
         },
       ])
+      .onConflictDoNothing()
+
+    await tx
+      .insert(appointments)
+      .values(
+        APPOINTMENTS.map(([n, patient, at, kind, mode, status, by]) => ({
+          id: id(n),
+          patientId: id(patient),
+          at: new Date(at),
+          kind,
+          mode,
+          status,
+          with: STAFF.find(([s]) => s === PATIENTS.find((p) => p.n === patient)?.doctor)?.[3] ?? null,
+          createdBy: id(by),
+          // Staff cancel carries a reason (SRS 4.1a); the caregiver's own cancel may not.
+          cancelledBy: status === 'huy' ? id(by) : null,
+          cancelReason: status === 'huy' && by < 400 ? 'Bác sĩ đổi lịch công tác (tổng hợp)' : null,
+          version: status === 'choXacNhan' ? 1 : 2,
+          createdAt: SEED_AT,
+          updatedAt: SEED_AT,
+        })),
+      )
       .onConflictDoNothing()
   })
 }

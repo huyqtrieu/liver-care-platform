@@ -59,7 +59,7 @@ export function Thread({
       const saved = await api.sendMessage(draft)
       q.setData((d) => [...(d ?? []).filter((m) => m.id !== temp.id), saved])
       onSent?.()
-    } catch (e) {
+    } catch (_e) {
       q.setData((d) => (d ?? []).filter((m) => m.id !== temp.id))
       setFailed(body)
       setText(body)
@@ -131,9 +131,9 @@ export function Thread({
                     backgroundColor={mine ? '$brandSoft' : '$surface'}
                     borderWidth={mine ? 0 : 1}
                     borderColor="$line"
-                    borderRadius={18}
-                    borderBottomRightRadius={mine ? 6 : 18}
-                    borderBottomLeftRadius={mine ? 18 : 6}
+                    borderRadius={16}
+                    borderBottomRightRadius={mine ? 4 : 16}
+                    borderBottomLeftRadius={mine ? 16 : 4}
                     paddingVertical={12}
                     paddingHorizontal={16}
                     opacity={m.pending ? 0.6 : 1}
@@ -184,13 +184,13 @@ export function Thread({
         <XStack
           gap={10}
           alignItems="center"
-          height={56}
+          height={48}
           paddingLeft={16}
           paddingRight={6}
-          borderRadius={18}
+          borderRadius={12}
           backgroundColor="$surfaceMuted"
           borderWidth={1}
-          borderColor="$line"
+          borderColor="$control"
         >
           <Input
             flex={1}
@@ -204,12 +204,13 @@ export function Thread({
             backgroundColor="transparent"
             borderWidth={0}
             outlineWidth={0}
+            paddingHorizontal={0}
             onSubmitEditing={() => send()}
           />
           <IconButton icon={SendHorizontal} label="Gửi tin nhắn" tone="brand" onPress={() => send()} />
         </XStack>
       )}
-      <Caption marginTop={-8}>Chỉ nhân viên phụ trách {patient.name} xem được cuộc trao đổi này</Caption>
+      <Caption marginTop={-8}>Chỉ nhân viên phụ trách {patient.name} xem được</Caption>
     </Surface>
   )
 }

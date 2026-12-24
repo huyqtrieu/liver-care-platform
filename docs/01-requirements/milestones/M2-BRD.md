@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.3 |
+| Phiên bản | 1.4 |
 | Ngày | 2026-12-24 |
 | Nguồn | [BRD](../BRD.md) 2.9 mục 13.2, [MOSCOW-PROPOSAL](../MOSCOW-PROPOSAL.md) (2026-12-22, đề xuất — chờ OQ-076), [SRS](../SRS.md) 2.10 (bảng thuộc tính còn ghi 2.9; mục 3.2.1 FR-109, 3.2.9, 3.2.10, 3.2.18, Phụ lục 6.7, 6.8), `tasks/plan.md` (mục M1, M2), [M1-BRD](./M1-BRD.md) 1.0 (chờ phê duyệt), PROTOTYPE-GAPS 1.3, OPEN-QUESTIONS 1.4, HAZARD-LOG 1.3, ARCHITECTURE (ADR-003, ADR-011, ADR-017) |
 | Trạng thái | Chờ phê duyệt |
@@ -11,6 +11,7 @@
 
 | Phiên bản | Ngày | Người soạn | Mô tả thay đổi |
 |---|---|---|---|
+| 1.4 | 2026-12-23 | Nhóm phân tích nghiệp vụ | Theo M4-BRD 1.0 (D-34, quyết định chủ dự án 2026-12-23): tiêu chí chấp nhận L5 ghi nhận việc L5 đã làm ở commit `91fba21` — nối đăng nhập OTP thật của người chăm sóc trên app (`apps/mobile/src/app/login/otp.tsx` với `requestOtp`/`verifyOtp` của `@/lib/api/auth` khi bật API thật); M4-L9 phụ thuộc phần này. Không thêm tiêu chí cho task đang mở. |
 | 1.3 | 2026-12-24 | Nhóm phân tích nghiệp vụ (workflow Muster milestone-brd) | Bỏ vai trò cán bộ an toàn lâm sàng riêng (quyết định chủ dự án 2026-12-24; OQ-003 đóng): ký duyệt an toàn lâm sàng do khoa — Trưởng khoa hoặc người được ủy quyền. Không đổi yêu cầu khác. |
 | 1.2 | 2026-12-23 | Nhóm phân tích nghiệp vụ | M2-L4a: mục 6 ghi ngoại lệ của quy ước `@RequirePerm` — `GET /v1/me` và `POST /v1/auth/logout` dùng `@Authenticated()` (OQ-085, chủ dự án chốt ở gate `approve-trd` 2026-12-23). |
 | 1.1 | 2026-12-23 | Nhóm phân tích nghiệp vụ | Đổi số hazard "phiên nhân viên trực bị khóa/đăng xuất khi cần ack" từ HZ-56 sang HZ-60, vì HZ-56 được dùng cho mối nguy mất/xoay khóa của M1-L2 (quyết định cổng huyqtrieu 2026-12-23, workflow brd-to-pr M1-L2). Dải hazard M2: HZ-55, HZ-57…HZ-60. |
@@ -218,7 +219,7 @@ Quy ước chung cho mọi task:
 
 ### L5: Client API mobile và đăng nhập thật trên app nhân viên
 - FR: đóng góp FR-1001, FR-1002 (phía app nhân viên); GAP-18, GAP-25
-- Tiêu chí chấp nhận: Given API của M1, L4a và `session-tokens.ts` của L4, When nhân viên đăng nhập trên app, Then đi qua client API theo contracts (tách file theo domain, helper fetch nền riêng, không phân biệt vai trò — L8c dùng lại), token lưu bằng kho bảo mật của thiết bị, hết hạn token xử lý bằng `session-tokens.ts` (single-flight); vai trò lấy từ `GET /v1/me`; màn đăng nhập không lộ trạng thái khóa; build production fail khi `EXPO_PUBLIC_DEMO=1` (`apps/mobile/src/lib/session.ts:5`), logic kiểm test ở `packages/core`. GAP-18, GAP-25 đóng khi L5 merge. **Ký duyệt chờ khoa (single-flight là biện pháp HZ-55, HZ-60).** Cập nhật dòng HZ-55, HZ-60.
+- Tiêu chí chấp nhận: Given API của M1, L4a và `session-tokens.ts` của L4, When nhân viên đăng nhập trên app, Then đi qua client API theo contracts (tách file theo domain, helper fetch nền riêng, không phân biệt vai trò — L8c dùng lại), token lưu bằng kho bảo mật của thiết bị, hết hạn token xử lý bằng `session-tokens.ts` (single-flight); vai trò lấy từ `GET /v1/me`; màn đăng nhập không lộ trạng thái khóa; build production fail khi `EXPO_PUBLIC_DEMO=1` (`apps/mobile/src/lib/session.ts:5`), logic kiểm test ở `packages/core`. GAP-18, GAP-25 đóng khi L5 merge. Ghi nhận (M4-BRD D-34, 2026-12-23): L5 (commit `91fba21`) cũng nối màn OTP người chăm sóc `apps/mobile/src/app/login/otp.tsx` với `requestOtp`/`verifyOtp` của `@/lib/api/auth` khi bật API thật; M4-L9 dùng phần này. **Ký duyệt chờ khoa (single-flight là biện pháp HZ-55, HZ-60).** Cập nhật dòng HZ-55, HZ-60.
 - Phụ thuộc: L4, L4a; **Tech lead duyệt `expo-secure-store`**
 - Vùng: mobile, core
 - Task đưa vào brd-to-pr: "M2-L5: Thêm client API theo contracts (tách file theo domain) cho app Expo và đăng nhập 2 bước thật cho app nhân viên dùng `session-tokens.ts`, `GET /v1/me` và kho bảo mật của thiết bị; chặn build production có `EXPO_PUBLIC_DEMO=1`. Cập nhật dòng HZ-55, HZ-60; chờ khoa ký duyệt."

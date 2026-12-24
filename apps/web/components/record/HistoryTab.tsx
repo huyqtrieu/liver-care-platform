@@ -18,7 +18,6 @@ import {
   useOptimistic,
   useQuery,
 } from '@liver-care/ui'
-import { History, Stethoscope } from 'lucide-react-native'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 
@@ -32,10 +31,10 @@ const COUNTS: { key: 'giBleeds' | 'endoscopies' | 'cholangitis' | 'severeAdmissi
 export function HistoryTab({ patient, onChanged }: { patient: Patient; onChanged: () => void }) {
   return (
     <XStack gap={16} flexDirection={{ default: 'column', lg: 'row' }} alignItems="flex-start">
-      <YStack flex={2} gap={12} width="100%">
+      <YStack flex={{ default: 'none', lg: 2 }} gap={12} width="100%">
         <NotesPanel patient={patient} />
       </YStack>
-      <YStack flex={1} gap={12} width="100%" minWidth={300}>
+      <YStack flex={{ default: 'none', lg: 1 }} gap={12} width="100%" minWidth={300}>
         <HistoryPanel patient={patient} onChanged={onChanged} />
       </YStack>
     </XStack>
@@ -107,8 +106,6 @@ function HistoryPanel({ patient, onChanged }: { patient: Patient; onChanged: () 
     <>
       <SectionHead
         title="Tiền căn"
-        icon={History}
-        tint="orange"
         action={
           canEdit &&
           !editing && (
@@ -239,8 +236,6 @@ function NotesPanel({ patient }: { patient: Patient }) {
     <>
       <SectionHead
         title="Bệnh sử, khám lâm sàng, chẩn đoán"
-        icon={Stethoscope}
-        tint="brand"
         action={
           <Segmented
             label="Lọc ghi chép"

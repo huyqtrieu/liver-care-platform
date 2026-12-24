@@ -74,7 +74,6 @@ function Inbox() {
     <Shell>
       <PageHead
         title="Tài liệu chờ duyệt"
-        description="AI đọc, nhân viên y tế duyệt rồi mới lưu vào hồ sơ"
         action={
           <Btn tone="secondary" size="sm" aria-expanded={upload} onPress={() => setUpload(!upload)}>
             Tải tài liệu

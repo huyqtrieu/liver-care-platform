@@ -137,7 +137,7 @@ function Review({
   }
 
   return (
-    <YStack gap={12} borderWidth={1} borderColor="$line" borderRadius={14} padding={16}>
+    <YStack gap={12} borderWidth={1} borderColor="$line" borderRadius={12} padding={16}>
       <XStack gap={8} alignItems="center" flexWrap="wrap">
         <Body strong flex={1} minWidth={200}>
           Duyệt kết quả AI đọc
