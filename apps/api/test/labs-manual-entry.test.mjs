@@ -63,3 +63,13 @@ test('dialysis: required for creatinine in the MELD group (≥ 12 y on the sampl
   assert.equal(normalizeEntry(cre({ dialysis: true }), CHILD).dialysis, null) // PELD group: not asked
   assert.equal(normalizeEntry(entry({ dialysis: true }), ADULT).dialysis, null) // not creatinine
 })
+
+test('sampledAt after today in Vietnam or before the date of birth → 400 (AF-05)', () => {
+  const now = new Date('2026-12-01T18:30:00Z') // 01:30 on 2 December in Vietnam
+  const at = (sampledAt) => () => normalizeEntry(entry({ sampledAt }), CHILD, {}, now)
+  const code = (fn) => failure(fn).details.map((d) => `${d.path}:${d.code}`)
+  assert.equal(at('2026-12-02')().value, 17.1)
+  assert.deepEqual(code(at('2026-12-03')), ['sampledAt:future'])
+  assert.equal(at(CHILD)().value, 17.1)
+  assert.deepEqual(code(at('2023-12-31')), ['sampledAt:beforeBirth'])
+})

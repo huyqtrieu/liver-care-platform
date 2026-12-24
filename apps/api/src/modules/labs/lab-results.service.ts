@@ -12,6 +12,7 @@ import type {
 import { labApprovedEvent } from '@liver-care/contracts/events'
 import {
   dialysisAsked,
+  fmt,
   LAB_PLAUSIBLE_RANGES,
   type LabKey,
   type LabPlausibleRange,
@@ -25,6 +26,7 @@ import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import { invalid } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
+import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db, type Tx } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
@@ -71,7 +73,10 @@ export function normalizeEntry(
   body: ManualLabEntryBody,
   dob: string,
   ranges: Ranges = LAB_PLAUSIBLE_RANGES,
+  now = clock.now(),
 ): { value: number; unit: LabResult['unit']; dialysis: boolean | null } {
+  if (body.sampledAt > fmt.vnDay(now)) throw invalid('sampledAt', 'future', 'Ngày lấy mẫu sau hôm nay')
+  if (body.sampledAt < dob) throw invalid('sampledAt', 'beforeBirth', 'Ngày lấy mẫu trước ngày sinh')
   if (!isLabKey(body.code)) throw invalid('code', 'code', 'Chỉ số không có trong danh mục')
   const n = normalizeLabValue(body.code, body.value, body.unit, ranges)
   if (!n.ok)
@@ -131,7 +136,12 @@ export function reviewEntries(
         err instanceof HttpException ? (err.getResponse() as { details?: { path: string; code: string }[] }) : {}
       const detail = res.details?.[0]
       if (!detail) throw err
-      throw invalid(`${at}.${detail.path}`, detail.code, (err as HttpException).message)
+      // One sample date for the whole review, so its error is not tied to a decision.
+      throw invalid(
+        detail.path === 'sampledAt' ? detail.path : `${at}.${detail.path}`,
+        detail.code,
+        (err as HttpException).message,
+      )
     }
   })
   return entries

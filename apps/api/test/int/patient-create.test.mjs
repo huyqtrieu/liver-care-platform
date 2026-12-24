@@ -162,6 +162,22 @@ test('no free connection → the request fails after the pool timeout instead of
   }
 }, 15_000)
 
+test('create: "today" is the Vietnamese day — at 01:00 there, born today → 201, tomorrow → 400', async () => {
+  const real = clock.now
+  // 18:30 UTC the day before is 01:30 in Vietnam; a session opened now stays valid at that hour.
+  const today = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10)
+  const at = new Date(`${today}T01:30:00+07:00`)
+  clock.now = () => at
+  try {
+    const nurse = await staff('nurse', teamA)
+    const next = new Date(at.getTime() + 31 * 3_600_000).toISOString().slice(0, 10)
+    assert.equal((await call('/patients', nurse.token, body({ dob: today }))).status, 201)
+    assert.deepEqual(detailsOf(await call('/patients', nurse.token, body({ dob: next }))), ['dob:future'])
+  } finally {
+    clock.now = real
+  }
+})
+
 test('import: valid rows created, bad and duplicate rows listed with reasons, one patient.import audit row', async () => {
   const a = person()
   const csv = [

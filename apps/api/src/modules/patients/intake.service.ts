@@ -4,7 +4,7 @@ import {
   type PatientImportResult,
   patientCreateBodySchema,
 } from '@liver-care/contracts'
-import { type Me, normName, parseCsv } from '@liver-care/core'
+import { fmt, type Me, normName, parseCsv } from '@liver-care/core'
 import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { eq, sql } from 'drizzle-orm'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
@@ -167,7 +167,7 @@ export class PatientIntakeService {
 
   private async conflicts(body: PatientCreateBody): Promise<FieldError[]> {
     const errors: FieldError[] = []
-    if (body.dob > clock.now().toISOString().slice(0, 10)) errors.push({ field: 'dob', code: 'future' })
+    if (body.dob > fmt.vnDay(clock.now())) errors.push({ field: 'dob', code: 'future' })
     if (body.code) {
       const [taken] = await this.db.select({ id: patients.id }).from(patients).where(eq(patients.code, body.code))
       if (taken) errors.push({ field: 'code', code: 'taken' })
