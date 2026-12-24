@@ -54,6 +54,9 @@ const envSchema = z
     MFA_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
     // Queue backend (ADR-008, FR-1205): Valkey normally; 'postgres' only by the manual switch of runbook #4.
     QUEUE_BACKEND: z.enum(['valkey', 'postgres']).default('valkey'),
+    // Families may send real symptom reports (M5 D-33, HZ-69). Unset = open in development and test, closed in
+    // production, until web and staff app versions that show the queue are deployed.
+    SYMPTOM_REPORTING_ENABLED: z.stringbool().optional(),
     // How often the worker looks for danger alerts past their deadline (FR-1207, SRS 6.8: 1 minute, not approved yet).
     ALERT_SWEEP_INTERVAL_SEC: z.coerce.number().int().min(1).max(120).default(60),
     // A pass still running after this waits on a dead connection: the worker exits so it is restarted (M5-L5, HZ-52).

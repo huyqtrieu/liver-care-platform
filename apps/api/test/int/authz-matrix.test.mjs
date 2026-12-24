@@ -205,6 +205,7 @@ test('FR-903: a patient outside the team is 404 for nurse and doctor (OQ-083 pro
   // Lab results answer 403 SCOPE_DENIED as documents do: covered by labs-manual.test.mjs (M3.10a, M3.10b).
   // `/v1/appointments/:id` takes an appointment id, not a patient id: its IDOR cases are in appointments-read (M4-L5).
   // `/v1/alerts/:id` takes an alert id: its scope cases are in alerts.test.mjs (M5-L3).
+  // Only caregivers send symptom reports, so staff get 403 there: triage-submit.test.mjs (M5-L6b).
   const byId = routes.filter(
     (r) =>
       r.perms?.some((perm) => PATIENT_SCOPED.includes(perm)) &&
@@ -215,7 +216,8 @@ test('FR-903: a patient outside the team is 404 for nurse and doctor (OQ-083 pro
       !r.path.endsWith('/lab-results') &&
       !r.path.startsWith('/v1/lab-results/') &&
       !r.path.startsWith('/v1/appointments/') &&
-      !r.path.startsWith('/v1/alerts/'),
+      !r.path.startsWith('/v1/alerts/') &&
+      !(r.method === 'POST' && r.path === '/v1/patients/:id/symptoms'),
   )
   assert.ok(byId.length > 0)
   for (const route of byId) {

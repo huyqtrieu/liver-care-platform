@@ -1,6 +1,6 @@
 import type { AlertEscalation, AlertResult, AlertSummary } from '@liver-care/contracts'
 import { can, type Me } from '@liver-care/core'
-import { and, asc, desc, eq, type SQL, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, type SQL, sql } from 'drizzle-orm'
 import type { Db } from '../../platform/db'
 import { loadMe, scopeFilter } from '../access'
 import { staffAccounts } from '../identity'
@@ -63,6 +63,16 @@ export async function toAlerts(db: Reader, now: Date, rows: AlertRow[]): Promise
       version: r.version,
     }
   })
+}
+
+export type AlertOfReport = { id: string; status: AlertResult['status']; ackAt: Date | null }
+
+/** Alerts by report id, for the `triage` module; the caller has checked the scope of the reports. */
+export async function alertsOfReports(db: Reader, reportIds: string[]): Promise<Map<string, AlertOfReport>> {
+  if (!reportIds.length) return new Map()
+  const { id, reportId, status, ackAt } = dangerAlerts
+  const rows = await db.select({ id, reportId, status, ackAt }).from(dangerAlerts).where(inArray(reportId, reportIds))
+  return new Map(rows.map((r) => [r.reportId, { ...r, status: r.status as AlertResult['status'] }]))
 }
 
 /** Counts in the caller's scope (FR-205); the `triage` module adds the unclassified reports (`GET /alerts/summary`). */

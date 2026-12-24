@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, beforeEach, inject, test } from 'vitest'
+import { insertReport } from './report-fixture.mjs'
 
 const require = createRequire(import.meta.url)
 const { alertEscalatedEvent } = require('@liver-care/contracts/events')
@@ -53,15 +54,17 @@ const policy = (extra = {}) =>
     reason: 'Thử nghiệm tổng hợp',
     now: new Date(),
   })
-const raise = (receivedAt = START) =>
-  db.transaction((tx) =>
+const raise = async (receivedAt = START) => {
+  const reportId = await insertReport(q, patient)
+  return db.transaction((tx) =>
     raiseAlert(tx, audit, {
-      reportId: randomUUID(),
+      reportId,
       patientId: patient,
       receivedAt: new Date(receivedAt),
       reporter: { id: s.nurse.id, kind: 'staff', name: 'NV', role: 'nurse' },
     }),
   )
+}
 const errors = []
 const sweep = (at) => sweepAlerts(db, audit, new Date(at), (id) => errors.push(id))
 const row = async (id) => (await q('SELECT * FROM danger_alerts WHERE id = $1', [id]))[0]

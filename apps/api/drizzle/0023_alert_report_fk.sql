@@ -1,0 +1,1 @@
+ALTER TABLE "danger_alerts" ADD CONSTRAINT "danger_alerts_report_id_symptom_reports_id_fk" FOREIGN KEY ("report_id") REFERENCES "public"."symptom_reports"("id") ON DELETE no action ON UPDATE no action;

@@ -1,11 +1,14 @@
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
+import { TRIAGE_RULES_VERSION } from '@liver-care/core'
 import { hash } from '@node-rs/argon2'
 import { eq } from 'drizzle-orm'
 import { careTeams, consents, patientLinks, teamMembers } from '../modules/access/schema'
+import { dangerAlerts } from '../modules/alerts/schema'
 import { appointments } from '../modules/appointments/schema'
 import { patientUsers, staffUsers } from '../modules/identity/schema'
 import { patients } from '../modules/patients/schema'
+import { symptomReports } from '../modules/triage/schema'
 import { type FieldCrypto, fieldCrypto } from '../platform/crypto'
 import { createDb, type Db } from '../platform/db'
 import { parseEnv } from '../platform/env'
@@ -293,6 +296,77 @@ export async function seed(db: Db, crypto: FieldCrypto): Promise<void> {
           updatedAt: SEED_AT,
         })),
       )
+      .onConflictDoNothing()
+
+    // M5-L6b: one report of each kind; the two danger ones have their alert, one of them acknowledged.
+    const report = {
+      at: SEED_AT,
+      receivedAt: SEED_AT,
+      submittedBy: id(401),
+      photoCount: 0,
+      rulesetVersion: TRIAGE_RULES_VERSION,
+      reasons: [] as string[],
+      callNow: false,
+      bodyHash: 'seed',
+    }
+    await tx
+      .insert(symptomReports)
+      .values([
+        {
+          ...report,
+          id: id(801),
+          patientId: id(301),
+          symptoms: ['khoTho'],
+          severity: 'danger',
+          reasons: ['Khó thở'],
+          idempotencyKey: id(801),
+        },
+        {
+          ...report,
+          id: id(802),
+          patientId: id(302),
+          symptoms: ['quenThuoc'],
+          severity: 'danger',
+          reasons: ['Quên thuốc chống thải ghép'],
+          callNow: true,
+          idempotencyKey: id(802),
+        },
+        {
+          ...report,
+          id: id(803),
+          patientId: id(301),
+          symptoms: ['nonOi'],
+          severity: 'caution',
+          reasons: ['Nôn ói'],
+          idempotencyKey: id(803),
+        },
+        {
+          ...report,
+          id: id(804),
+          patientId: id(304),
+          submittedBy: id(403),
+          symptoms: [],
+          noSymptoms: true,
+          severity: 'stable',
+          idempotencyKey: id(804),
+        },
+      ])
+      .onConflictDoNothing()
+    await tx
+      .insert(dangerAlerts)
+      .values([
+        { id: id(901), reportId: id(801), patientId: id(301), receivedAt: SEED_AT },
+        {
+          id: id(902),
+          reportId: id(802),
+          patientId: id(302),
+          receivedAt: SEED_AT,
+          status: 'acknowledged',
+          ackBy: id(201),
+          ackAt: SEED_AT,
+          version: 2,
+        },
+      ])
       .onConflictDoNothing()
   })
 }

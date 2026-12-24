@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import { check, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { staffUsers } from '../identity/schema'
 import { patients } from '../patients/schema'
+import { symptomReports } from '../triage/schema'
 
 // SRS 4 `DangerAlert`, `AlertEscalation`, `EscalationPolicy`; states in SRS 4.1e (M5-L3, ADR-012, ADR-017 §7).
 const at = () => timestamp({ withTimezone: true })
@@ -10,8 +11,11 @@ export const dangerAlerts = pgTable(
   'danger_alerts',
   {
     id: uuid().primaryKey().defaultRandom(),
-    // One alert per danger report (NFR-035). M5-L6b adds the foreign key together with `symptom_reports`.
-    reportId: uuid().notNull().unique('danger_alerts_report_id_unique'),
+    // One alert per danger report (NFR-035).
+    reportId: uuid()
+      .notNull()
+      .unique('danger_alerts_report_id_unique')
+      .references(() => symptomReports.id),
     patientId: uuid()
       .notNull()
       .references(() => patients.id),

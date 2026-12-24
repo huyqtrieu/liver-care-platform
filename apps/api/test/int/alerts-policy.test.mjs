@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { afterAll, beforeAll, beforeEach, inject, test } from 'vitest'
+import { insertReport } from './report-fixture.mjs'
 
 const require = createRequire(import.meta.url)
 const { createDb } = require('../../dist/platform/db.js')
@@ -201,7 +202,7 @@ test('a lookup that fails never costs the alert: it is stored without a deadline
   )
   const reporter = { id: s.nurse.id, kind: 'staff', name: 'NV', role: 'nurse' }
   const id = await db.transaction(async (tx) => {
-    const input = { reportId: randomUUID(), patientId: patient, receivedAt: NOW, reporter }
+    const input = { reportId: await insertReport(q, patient), patientId: patient, receivedAt: NOW, reporter }
     return raiseAlert(tx, audit, input)
   })
   const [alert] = await q('SELECT status, escalate_at FROM danger_alerts WHERE id = $1', [id])
@@ -212,7 +213,7 @@ test('a lookup that fails never costs the alert: it is stored without a deadline
 test('a new alert waits T from receipt, or is due at once when its team has nobody', async () => {
   const deadline = async () => {
     const reporter = { id: s.nurse.id, kind: 'staff', name: 'NV', role: 'nurse' }
-    const input = { reportId: randomUUID(), patientId: patient, receivedAt: NOW, reporter }
+    const input = { reportId: await insertReport(q, patient), patientId: patient, receivedAt: NOW, reporter }
     const id = await db.transaction((tx) => raiseAlert(tx, audit, input))
     return (await q('SELECT escalate_at FROM danger_alerts WHERE id = $1', [id]))[0].escalate_at.getTime()
   }

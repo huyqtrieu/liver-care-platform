@@ -2,5 +2,5 @@
 
 export { AlertsModule } from './alerts.module'
 export { raiseAlert, resolveAlert } from './raise'
-export { alertDetail, alertSummary } from './read'
+export { type AlertOfReport, alertDetail, alertSummary, alertsOfReports } from './read'
 export { sweepAlerts } from './sweep'

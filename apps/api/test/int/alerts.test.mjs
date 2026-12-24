@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { afterAll, beforeAll, inject, test } from 'vitest'
+import { insertReport } from './report-fixture.mjs'
 
 const require = createRequire(import.meta.url)
 require('reflect-metadata')
@@ -41,10 +42,12 @@ const expectError = (res, status, code, label) => {
 }
 const reporter = () => ({ id: who.mom.id, kind: 'patient', name: 'Mẹ Tổng Hợp', role: 'caregiver' })
 /** Raises an alert the way `triage` will: inside its own transaction. */
-const raise = (patient = 'A1', { reportId = randomUUID(), receivedAt = new Date() } = {}) =>
-  db.transaction((tx) =>
+const raise = async (patient = 'A1', { reportId = randomUUID(), receivedAt = new Date() } = {}) => {
+  await insertReport(q, p[patient].id, reportId)
+  return db.transaction((tx) =>
     alerts.raiseAlert(tx, audit, { reportId, patientId: p[patient].id, receivedAt, reporter: reporter() }),
   )
+}
 const row = async (id) => (await q('SELECT * FROM danger_alerts WHERE id = $1', [id]))[0]
 const audits = (id) =>
   q('SELECT action, outcome, reason, actor_id, category FROM audit_events WHERE target_id = $1 ORDER BY at, id', [id])
@@ -142,7 +145,7 @@ test('raise: alert, audit and one event in the caller transaction; ids and level
 })
 
 test('raise: a rollback of the caller leaves no alert, no event, no audit row', async () => {
-  const reportId = randomUUID()
+  const reportId = await insertReport(q, p.A1.id)
   let id
   await assert.rejects(
     db.transaction(async (tx) => {
