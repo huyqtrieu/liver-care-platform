@@ -4,7 +4,7 @@ import { consumers } from '../consumers'
 import { createAudit } from './audit'
 import { createClamd } from './clamd'
 import { createDb, type Db } from './db'
-import { parseEnv } from './env'
+import { type Env, parseEnv } from './env'
 import { describeError } from './logging'
 import { closeQueueBackend, createQueueBackend, openQueue, type QueueHandle } from './queue'
 import { outbox } from './schema'
@@ -42,11 +42,8 @@ export async function queueStats(
   }
 }
 
-// `pnpm --filter @liver-care/api ops:queue-stats` (after `build`): one JSON line for the runbook or a cron check.
-if (require.main === module) {
-  if (existsSync('.env')) process.loadEnvFile('.env')
-  const env = parseEnv(process.env)
-  const db = createDb(env.DATABASE_URL)
+/** One queue per consumer on the configured backend, for the ops commands (`ops:queue-stats`, `ops:replay`). */
+export function openConsumerQueues(env: Env, db: Db) {
   const backend = createQueueBackend(env)
   // Only the names are used; clamd connects per scan and the S3 client lazily, so nothing is opened here.
   const storage = createStorage(env)
@@ -59,6 +56,20 @@ if (require.main === module) {
     scanRetries: env.CLAMAV_SCAN_RETRIES,
   }
   const queues = consumers(deps).map((c) => ({ name: c.name, queue: openQueue(backend, queueName(c.name)) }))
+  const close = async () => {
+    await Promise.all(queues.map((q) => q.queue.close()))
+    await closeQueueBackend(backend)
+    storage.destroy()
+  }
+  return { queues, close }
+}
+
+// `pnpm --filter @liver-care/api ops:queue-stats` (after `build`): one JSON line for the runbook or a cron check.
+if (require.main === module) {
+  if (existsSync('.env')) process.loadEnvFile('.env')
+  const env = parseEnv(process.env)
+  const db = createDb(env.DATABASE_URL)
+  const { queues, close } = openConsumerQueues(env, db)
   queueStats(db, queues, new Date())
     .then((stats) => console.log(JSON.stringify(stats)))
     .catch((err: unknown) => {
@@ -66,9 +77,7 @@ if (require.main === module) {
       process.exitCode = 1
     })
     .finally(async () => {
-      await Promise.all(queues.map((q) => q.queue.close()))
-      await closeQueueBackend(backend)
-      storage.destroy()
+      await close()
       await db.$client.end()
     })
 }

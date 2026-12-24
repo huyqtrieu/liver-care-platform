@@ -13,7 +13,7 @@ const { z } = require('zod')
 const { createDb } = require('../../dist/platform/db.js')
 const { createAudit } = require('../../dist/platform/audit.js')
 const { publish } = require('../../dist/platform/outbox.js')
-const { relayOnce } = require('../../dist/platform/relay.js')
+const { jobId, relayOnce } = require('../../dist/platform/relay.js')
 const { replay } = require('../../dist/platform/replay.js')
 const { queueStats } = require('../../dist/platform/queue-stats.js')
 const { queueName, subscribe } = require('../../dist/platform/subscribe.js')
@@ -99,6 +99,67 @@ for (const kind of BACKENDS)
         assert.deepEqual(calls.sort(), [...events, outside].map((e) => e.id).sort(), 'handled exactly once each')
       } finally {
         await Promise.all([worker.close(), queue.close()])
+      }
+    })
+
+    test('job out of attempts, handler repaired: replay clears it from the DLQ and it runs exactly once (AF-07)', async () => {
+      const name = `dead${kind.slice(0, 2)}${letters}`
+      let broken = true
+      const ok = []
+      const consumer = {
+        name,
+        type: TYPE,
+        schema: sampleEvent,
+        handle: async (e) => {
+          if (broken) throw new Error('broken handler')
+          ok.push(e.id)
+        },
+      }
+      const [worker] = subscribe(db, audit, [consumer], backends[kind])
+      const queue = openQueue(backends[kind], queueName(name))
+      const routes = (type) => (type === TYPE ? [{ consumer: name, sink: queue, attempts: 2 }] : [])
+      const failed = async () => (await queue.getJobCounts('failed')).failed
+      try {
+        const from = (await q('SELECT now() AS t'))[0].t
+        const inside = event()
+        const outside = event()
+        for (const e of [inside, outside]) await db.transaction((tx) => publish(tx, sampleEvent, e))
+        await q("UPDATE outbox SET created_at = now() - interval '2 days' WHERE id = $1", [outside.id])
+        await relayOnce(db, routes)
+        await waitFor(async () => (await failed()) === 2)
+
+        broken = false
+        const again = () => replay(db, from, new Date(Date.now() + 1000), [{ name, queue }])
+        assert.equal(await again(), 1)
+        assert.equal(await failed(), 1, 'the failed job outside the window stays')
+        await relayOnce(db, routes)
+        await waitFor(async () => ok.length === 1)
+        await waitFor(() => idle(queue))
+
+        await again() // already processed: the re-sent event is a no-op
+        await relayOnce(db, routes)
+        await waitFor(() => idle(queue))
+        assert.deepEqual(ok, [inside.id])
+        assert.equal(await failed(), 1)
+      } finally {
+        await Promise.all([worker.close(), queue.close()])
+      }
+    })
+
+    test('replay never removes a job that is still waiting (AF-07)', async () => {
+      const name = `wait${kind.slice(0, 2)}${letters}`
+      const queue = openQueue(backends[kind], queueName(name)) // no worker: the job stays in `wait`
+      try {
+        const from = (await q('SELECT now() AS t'))[0].t
+        const e = event()
+        await db.transaction((tx) => publish(tx, sampleEvent, e))
+        await relayOnce(db, (type) => (type === TYPE ? [{ consumer: name, sink: queue }] : []))
+        assert.equal(await replay(db, from, new Date(Date.now() + 1000), [{ name, queue }]), 1)
+        assert.equal(await queue.getJobState(jobId(name, e.id)), 'waiting')
+      } finally {
+        await queue.obliterate({ force: true })
+        await queue.close()
+        await relayOnce(db, () => [], 10_000)
       }
     })
 

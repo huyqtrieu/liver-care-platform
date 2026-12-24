@@ -13,7 +13,7 @@ export type QueueBackend =
 /** The queue operations the platform uses; both backends provide them. */
 export type QueueHandle = Pick<
   Queue,
-  'add' | 'getJobCounts' | 'getJob' | 'getJobState' | 'clean' | 'obliterate' | 'close'
+  'add' | 'getJobCounts' | 'getJob' | 'getJobs' | 'getJobState' | 'clean' | 'obliterate' | 'close'
 >
 
 export const QUEUE_PG_SCHEMA = 'bullmq'
