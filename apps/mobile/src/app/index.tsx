@@ -70,7 +70,7 @@ export default function SignIn() {
   return (
     <YStack flex={1}>
       <Page bottomSpace={32}>
-        <YStack gap={6} paddingTop={24}>
+        <YStack gap={8} paddingTop={24}>
           <YStack marginBottom={20}>
             <AppLogo />
           </YStack>
@@ -78,7 +78,7 @@ export default function SignIn() {
           <Body muted>Người bệnh và người nhà đăng nhập bằng số điện thoại đã đăng ký với khoa.</Body>
         </YStack>
 
-        <YStack gap={14}>
+        <YStack gap={16}>
           <TextField
             label="Số điện thoại"
             prefix="+84"

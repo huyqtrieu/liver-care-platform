@@ -1,6 +1,6 @@
 import { type ConsentKind, consentLabel } from '@liver-care/core'
-import { Caption, Surface } from '@liver-care/ui'
-import { Switch, Text, XStack, YStack } from 'tamagui'
+import { Body, Surface } from '@liver-care/ui'
+import { Switch, XStack, YStack } from 'tamagui'
 
 const about: Record<ConsentKind, string> = {
   care: 'Bắt buộc để khoa theo dõi',
@@ -27,24 +27,22 @@ export function ConsentRows({
           <XStack
             key={k}
             paddingHorizontal={16}
-            paddingVertical={14}
-            gap={14}
+            paddingVertical={12}
+            gap={12}
             minHeight={56}
             alignItems="center"
             borderTopWidth={i ? 1 : 0}
             borderTopColor="$line"
           >
-            <YStack flex={1} gap={3}>
-              <Text fontFamily="$body" fontSize="$3" lineHeight="$3" fontWeight="600" color="$ink">
-                {consentLabel[k]}
-              </Text>
-              <Caption fontSize="$2" lineHeight="$2">
+            <YStack flex={1} gap={4}>
+              <Body strong>{consentLabel[k]}</Body>
+              <Body small muted>
                 {about[k]}
-              </Caption>
+              </Body>
               {k === 'aiReading' && !on ? (
-                <Caption fontSize="$2" lineHeight="$2" color="$caution">
+                <Body small color="$caution">
                   Tài liệu tải lên sẽ do nhân viên nhập tay, kết quả có thể chậm hơn.
-                </Caption>
+                </Body>
               ) : null}
             </YStack>
             {/* Explicit sizes: the size-token path collapses the track to a dot. */}
@@ -58,7 +56,7 @@ export function ConsentRows({
               padding={2}
               borderRadius={9999}
               borderWidth={0}
-              backgroundColor={on ? '$brand' : '$lineStrong'}
+              backgroundColor={on ? '$brand' : '$control'}
               opacity={locked || disabled ? 0.6 : 1}
               hitSlop={11}
               cursor={locked || disabled ? 'not-allowed' : 'pointer'}

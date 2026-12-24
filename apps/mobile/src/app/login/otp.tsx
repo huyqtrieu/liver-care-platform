@@ -8,11 +8,11 @@ import {
   type SignInNotice,
   signInNotice,
 } from '@liver-care/core'
-import { Btn, Caption, EmptyState, Notice, Num } from '@liver-care/ui'
+import { Body, Btn, Caption, EmptyState, Notice, Num } from '@liver-care/ui'
 import { Redirect, router, useLocalSearchParams } from 'expo-router'
 import { Link2Off } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { Text, XStack, YStack } from 'tamagui'
+import { XStack, YStack } from 'tamagui'
 import { me as fetchMe, requestOtp, verifyOtp } from '@/lib/api/auth'
 import { ApiError } from '@/lib/api/client'
 import { REAL_API } from '@/lib/api/mode'
@@ -111,9 +111,9 @@ export default function OtpScreen() {
         </YStack>
       ) : (
         <YStack gap={16}>
-          <Caption fontSize="$2" lineHeight="$2">
+          <Body small muted>
             Mã gửi tới {fmt.maskPhone(phone)}
-          </Caption>
+          </Body>
           <OtpInput key={attempt} onComplete={verify} disabled={busy} />
           {showDemo && (
             <Caption>
@@ -127,9 +127,9 @@ export default function OtpScreen() {
           {error ? <Notice tone="caution" text={error} /> : null}
           {left > 0 ? (
             <XStack minHeight={48} alignItems="center" gap={4}>
-              <Text fontFamily="$body" fontSize="$2" lineHeight="$2" color="$inkMuted">
+              <Body small muted>
                 Gửi lại sau
-              </Text>
+              </Body>
               <Num scale="small" color="$inkMuted">
                 {mmss(left)}
               </Num>

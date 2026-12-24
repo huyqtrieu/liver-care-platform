@@ -2,6 +2,7 @@ import { elevation, Icon } from '@liver-care/ui'
 import type { BottomTabBarProps } from 'expo-router/tabs'
 import { type LucideIcon, Plus } from 'lucide-react-native'
 import { Text, XStack, YStack } from 'tamagui'
+import { tap } from './tap'
 
 /** Height the bar takes from the bottom of the screen; Page pads its content by this. */
 export const TAB_BAR_SPACE = 104
@@ -29,16 +30,14 @@ export function FloatingTabBar({
     return (
       <YStack
         key={key}
-        role="tab"
+        {...tap(() => navigateToTab(key), 'tab')}
         aria-selected={focused}
         aria-label={spec.badge ? `${spec.label}, ${spec.badge} chưa đọc` : spec.label}
-        onPress={() => navigateToTab(key)}
         flex={1}
         height={56}
         alignItems="center"
         justifyContent="center"
-        gap={3}
-        cursor="pointer"
+        gap={4}
       >
         <YStack position="relative">
           <Icon as={spec.icon} size={22} color={focused ? '$brand' : '$inkSubtle'} strokeWidth={focused ? 2.3 : 2} />
@@ -57,7 +56,14 @@ export function FloatingTabBar({
               borderWidth={2}
               borderColor="$surface"
             >
-              <Text fontFamily="$body" fontSize={10} lineHeight="12px" fontWeight="600" color="$surface">
+              <Text
+                fontFamily="$body"
+                fontSize={10}
+                lineHeight="12px"
+                fontWeight="600"
+                color="$surface"
+                maxFontSizeMultiplier={1.2}
+              >
                 {spec.badge}
               </Text>
             </YStack>
@@ -70,6 +76,8 @@ export function FloatingTabBar({
           fontWeight={focused ? '600' : '500'}
           color={focused ? '$brand' : '$inkMuted'}
           numberOfLines={1}
+          // The bar is a fixed 68px, five tabs wide: past this size labels would be cut (iOS tab bars do not scale at all).
+          maxFontSizeMultiplier={1.2}
           aria-hidden
         >
           {spec.label}
@@ -89,7 +97,7 @@ export function FloatingTabBar({
       paddingHorizontal={8}
       alignItems="center"
       backgroundColor="$surface"
-      borderRadius={26}
+      borderRadius={9999}
       boxShadow={elevation.raised}
     >
       {visible.slice(0, mid).map((r) => tab(r.name, r.key))}
@@ -97,9 +105,8 @@ export function FloatingTabBar({
       {fab && (
         <YStack flex={1} alignItems="center">
           <YStack
-            role="button"
+            {...tap(fab.onPress)}
             aria-label={fab.label}
-            onPress={fab.onPress}
             width={56}
             height={56}
             borderRadius={9999}
@@ -108,7 +115,6 @@ export function FloatingTabBar({
             alignItems="center"
             justifyContent="center"
             scale={{ press: 0.94 }}
-            cursor="pointer"
           >
             <Icon as={fab.icon ?? Plus} size={26} color="$surface" strokeWidth={2.6} />
           </YStack>

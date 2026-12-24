@@ -26,8 +26,7 @@ export default function PatientTabs() {
   if (next !== '/patient') return <Redirect href={next} />
 
   return (
-    <>
-      <DemoDataBanner />
+    <DemoDataBanner>
       <Tabs
         // Remount on record switch so no screen keeps showing the previous patient's data.
         key={me.patientId}
@@ -48,6 +47,6 @@ export default function PatientTabs() {
         <Tabs.Screen name="messages" options={{ title: 'Tin nhắn' }} />
         <Tabs.Screen name="record" options={{ title: 'Hồ sơ' }} />
       </Tabs>
-    </>
+    </DemoDataBanner>
   )
 }

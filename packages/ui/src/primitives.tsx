@@ -398,9 +398,10 @@ export function Btn({
   const dense = size === 'sm'
   const strong = tone === 'primary' || tone === 'danger'
   // Two densities: touch follows the thumb, pointer keeps the desktop table compact.
+  // Touch height is auto over minHeight, so a label grows with the phone's text size instead of being cut.
   const metrics = dense
     ? {
-        height: { default: 32, touchable: 44 },
+        height: { default: 32, touchable: 'auto' },
         minHeight: { default: 32, touchable: 44 },
         paddingHorizontal: 12,
         paddingVertical: { default: 6, touchable: 11 },
@@ -409,7 +410,7 @@ export function Btn({
       }
     : strong
       ? {
-          height: { default: 40, touchable: 48 },
+          height: { default: 40, touchable: 'auto' },
           minHeight: { default: 40, touchable: 48 },
           paddingHorizontal: 20,
           paddingVertical: { default: 8, touchable: 12 },
@@ -417,7 +418,7 @@ export function Btn({
           lineHeight: '$3',
         }
       : {
-          height: { default: 36, touchable: 44 },
+          height: { default: 36, touchable: 'auto' },
           minHeight: { default: 36, touchable: 44 },
           paddingHorizontal: { default: 14, touchable: 16 },
           paddingVertical: { default: 8, touchable: 11 },

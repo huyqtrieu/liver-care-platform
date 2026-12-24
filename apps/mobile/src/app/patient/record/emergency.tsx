@@ -10,7 +10,7 @@ import { isChild } from '@/lib/who'
 const call = (n: string) => Linking.openURL(`tel:${n.replace(/\s/g, '')}`)
 
 const signs = (list: string[]) => (
-  <YStack gap={6}>
+  <YStack gap={8}>
     {list.map((t) => (
       <Body key={t}>• {t}</Body>
     ))}
@@ -36,7 +36,7 @@ export default function Emergency() {
       <ScreenHeader back="trang trước" title="Khi khẩn cấp" />
 
       {/* The two calls come before any reading. */}
-      <YStack gap={10}>
+      <YStack gap={12}>
         <Btn tone="danger" onPress={() => call(contacts.emergency)}>
           {`Gọi cấp cứu ${contacts.emergency}`}
         </Btn>

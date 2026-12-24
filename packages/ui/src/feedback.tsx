@@ -161,6 +161,7 @@ export function Disclosure({
         alignSelf="flex-start"
         paddingHorizontal={8}
         marginLeft={-8}
+        textAlign="left"
         aria-expanded={open}
         onPress={() => setOpen(!open)}
         iconAfter={<Icon as={open ? ChevronUp : ChevronDown} size={16} color="$brand" />}

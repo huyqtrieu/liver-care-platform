@@ -38,26 +38,27 @@ export default function StaffTabs() {
 
   return (
     <StaffLock>
-      <DemoDataBanner />
-      <Tabs
-        screenOptions={{ headerShown: false }}
-        tabBar={(props) => (
-          <FloatingTabBar
-            {...props}
-            tabs={tabs}
-            fab={
-              allowed('record:read')
-                ? { label: 'Tìm bệnh nhân', icon: Search, onPress: () => router.navigate('/staff/patients?tim=1') }
-                : undefined
-            }
-          />
-        )}
-      >
-        <Tabs.Screen name="index" options={{ title: 'Cảnh báo', ...hidden('index') }} />
-        <Tabs.Screen name="patients" options={{ title: 'Bệnh nhân', ...hidden('patients') }} />
-        <Tabs.Screen name="appointments" options={{ title: 'Lịch hẹn', ...hidden('appointments') }} />
-        <Tabs.Screen name="messages" options={{ title: 'Tin nhắn', ...hidden('messages') }} />
-      </Tabs>
+      <DemoDataBanner>
+        <Tabs
+          screenOptions={{ headerShown: false }}
+          tabBar={(props) => (
+            <FloatingTabBar
+              {...props}
+              tabs={tabs}
+              fab={
+                allowed('record:read')
+                  ? { label: 'Tìm bệnh nhân', icon: Search, onPress: () => router.navigate('/staff/patients?tim=1') }
+                  : undefined
+              }
+            />
+          )}
+        >
+          <Tabs.Screen name="index" options={{ title: 'Cảnh báo', ...hidden('index') }} />
+          <Tabs.Screen name="patients" options={{ title: 'Bệnh nhân', ...hidden('patients') }} />
+          <Tabs.Screen name="appointments" options={{ title: 'Lịch hẹn', ...hidden('appointments') }} />
+          <Tabs.Screen name="messages" options={{ title: 'Tin nhắn', ...hidden('messages') }} />
+        </Tabs>
+      </DemoDataBanner>
     </StaffLock>
   )
 }

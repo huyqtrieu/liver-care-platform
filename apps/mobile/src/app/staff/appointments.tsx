@@ -63,22 +63,13 @@ function Group({
               joinTone="secondary"
               joinHref={`/video-call/${a.id}?ben=staff`}
               onPress={() => router.push(`/staff/patients/${a.patientId}`)}
-              label={`Hồ sơ ${a.patient.name}`}
               actions={
                 onConfirm && a.status === 'choXacNhan' ? (
-                  // stopPropagation: the row itself opens the record.
-                  <XStack gap={8} marginTop={4} flexWrap="wrap">
-                    <Btn
-                      size="sm"
-                      onPress={(e?: { stopPropagation?: () => void }) => (e?.stopPropagation?.(), onConfirm(a, true))}
-                    >
+                  <XStack gap={8} flexWrap="wrap">
+                    <Btn size="sm" onPress={() => onConfirm(a, true)}>
                       Xác nhận
                     </Btn>
-                    <Btn
-                      tone="quiet"
-                      size="sm"
-                      onPress={(e?: { stopPropagation?: () => void }) => (e?.stopPropagation?.(), onConfirm(a, false))}
-                    >
+                    <Btn tone="quiet" size="sm" onPress={() => onConfirm(a, false)}>
                       Từ chối
                     </Btn>
                   </XStack>
@@ -112,7 +103,7 @@ export default function StaffAppointments() {
     )
 
   return (
-    <Page>
+    <Page onRefresh={q.refresh}>
       <ScreenHeader
         title="Lịch hẹn"
         description={
@@ -133,6 +124,7 @@ export default function StaffAppointments() {
           )
         }
       />
+      {q.error && <Notice text={q.error} onRetry={q.reload} />}
       {opt.error && <Notice text={`${opt.error} Lịch hẹn đã được trả về trạng thái cũ.`} onClose={opt.clearError} />}
 
       {!q.data ? (

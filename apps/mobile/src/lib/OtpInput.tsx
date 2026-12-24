@@ -29,16 +29,18 @@ export function OtpInput({
           <YStack
             key={i}
             width={48}
-            height={56}
+            minHeight={56}
             borderRadius={12}
-            borderWidth={1}
-            borderColor={focused && i === Math.min(code.length, n - 1) ? '$brand' : '$line'}
+            borderWidth={focused && i === Math.min(code.length, n - 1) ? 2 : 1}
+            borderColor={focused && i === Math.min(code.length, n - 1) ? '$brand' : '$control'}
             backgroundColor="$surface"
             alignItems="center"
             justifyContent="center"
             opacity={disabled ? 0.6 : 1}
           >
-            <Num scale="large">{code[i] ?? ''}</Num>
+            <Num scale="large" maxFontSizeMultiplier={1.5}>
+              {code[i] ?? ''}
+            </Num>
           </YStack>
         ))}
       </XStack>

@@ -12,7 +12,8 @@ import { Body, Btn, Caption, Icon, Num, Pill } from '@liver-care/ui'
 import { type Href, router } from 'expo-router'
 import { ChevronRight, Video } from 'lucide-react-native'
 import type { ReactNode } from 'react'
-import { Text, XStack, YStack } from 'tamagui'
+import { XStack, YStack } from 'tamagui'
+import { tap } from './tap'
 
 const statusTint: Record<Appointment['status'], 'caution' | 'stable' | 'neutral'> = {
   choXacNhan: 'caution',
@@ -49,7 +50,6 @@ export function ApptRow({
   showDate = true,
   self,
   onPress,
-  label,
   joinTone = 'primary',
   joinHref,
   vn,
@@ -66,7 +66,6 @@ export function ApptRow({
   /** The signed-in staff name: their own name is not repeated on their rows. */
   self?: string
   onPress?: () => void
-  label?: string
   joinTone?: 'primary' | 'secondary'
   joinHref?: Href
   /** API rows (M4-L9): Vietnam time, and the join button from `caregiverJoinButton` by server time instead of `canJoin`. */
@@ -77,78 +76,77 @@ export function ApptRow({
   const early = join
     ? join.show && !join.enabled
     : !canJoin(a) && a.mode === 'video' && a.status === 'daXacNhan' && new Date(a.at).getTime() > Date.now()
+  const buttons = showJoin || !!actions
   return (
-    <XStack
-      role={onPress ? 'button' : undefined}
-      aria-label={label}
-      onPress={onPress}
-      cursor={onPress ? 'pointer' : undefined}
-      backgroundColor={onPress ? { default: 'transparent', press: '$surfaceMuted' } : 'transparent'}
-      paddingHorizontal={16}
-      paddingVertical={12}
-      gap={12}
-      borderTopWidth={first ? 0 : 1}
-      borderTopColor="$line"
-      alignItems="flex-start"
-    >
-      {/* Time chip: the slot leads, tinted blue for a video visit. */}
-      <YStack
-        width={64}
-        height={56}
-        borderRadius={12}
-        alignItems="center"
-        justifyContent="center"
-        backgroundColor={a.mode === 'video' ? '$skySoft' : '$surfaceMuted'}
+    <YStack borderTopWidth={first ? 0 : 1} borderTopColor="$line">
+      <XStack
+        {...(onPress && tap(onPress))}
+        backgroundColor={onPress ? { default: 'transparent', press: '$surfaceMuted' } : 'transparent'}
+        paddingHorizontal={16}
+        paddingTop={12}
+        paddingBottom={buttons ? 8 : 12}
+        gap={12}
+        alignItems="flex-start"
       >
-        <Num fontWeight="600" color={a.mode === 'video' ? '$sky' : '$ink'}>
-          {vn ? appointmentTimeVn(a.at).slice(0, 5) : fmt.time(a.at)}
-        </Num>
-        {showDate && (
-          <Num scale="small" fontSize="$1" tone="muted">
-            {vn ? chipVn(a.at, vn.now) : chipDay(a.at)}
+        {/* Time chip: the slot leads, tinted blue for a video visit. */}
+        <YStack
+          minWidth={64}
+          minHeight={56}
+          paddingHorizontal={4}
+          borderRadius={12}
+          alignItems="center"
+          justifyContent="center"
+          backgroundColor={a.mode === 'video' ? '$skySoft' : '$surfaceMuted'}
+        >
+          <Num fontWeight="600" color={a.mode === 'video' ? '$sky' : '$ink'}>
+            {vn ? appointmentTimeVn(a.at).slice(0, 5) : fmt.time(a.at)}
           </Num>
-        )}
-      </YStack>
-      <YStack flex={1} gap={4}>
-        <Text fontFamily="$body" fontSize="$3" lineHeight="$3" fontWeight="600" color="$ink">
-          {title ?? visitKindLabel[a.kind]}
-        </Text>
-        <Caption>
-          {title ? `${visitKindLabel[a.kind]} · ` : ''}
-          {a.mode === 'video' ? 'Khám trực tuyến' : 'Tại khoa'}
-          {a.with && a.with !== self ? `, ${a.with}` : ''}
-        </Caption>
-        {a.reason && (
-          <Body small muted>
-            {a.reason}
-          </Body>
-        )}
-        {/* 'Đã xác nhận' is the normal state: only exceptions get a pill, except on API rows where every status is said (HZ-66). */}
-        {showStatus && (vn || a.status !== 'daXacNhan') && (
-          <XStack>
-            <Pill tint={statusTint[a.status]}>{appointmentStatusLabel[a.status]}</Pill>
-          </XStack>
-        )}
-        {showJoin && (
-          <Btn
-            disabled={join ? !join.enabled : undefined}
-            size="sm"
-            tone={joinTone}
-            icon={Video}
-            alignSelf="flex-start"
-            marginTop={4}
-            onPress={(e?: { stopPropagation?: () => void }) => {
-              e?.stopPropagation?.()
-              router.push(joinHref ?? `/video-call/${a.id}`)
-            }}
-          >
-            Vào phòng khám trực tuyến
-          </Btn>
-        )}
-        {early && <Caption>Phòng mở trước giờ hẹn 10 phút</Caption>}
-        {actions}
-      </YStack>
-      {onPress && <Icon as={ChevronRight} size={18} color="$inkSubtle" />}
-    </XStack>
+          {showDate && (
+            <Num scale="small" fontSize="$1" tone="muted">
+              {vn ? chipVn(a.at, vn.now) : chipDay(a.at)}
+            </Num>
+          )}
+        </YStack>
+        <YStack flex={1} gap={4}>
+          <Body strong>{title ?? visitKindLabel[a.kind]}</Body>
+          <Caption>
+            {title ? `${visitKindLabel[a.kind]} · ` : ''}
+            {a.mode === 'video' ? 'Khám trực tuyến' : 'Tại khoa'}
+            {a.with && a.with !== self ? `, ${a.with}` : ''}
+          </Caption>
+          {a.reason && (
+            <Body small muted>
+              {a.reason}
+            </Body>
+          )}
+          {/* 'Đã xác nhận' is the normal state: only exceptions get a pill, except on API rows where every status is said (HZ-66). */}
+          {showStatus && (vn || a.status !== 'daXacNhan') && (
+            <XStack>
+              <Pill tint={statusTint[a.status]}>{appointmentStatusLabel[a.status]}</Pill>
+            </XStack>
+          )}
+          {early && <Caption>Phòng mở trước giờ hẹn 10 phút</Caption>}
+        </YStack>
+        {onPress && <Icon as={ChevronRight} size={18} color="$inkSubtle" />}
+      </XStack>
+      {/* Outside the pressable part, lined up under the text: a screen reader cannot reach a button inside a button. */}
+      {buttons && (
+        <YStack paddingLeft={92} paddingRight={16} paddingBottom={12} gap={4}>
+          {showJoin && (
+            <Btn
+              disabled={join ? !join.enabled : undefined}
+              size="sm"
+              tone={joinTone}
+              icon={Video}
+              alignSelf="flex-start"
+              onPress={() => router.push(joinHref ?? `/video-call/${a.id}`)}
+            >
+              Vào phòng khám trực tuyến
+            </Btn>
+          )}
+          {actions}
+        </YStack>
+      )}
+    </YStack>
   )
 }
