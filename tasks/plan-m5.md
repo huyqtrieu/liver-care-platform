@@ -10,6 +10,13 @@ và trạng thái. Mỗi task một nhánh `feat/m5-l<n>-…` xếp chồng, m�
 - [x] **Checkpoint:** `test:int` xanh; xem lại bảng trước khi L6b dựa vào
 - [x] M5-L5 Bộ quét trong worker
 
-L1 ∥ L2 → L3 → L4 → L5. Sau L5: viết `spec/SPEC-m5-triage.md` (L6a…L7b).
+L1 ∥ L2 → L3 → L4 → L5 → review (`feat/m5-alerts-review-fixes`). Tiếp theo `spec/SPEC-m5-triage.md` (duyệt 2026-12-24):
+
+- [ ] M5-L6a Bảng triage, phiên bản bộ luật, phân loại
+- [ ] M5-L6b `POST /v1/patients/:id/symptoms`
+- [ ] M5-L7a Hàng chờ, lịch sử, chi tiết cảnh báo, summary
+- [ ] M5-L7b Xử lý báo cáo, KPI
+
+L6a → L6b → L7a → L7b.
 
 Kiểm mỗi task: `pnpm typecheck && pnpm test && pnpm lint`; thêm `pnpm --filter @liver-care/api test:int` từ L3.
