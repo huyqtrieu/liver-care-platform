@@ -108,8 +108,10 @@ export function refreshCounts() {
 }
 
 // Right inset that keeps page heads clear of the TopBar, which shares their row from md up; admin has no TopBar.
-const NO_TOP_BAR = { md: 24, xl: 24 }
-const WITH_TOP_BAR = { md: 404, xl: 520 }
+const NO_TOP_BAR = { default: 12, md: 24, xl: 24 }
+const WITH_TOP_BAR = { default: 12, md: 404, xl: 520 }
+// Without the search box only the bell is left, and it shares the title's row on phones too.
+const BELL_ONLY = { default: 64, md: 80, xl: 80 }
 const TopBarInset = createContext(NO_TOP_BAR)
 export const useTopBarInset = () => useContext(TopBarInset)
 
@@ -125,7 +127,7 @@ export function routePerm(path: string): Perm | undefined {
 /** Flat page with one centred card: sign-in and activation. */
 export function AuthCard({ children, below }: { children: ReactNode; below?: ReactNode }) {
   return (
-    <YStack minHeight="100vh" alignItems="center" justifyContent="center" padding={16} gap={14}>
+    <YStack minHeight="100vh" alignItems="center" justifyContent="center" padding={16} gap={12}>
       <Surface width="100%" maxWidth={400} padding={24} gap={16}>
         <AppLogo size={34} />
         {children}
@@ -206,8 +208,10 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
   const items = nav.filter((n) => hasPerm(me, n.perm))
   const groups = [...new Set(items.map((n) => n.group))]
   const allowed = !required || hasPerm(me, required)
-  const hasTopBar = hasPerm(me, 'record:read') || hasPerm(me, 'symptom:review')
-  const inset = hasTopBar ? WITH_TOP_BAR : NO_TOP_BAR
+  // The patient list has its own search box; two on one screen looked like a mistake.
+  const search = hasPerm(me, 'record:read') && path !== '/doctor/patients'
+  const bell = hasPerm(me, 'symptom:review')
+  const inset = search ? WITH_TOP_BAR : bell ? BELL_ONLY : NO_TOP_BAR
 
   return (
     <XStack
@@ -374,7 +378,7 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
 
       <YStack render="main" flex={1} minWidth={0} position="relative">
         <IdleGuard inset={inset} />
-        <TopBar danger={counts.danger} search={hasPerm(me, 'record:read')} bell={hasPerm(me, 'symptom:review')} />
+        <TopBar danger={counts.danger} search={search} bell={bell} />
         <TopBarInset.Provider value={inset}>
           {allowed ? (
             children
@@ -444,20 +448,15 @@ function TopBar({ danger, search, bell }: { danger?: number; search: boolean; be
       alignItems="center"
       justifyContent="flex-end"
       zIndex={20}
-      position={{ default: 'relative', md: 'absolute' }}
+      position={search ? { default: 'relative', md: 'absolute' } : 'absolute'}
       top={{ default: 0, md: 12 }}
       right={0}
-      width={{ default: '100%', md: 400, xl: 500 }}
+      width={search ? { default: '100%', md: 400, xl: 500 } : 'auto'}
     >
       <XStack gap={10} alignItems="center" flex={1} justifyContent="flex-end" maxWidth={460}>
         {search && (
           <YStack flex={1} position="relative">
-            <SearchField
-              value={q}
-              onChangeText={setQ}
-              placeholder="Tìm bệnh nhân theo tên hoặc mã hồ sơ"
-              label="Tìm bệnh nhân"
-            />
+            <SearchField value={q} onChangeText={setQ} placeholder="Tìm theo tên hoặc mã hồ sơ" label="Tìm bệnh nhân" />
             {res && (res.hits.length > 0 || res.outOfScope) && (
               <YStack
                 position="absolute"
@@ -530,7 +529,7 @@ export function PageHead({
   return (
     <XStack
       paddingLeft={{ default: 12, md: 24 }}
-      paddingRight={{ default: 12, ...inset }}
+      paddingRight={inset}
       paddingTop={12}
       paddingBottom={12}
       minHeight={{ default: 0, md: 64 }}

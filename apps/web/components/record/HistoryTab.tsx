@@ -120,7 +120,7 @@ function HistoryPanel({ patient, onChanged }: { patient: Patient; onChanged: () 
         }
       />
       {error && <Notice text={`${error} Tiền căn chưa được lưu.`} onClose={() => setError(undefined)} />}
-      <Surface padding={14} gap={16}>
+      <Surface padding={16} gap={16}>
         {editing ? (
           <>
             <TextField
@@ -249,7 +249,7 @@ function NotesPanel({ patient }: { patient: Patient }) {
         }
       />
       {open && (
-        <Surface padding={14} gap={12}>
+        <Surface padding={16} gap={12}>
           <Segmented
             label="Loại ghi chép"
             options={KINDS.map((k) => ({ value: k, label: noteKindLabel[k] }))}
@@ -301,7 +301,7 @@ function NotesPanel({ patient }: { patient: Patient }) {
               <YStack
                 key={first.id}
                 paddingVertical={10}
-                paddingHorizontal={14}
+                paddingHorizontal={16}
                 gap={6}
                 borderTopWidth={gi ? 1 : 0}
                 borderColor="$line"

@@ -121,7 +121,7 @@ function OneRecord() {
   if (teams.loading) return <SkeletonList rows={3} label="Đang tải nhóm" />
   if (teams.error) return <Notice text="Không tải được danh sách nhóm. Thử lại." onRetry={teams.reload} />
   return (
-    <Surface padding={20} gap={14}>
+    <Surface padding={20} gap={12}>
       <Heading>Một hồ sơ</Heading>
       {result.ok && <Notice tone="info" text={result.ok} onClose={() => setResult({})} />}
       {result.error && <Notice text={result.error} onClose={() => setResult({})} />}
@@ -210,7 +210,7 @@ function CsvImport() {
     }
   }
   return (
-    <Surface padding={20} gap={14}>
+    <Surface padding={20} gap={12}>
       <Heading>Nhập danh sách (CSV)</Heading>
       <Caption>
         Mẫu tạm, chưa được khoa duyệt. Dòng đầu: {TEMPLATE}. Cột nhom là tên nhóm; ngày sinh dạng 15/03/2023; giới tính

@@ -117,7 +117,7 @@ export function TransplantTab({ patient, onChanged }: { patient: Patient; onChan
           {patient.transplantedAt ? (
             <>
               <SectionHead title="Ca ghép" />
-              <Surface padding={14} gap={12}>
+              <Surface padding={16} gap={12}>
                 <XStack gap={24} flexWrap="wrap">
                   <Field label="Ngày ghép">{fmt.date(patient.transplantedAt)}</Field>
                   <Field label="Số ngày sau ghép">
@@ -197,7 +197,7 @@ function AssessmentPanel({ patient, act }: { patient: Patient; act: (fn: () => P
   return (
     <YStack gap={12}>
       <SectionHead title="Đánh giá mức độ và chỉ định ghép" />
-      <Surface padding={14} gap={14}>
+      <Surface padding={16} gap={12}>
         <YStack gap={4}>
           <Caption>Điểm hiện tại</Caption>
           <ScoreValue size="large" kind={s?.kind} value={s?.value} />
@@ -219,7 +219,7 @@ function AssessmentPanel({ patient, act }: { patient: Patient; act: (fn: () => P
         {canWrite && (
           <YStack borderTopWidth={1} borderColor="$line" paddingTop={8}>
             <Disclosure label="Ghi đánh giá mới" defaultOpen={!last}>
-              <YStack gap={14} paddingTop={4}>
+              <YStack gap={12} paddingTop={4}>
                 <Segmented
                   label="Mức độ cần ghép"
                   options={(['theoDoi', 'som', 'khan'] as const).map((u) => ({ value: u, label: urgencyLabel[u] }))}
@@ -254,7 +254,7 @@ function AssessmentPanel({ patient, act }: { patient: Patient; act: (fn: () => P
         <Disclosure label={`Đánh giá trước (${history.length - 1})`}>
           <Surface overflow="hidden">
             {history.slice(1).map((a, i) => (
-              <YStack key={a.id} padding={14} gap={4} borderTopWidth={i ? 1 : 0} borderColor="$line">
+              <YStack key={a.id} padding={16} gap={4} borderTopWidth={i ? 1 : 0} borderColor="$line">
                 {row(a)}
                 <Body small>{a.opinion}</Body>
               </YStack>
@@ -275,7 +275,7 @@ function DonorPanel({ patient }: { patient: Patient }) {
   return (
     <YStack gap={12}>
       <SectionHead title="Người hiến" />
-      <Surface padding={14} gap={12}>
+      <Surface padding={16} gap={12}>
         {!d ? (
           <Body muted>
             Chưa xác định người hiến. Nếu không có người hiến sống, đăng ký chờ gan từ người chết não ở bước 6.
@@ -362,7 +362,7 @@ function WaitlistPanel({ patient, act }: { patient: Patient; act: (fn: () => Pro
               body="Ghi thải ghép, nhiễm CMV, hẹp đường mật, tác dụng phụ thuốc ức chế miễn dịch."
             />
           ) : (
-            <Body small muted padding={14}>
+            <Body small muted padding={16}>
               Không có biến chứng đang theo dõi
             </Body>
           )
@@ -370,7 +370,7 @@ function WaitlistPanel({ patient, act }: { patient: Patient; act: (fn: () => Pro
           open.map((c, i) => (
             <XStack
               key={c.id}
-              padding={14}
+              padding={16}
               gap={12}
               alignItems="center"
               borderTopWidth={i ? 1 : 0}
@@ -430,7 +430,7 @@ function WaitlistPanel({ patient, act }: { patient: Patient; act: (fn: () => Pro
             {resolved.map((c, i) => (
               <YStack
                 key={c.id}
-                paddingHorizontal={14}
+                paddingHorizontal={16}
                 paddingVertical={10}
                 gap={2}
                 borderTopWidth={i ? 1 : 0}

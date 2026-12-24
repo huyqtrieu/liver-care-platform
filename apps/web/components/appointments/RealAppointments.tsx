@@ -59,7 +59,7 @@ export function RealAppointments() {
         title="Lịch hẹn, khám video"
         description={meta ? `${meta.totalItems} lịch hẹn · giờ Việt Nam` : 'Đang tải lịch hẹn'}
       />
-      <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={32} gap={14} maxWidth={1280}>
+      <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={32} gap={12} maxWidth={1280}>
         <XStack gap={16} flexWrap="wrap">
           <Segmented
             label="Trạng thái"

@@ -35,19 +35,19 @@ It is a healthcare product, so the chrome stays calm and the data carries the co
 
 ## Tokens (`packages/ui/src/config.ts`)
 
-| Token                                      | Hex                               | Use                                                                                                         |
-| ------------------------------------------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `brand`                                    | `#3A6CAE`                         | Primary actions, active nav, links. Muted on purpose; white text on it is 5.34:1. The logo keeps `#2563EB`. |
-| `brandSoft` / `brandTint`                  | `#EBF2FA` / `#D7E5F4`             | Secondary buttons, selected rows, chart fill                                                                |
-| `ink` / `inkMuted` / `inkSubtle`           | `#1B2437` / `#5F6B80` / `#5B6779` | Text levels. `inkSubtle` clears AA on both surface and paper.                                               |
-| `paper`                                    | `#F3F5F9`                         | Ground                                                                                                      |
-| `control`                                  | `#7F8B9E`                         | Edge of inputs and checkboxes, at least 3:1 on surface and paper. `line` stays for dividers.                |
-| `surface` / `surfaceMuted`                 | `#FFFFFF` / `#F4F7FB`             | Cards / inner wells, sent chat bubbles                                                                      |
-| `danger`                                   | `#B42318`                         | Needs action now, out-of-range values. Clears AA on `dangerSoft`. Never decorative.                         |
-| `caution`                                  | `#AD4F08`                         | Watch. Amber-brown on purpose: yellow means jaundice and stool colour here.                                 |
-| `stable`                                   | `#15803D`                         | No concern. Clears AA on `stableSoft`.                                                                      |
-| `orange`, `pink`, `sky`, `mint` (+ `Soft`) |                                   | Category icon chips only, never status. `sky` (`#0369A1`) also colours video visit times.                   |
-| `stageWell`, `stageControl`, `stageAlert`  |                                   | Video room only, on its dark `ink` ground                                                                   |
+| Token                                      | Hex                               | Use                                                                                                     |
+| ------------------------------------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `brand`                                    | `#3A6CAE`                         | Primary actions, active nav, links. Muted on purpose; white text on it is 5.34:1. The logo uses it too. |
+| `brandSoft` / `brandTint`                  | `#EBF2FA` / `#D7E5F4`             | Secondary buttons, selected rows, chart fill                                                            |
+| `ink` / `inkMuted` / `inkSubtle`           | `#1B2437` / `#5F6B80` / `#5B6779` | Text levels. `inkSubtle` clears AA on both surface and paper.                                           |
+| `paper`                                    | `#F3F5F9`                         | Ground                                                                                                  |
+| `control`                                  | `#7F8B9E`                         | Edge of inputs and checkboxes, at least 3:1 on surface and paper. `line` stays for dividers.            |
+| `surface` / `surfaceMuted`                 | `#FFFFFF` / `#F4F7FB`             | Cards / inner wells, sent chat bubbles                                                                  |
+| `danger`                                   | `#B42318`                         | Needs action now, out-of-range values. Clears AA on `dangerSoft`. Never decorative.                     |
+| `caution`                                  | `#AD4F08`                         | Watch. Amber-brown on purpose: yellow means jaundice and stool colour here.                             |
+| `stable`                                   | `#15803D`                         | No concern. Clears AA on `stableSoft`.                                                                  |
+| `orange`, `pink`, `sky`, `mint` (+ `Soft`) |                                   | Category icon chips only, never status. `sky` (`#0369A1`) also colours video visit times.               |
+| `stageWell`, `stageControl`, `stageAlert`  |                                   | Video room only, on its dark `ink` ground                                                               |
 
 Elevation: `card` (soft, small), `raised` (hover, popovers), `chip` (round buttons). Shadows are neutral.
 Radius scale: 4 (swatches, skeleton lines), 8 (nav rows, inner tabs), 12 (buttons, inputs, tracks), 16 (cards,

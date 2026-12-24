@@ -139,7 +139,7 @@ function PatientAccounts() {
   return (
     <Shell>
       <PageHead title="Tài khoản người bệnh" />
-      <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48} gap={14} maxWidth={1280}>
+      <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48} gap={12} maxWidth={1280}>
         <XStack gap={12} flexWrap="wrap" alignItems="center">
           <TabBar
             tabs={[

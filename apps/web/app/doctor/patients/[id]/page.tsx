@@ -151,7 +151,7 @@ function PatientPage() {
             {tab === 'dieu-tri' && <TreatmentTab patient={p} />}
             {tab === 'transplant' && <TransplantTab patient={p} onChanged={refresh} />}
             {tab === 'trao-doi' && (
-              <XStack gap={14} alignItems="flex-start">
+              <XStack gap={12} alignItems="flex-start">
                 <YStack flex={1} minWidth={0}>
                   <Thread patient={p} />
                 </YStack>
@@ -272,8 +272,8 @@ function Overview({
     <YStack
       key={report.id}
       paddingVertical={10}
-      paddingHorizontal={14}
-      gap={3}
+      paddingHorizontal={16}
+      gap={4}
       borderTopWidth={i ? 1 : 0}
       borderColor="$line"
     >
@@ -333,14 +333,14 @@ function Overview({
   ]
 
   return (
-    <YStack gap={14}>
+    <YStack gap={12}>
       {problems.length > 0 && (
         <Surface overflow="hidden">
           {problems.map((row, i) => (
             <XStack
               key={i}
               paddingVertical={8}
-              paddingHorizontal={14}
+              paddingHorizontal={16}
               gap={10}
               alignItems="center"
               borderTopWidth={i ? 1 : 0}
@@ -446,7 +446,7 @@ function Overview({
         </Surface>
       )}
 
-      <XStack gap={14} flexDirection={{ default: 'column', lg: 'row' }} alignItems="flex-start">
+      <XStack gap={12} flexDirection={{ default: 'column', lg: 'row' }} alignItems="flex-start">
         <YStack flex={{ default: 'none', lg: 3 }} gap={12} width="100%">
           <SectionHead
             title={`Báo cáo của ${p.caregiver.relation === 'Bản thân' ? 'người bệnh' : 'gia đình'}`}
@@ -465,7 +465,7 @@ function Overview({
               <>
                 {reports.data.slice(0, 4).map(renderRow)}
                 {reports.data.length > 4 && (
-                  <YStack borderTopWidth={1} borderColor="$line" paddingHorizontal={14} paddingVertical={6}>
+                  <YStack borderTopWidth={1} borderColor="$line" paddingHorizontal={16} paddingVertical={6}>
                     <Disclosure label={`Xem thêm ${reports.data.length - 4} báo cáo cũ hơn`}>
                       <YStack marginHorizontal={-14}>{reports.data.slice(4).map((r, i) => renderRow(r, i + 1))}</YStack>
                     </Disclosure>
@@ -479,7 +479,7 @@ function Overview({
 
         <YStack flex={{ default: 'none', lg: 2 }} gap={12} width="100%">
           <SectionHead title="Cân nặng và dinh dưỡng" />
-          <Surface padding={14} gap={10}>
+          <Surface padding={16} gap={10}>
             <XStack gap={16} flexWrap="wrap">
               <YStack gap={2}>
                 <Field label="Cân nặng" unit="kg">
@@ -638,7 +638,7 @@ function ActiveMeds({ patient }: { patient: Patient }) {
   const active = meds.data?.filter((m) => !m.stoppedAt) ?? []
   return (
     <Surface width={300} flexShrink={0} display={{ default: 'none', lg: 'flex' }} overflow="hidden">
-      <XStack paddingVertical={8} paddingHorizontal={14} alignItems="center" justifyContent="space-between">
+      <XStack paddingVertical={8} paddingHorizontal={16} alignItems="center" justifyContent="space-between">
         <Body small strong>
           Thuốc đang dùng
         </Body>
@@ -649,12 +649,12 @@ function ActiveMeds({ patient }: { patient: Patient }) {
       {meds.loading && !meds.data ? (
         <SkeletonList rows={3} />
       ) : active.length === 0 ? (
-        <Caption paddingVertical={8} paddingHorizontal={14} borderTopWidth={1} borderColor="$line">
+        <Caption paddingVertical={8} paddingHorizontal={16} borderTopWidth={1} borderColor="$line">
           Chưa kê thuốc
         </Caption>
       ) : (
         active.map((m) => (
-          <YStack key={m.id} paddingVertical={8} paddingHorizontal={14} borderTopWidth={1} borderColor="$line">
+          <YStack key={m.id} paddingVertical={8} paddingHorizontal={16} borderTopWidth={1} borderColor="$line">
             <Body small strong>
               {m.name}
             </Body>
@@ -670,7 +670,7 @@ function ActiveMeds({ patient }: { patient: Patient }) {
 
 function HeaderSkeleton() {
   return (
-    <YStack gap={14} aria-busy aria-label="Đang tải hồ sơ">
+    <YStack gap={12} aria-busy aria-label="Đang tải hồ sơ">
       <Surface paddingVertical={12} paddingHorizontal={16} gap={16} flexDirection="row" alignItems="center">
         <YStack gap={8} flex={1}>
           <Skeleton width={320} maxWidth="100%" height={16} />

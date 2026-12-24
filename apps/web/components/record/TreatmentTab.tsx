@@ -104,7 +104,7 @@ function Prescription({ patient }: { patient: Patient }) {
             <YStack
               key={m.id}
               paddingVertical={10}
-              paddingHorizontal={14}
+              paddingHorizontal={16}
               gap={6}
               borderTopWidth={i ? 1 : 0}
               borderColor="$line"
@@ -387,7 +387,7 @@ function FollowUp({ patient }: { patient: Patient }) {
             <XStack
               key={a.id}
               paddingVertical={10}
-              paddingHorizontal={14}
+              paddingHorizontal={16}
               gap={12}
               alignItems="center"
               borderTopWidth={i ? 1 : 0}

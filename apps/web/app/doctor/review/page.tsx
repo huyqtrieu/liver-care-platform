@@ -80,7 +80,7 @@ function Inbox() {
           </Btn>
         }
       />
-      <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={32} gap={14} maxWidth={1280}>
+      <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={32} gap={12} maxWidth={1280}>
         {notice && <Notice tone="info" text={notice} onClose={() => setNotice(undefined)} />}
         {upload && (REAL_AUTH ? <RealDocuments /> : <Intake onUploaded={() => q.reload()} />)}
         <TabBar
@@ -110,7 +110,7 @@ function Inbox() {
               <Link key={d.id} href={`/doctor/review/${d.id}`} style={{ textDecoration: 'none' }}>
                 <XStack
                   minHeight={52}
-                  paddingHorizontal={14}
+                  paddingHorizontal={16}
                   paddingVertical={6}
                   gap={12}
                   alignItems="center"

@@ -78,7 +78,7 @@ export function FamilyAccessCard({ patient }: { patient: Patient }) {
         {links.loading && !links.data ? (
           <SkeletonList rows={2} />
         ) : links.error ? (
-          <YStack padding={14}>
+          <YStack padding={16}>
             <Notice text={links.error} onRetry={links.reload} />
           </YStack>
         ) : shown.length === 0 ? (
@@ -96,7 +96,7 @@ export function FamilyAccessCard({ patient }: { patient: Patient }) {
         )}
         <XStack
           paddingVertical={10}
-          paddingHorizontal={14}
+          paddingHorizontal={16}
           gap={8}
           borderTopWidth={1}
           borderColor="$line"
@@ -155,7 +155,7 @@ function LinkRow({
   }
 
   return (
-    <YStack paddingVertical={10} paddingHorizontal={14} gap={6} borderTopWidth={first ? 0 : 1} borderColor="$line">
+    <YStack paddingVertical={10} paddingHorizontal={16} gap={6} borderTopWidth={first ? 0 : 1} borderColor="$line">
       <XStack gap={12} alignItems="center" flexWrap="wrap">
         <Avatar name={l.userName} size={36} />
         <YStack flex={1} minWidth={160} gap={2}>
@@ -229,7 +229,7 @@ function AddLink({ patient, onAdded }: { patient: Patient; onAdded: () => void }
 
   return (
     <Disclosure label="Thêm người nhà">
-      <Surface padding={14} gap={12} maxWidth={760}>
+      <Surface padding={16} gap={12} maxWidth={760}>
         <TextField label="Họ tên" value={name} onChangeText={setName} />
         <YStack gap={6}>
           <FieldLabel>Quan hệ</FieldLabel>

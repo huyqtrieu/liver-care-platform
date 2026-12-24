@@ -246,7 +246,7 @@ function AuditLog() {
   return (
     <Shell>
       <PageHead title="Nhật ký truy cập" description="Mọi lần xem, sửa, xuất và duyệt hồ sơ. Không thể sửa hay xóa." />
-      <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48} gap={14} maxWidth={1280}>
+      <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48} gap={12} maxWidth={1280}>
         <XStack gap={12} flexWrap="wrap" alignItems="center">
           <TabBar
             tabs={[
