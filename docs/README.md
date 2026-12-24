@@ -29,15 +29,15 @@ docs/
 | [SRS](./01-requirements/SRS.md) | Đặc tả yêu cầu phần mềm (IEEE 830): FR/NFR, mô hình dữ liệu, máy trạng thái, quyền (Phụ lục 6.7), vết truy FR → BR (mục 5.1) | 2.18 | Chờ phê duyệt |
 | [M1-BRD](./01-requirements/milestones/M1-BRD.md) | BRD milestone M1 (phần còn lại): tiêu chí thoát (trích BRD 13.2), phạm vi MoSCoW, GAP/OQ/HZ liên quan, lát tính năng L1a…L17 cho workflow brd-to-pr, thứ tự và song song | 1.1 | Chờ phê duyệt |
 | [M2-BRD](./01-requirements/milestones/M2-BRD.md) | BRD milestone M2 — Xác thực & phân quyền (FR-1001…FR-1009): tiêu chí thoát, phạm vi, GAP/OQ/HZ liên quan (HZ-55, HZ-57…HZ-60), lát tính năng cho workflow brd-to-pr | 1.4 | Chờ phê duyệt |
-| [ARCHITECTURE](./02-architecture/ARCHITECTURE.md) | Kiến trúc phần mềm mức cao (HLD): C4 L1/L2, luồng dữ liệu, ADR, rủi ro | 1.42 | Chờ phê duyệt |
-| [DEPLOYMENT](./02-architecture/DEPLOYMENT.md) | Kiến trúc triển khai: phương án A/B/C, sizing, TCO, bàn giao vận hành, bảo mật hạ tầng | 1.22 | Chờ phê duyệt |
+| [ARCHITECTURE](./02-architecture/ARCHITECTURE.md) | Kiến trúc phần mềm mức cao (HLD): C4 L1/L2, luồng dữ liệu, ADR, rủi ro | 1.43 | Chờ phê duyệt |
+| [DEPLOYMENT](./02-architecture/DEPLOYMENT.md) | Kiến trúc triển khai: phương án A/B/C, sizing, TCO, bàn giao vận hành, bảo mật hạ tầng | 1.23 | Chờ phê duyệt |
 | [TECH-STACK](./02-architecture/TECH-STACK.md) | Stack kỹ thuật đã chốt (tóm tắt từ nghiên cứu) | 1.28 | Khuyến nghị đã chốt kỹ thuật, chờ hội đồng xác nhận (OQ-007) |
 | [M3-BRD](./01-requirements/milestones/M3-BRD.md) | BRD milestone M3 — Upload + AI chuỗi cổng + nhập tay (FR-401…FR-409, FR-1101…FR-1105, FR-1604): tiêu chí thoát, phạm vi, GAP/OQ/HZ liên quan (HZ-61, HZ-62), 23 task cho workflow brd-to-pr, 11 wave | 1.2 | Chờ phê duyệt |
 | [M4-BRD](./01-requirements/milestones/M4-BRD.md) | BRD milestone M4 — Video LiveKit P1 self-host trong nước (FR-1301…FR-1304) và lịch hẹn (FR-601, FR-602): tiêu chí thoát, phạm vi, GAP-34…GAP-36, OQ-090…OQ-093, HZ-63…HZ-66, sổ mâu thuẫn C-01…C-20, task L1…L15 cho workflow brd-to-pr | 1.3 | Chờ phê duyệt |
 | [M5-BRD](./01-requirements/milestones/M5-BRD.md) | BRD milestone M5 — cảnh báo Nguy hiểm, ack/leo thang, thông báo (FR-1201…FR-1208, FR-1702) và lát cắt triage server (FR-201…FR-206, FR-209 một phần): tiêu chí thoát, gate G1…G11, OQ-098…OQ-106, HZ-67…HZ-75, 27 task (L1…L20) và nhóm giảm rủi ro R0…R7 | 1.5 | Chủ dự án duyệt 2026-12-24 |
 | [Sơ đồ kiến trúc](./02-architecture/diagrams/diagrams-summary.md) | 4 sơ đồ (ngữ cảnh, container, triển khai cloud, on-prem) + bảng đối chiếu | — | Đã finalize 2026-12-22 |
 | [TEST-STRATEGY](./04-quality/TEST-STRATEGY.md) | Chiến lược kiểm thử: cấp kiểm thử, cổng CI, dữ liệu tổng hợp, UAT + ký duyệt lâm sàng | 1.7 | Bản nháp |
-| [HAZARD-LOG](./04-quality/HAZARD-LOG.md) | Nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129) | 1.66 | Khung ban đầu, chờ khoa |
+| [HAZARD-LOG](./04-quality/HAZARD-LOG.md) | Nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129) | 1.67 | Khung ban đầu, chờ khoa |
 | [PHIEU-KY-HZ-18](./04-quality/PHIEU-KY-HZ-18.md) | Phiếu ký một trang: quy tắc đối chiếu mã hồ sơ (AF-02) | 1.0 | Đề xuất, chờ khoa ký |
 | [PHIEU-DANH-GIA-M5](./04-quality/PHIEU-DANH-GIA-M5.md) | Sáu phiếu để khoa đánh giá HZ-48…HZ-53 (cổng G1 của M5), kèm câu hỏi và câu chữ cần duyệt | 1.0 | Chờ khoa đánh giá |
 | [PROTOTYPE-GAPS](./04-quality/PROTOTYPE-GAPS.md) | Sai lệch prototype ↔ đặc tả V1 (`GAP-xx`) | 1.37 | Đang cập nhật |
