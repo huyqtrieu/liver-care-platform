@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.33 |
+| Phiên bản | 1.34 |
 | Ngày | 2026-12-24 |
 | Chủ sở hữu sổ | PM (cập nhật); BA rà soát vết truy |
 | Phạm vi | Mọi câu hỏi mở / mục chờ chốt của BRD, SRS, ARCHITECTURE, DEPLOYMENT, TECH-STACK, HAZARD-LOG, TEST-STRATEGY |
@@ -11,6 +11,7 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 1.34 | 2026-12-24 | Thêm OQ-108 (mốc chờ của gia đình khi báo cáo Nguy hiểm chưa ai nhận). Không câu nào được trả lời ở đây. |
 | 1.33 | 2026-12-24 | OQ-107 hỏi thêm V1 có làm video call hay không; video là Should cho tới khi trả lời (SRS 2.17). OQ-076 cập nhật số đếm Must. Không câu nào được trả lời ở đây. |
 | 1.32 | 2026-12-24 | ADR-019: thêm OQ-107 (nhà cung cấp video chính thức); OQ-028 không còn gắn với LiveKit. Không câu nào được trả lời ở đây. |
 | 1.31 | 2026-12-24 | Review M5-L8…L13: OQ-033 thêm hai câu về token video và về việc tắt cờ. Không câu nào được trả lời ở đây. |
@@ -135,6 +136,7 @@
 | OQ-104 | **Người nhận mức 1 của cảnh báo Nguy hiểm**: cả nhóm điều trị hay chỉ người phụ trách như SRS FR-1207 — đề xuất: cả nhóm (M5-BRD D-11) | FR-1207, FR-1206 | Khoa | M5 | Mở | Mới (review M5-BRD) |
 | OQ-105 | **Ack qua break-glass và gộp thông báo**: (a) người vào bằng break-glass có được ack, tức là dừng leo thang, không (SRS 6.7 hiện cho phép); (b) nhiều báo cáo Nguy hiểm của cùng một trẻ có gộp thông báo không, để tránh dồn dập | FR-1207, FR-1007 | Khoa | M5 | Mở | Mới (review M5-BRD) |
 | OQ-106 | **Mức leo thang không có ai nhận được** (ca trống, tài khoản khóa/ngừng hoạt động, nhóm trống, người trực không có quyền với người bệnh): chờ hết T hay lên mức kế tiếp ngay — đề xuất: lên ngay, ghi lý do (M5-BRD D-12) Bổ sung (review M5-L5): mức đã bị bỏ qua vì khóa hoặc trống ca có được báo lại khi có người không; người bệnh chuyển nhóm giữa chừng thì có báo nhóm mới từ mức 1 không (code hiện không làm cả hai). | FR-1207 | Khoa | M5 | Mở | Mới (M5-BRD) |
+| OQ-108 | **Gia đình chờ bao lâu thì app bảo gọi** khi báo cáo Nguy hiểm hoặc chưa phân loại chưa ai nhận: (a) mốc chờ, và so với T (ngắn hơn T thì gia đình gọi trước cả lần leo thang đầu); (b) dải báo hết lúc nào, kể cả khi trẻ đã nhập viện mà khoa chưa ghi kết quả; (c) báo cáo cũ quá bao lâu thì thôi báo đỏ; (d) chưa chắc báo cáo đã tới khoa thì nhắc sau bao lâu; (e) báo cáo Cần chú ý có nhắc không. **Tạm, chỉ cho dev/test:** 10 phút; hết khi khoa ghi kết quả; 24 giờ; 2 phút; không nhắc. Nằm ở `packages/core/src/report-send.ts` với nhãn chưa duyệt; `ops:alert-predeploy` báo `familyWait` cho tới khi khoa duyệt | FR-206, FR-1203 | Khoa | M7 | Mở | Mới (M5-BRD nhóm C; HZ-72, HZ-73) |
 | OQ-036 | **Ngưỡng phân loại triệu chứng** (`triage.ts` — gồm đề xuất `dauBung` ≥ `caution`, ngưỡng sốt 38,0 °C cho trẻ sau Kasai/ức chế miễn dịch, `phanBac` khi thẻ 4–7) và **màu thẻ phân** (hiệu chỉnh theo thẻ in); ký duyệt bộ luật triage trước dữ liệu thật | FR-202, FR-209, BR-60 | Khoa | M6 | Mở | BRD §14 #1 (phần ngưỡng triage, thẻ phân); HAZARD §6 #4 (luật sốt/đau bụng) |
 | OQ-037 | **Công thức PELD** (UNOS 2002 cổ điển — đề xuất mặc định, hay bản OPTN sau 2023-07-13) và **ngưỡng phân nhóm 20/10** dùng chung PELD/MELD | FR-301, FR-302 | Khoa | M6 | Mở | BRD §14 #1 (phần PELD/ngưỡng nhóm; "Q14.1"); HAZARD §6 #4 (phiên bản PELD) |
 | OQ-038 | **PELD — hạng tử tuổi** [cần xác minh OPTN]: hạng tử 0,436 có kéo dài tới 24 tháng cho trẻ được đưa vào danh sách chờ trước 1 tuổi không? (tuổi hiện tính tại ngày lấy mẫu) | FR-301 | Khoa | M6 | Mở | BRD §14 #16 |

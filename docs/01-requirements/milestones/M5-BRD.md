@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.4 |
+| Phiên bản | 1.5 |
 | Ngày | 2026-12-24 |
 | Nguồn | [BRD](../BRD.md) 2.11 mục 13.2, [SRS](../SRS.md) 2.15 (3.2.2, 3.2.12, 3.2.19 FR-1702, 4, 4.1e, 6.4, 6.7, 6.8), [MOSCOW-PROPOSAL](../MOSCOW-PROPOSAL.md) (đề xuất, chờ OQ-076), [ARCHITECTURE](../../02-architecture/ARCHITECTURE.md) 1.38 (ADR-012, ADR-013, ADR-017), [HAZARD-LOG](../../04-quality/HAZARD-LOG.md) 1.60, [PROTOTYPE-GAPS](../../04-quality/PROTOTYPE-GAPS.md) 1.35, [OPEN-QUESTIONS](../../decisions/OPEN-QUESTIONS.md) 1.24, `tasks/plan.md` mục M5, `spec/capability-map-m5.md` bản 2 (chủ dự án duyệt 2026-12-24) |
 | Phụ thuộc milestone | M2 (phiên, quyền, liên kết), M3 (sự kiện `lab.approved.v1`, `document.scanned.v1`), M4 (lịch hẹn, `appointment.statusChanged.v1`): đều đã có ở `main` (`3eb2412`) |
@@ -17,6 +17,7 @@
 | 1.2 | 2026-12-24 | Nhóm phát triển | Khi viết `spec/SPEC-m5-alerts.md`: chi tiết cảnh báo và `summary` cần dữ liệu của `triage`, mà `alerts` không được gọi ngược `triage`, nên hai endpoint này do `triage` phục vụ và chuyển từ L3 sang L7a. Đường dẫn, contract, quyền không đổi. |
 | 1.3 | 2026-12-24 | Nhóm phát triển | M5-L14: ghi kết quả kiểm phần không cần G1 vào mục 11. Không đổi phạm vi, quyết định hay cổng. |
 | 1.4 | 2026-12-24 | Nhóm phát triển | Merge L1…L14 vào `develop`: chạy lại tiêu chí a–f, i; OQ-097 cũ của M5 đổi thành OQ-106 vì trùng mã; gỡ các spec đã làm xong. Không đổi phạm vi, quyết định hay cổng. |
+| 1.5 | 2026-12-24 | Nhóm phát triển | Thêm nhóm C (R0…R7): giảm rủi ro HZ-48…HZ-53. Chủ dự án duyệt làm và merge phần không cần G1 trước G1. Không đổi tiêu chí thoát hay cổng. |
 
 ## Thuật ngữ
 
@@ -421,6 +422,24 @@ Quy ước chung cho mọi task:
 - Tiêu chí chấp nhận: Given mọi task đã merge và G1 có bằng chứng ghi trong OQ-003, Then chạy lại a–i trên `main`, ghi kết quả vào mục 11; cập nhật `tasks/plan.md`, PROTOTYPE-GAPS, HAZARD-LOG (chỉ cột biện pháp), OPEN-QUESTIONS; liệt kê FR chưa đóng kèm gate và chủ sở hữu.
 - Phụ thuộc: L14…L19
 - Vùng: docs, api (test)
+
+### Nhóm C: giảm rủi ro HZ-48…HZ-53
+
+Chủ dự án duyệt 2026-12-24. R0…R4 và R7 không cần G1; R5, R6 đi cùng nhóm B. Con số và câu chữ lâm sàng là đề xuất, chờ khoa (OQ-108, OQ-071).
+
+| Task | Việc | FR/NFR | HZ | Phụ thuộc |
+|---|---|---|---|---|
+| R0 | Ghi yêu cầu, mối nguy mới và câu hỏi mở trước khi code | FR-206, FR-1203, NFR-061 | HZ-72…HZ-75 | |
+| R1a | Màn kết quả: quá mốc chờ thì nói "chưa thấy khoa nhận" kèm đúng hướng dẫn 115 / gọi khoa, kể cả khi mất mạng | FR-203, FR-206 | HZ-48, HZ-50, HZ-52, HZ-53, HZ-70 | R0 |
+| R1b | Dải báo trên mọi màn của gia đình, xét mọi hồ sơ liên kết | FR-206 | như R1a, HZ-71 | R1a |
+| R2 | Lời nhắc đặt sẵn trên điện thoại ngay lúc bấm gửi | FR-1203 | HZ-48, HZ-50, HZ-52 | R1a |
+| R3 | Hai worker: khóa của máy đã chết tự nhả, nhịp tim theo từng bản | NFR-034, NFR-035 | HZ-52 | |
+| R4 | `GET /health/alerts` để máy khác theo dõi | NFR-061 | HZ-50, HZ-52 | R3 |
+| R5 | Đưa nhóm B theo `develop` và ADR-019 | | | nhóm B |
+| R6 | Nhà cung cấp push/SMS hỏng thì `/health/alerts` báo | NFR-061 | HZ-50 | R4, R5 |
+| R7 | Phiếu để khoa đánh giá từng mối nguy HZ-48…HZ-53 | | HZ-48…HZ-53 | R0 |
+
+HZ-51 không có biện pháp mới ở đây. Chưa làm, chờ quyết định: SMS cùng lúc với push ngay lần báo đầu (OQ-105; FR-1206 chưa cho phép) và khóa tài khoản không cắt phiên đang trực (OQ-078; FR-1008).
 
 ## 8. Thứ tự và song song
 
