@@ -1,6 +1,6 @@
 # Spec: m5-alerts — Cảnh báo Nguy hiểm, ack và leo thang (M5-L1…L5) — V1
 
-Status: approved (chủ dự án, 2026-12-24)
+Status: implemented (duyệt 2026-12-24; L1…L5 trên chuỗi nhánh `feat/m5-l*`, ký duyệt an toàn chờ khoa)
 
 Nguồn: [M5-BRD](../docs/01-requirements/milestones/M5-BRD.md) 1.2 mục 6 (D-02…D-18, D-24, D-34) và mục 7 (L1…L5);
 [capability map](./capability-map-m5.md) module `m5-alerts`; SRS FR-1207, 4.1e, 6.7, 6.8, NFR-035; ADR-012, ADR-017;

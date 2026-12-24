@@ -85,7 +85,7 @@ services:
     restart: unless-stopped
     depends_on:
       setup: { condition: service_completed_successfully }
-      valkey: { condition: service_healthy }
+      valkey: { condition: service_started } # as in docker-compose.yml (M5-L5)
 
   web:
     build:

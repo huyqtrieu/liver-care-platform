@@ -6,6 +6,7 @@ import { NestFactory } from '@nestjs/core'
 import { Logger } from 'nestjs-pino'
 import { exhaustMap, interval } from 'rxjs'
 import { consumers } from './consumers'
+import { sweepAlerts } from './modules/alerts'
 import { purgeVideoRoomKeys } from './modules/appointments'
 import { failStuckReads } from './modules/labs'
 import { AUDIT, type Audit } from './platform/audit'
@@ -83,6 +84,18 @@ async function bootstrap(): Promise<void> {
             .catch((err: unknown) => logger.error(`dlq retention: ${describe(err)}`)),
         )
     }),
+  )
+
+  // FR-1207 (M5-L5): its own timer, because a relay pass waits for ever on a dead Valkey and this must not (HZ-43).
+  // DB clock, the one `escalate_at` was written with. Ids only in the log.
+  const sweep = async () => {
+    const { rows } = await db.$client.query<{ now: Date }>('select now() as now')
+    await sweepAlerts(db, audit, rows[0].now, (id, err) => logger.error(`alert ${id}: ${describe(err)}`))
+  }
+  timers.add(
+    interval(env.ALERT_SWEEP_INTERVAL_SEC * 1000)
+      .pipe(exhaustMap(() => track(sweep().catch((err: unknown) => logger.error(`alert sweep: ${describe(err)}`)))))
+      .subscribe(),
   )
 
   const shutdown = async () => {

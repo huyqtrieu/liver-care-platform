@@ -1,0 +1,269 @@
+// M5-L5: escalation sweep (FR-1207, ADR-012; D-09, D-10, D-12, D-13; HZ-43, HZ-49, HZ-67). The clock is an argument, so no
+// test waits for T. T is a test value. The last test runs the real worker with Valkey unreachable. Synthetic only.
+import '../env.mjs'
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
+import { afterAll, beforeAll, beforeEach, inject, test } from 'vitest'
+
+const require = createRequire(import.meta.url)
+const { alertEscalatedEvent } = require('@liver-care/contracts/events')
+const { createDb } = require('../../dist/platform/db.js')
+const { createAudit } = require('../../dist/platform/audit.js')
+const { raiseAlert, sweepAlerts } = require('../../dist/modules/alerts/index.js')
+const { loadPolicy } = require('../../dist/modules/alerts/load-policy.js')
+
+const T = 7 * 60_000
+const START = Date.parse('2031-05-01T18:00:00Z')
+const NAME = 'Bé Leo Thang Tổng Hợp'
+
+let db
+let owner
+let audit
+let team
+let patient
+let s
+
+const q = async (text, params) => (await db.$client.query(text, params)).rows
+const one = async (text, params) => (await q(text, params))[0].id
+const staff = async (role, teamId) => {
+  const username = `u_${randomUUID()}`
+  const id = await one(
+    "INSERT INTO staff_users (username, role, name, status) VALUES ($1, $2, 'NV Tổng Hợp', 'active') RETURNING id",
+    [username, role],
+  )
+  if (teamId) await q('INSERT INTO team_members (team_id, staff_id) VALUES ($1, $2)', [teamId, id])
+  return { id, username }
+}
+const deactivate = (...people) =>
+  q("UPDATE staff_users SET status = 'deactivated' WHERE id = ANY($1)", [people.map((x) => x.id)])
+const policy = (extra = {}) =>
+  loadPolicy(db, audit, {
+    file: {
+      chain: ['team', 'onDuty', 'head'],
+      ackTimeoutMin: T / 60_000,
+      rota: [{ from: '2020-01-01T00:00:00Z', to: '2040-01-01T00:00:00Z', staffIds: [s.onDuty.id] }],
+      ...extra,
+    },
+    by: s.head.username,
+    reason: 'Thử nghiệm tổng hợp',
+    now: new Date(),
+  })
+const raise = (receivedAt = START) =>
+  db.transaction((tx) =>
+    raiseAlert(tx, audit, {
+      reportId: randomUUID(),
+      patientId: patient,
+      receivedAt: new Date(receivedAt),
+      reporter: { id: s.nurse.id, kind: 'staff', name: 'NV', role: 'nurse' },
+    }),
+  )
+const errors = []
+const sweep = (at) => sweepAlerts(db, audit, new Date(at), (id) => errors.push(id))
+const row = async (id) => (await q('SELECT * FROM danger_alerts WHERE id = $1', [id]))[0]
+const steps = async (id) =>
+  (
+    await q('SELECT level, cause, recipient_count n FROM alert_escalations WHERE alert_id = $1 ORDER BY at, level', [
+      id,
+    ])
+  ).map((r) => `${r.level} ${r.cause} ${r.n}`)
+const events = async (id) =>
+  (
+    await q(
+      "SELECT envelope FROM outbox WHERE type = 'alert.escalated.v1' AND envelope->>'aggregateId' = $1 ORDER BY created_at",
+      [id],
+    )
+  ).map((r) => alertEscalatedEvent.parse(r.envelope))
+const acknowledge = (id) =>
+  q("UPDATE danger_alerts SET status = 'acknowledged', ack_by = $2, ack_at = now(), escalate_at = null WHERE id = $1", [
+    id,
+    s.nurse.id,
+  ])
+
+beforeAll(() => {
+  db = createDb(inject('databaseUrl'))
+  owner = createDb(inject('migrationUrl'))
+  audit = createAudit(db)
+})
+beforeEach(async () => {
+  errors.length = 0
+  // Only this file's alerts, heads and policies may take part in a sweep of the shared database.
+  await owner.$client.query('TRUNCATE escalation_policies, alert_escalations, danger_alerts')
+  await q("UPDATE staff_users SET status = 'deactivated' WHERE role = 'head'")
+  team = await one("INSERT INTO care_teams (name) VALUES ('Nhóm (M5-L5)') RETURNING id")
+  patient = await one(
+    "INSERT INTO patients (code, name, dob, sex, diagnosis, team_id) VALUES ($1, $2, '2023-03-15', 'nu', 'Teo đường mật', $3) RETURNING id",
+    [`P-${randomUUID().slice(0, 8)}`, NAME, team],
+  )
+  s = { nurse: await staff('nurse', team), onDuty: await staff('doctor', team), head: await staff('head') }
+})
+afterAll(async () => {
+  await owner.$client.query('TRUNCATE escalation_policies, alert_escalations, danger_alerts')
+  await owner.$client.end()
+  await db.$client.end()
+})
+
+test('1 ms before the deadline nothing moves; at the deadline it goes up one level, with step, audit and event', async () => {
+  await policy()
+  const id = await raise()
+  await sweep(START + T - 1)
+  assert.equal((await row(id)).level, 1)
+  assert.deepEqual(await sweep(START + T), { escalated: 1, failed: 0 })
+  const r = await row(id)
+  assert.deepEqual([r.status, r.level, r.version, r.exhausted_at], ['open', 2, 2, null])
+  assert.equal(r.escalate_at.getTime(), START + 2 * T)
+  assert.deepEqual(await steps(id), ['2 timeout 1'])
+  const [step] = await q('SELECT id FROM alert_escalations WHERE alert_id = $1', [id])
+  const [event, ...more] = await events(id)
+  assert.equal(more.length, 0)
+  assert.deepEqual(event.payload, { alertId: id, level: 2, escalationId: step.id })
+  assert.equal(event.aggregateVersion, 2)
+  const trail = await q("SELECT * FROM audit_events WHERE target_id = $1 AND action = 'alert.escalate'", [id])
+  assert.deepEqual([trail.length, trail[0].actor_kind, trail[0].reason], [1, 'system', 'level:2:timeout'])
+  assert.ok(!JSON.stringify([event, trail]).includes(NAME))
+})
+
+test('two sweeps at the same moment move each alert once', async () => {
+  await policy()
+  const ids = await Promise.all([raise(), raise(), raise(), raise()])
+  const both = await Promise.all([sweep(START + T), sweep(START + T)])
+  assert.equal(both[0].escalated + both[1].escalated, ids.length)
+  for (const id of ids) {
+    assert.equal((await row(id)).level, 2)
+    assert.equal((await events(id)).length, 1)
+  }
+})
+
+test('an acknowledged alert never moves, also when the acknowledgement lands while the sweep is on its way', async () => {
+  await policy()
+  const before = await raise()
+  await acknowledge(before)
+  const during = await raise()
+  const client = await db.$client.connect()
+  try {
+    // The nurse's transaction holds the row, so the sweep has to leave it alone.
+    await client.query('BEGIN')
+    await client.query(
+      "UPDATE danger_alerts SET status = 'acknowledged', ack_by = $2, ack_at = now(), escalate_at = null WHERE id = $1",
+      [during, s.nurse.id],
+    )
+    assert.deepEqual(await sweep(START + T), { escalated: 0, failed: 0 })
+    await client.query('COMMIT')
+  } finally {
+    client.release()
+  }
+  await sweep(START + 9 * T)
+  for (const id of [before, during]) {
+    assert.equal((await row(id)).level, 1)
+    assert.deepEqual(await steps(id), [])
+  }
+})
+
+test('a worker that was down for three T moves one level and gives the next people a full T', async () => {
+  await policy()
+  const id = await raise()
+  await sweep(START + 3 * T)
+  const r = await row(id)
+  assert.deepEqual([r.level, r.escalate_at.getTime()], [2, START + 4 * T])
+})
+
+test('the whole chain, then the last level every T; the first time it ran out is kept', async () => {
+  await policy()
+  const id = await raise()
+  for (const n of [1, 2]) await sweep(START + n * T)
+  assert.equal((await row(id)).exhausted_at, null)
+  for (const n of [3, 4]) await sweep(START + n * T)
+  const r = await row(id)
+  assert.deepEqual([r.level, r.exhausted_at.getTime()], [3, START + 3 * T])
+  assert.deepEqual(await steps(id), ['2 timeout 1', '3 timeout 1', '3 repeat 1', '3 repeat 1'])
+  assert.equal((await events(id)).length, 4)
+})
+
+test('empty levels are recorded and passed at once, from an empty team onwards (HZ-67)', async () => {
+  await policy({ rota: [] })
+  await deactivate(s.nurse, s.onDuty)
+  const id = await raise()
+  await sweep(START)
+  assert.equal((await row(id)).level, 3)
+  assert.deepEqual(await steps(id), ['1 noRecipient 0', '2 noRecipient 0', '3 timeout 1'])
+})
+
+test('the head cannot be reached: repeats go to the highest level that still has someone', async () => {
+  await policy()
+  await deactivate(s.head)
+  const id = await raise()
+  await sweep(START + T)
+  await sweep(START + 2 * T)
+  const r = await row(id)
+  assert.deepEqual([r.level, r.exhausted_at.getTime()], [3, START + 2 * T])
+  assert.deepEqual((await events(id)).at(-1).payload.level, 2)
+  assert.deepEqual(await steps(id), ['2 timeout 1', '2 repeat 1', '3 noRecipient 0'])
+})
+
+test('nobody at all: it stays open, marked exhausted, and is tried again every T', async () => {
+  await policy({ rota: [] })
+  await deactivate(s.nurse, s.onDuty, s.head)
+  const id = await raise()
+  await sweep(START)
+  await sweep(START + T)
+  const r = await row(id)
+  assert.deepEqual([r.status, r.level, r.exhausted_at.getTime()], ['open', 3, START])
+  assert.equal(r.escalate_at.getTime(), START + 2 * T)
+})
+
+test('no policy: nothing escalates; loading one later starts T for the alerts already open (D-09)', async () => {
+  const id = await raise()
+  assert.deepEqual(await sweep(START + 99 * T), { escalated: 0, failed: 0 })
+  assert.equal((await row(id)).escalate_at, null)
+  await policy()
+  const now = START + 100 * T
+  await sweep(now)
+  assert.deepEqual([(await row(id)).level, (await row(id)).escalate_at.getTime()], [1, now + T])
+  await sweep(now + T)
+  assert.equal((await row(id)).level, 2)
+})
+
+test('one alert that cannot be moved does not hold up the next', async () => {
+  await policy()
+  const broken = await raise(START - 1)
+  const fine = await raise()
+  // The audit row of `broken` fails, so its whole step rolls back.
+  const picky = {
+    record: (tx, entry) =>
+      entry.targetId === broken ? Promise.reject(new Error('disk full')) : audit.record(tx, entry),
+  }
+  const failed = []
+  const result = await sweepAlerts(db, picky, new Date(START + T), (id) => failed.push(id))
+  assert.deepEqual([result, failed], [{ escalated: 1, failed: 1 }, [broken]])
+  assert.equal((await row(fine)).level, 2)
+  assert.deepEqual([(await row(broken)).level, await steps(broken), await events(broken)], [1, [], []])
+  await sweep(START + T)
+  assert.equal((await row(broken)).level, 2, 'the next pass picks it up')
+})
+
+test('the worker started without Valkey still escalates', async () => {
+  await policy()
+  const id = await raise(Date.now() - 2 * T)
+  const script = fileURLToPath(new URL('../../dist/worker.js', import.meta.url))
+  const worker = spawn(process.execPath, [script], {
+    cwd: tmpdir(),
+    stdio: 'ignore',
+    env: {
+      ...process.env,
+      DATABASE_URL: inject('databaseUrl'),
+      REDIS_URL: 'redis://:none@127.0.0.1:1',
+      ALERT_SWEEP_INTERVAL_SEC: '1',
+    },
+  })
+  try {
+    for (let i = 0; i < 100 && (await row(id)).level === 1; i++) await sleep(200)
+    assert.equal((await row(id)).level, 2)
+    assert.equal(worker.exitCode, null, 'and it is still running')
+  } finally {
+    worker.kill('SIGKILL')
+  }
+}, 30_000)

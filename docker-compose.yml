@@ -137,7 +137,8 @@ services:
     healthcheck: { disable: true }
     depends_on:
       postgres: { condition: service_healthy }
-      valkey: { condition: service_healthy }
+      # Only started: escalation of danger alerts runs from PostgreSQL and must not wait for Valkey (M5-L5, HZ-43).
+      valkey: { condition: service_started }
 
   web:
     build:

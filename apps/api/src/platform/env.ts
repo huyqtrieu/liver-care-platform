@@ -54,6 +54,8 @@ const envSchema = z
     MFA_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
     // Queue backend (ADR-008, FR-1205): Valkey normally; 'postgres' only by the manual switch of runbook #4.
     QUEUE_BACKEND: z.enum(['valkey', 'postgres']).default('valkey'),
+    // How often the worker looks for danger alerts past their deadline (FR-1207, SRS 6.8: 1 minute, not approved yet).
+    ALERT_SWEEP_INTERVAL_SEC: z.coerce.number().int().min(1).max(300).default(60),
     // Queue data retention in days (OQ-080, pending legal + CNTT BV): interim 30 / 30 / 14 as proposed.
     OUTBOX_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
     PROCESSED_EVENTS_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),

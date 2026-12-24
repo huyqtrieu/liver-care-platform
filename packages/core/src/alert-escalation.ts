@@ -42,7 +42,7 @@ export interface Escalation {
   escalateAt: number
   /** The chain ran out: someone has to phone (D-13). */
   exhausted: boolean
-  /** One row per level entered or skipped, in order; the last one names the level to tell, on `repeat` maybe a lower one. */
+  /** One row per level entered or found empty, in order; the last one names the level to tell, on `repeat` maybe a lower one. */
   steps: EscalationStep[]
 }
 
@@ -53,6 +53,8 @@ export function nextEscalation({ level, reachable, ackTimeoutMs, now }: Escalati
   const escalateAt = now + ackTimeoutMs
   const last = reachable.length
   const steps: EscalationStep[] = []
+  // Nobody was there to answer: say so, or the history reads as if somebody let T run out.
+  if (reachable[level - 1] === 0) steps.push({ level, cause: 'noRecipient', recipientCount: 0 })
   // A shorter chain may have been loaded since the alert was raised, so the level can sit past the end.
   for (let next = level + 1; next <= last; next++) {
     const recipientCount = reachable[next - 1]

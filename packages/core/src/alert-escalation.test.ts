@@ -71,7 +71,10 @@ test('the last level repeats every T and is marked exhausted (D-13)', () => {
 })
 
 test('an empty last level never repeats to nobody while another level has people', () => {
-  assert.deepEqual(next(3, [2, 1, 0]).steps, [{ level: 2, cause: 'repeat', recipientCount: 1 }])
+  assert.deepEqual(next(3, [2, 1, 0]).steps, [
+    { level: 3, cause: 'noRecipient', recipientCount: 0 },
+    { level: 2, cause: 'repeat', recipientCount: 1 },
+  ])
   const r = next(1, [2, 0, 0])
   assert.deepEqual(r.steps.at(-1), { level: 1, cause: 'repeat', recipientCount: 2 })
   assert.equal(r.level, 3)
@@ -84,10 +87,17 @@ test('nobody reachable anywhere: one pass, ends on the last level, exhausted', (
   assert.equal(r.exhausted, true)
   assert.equal(r.escalateAt, NOW + T)
   assert.deepEqual(
-    r.steps.map((s) => s.cause),
-    ['noRecipient', 'noRecipient', 'repeat'],
+    r.steps.map((s) => `${s.level} ${s.cause}`),
+    ['1 noRecipient', '2 noRecipient', '3 noRecipient', '3 repeat'],
   )
   assert.equal(r.steps.at(-1)?.recipientCount, 0)
+})
+
+test('an alert whose own level is empty records that before it moves on', () => {
+  assert.deepEqual(next(1, [0, 1, 1]).steps, [
+    { level: 1, cause: 'noRecipient', recipientCount: 0 },
+    { level: 2, cause: 'timeout', recipientCount: 1 },
+  ])
 })
 
 test('a shorter chain loaded later: the level comes back to its end instead of failing', () => {
