@@ -184,17 +184,13 @@ export class ApprovalService {
 
   private async file(me: Me, staffId: string, kind: 'teams' | 'mfaReset', payload: object | null) {
     return this.db.transaction(async (tx) => {
-      const [open] = await tx
-        .select({ id: staffApprovals.id })
-        .from(staffApprovals)
-        .where(
-          and(eq(staffApprovals.staffId, staffId), eq(staffApprovals.kind, kind), eq(staffApprovals.status, 'pending')),
-        )
-      if (open) throw conflict('A request of this kind is already waiting')
+      // The partial unique index decides, so two parallel requests cannot both get in (AF-09).
       const [row] = await tx
         .insert(staffApprovals)
         .values({ kind, staffId, requestedBy: me.id, payload })
+        .onConflictDoNothing()
         .returning({ id: staffApprovals.id })
+      if (!row) throw conflict('A request of this kind is already waiting')
       await this.audit.record(tx, {
         actor: actorOf(me),
         category: 'admin',

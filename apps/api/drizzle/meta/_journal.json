@@ -127,6 +127,13 @@
       "when": 1798058274849,
       "tag": "0017_video_e2ee_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798086562376,
+      "tag": "0018_staff_approvals_one_pending",
+      "breakpoints": true
     }
   ]
 }

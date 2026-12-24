@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { afterAll, beforeAll, inject, test } from 'vitest'
+import { blockedOnAudit } from './blocked-on-audit.mjs'
 
 const require = createRequire(import.meta.url)
 require('reflect-metadata')
@@ -223,3 +224,15 @@ test('nobody decides a request about themselves; nobody asks for their own MFA r
   assert.equal((await call('POST', `/staff/approvals/${r.id}/reject`, head2.token)).status, 204)
   assert.equal((await call('POST', `/staff/${admin.id}/mfa-reset`, admin.token)).status, 403)
 })
+
+for (const [kind, request] of [
+  ['teams', (id) => call('POST', `/staff/${id}/teams`, admin.token, { teamIds: [teamA] })],
+  ['mfaReset', (id) => call('POST', `/staff/${id}/mfa-reset`, admin.token)],
+])
+  test(`two ${kind} requests for one person at the same time: one 202, one 409, one row waiting (AF-09)`, async () => {
+    const doc = await staff('doctor')
+    const results = await blockedOnAudit(db, 2, () => [request(doc.id), request(doc.id)])
+    assert.deepEqual(results.map((r) => r.status).sort(), [202, 409])
+    assert.equal(envelope(results.find((r) => r.status === 409)).code, 'INVALID_TRANSITION')
+    assert.equal((await q('SELECT 1 FROM staff_approvals WHERE staff_id = $1 AND kind = $2', [doc.id, kind])).length, 1)
+  })

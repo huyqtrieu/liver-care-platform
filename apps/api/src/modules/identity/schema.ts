@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { boolean, check, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { boolean, check, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 
 // Columns: SRS 4 `StaffUser` + FR-1001/1002/1009, NFR-013/016 (M1-L1b). DB names are snake_case via `casing`.
 const at = () => timestamp({ withTimezone: true })
@@ -190,5 +190,6 @@ export const staffApprovals = pgTable(
     check('staff_approvals_status_check', sql`${t.status} in ('pending', 'approved', 'rejected')`),
     check('staff_approvals_not_self_check', sql`${t.decidedBy} is null or ${t.decidedBy} <> ${t.requestedBy}`),
     index('staff_approvals_status_idx').on(t.status),
+    uniqueIndex('staff_approvals_one_pending_idx').on(t.staffId, t.kind).where(sql`${t.status} = 'pending'`),
   ],
 )

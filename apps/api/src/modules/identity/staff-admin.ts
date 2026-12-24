@@ -1,7 +1,7 @@
 import type { StaffRoleBody, StaffStatusBody } from '@liver-care/contracts'
 import type { Me } from '@liver-care/core'
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common'
-import { and, count, eq, ne } from 'drizzle-orm'
+import { and, count, eq, ne, sql } from 'drizzle-orm'
 import { invalid, notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
@@ -77,6 +77,8 @@ export class StaffAdminService {
 
   /** At least one other active admin must remain, or nobody could manage accounts any more. */
   private async keepOneAdmin(tx: Tx, staffId: string, path: string) {
+    // One at a time until commit: two parallel demotions would each still count the other admin (AF-09).
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('identity.keepOneAdmin'))`)
     const [{ n }] = await tx
       .select({ n: count() })
       .from(staffUsers)

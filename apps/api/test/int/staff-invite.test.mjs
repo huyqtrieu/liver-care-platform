@@ -178,7 +178,7 @@ test('nobody decides their own request (service check and DB CHECK)', async () =
   const body = invitee('nurse')
   const result = staffInviteResultSchema.parse((await call('POST', '/staff/invites', admin.token, body)).body)
   const [own] = await q(
-    "INSERT INTO staff_approvals (kind, staff_id, requested_by) VALUES ('invite', $1, $2) RETURNING id",
+    "INSERT INTO staff_approvals (kind, staff_id, requested_by) VALUES ('mfaReset', $1, $2) RETURNING id",
     [result.staffId, head.id],
   )
   const res = await call('POST', `/staff/approvals/${own.id}/approve`, head.token)
