@@ -1,8 +1,8 @@
 import { pushText } from '@liver-care/core'
-import { and, asc, eq, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm'
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, notInArray, type SQL, sql } from 'drizzle-orm'
 import type { Db, Tx } from '../../platform/db'
 import type { Env } from '../../platform/env'
-import type { PushMessage, PushSender } from '../../platform/push'
+import { PUSH_GONE, type PushMessage, type PushSender } from '../../platform/push'
 import { linkRelations } from '../access'
 import { isAlertOpen, recordSend } from '../alerts'
 import { dropPushToken, pushTokensOf } from '../identity'
@@ -203,11 +203,29 @@ export async function readReceipts({ db, push }: SendDeps, now: Date): Promise<n
   return work.length
 }
 
-/** Work that should have gone out long ago, for `ops:alert-health` (M5-L11). */
-export async function lateDeliveries(db: Db, now: Date, lateAfterSec: number): Promise<number> {
-  const [{ n }] = await db
-    .select({ n: sql<number>`count(*)`.mapWith(Number) })
+/** How long a failed send keeps the monitoring red: long enough to be seen, then gone. Technical value, a proposal. */
+const FAILED_FOR_MS = 30 * MIN
+
+/**
+ * Sends in trouble, for `ops:alert-health` and `GET /health/alerts` (M5-L11, M5-R6; HZ-50). `late`: should have gone out
+ * long ago, `lateAlerts` those of danger alerts. `failedAlerts`: the provider or our settings refused a danger alert for
+ * good. Not counted: our own SMS limit, and phones or numbers a person does not have; IT cannot repair those.
+ */
+export async function sendTrouble(db: Db, now: Date, lateAfterSec: number) {
+  const n = (where: SQL | undefined) => sql<number>`count(*) filter (where ${where})`.mapWith(Number)
+  const late = and(
+    eq(deliveries.status, 'pending'),
+    lte(deliveries.dueAt, new Date(now.getTime() - lateAfterSec * 1000)),
+  )
+  const alert = eq(notifications.kind, 'dangerAlert')
+  const refused = and(
+    eq(deliveries.status, 'failed'),
+    gt(deliveries.finishedAt, new Date(now.getTime() - FAILED_FOR_MS)),
+    notInArray(deliveries.error, ['limit', PUSH_GONE]),
+  )
+  const [counts] = await db
+    .select({ late: n(late), lateAlerts: n(and(late, alert)), failedAlerts: n(and(refused, alert)) })
     .from(deliveries)
-    .where(and(eq(deliveries.status, 'pending'), lte(deliveries.dueAt, new Date(now.getTime() - lateAfterSec * 1000))))
-  return n
+    .innerJoin(notifications, eq(notifications.id, deliveries.notificationId))
+  return counts
 }
