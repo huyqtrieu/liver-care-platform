@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc triển khai — Liver Care Platform |
-| Phiên bản | 1.15 |
+| Phiên bản | 1.16 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -41,6 +41,7 @@
 | 1.13 | 2026-12-24 | Nhóm kiến trúc | Mục 9.6 thêm quy tắc access log của nginx/WAF không ghi query string: `GET /v1/patients?q=` chứa tên người bệnh (AF-04) |
 | 1.14 | 2026-12-24 | Nhóm kiến trúc | Audit code M4, mục LiveKit self-host: bắt buộc `room.auto_create: false`; production từ chối secret LiveKit của môi trường dev và URL công khai không TLS (HZ-64, NFR-016) |
 | 1.15 | 2026-12-24 | Nhóm kiến trúc | Mục 9.5: agent được push nhánh và `develop`, chủ repo tự push `main` (quyết định chủ dự án). |
+| 1.16 | 2026-12-24 | Nhóm kiến trúc | Repo GitHub để public (quyết định chủ dự án), thay ghi chú "private" ở bảng milestone, mục 9.5 và danh sách egress build. |
 
 ### 0.2 Quy ước ID
 
@@ -359,7 +360,7 @@ Phạm vi và tiêu chí exit từng milestone lấy theo **BRD 13.2 (bản 2.7)
 
 | Milestone (BRD 13.2) | Nguồn lực bổ sung ngoài đội cốt lõi (đề xuất) | Phụ thuộc hạ tầng / vận hành | Liên kết ADR/RK |
 |---|---|---|---|
-| M1 — Nền tảng: repo/CI, Docker Compose local, contracts + DB/migration + khung xác thực nhân viên, spike OCR + spike BullMQ backend PostgreSQL | CNTT BV (spec + môi trường thử server OCR) | Repo có remote GitHub `origin` do chủ repo cấu hình (chủ repo tự kiểm tra repo private và tự push); kiểm tra `pnpm typecheck && pnpm test && pnpm lint` chạy local trước mỗi commit; CI ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) chưa bật — remote đích dài hạn và bật CI còn mở (OQ-060); staging chỉ dựng khi chốt phương án hạ tầng (OQ-012) | ADR-001/002/003/008; RK-07 |
+| M1 — Nền tảng: repo/CI, Docker Compose local, contracts + DB/migration + khung xác thực nhân viên, spike OCR + spike BullMQ backend PostgreSQL | CNTT BV (spec + môi trường thử server OCR) | Repo có remote GitHub `origin` do chủ repo cấu hình (repo để public (quyết định chủ dự án 2026-12-24); chủ repo tự push `main`); kiểm tra `pnpm typecheck && pnpm test && pnpm lint` chạy local trước mỗi commit; CI ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) chưa bật — remote đích dài hạn và bật CI còn mở (OQ-060); staging chỉ dựng khi chốt phương án hạ tầng (OQ-012) | ADR-001/002/003/008; RK-07 |
 | M2 — Xác thực & phân quyền | — | **SMS brandname sẵn sàng cho OTP** (cần trước M2 — OQ-006); staging dựng khi đã chốt OQ-012 | ADR-004; ADR-010 |
 | M3 — Upload + AI chuỗi cổng + nhập tay (FR-408) | Pháp chế (đồng ý `aiReading`) + CNTT BV (server OCR + VPN) | clamd + `ai-extractor` trên staging; VPN cloud ↔ BV (A) | ADR-006/008/015; RK-01 |
 | M4 — Video LiveKit self-host (VM/DMZ + TURN) | CNTT BV (VM, cổng, chứng chỉ TURN/TLS) | Phê duyệt mở cổng UDP/TCP + domain trước kiểm thoát staging (OQ-028) | ADR-005; RK-01 |
@@ -458,7 +459,7 @@ Ma trận kỹ năng (9.1) được BV tự đánh giá và đạt mức yêu c�
 
 ### 9.5 Vận hành phần mềm — CI/CD, migration, rollback, môi trường dev (chuyển nguyên vẹn từ ARCHITECTURE.md bản 1.4 mục 9.4 — NFR-062, NFR-063)
 
-- **Giai đoạn đầu (OQ-060; người dùng quyết 2026-12-22):** repo có remote GitHub `origin` do chủ repo cấu hình — giữ remote; chủ repo tự kiểm tra repo ở chế độ private và tự push `main` (agent được push nhánh và `develop`, từ 2026-12-24); chạy `pnpm typecheck && pnpm test && pnpm lint` trước mỗi commit; còn mở: remote đích dài hạn (GitHub vs Git nội địa) và bật CI. Xử lý nếu mất máy (đề xuất): backup định kỳ repo (`git bundle`) ra ổ của BV/nhà thầu.
+- **Giai đoạn đầu (OQ-060; người dùng quyết 2026-12-22):** repo có remote GitHub `origin` do chủ repo cấu hình — giữ remote; repo để public (quyết định chủ dự án 2026-12-24), không commit bí mật hay dữ liệu người bệnh; chủ repo tự push `main` (agent được push nhánh và `develop`, từ 2026-12-24); chạy `pnpm typecheck && pnpm test && pnpm lint` trước mỗi commit; còn mở: remote đích dài hạn (GitHub vs Git nội địa) và bật CI. Xử lý nếu mất máy (đề xuất): backup định kỳ repo (`git bundle`) ra ổ của BV/nhà thầu.
 - **CI provider (đề xuất, khi có remote):** **GitHub Actions** — workflow giữ sẵn ở [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) (gốc repo; chưa chạy). Đích: install → `contracts:build` + build `packages/core` (tsup → `dist/`, để `apps/api` import hàm thuần) → typecheck → lint → `pnpm test` (packages: `node --test`; `apps/api`: Vitest — OQ-062; contract test — đích NFR-063) → diff `openapi.json` → build image. Danh sách cổng CI chuẩn: TEST-STRATEGY mục 11. CI chỉ dùng **dữ liệu tổng hợp**, không có PHI hay secret production; image registry và runner deploy đặt nội địa (đề xuất — CNTT BV chốt).
 - **Security gates (đề xuất):** SCA (lỗ hổng dependency) + secret scanning chặn merge; SAST; quét image container; pentest độc lập trước go-live (checklist mục 8.5).
 - **Fallback queue FR-1205:** là **chuyển đổi thủ công theo runbook** (mục 9.2, ADR-008), diễn tập trên staging — không phải gate tự động trong CI; spike xác minh BullMQ backend PostgreSQL ở M1.
@@ -513,7 +514,7 @@ Ma trận kỹ năng (9.1) được BV tự đánh giá và đạt mức yêu c�
 
 - **Egress nước ngoài chỉ qua vendor đã đánh giá chuyển dữ liệu xuyên biên giới**: **Expo Push Service (chuyển tiếp qua FCM — Google, APNs — Apple) + push service của trình duyệt cho Web Push (FCM cho Chrome, Apple, Mozilla) + EAS Build/Update** — cộng **SMS/Zalo ZNS nếu chọn vendor ngoài (CHƯA CHỌN)** (NFR-073; ARCHITECTURE.md mục 7.6). Push token, thời điểm, tần suất push vẫn là dữ liệu cá nhân (cách phân loại — cần pháp chế xác minh); **payload push không chứa dữ liệu sức khỏe**, thông báo màn hình khóa ẩn nội dung nhạy cảm (NFR-019). **Video LiveKit self-host trong nước — không thuộc danh sách này.** S3/AWS chỉ là phương án đổi provider dự phòng (NFR-064) — không phải vendor nước ngoài hiện hành.
 - **Egress vận hành (liệt kê riêng, đề xuất):** cập nhật chữ ký ClamAV (freshclam — ưu tiên mirror nội bộ), vá OS/image registry (mirror nội bộ nếu có), NTP (nội bộ nếu có), OCSP/CRL/cấp chứng chỉ TLS, probe uptime bên ngoài (nếu dùng) — ghi vào allowlist proxy, không mở egress tùy tiện.
-- **Egress build/CD (liệt kê riêng, đề xuất):** **GitHub** (mã nguồn + CI GitHub Actions; runner tự host trong BV cần egress tới github.com), **npm registry**, **container registry** (đặt nội địa — đề xuất), **EAS Build/Update** (gọi từ CI, không phải từ app server). GitHub giữ mã nguồn và secret deploy → thuộc đánh giá xuyên biên giới (OQ-031) hoặc chọn Git/CI nội địa (OQ-060 — hiện repo đã có remote GitHub `origin` do chủ repo cấu hình, chủ repo tự kiểm tra chế độ private; remote đích dài hạn còn mở).
+- **Egress build/CD (liệt kê riêng, đề xuất):** **GitHub** (mã nguồn + CI GitHub Actions; runner tự host trong BV cần egress tới github.com), **npm registry**, **container registry** (đặt nội địa — đề xuất), **EAS Build/Update** (gọi từ CI, không phải từ app server). GitHub giữ mã nguồn và secret deploy → thuộc đánh giá xuyên biên giới (OQ-031) hoặc chọn Git/CI nội địa (OQ-060 — hiện repo đã có remote GitHub `origin` do chủ repo cấu hình, để public theo quyết định chủ dự án 2026-12-24; remote đích dài hạn còn mở).
 - **Thiết bị kết nối trực tiếp (không qua proxy của nền tảng):** app mobile tải bản OTA từ **CDN Expo/EAS Update** và nhận push qua FCM/APNs; trình duyệt nhận Web Push qua push service của trình duyệt — liệt kê để đánh giá xuyên biên giới, không nằm trong allowlist proxy.
 - **Phương án A:** AI qua adapter ai-extractor gọi server OCR nội bộ BV qua VPN site-to-site (**không có egress AI ra nước ngoài**); video qua LiveKit self-host trên vServer VN (lưu lượng vào từ client — không phải egress nước ngoài); push qua Expo Push Service + Web Push tự host (worker gửi); SMS/Zalo ZNS (egress, kênh dự phòng). Mọi đường ra Internet từ private network đi qua **proxy egress kiểm soát với allowlist đích đã đánh giá xuyên biên giới** (HTTPS 443; như Phương án B) — WAF/vLB chỉ bảo vệ lưu lượng vào.
 - **Ghi hình video P2 (nếu bật)**: LiveKit Egress self-host, lưu vào MinIO/vStorage **nội địa**, cần đồng ý của người bệnh/người giám hộ — không egress ra nước ngoài.
