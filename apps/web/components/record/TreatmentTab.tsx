@@ -8,6 +8,7 @@ import {
   Chip,
   Disclosure,
   EmptyState,
+  FieldLabel,
   Notice,
   Num,
   SectionHead,
@@ -51,6 +52,7 @@ const parseTimes = (s: string) =>
 function Prescription({ patient }: { patient: Patient }) {
   const q = useQuery(() => api.medHistory(patient.id), [patient.id])
   const [editing, setEditing] = useState<string | 'new'>()
+  const [stopping, setStopping] = useState<string>()
   const [error, setError] = useState<string>()
   const canPrescribe = can(useMe(), 'med:prescribe', patient)
   const active = q.data?.filter((m) => !m.stoppedAt) ?? []
@@ -61,6 +63,7 @@ function Prescription({ patient }: { patient: Patient }) {
     try {
       await fn()
       setEditing(undefined)
+      setStopping(undefined)
       q.reload()
     } catch (e) {
       setError((e as Error).message)
@@ -130,13 +133,32 @@ function Prescription({ patient }: { patient: Patient }) {
                       {m.times.join(' · ')}
                     </Num>
                   </YStack>
-                  {canPrescribe && (
+                  {canPrescribe && stopping !== m.id && (
                     <XStack gap={4}>
                       <Btn tone="quiet" size="sm" onPress={() => setEditing(m.id)}>
                         Đổi liều
                       </Btn>
-                      <Btn tone="quiet" size="sm" color="$inkMuted" onPress={() => act(() => api.stopMed(m.id))}>
+                      <Btn tone="quiet" size="sm" color="$inkMuted" onPress={() => setStopping(m.id)}>
                         Ngừng
+                      </Btn>
+                    </XStack>
+                  )}
+                  {/* Stopping reaches the family's app at once and has no undo, so it asks first. */}
+                  {canPrescribe && stopping === m.id && (
+                    <XStack
+                      gap={8}
+                      alignItems="center"
+                      flexWrap="wrap"
+                      flexShrink={1}
+                      role="group"
+                      aria-label={`Ngừng ${m.name}`}
+                    >
+                      <Caption color="$ink">App người bệnh sẽ thôi nhắc thuốc này</Caption>
+                      <Btn tone="danger" size="sm" onPress={() => act(() => api.stopMed(m.id))}>
+                        Ngừng thuốc
+                      </Btn>
+                      <Btn tone="quiet" size="sm" onPress={() => setStopping(undefined)}>
+                        Thôi
                       </Btn>
                     </XStack>
                   )}
@@ -319,7 +341,7 @@ function FollowUp({ patient }: { patient: Patient }) {
             onChange={setMode}
           />
           <YStack gap={6}>
-            <Caption>Ngày</Caption>
+            <FieldLabel>Ngày</FieldLabel>
             <XStack gap={6} flexWrap="wrap">
               {nextDays.map((d) => (
                 <Chip

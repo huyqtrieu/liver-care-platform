@@ -21,6 +21,7 @@ import {
   Chip,
   Disclosure,
   EmptyState,
+  FieldLabel,
   Notice,
   Num,
   Pill,
@@ -231,7 +232,7 @@ function AddLink({ patient, onAdded }: { patient: Patient; onAdded: () => void }
       <Surface padding={14} gap={12} maxWidth={760}>
         <TextField label="Họ tên" value={name} onChangeText={setName} />
         <YStack gap={6}>
-          <Caption>Quan hệ</Caption>
+          <FieldLabel>Quan hệ</FieldLabel>
           <XStack gap={6} flexWrap="wrap">
             {RELATIONS.map((r) => (
               <Chip key={r} role="radio" selected={relation === r} onPress={() => setRelation(r)}>
@@ -250,7 +251,7 @@ function AddLink({ patient, onAdded }: { patient: Patient; onAdded: () => void }
           error={phone && !phoneOk ? 'Cần 10 số, bắt đầu bằng 0.' : undefined}
         />
         <YStack gap={6}>
-          <Caption>Quyền</Caption>
+          <FieldLabel>Quyền</FieldLabel>
           <Segmented
             label="Quyền"
             options={[
@@ -262,7 +263,7 @@ function AddLink({ patient, onAdded }: { patient: Patient; onAdded: () => void }
           />
         </YStack>
         <YStack gap={6}>
-          <Caption>Căn cứ</Caption>
+          <FieldLabel>Căn cứ</FieldLabel>
           <Segmented
             label="Căn cứ"
             options={BASIS.filter((b) => (adult ? b.value !== 'guardian' : b.value !== 'self'))}

@@ -282,6 +282,7 @@ export function Pill({ tint = 'neutral', children, icon }: { tint?: Tint; childr
     <XStack
       backgroundColor={tintBg[tint]}
       borderRadius={9999}
+      maxWidth="100%"
       paddingHorizontal={10}
       paddingVertical={3}
       alignItems="center"
@@ -290,7 +291,7 @@ export function Pill({ tint = 'neutral', children, icon }: { tint?: Tint; childr
       {...(isWeb ? { width: 'fit-content' as never } : { alignSelf: 'flex-start' })}
     >
       {icon && <Icon as={icon} size={13} color={tintFg[tint]} strokeWidth={2.25} />}
-      <Text fontFamily="$body" fontSize={13} lineHeight="16px" fontWeight="600" color={tintFg[tint]}>
+      <Text flexShrink={1} fontFamily="$body" fontSize={13} lineHeight="16px" fontWeight="600" color={tintFg[tint]}>
         {children}
       </Text>
     </XStack>
@@ -368,7 +369,8 @@ const tones: Record<Tone, ComponentProps<typeof Button>> = {
   },
   secondary: {
     backgroundColor: { default: '$brandSoft', hover: '$brandTint', press: '$brandTint' },
-    color: '$brand',
+    // The tint under a hovered label needs the darker blue to stay above 4.5:1.
+    color: { default: '$brand', hover: '$brandHover', press: '$brandHover' },
     borderWidth: 0,
   },
   quiet: {

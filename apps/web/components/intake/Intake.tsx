@@ -5,6 +5,7 @@ import {
   Avatar,
   Btn,
   Caption,
+  FieldLabel,
   Icon,
   Notice,
   pressKeys,
@@ -121,7 +122,7 @@ export function Intake({ patientId, onUploaded }: { patientId?: string; onUpload
         <YStack gap={12}>
           <XStack gap={12} flexWrap="wrap" alignItems="flex-end">
             <YStack gap={6}>
-              <Caption>Loại tài liệu</Caption>
+              <FieldLabel>Loại tài liệu</FieldLabel>
               <Segmented
                 label="Loại tài liệu"
                 options={KINDS.map((k) => ({ value: k, label: docKindLabel[k] }))}

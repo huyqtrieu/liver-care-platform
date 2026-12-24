@@ -6,6 +6,7 @@ import {
   Btn,
   Caption,
   EmptyState,
+  FieldLabel,
   Heading,
   Notice,
   Segmented,
@@ -16,7 +17,7 @@ import {
   useQuery,
 } from '@liver-care/ui'
 import { useState } from 'react'
-import { YStack } from 'tamagui'
+import { XStack, YStack } from 'tamagui'
 import { PageHead, Shell } from '@/components/Shell'
 import { BffError } from '@/lib/client/fetch'
 import { careTeams, createPatient, importPatients } from '@/lib/client/patients'
@@ -80,6 +81,9 @@ export default function NewPatientPage() {
   )
 }
 
+// Two fields a row, one on phones.
+const half = { flexGrow: 1, flexShrink: 1, flexBasis: 300, minWidth: 0 } as const
+
 function OneRecord() {
   const me = useMe()
   const teams = useQuery(() => careTeams(), [])
@@ -121,40 +125,63 @@ function OneRecord() {
       <Heading>Một hồ sơ</Heading>
       {result.ok && <Notice tone="info" text={result.ok} onClose={() => setResult({})} />}
       {result.error && <Notice text={result.error} onClose={() => setResult({})} />}
-      <TextField label="Họ và tên" value={f.name} onChangeText={set('name')} />
-      <TextField label="Ngày sinh" hint="Ngày/tháng/năm, ví dụ 15/03/2023" value={f.dob} onChangeText={set('dob')} />
-      <Segmented
-        label="Giới tính"
-        value={f.sex || undefined}
-        onChange={set('sex')}
-        options={[
-          { value: 'nam', label: 'Nam' },
-          { value: 'nu', label: 'Nữ' },
-        ]}
-      />
-      <TextField label="Chẩn đoán" value={f.diagnosis} onChangeText={set('diagnosis')} />
-      {mine.length > 1 ? (
-        <Segmented
-          label="Nhóm điều trị"
-          value={teamId || undefined}
-          onChange={set('teamId')}
-          options={mine.map((t) => ({ value: t.id, label: t.name }))}
-        />
-      ) : (
-        <Caption>Nhóm điều trị: {mine[0]?.name ?? 'bạn chưa thuộc nhóm nào'}</Caption>
-      )}
-      <TextField
-        label="Mã người bệnh của bệnh viện (nếu có)"
-        value={f.hospitalCode}
-        onChangeText={set('hospitalCode')}
-      />
-      <TextField
-        label="Mã hồ sơ (nếu đã có)"
-        hint="Để trống thì hệ thống tự cấp mã."
-        value={f.code}
-        onChangeText={set('code')}
-      />
-      <Btn onPress={save} disabled={!ready || busy}>
+      <XStack gap={16} flexWrap="wrap" alignItems="flex-start">
+        <YStack {...half}>
+          <TextField label="Họ và tên" value={f.name} onChangeText={set('name')} />
+        </YStack>
+        <YStack {...half}>
+          <TextField
+            label="Ngày sinh"
+            hint="Ngày/tháng/năm, ví dụ 15/03/2023"
+            value={f.dob}
+            onChangeText={set('dob')}
+          />
+        </YStack>
+        <YStack {...half} gap={6}>
+          <FieldLabel>Giới tính</FieldLabel>
+          <Segmented
+            label="Giới tính"
+            value={f.sex || undefined}
+            onChange={set('sex')}
+            options={[
+              { value: 'nam', label: 'Nam' },
+              { value: 'nu', label: 'Nữ' },
+            ]}
+          />
+        </YStack>
+        <YStack {...half} gap={6}>
+          <FieldLabel>Nhóm điều trị</FieldLabel>
+          {mine.length > 1 ? (
+            <Segmented
+              label="Nhóm điều trị"
+              value={teamId || undefined}
+              onChange={set('teamId')}
+              options={mine.map((t) => ({ value: t.id, label: t.name }))}
+            />
+          ) : (
+            <Body>{mine[0]?.name ?? 'Bạn chưa thuộc nhóm nào'}</Body>
+          )}
+        </YStack>
+        <YStack width="100%">
+          <TextField label="Chẩn đoán" value={f.diagnosis} onChangeText={set('diagnosis')} />
+        </YStack>
+        <YStack {...half}>
+          <TextField
+            label="Mã người bệnh của bệnh viện (nếu có)"
+            value={f.hospitalCode}
+            onChangeText={set('hospitalCode')}
+          />
+        </YStack>
+        <YStack {...half}>
+          <TextField
+            label="Mã hồ sơ (nếu đã có)"
+            hint="Để trống thì hệ thống tự cấp mã."
+            value={f.code}
+            onChangeText={set('code')}
+          />
+        </YStack>
+      </XStack>
+      <Btn onPress={save} disabled={!ready || busy} alignSelf="flex-start">
         {busy ? 'Đang lưu…' : 'Tạo hồ sơ'}
       </Btn>
     </Surface>
@@ -189,7 +216,7 @@ function CsvImport() {
         Mẫu tạm, chưa được khoa duyệt. Dòng đầu: {TEMPLATE}. Cột nhom là tên nhóm; ngày sinh dạng 15/03/2023; giới tính
         nam hoặc nữ. Dòng lỗi hoặc nghi trùng được bỏ qua và liệt kê bên dưới.
       </Caption>
-      <TextField label="Nội dung CSV" multiline value={csv} onChangeText={setCsv} placeholder={TEMPLATE} />
+      <TextField label="Nội dung CSV" multiline value={csv} onChangeText={setCsv} />
       {error && <Notice text={error} onClose={() => setError(undefined)} />}
       {result && (
         <YStack gap={6}>
@@ -208,7 +235,7 @@ function CsvImport() {
           ))}
         </YStack>
       )}
-      <Btn tone="secondary" onPress={run} disabled={!csv.trim() || busy}>
+      <Btn tone="secondary" onPress={run} disabled={!csv.trim() || busy} alignSelf="flex-start">
         {busy ? 'Đang nhập…' : 'Nhập danh sách'}
       </Btn>
     </Surface>
