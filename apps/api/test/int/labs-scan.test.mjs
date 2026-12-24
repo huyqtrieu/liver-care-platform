@@ -263,6 +263,8 @@ describe('scan consumer (FR-1103)', () => {
   test('relay gives the scan job the consumer attempts (2 retries)', async () => {
     const consumer = consumerWith(fakeScanner({ status: 'clean' }))
     const { event } = await uploaded()
+    // Earlier test files leave unpublished rows; more than one batch of them would hide this event.
+    await relayOnce(db, () => [], 10_000)
     await publish(db, documentUploadedEvent, event)
     const calls = []
     const sink = { add: async (_name, data, opts) => calls.push({ id: data.id, attempts: opts.attempts }) }
