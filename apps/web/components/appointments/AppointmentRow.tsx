@@ -16,7 +16,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { transitionAppointment } from '@/lib/client/appointments'
-import { BffError } from '@/lib/client/fetch'
+import { BffError, serverNow } from '@/lib/client/fetch'
 
 /**
  * One appointment on the real API (M4-L8; FR-601, SRS 4.1a; D-08, D-17; HZ-66): Vietnam time, status and cancel
@@ -53,7 +53,7 @@ export function AppointmentRow({
     perms: me?.status === 'active' ? grants[me.role] : [],
     isBooker: false,
     at: a.at,
-    now: Date.now(),
+    now: serverNow() ?? Date.now(),
   })
 
   const tint = TINT[a.status]

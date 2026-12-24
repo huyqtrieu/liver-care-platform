@@ -1,7 +1,7 @@
 'use client'
 
 import type { AppointmentMode, PatientSummary, VisitKindValue } from '@liver-care/contracts'
-import { appointmentWriteError, hasPerm, visitKindLabel, vnDateKey, vnInstant } from '@liver-care/core'
+import { appointmentWriteError, hasPerm, visitKindLabel, vnDateKey, vnDayLabel, vnInstant } from '@liver-care/core'
 import {
   Btn,
   Caption,
@@ -30,10 +30,7 @@ import { RecordPicker } from './RecordPicker'
  * bridge: the record around it is still the mock patient, so the API record is picked explicitly.
  */
 const KINDS: VisitKindValue[] = ['taiKham', 'tuVanGhep', 'bilan', 'xetNghiem']
-const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
-const dayLabel = (key: string) =>
-  `${WEEKDAY[new Date(`${key}T00:00:00Z`).getUTCDay()]} ${key.slice(8, 10)}/${key.slice(5, 7)}`
 
 export function RealFollowUp() {
   const [patient, setPatient] = useState<PatientSummary>()
@@ -75,7 +72,9 @@ function PatientAppointments({ patientId }: { patientId: string }) {
       setNotice({ ok: true, text: 'Đã tạo lịch, đang chờ xác nhận. Bấm "Xác nhận" ở dòng lịch khi khoa đã sắp xếp.' })
       q.reload()
     } catch (e) {
-      setNotice({ text: appointmentWriteError(e instanceof BffError ? e : {}).text })
+      const w = appointmentWriteError(e instanceof BffError ? e : {})
+      setNotice({ text: w.text })
+      if (w.reload) q.reload()
     } finally {
       setBusy(false)
     }
@@ -116,7 +115,7 @@ function PatientAppointments({ patientId }: { patientId: string }) {
             <XStack gap={6} flexWrap="wrap" role="radiogroup" aria-label="Ngày hẹn">
               {days.map((d) => (
                 <Chip key={d} role="radio" selected={d === day} onPress={() => setDay(d)}>
-                  {dayLabel(d)}
+                  {vnDayLabel(d)}
                 </Chip>
               ))}
             </XStack>
@@ -138,6 +137,8 @@ function PatientAppointments({ patientId }: { patientId: string }) {
           </XStack>
         </Surface>
       )}
+      {/* Without any data the list says it itself, below. */}
+      {q.error && q.data && <Notice text={q.error} onRetry={q.reload} />}
       <Surface overflow="hidden">
         {q.loading && !q.data ? (
           <SkeletonList rows={2} label="Đang tải lịch hẹn" />

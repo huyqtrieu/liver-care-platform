@@ -3,7 +3,7 @@
 import type { AppointmentStatus } from '@liver-care/contracts'
 import { appointmentStatusLabel, vnDayRange } from '@liver-care/core'
 import { Btn, Caption, EmptyState, Notice, Segmented, SkeletonList, Surface, useQuery } from '@liver-care/ui'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
 import { PageHead, Shell } from '@/components/Shell'
 import { staffAppointments } from '@/lib/client/appointments'
@@ -40,6 +40,12 @@ export function RealAppointments() {
     [status, when, page],
   )
   const meta = q.data?.pagination
+  const lastPage = Math.max(1, meta?.totalPages ?? 1)
+  // The last row of the last page can leave the filter: go back instead of showing an empty page.
+  const pastEnd = !!meta && meta.page > lastPage
+  useEffect(() => {
+    if (pastEnd) setPage(lastPage)
+  }, [pastEnd, lastPage])
   const filter =
     <T,>(set: (v: T) => void) =>
     (v: T) => {
@@ -80,9 +86,11 @@ export function RealAppointments() {
         </XStack>
 
         {notice && <Notice text={notice} onClose={() => setNotice(undefined)} />}
+        {/* Without any data the list says it itself, below. */}
+        {q.error && q.data && <Notice text={q.error} onRetry={q.reload} />}
 
         <Surface overflow="hidden">
-          {q.loading && !q.data ? (
+          {(q.loading && !q.data) || pastEnd ? (
             <SkeletonList rows={4} label="Đang tải lịch hẹn" />
           ) : q.error && !q.data ? (
             <EmptyState

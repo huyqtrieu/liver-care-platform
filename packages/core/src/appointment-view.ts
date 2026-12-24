@@ -12,6 +12,11 @@ const VN_OFFSET_MS = 7 * 3_600_000
 export const vnDateKey = (at: number | string) =>
   new Date((typeof at === 'number' ? at : Date.parse(at)) + VN_OFFSET_MS).toISOString().slice(0, 10)
 
+const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
+/** `T4 16/12` of a `YYYY-MM-DD` key (booking day chips), read from the key so the device time zone never shifts it. */
+export const vnDayLabel = (dateKey: string) =>
+  `${WEEKDAY[new Date(`${dateKey}T00:00:00Z`).getUTCDay()]} ${dateKey.slice(8, 10)}/${dateKey.slice(5, 7)}`
+
 /** UTC ISO instant of `HH:mm` Vietnam time on the Vietnam day `dateKey` (booking form). */
 export const vnInstant = (dateKey: string, hhmm: string) =>
   new Date(Date.parse(`${dateKey}T${hhmm}:00.000Z`) - VN_OFFSET_MS).toISOString()
@@ -43,6 +48,11 @@ export function appointmentWriteError(e: { status?: number; code?: string }): Ap
   if (e.status === 400) return { text: 'Thông tin chưa hợp lệ. Hủy lịch cần nhập lý do.', reload: false }
   if (e.status === 403) return { text: 'Bạn không có quyền thao tác với lịch hẹn của hồ sơ này.', reload: false }
   if (e.status === 404) return { text: 'Không tìm thấy lịch hẹn hoặc hồ sơ. Danh sách đã tải lại.', reload: true }
-  if (e.status === undefined) return { text: 'Không kết nối được máy chủ. Thử lại.', reload: false }
+  // No answer (502–504: the web BFF got none): the write may be saved, so the person must see the list first (HZ-66).
+  if (e.status === undefined || (e.status >= 502 && e.status <= 504))
+    return {
+      text: 'Không kết nối được máy chủ, chưa rõ thao tác đã được lưu chưa. Xem lại lịch hẹn trước khi thử lại.',
+      reload: true,
+    }
   return { text: 'Có lỗi khi lưu lịch hẹn. Thử lại.', reload: false }
 }
