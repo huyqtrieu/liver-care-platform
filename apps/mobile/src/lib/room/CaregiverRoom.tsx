@@ -1,8 +1,8 @@
 import type { VideoToken } from '@liver-care/contracts'
-import { videoDeniedMessage, videoWindow } from '@liver-care/core'
-import { Body, Btn, EmptyState, Heading, palette, Skeleton, Surface, useQuery } from '@liver-care/ui'
+import { type RoomEvent, roomOutcome, videoWindow } from '@liver-care/core'
+import { Body, Btn, EmptyState, Heading, Notice, palette, Skeleton, Surface, useQuery } from '@liver-care/ui'
 import { Video } from 'lucide-react-native'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ScrollView, YStack } from 'tamagui'
 import { appointmentDetail, videoToken } from '../api/appointments'
@@ -17,10 +17,6 @@ import { ROOM_SUPPORTED, RoomStage } from './RoomStage'
  * in-person/phone fallback on every failure. LiveKit runs in the native dev build only (`RoomStage.native.tsx`); Expo
  * web shows the fallback. No E2EE label (D-28). Wording: proposal, pending PO + khoa; sign-off khoa pending.
  */
-const reasonDetails = (code?: string) => ({ details: code ? [{ path: 'reason', code }] : [] })
-
-type Problem = { title: string; body: string }
-
 export function CaregiverRoom({ aid }: { aid: string }) {
   const { top, bottom } = useSafeAreaInsets()
   // Out of scope, missing and mock ids look the same (404, D-07).
@@ -39,7 +35,7 @@ export function CaregiverRoom({ aid }: { aid: string }) {
   )
   const appt = q.data
   const [token, setToken] = useState<VideoToken>()
-  const [problem, setProblem] = useState<Problem>()
+  const [stopped, setStopped] = useState<RoomEvent>()
   const [busy, setBusy] = useState(false)
   // Re-reads the window on the server clock while the screen stays open (D-31).
   const [, tick] = useState(0)
@@ -50,21 +46,31 @@ export function CaregiverRoom({ aid }: { aid: string }) {
 
   const join = async () => {
     setBusy(true)
-    setProblem(undefined)
+    setStopped(undefined)
     try {
       setToken(await videoToken(aid, { deviceId: await videoDeviceId() }))
     } catch (e) {
       // VIDEO_WINDOW_CLOSED / SCOPE_DENIED carry a reason; 404, 503 and no network get the generic text.
-      setProblem(videoDeniedMessage(reasonDetails(e instanceof ApiError ? e.reason : undefined)))
+      const reason = e instanceof ApiError ? e.reason : undefined
+      // The status shown here is stale (completed, cancelled): read it again so the message names the real one.
+      if (reason === 'notConfirmed') await q.refresh()
+      setStopped({ type: 'denied', reason })
     } finally {
       setBusy(false)
     }
   }
 
-  const dropped = (title: string) => {
-    setToken(undefined)
-    setProblem({ title, body: 'Kết nối tới phòng khám video bị gián đoạn. Bấm "Vào lại phòng" để thử lại.' })
-  }
+  const { reload } = q
+  // Stable on purpose, see RoomStage.native.tsx.
+  const dropped = useCallback(
+    (e: RoomEvent) => {
+      setToken(undefined)
+      setStopped(e)
+      // The room may be gone because the visit was completed or cancelled: show its real status.
+      reload()
+    },
+    [reload],
+  )
 
   const shell = (children: ReactNode) => (
     <YStack flex={1} backgroundColor={palette.ink} paddingTop={top + 12} paddingBottom={bottom + 12}>
@@ -102,15 +108,18 @@ export function CaregiverRoom({ aid }: { aid: string }) {
     )
 
   const offset = serverClockOffset()
-  // No server time yet → let the server answer VIDEO_WINDOW_CLOSED (D-31).
-  const win = offset === null ? ({ open: true } as const) : videoWindow({ ...appt, now: Date.now() + offset })
-  const closed = win.open ? undefined : videoDeniedMessage(reasonDetails(win.reason))
-  const shown = problem ?? closed
+  // No server time yet → only status and mode count here, the server answers VIDEO_WINDOW_CLOSED (D-31).
+  const win = videoWindow({ ...appt, now: offset === null ? appt.at : Date.now() + offset })
+  const closed: RoomEvent | undefined = win.open ? undefined : { type: 'denied', reason: win.reason }
+  // A closed window goes first: its text explains why the button is off.
+  const event = closed ?? stopped
+  const shown = event && roomOutcome(event, appt.status)
 
   return shell(
     <ScrollView contentContainerStyle={{ paddingHorizontal: 20, gap: 16 }}>
       <Header appt={appt} />
       <Surface padding={16} gap={12}>
+        {q.error && <Notice text={q.error} onRetry={q.reload} />}
         {!ROOM_SUPPORTED ? (
           <YStack gap={8}>
             <Heading>Gọi video chỉ có trên app cài trên điện thoại</Heading>
@@ -118,7 +127,7 @@ export function CaregiverRoom({ aid }: { aid: string }) {
               Trình duyệt chưa vào được phòng khám video. Mở app Ghép Gan trên điện thoại, hoặc dùng cách bên dưới.
             </Body>
           </YStack>
-        ) : shown ? (
+        ) : shown && !shown.stay ? (
           <YStack gap={8}>
             <Heading>{shown.title}</Heading>
             <Body>{shown.body}</Body>
@@ -128,7 +137,7 @@ export function CaregiverRoom({ aid }: { aid: string }) {
         )}
         {ROOM_SUPPORTED && (
           <Btn icon={Video} disabled={busy || !!closed} onPress={join}>
-            {problem ? 'Vào lại phòng' : 'Vào phòng'}
+            {stopped ? 'Vào lại phòng' : 'Vào phòng'}
           </Btn>
         )}
         <Btn tone="quiet" onPress={leaveRoom}>

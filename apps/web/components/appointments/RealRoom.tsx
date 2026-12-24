@@ -17,6 +17,8 @@ import {
   appointmentWriteError,
   contacts,
   grants,
+  type RoomEvent,
+  roomOutcome,
   roomParticipant,
   VIDEO_CALLBACK_NOTE,
   VIDEO_E2EE_LABEL,
@@ -37,11 +39,11 @@ import {
   useMe,
   useQuery,
 } from '@liver-care/ui'
-import { ConnectionState, ExternalE2EEKeyProvider, Room, Track } from 'livekit-client'
+import { ConnectionState, type DisconnectReason, ExternalE2EEKeyProvider, Room, Track } from 'livekit-client'
 import { ChevronLeft, Video } from 'lucide-react-native'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { IdleGuard } from '@/components/IdleGuard'
 import { appointmentDetail, transitionAppointment, videoToken } from '@/lib/client/appointments'
@@ -68,9 +70,8 @@ const deviceId = () => {
 }
 
 const dmy = (isoDate: string) => isoDate.split('-').reverse().join('/')
-const reasonDetails = (code?: string) => ({ details: code ? [{ path: 'reason', code }] : [] })
-
-type Problem = { title: string; body: string }
+const MEDIA_HELP =
+  'Trình duyệt chưa cho phép dùng camera hoặc micro. Bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép.'
 
 /**
  * D-18 (ADR-018 proposal, OQ-029 open; LiveKit E2EE is experimental): shared room key, in memory only. The base64url
@@ -109,7 +110,7 @@ export function RealRoom({ aid }: { aid: string }) {
   }, [aid])
   const appt = q.data
   const [token, setToken] = useState<VideoToken>()
-  const [problem, setProblem] = useState<Problem>()
+  const [stopped, setStopped] = useState<RoomEvent>()
   const [mediaError, setMediaError] = useState<string>()
   const [saveError, setSaveError] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -127,7 +128,7 @@ export function RealRoom({ aid }: { aid: string }) {
       () => {
         if (stale) return
         setToken(undefined)
-        setProblem({ title: 'Không bật được mã hóa cho phòng khám video', body: 'Bấm "Vào phòng" để thử lại.' })
+        setStopped({ type: 'encryptionSetup' })
       },
     )
     return () => {
@@ -144,24 +145,40 @@ export function RealRoom({ aid }: { aid: string }) {
 
   const join = async () => {
     setBusy(true)
-    setProblem(undefined)
+    setStopped(undefined)
     setMediaError(undefined)
     leaving.current = false
     try {
       setToken(await videoToken(aid, { deviceId: deviceId() }))
     } catch (e) {
       // VIDEO_WINDOW_CLOSED / SCOPE_DENIED carry a reason; 404, 503 and a network failure get the generic text.
-      setProblem(videoDeniedMessage(reasonDetails(e instanceof BffError ? e.reason : undefined)))
+      const reason = e instanceof BffError ? e.reason : undefined
+      // The status shown here is stale (completed, cancelled): read it again so the message names the real one.
+      if (reason === 'notConfirmed') await q.refresh()
+      setStopped({ type: 'denied', reason })
     } finally {
       setBusy(false)
     }
   }
 
-  const dropped = (title: string) => () => {
-    if (leaving.current) return
-    setToken(undefined)
-    setProblem({ title, body: 'Kết nối tới phòng khám video bị gián đoạn. Bấm "Vào phòng" để thử lại.' })
-  }
+  const { reload } = q
+  // Stable on purpose: LiveKitRoom connects again when `onError` changes, which would end livekit's own reconnect.
+  const callEvents = useMemo(() => {
+    const stop = (e: RoomEvent) => {
+      if (leaving.current) return
+      if (roomOutcome(e).stay) return setMediaError(MEDIA_HELP)
+      setToken(undefined)
+      setStopped(e)
+      // The room may be gone because the visit was completed or cancelled: show its real status.
+      reload()
+    }
+    return {
+      onError: (error: Error) => stop({ type: 'error', error }),
+      onEncryptionError: () => stop({ type: 'encryption' }),
+      onDisconnected: (reason?: DisconnectReason) => stop({ type: 'disconnected', reason }),
+      onMediaDeviceFailure: () => setMediaError(MEDIA_HELP),
+    }
+  }, [reload])
 
   const leave = () => {
     leaving.current = true
@@ -206,9 +223,12 @@ export function RealRoom({ aid }: { aid: string }) {
     )
 
   const now = serverNow()
-  // No server time yet → let the server answer VIDEO_WINDOW_CLOSED (D-31).
-  const win = now === null ? ({ open: true } as const) : videoWindow({ ...appt, now })
-  const closed = win.open ? undefined : videoDeniedMessage(reasonDetails(win.reason))
+  // No server time yet → only status and mode count here, the server answers VIDEO_WINDOW_CLOSED (D-31).
+  const win = videoWindow({ ...appt, now: now ?? appt.at })
+  const closed: RoomEvent | undefined = win.open ? undefined : { type: 'denied', reason: win.reason }
+  // A closed window goes first: its text explains why the button is off.
+  const event = closed ?? stopped
+  const shown = event && roomOutcome(event, appt.status)
   // Same rule as the list (core state machine on the server clock); the server decides again.
   const canFinish = allowedTransitions({
     from: appt.status,
@@ -238,14 +258,7 @@ export function RealRoom({ aid }: { aid: string }) {
           connect
           audio
           video
-          onError={dropped('Không kết nối được phòng khám video')}
-          onEncryptionError={dropped('Lỗi mã hóa phòng khám video')}
-          onDisconnected={dropped('Mất kết nối phòng khám video')}
-          onMediaDeviceFailure={() =>
-            setMediaError(
-              'Trình duyệt chưa cho phép dùng camera hoặc micro. Bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép.',
-            )
-          }
+          {...callEvents}
           style={{ display: 'flex', flexDirection: 'column', gap: 16, flex: 1 }}
         >
           {mediaError && <Notice tone="caution" text={mediaError} />}
@@ -262,15 +275,11 @@ export function RealRoom({ aid }: { aid: string }) {
         </LiveKitRoom>
       ) : (
         <Surface padding={24} gap={14} maxWidth={720}>
-          {problem ? (
+          {q.error && <Notice text={q.error} onRetry={q.reload} />}
+          {shown && !shown.stay ? (
             <YStack gap={6}>
-              <Heading>{problem.title}</Heading>
-              <Body>{problem.body}</Body>
-            </YStack>
-          ) : closed ? (
-            <YStack gap={6}>
-              <Heading>{closed.title}</Heading>
-              <Body>{closed.body}</Body>
+              <Heading>{shown.title}</Heading>
+              <Body>{shown.body}</Body>
             </YStack>
           ) : token ? (
             <Body>Đang bật mã hóa cho phòng khám video…</Body>
@@ -279,14 +288,14 @@ export function RealRoom({ aid }: { aid: string }) {
           )}
           <XStack gap={12} flexWrap="wrap">
             <Btn icon={Video} disabled={busy || !!closed || !!token} onPress={join}>
-              {problem ? 'Vào lại phòng' : 'Vào phòng'}
+              {stopped ? 'Vào lại phòng' : 'Vào phòng'}
             </Btn>
             {finishBtn}
             <Btn tone="quiet" onPress={() => router.push(BACK)}>
               Về lịch hẹn
             </Btn>
           </XStack>
-          {(problem || closed) && <Fallback />}
+          {shown && <Fallback />}
         </Surface>
       )}
     </YStack>

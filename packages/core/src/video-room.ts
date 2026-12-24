@@ -1,5 +1,7 @@
+import type { AppointmentStatusValue } from './appointment-status'
 import { roleLabel } from './labels'
 import type { Role } from './types'
+import { type VideoDeniedMessage, videoDeniedMessage } from './video-window'
 
 /*
  * Web/app video room helpers (M4-L10; FR-1301, FR-1302; D-21, D-29, D-35; HZ-63, HZ-64). Wording: proposal, pending PO +
@@ -44,4 +46,72 @@ export function roomParticipant(name: string | undefined, attributes: Readonly<R
     role: Object.hasOwn(roleLabel, role) ? roleLabel[role as Role] : 'Không rõ vai trò',
     basis: Object.hasOwn(accessBasisLabel, accessBasis) ? accessBasisLabel[accessBasis] : 'Không rõ căn cứ truy cập',
   } satisfies RoomParticipant
+}
+
+/** What stopped, or tried to stop, a call on the room screen (web and app). */
+export type RoomEvent =
+  /** Token refused; `reason` from the error envelope or the local window check, none for 404, 503 or no network. */
+  | { type: 'denied'; reason?: string }
+  /** LiveKitRoom `onError`: connecting failed, or the camera/micro did. */
+  | { type: 'error'; error: unknown }
+  /** LiveKitRoom `onDisconnected`, with livekit's `DisconnectReason`. */
+  | { type: 'disconnected'; reason?: number }
+  | { type: 'encryption' }
+  | { type: 'encryptionSetup' }
+
+/** `stay`: a camera/micro problem, the person stays in the room; otherwise the message that replaces the call. */
+export type RoomOutcome = { stay: true } | ({ stay: false } & VideoDeniedMessage)
+
+/** livekit's `DisconnectReason.ROOM_DELETED`; kept here so core does not import livekit. */
+const ROOM_DELETED = 5
+
+// getUserMedia names. Not `MediaDeviceFailure.getFailure`: it answers `Other` for any named error, a lost connection too.
+const DEVICE_ERRORS = new Set([
+  'NotAllowedError',
+  'PermissionDeniedError',
+  'NotFoundError',
+  'DevicesNotFoundError',
+  'NotReadableError',
+  'TrackStartError',
+  'OverconstrainedError',
+  'SecurityError',
+  'AbortError',
+])
+// WebRTC on React Native rejects with a MediaStreamError, which is no `Error`.
+const isDeviceError = (e: unknown) => !(e instanceof Error) || DEVICE_ERRORS.has(e.name)
+
+const RETRY = 'Kết nối tới phòng khám video bị gián đoạn. Bấm "Vào lại phòng" để thử lại.'
+
+// Wording: proposal, pending khoa.
+const ENDED: Partial<Record<AppointmentStatusValue, { title: string; body: string }>> = {
+  hoanTat: { title: 'Buổi khám đã hoàn tất', body: 'Khoa đã ghi nhận buổi khám này là đã xong.' },
+  huy: { title: 'Lịch hẹn đã hủy', body: 'Phòng khám video của lịch hẹn này không mở nữa.' },
+}
+const CLOSED = { title: 'Phòng khám video đã đóng', body: 'Khoa đã đóng phòng này. Nếu buổi khám chưa xong, gọi khoa.' }
+
+/**
+ * What the room screen shows after `event`, given the appointment status read last (HZ-63, HZ-66); without a status
+ * only `stay` matters. A visit that is over says so whatever cut the call: the server deletes the room when it is
+ * completed or cancelled.
+ */
+export function roomOutcome(event: RoomEvent, status?: AppointmentStatusValue): RoomOutcome {
+  if (event.type === 'error' && isDeviceError(event.error)) return { stay: true }
+  const denied = videoDeniedMessage({
+    details: event.type === 'denied' && event.reason ? [{ path: 'reason', code: event.reason }] : [],
+  })
+  const say = (m?: { title: string; body: string }): RoomOutcome => ({ stay: false, ...denied, ...m })
+  const ended = status && ENDED[status]
+  if (ended) return say(ended)
+  switch (event.type) {
+    case 'denied':
+      return say()
+    case 'disconnected':
+      return say(event.reason === ROOM_DELETED ? CLOSED : { title: 'Mất kết nối phòng khám video', body: RETRY })
+    case 'encryption':
+      return say({ title: 'Lỗi mã hóa phòng khám video', body: RETRY })
+    case 'encryptionSetup':
+      return say({ title: 'Không bật được mã hóa cho phòng khám video', body: RETRY })
+    default:
+      return say({ title: 'Không kết nối được phòng khám video', body: RETRY })
+  }
 }

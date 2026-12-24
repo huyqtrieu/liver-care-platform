@@ -10,12 +10,19 @@ import {
   VideoTrack,
 } from '@livekit/react-native'
 import type { VideoToken } from '@liver-care/contracts'
-import { doctorWait, isStaffParticipant, roomParticipant, VIDEO_E2EE_LABEL } from '@liver-care/core'
+import {
+  doctorWait,
+  isStaffParticipant,
+  type RoomEvent,
+  roomOutcome,
+  roomParticipant,
+  VIDEO_E2EE_LABEL,
+} from '@liver-care/core'
 import { Body, Btn, Caption, Heading, Notice, Num, Pill, Surface } from '@liver-care/ui'
 import { useKeepAwake } from 'expo-keep-awake'
-import { ConnectionState, Room, Track } from 'livekit-client'
+import { ConnectionState, type DisconnectReason, Room, Track } from 'livekit-client'
 import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react-native'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Linking } from 'react-native'
 import { ScrollView, XStack, YStack } from 'tamagui'
 import { Fallback, leaveRoom } from './RoomParts'
@@ -25,7 +32,7 @@ registerGlobals()
 
 export const ROOM_SUPPORTED = true
 
-type StageProps = { token: VideoToken; onDropped: (title: string) => void }
+type StageProps = { token: VideoToken; onDropped: (e: RoomEvent) => void }
 
 /**
  * LiveKit room in the native dev build (M4-L11). Not recorded: no egress is started from the app or the API. E2EE and
@@ -53,7 +60,7 @@ function EncryptedCall({ sharedKey, ...props }: StageProps & { sharedKey: string
       .then(() => room.setE2EEEnabled(true))
       .then(
         () => !stale && setReady(true),
-        () => !stale && dropped.current('Không bật được mã hóa cho phòng khám video'),
+        () => !stale && dropped.current({ type: 'encryptionSetup' }),
       )
     return () => {
       stale = true
@@ -75,31 +82,29 @@ function Call({ token, onDropped, room, connect = true }: StageProps & { room?: 
     }
   }, [])
 
-  const drop = (title: string) => () => {
-    if (!leaving.current) onDropped(title)
-  }
+  // Stable on purpose: LiveKitRoom connects again when `onError` changes, which would end livekit's own reconnect.
+  const callEvents = useMemo(() => {
+    const stop = (e: RoomEvent) => {
+      if (leaving.current) return
+      if (roomOutcome(e).stay) setMediaBlocked(true)
+      else onDropped(e)
+    }
+    return {
+      // Refused camera or micro: WebRTC on React Native rejects with a MediaStreamError, which is no `Error`, so LiveKit
+      // reports it here and never through onMediaDeviceFailure. The family stays in the room and can still listen.
+      onError: (error: unknown) => stop({ type: 'error', error }),
+      onEncryptionError: () => stop({ type: 'encryption' }),
+      onDisconnected: (reason?: DisconnectReason) => stop({ type: 'disconnected', reason }),
+      onMediaDeviceFailure: () => setMediaBlocked(true),
+    }
+  }, [onDropped])
   const leave = () => {
     leaving.current = true
     leaveRoom()
   }
 
   return (
-    <LiveKitRoom
-      serverUrl={token.url}
-      token={token.token}
-      room={room}
-      connect={connect}
-      audio
-      video
-      // Refused camera or micro: WebRTC on React Native rejects with a MediaStreamError, which is no `Error`, so LiveKit
-      // reports it here and never through onMediaDeviceFailure. The family stays in the room and can still listen.
-      onError={(e: unknown) =>
-        e instanceof Error ? drop('Không kết nối được phòng khám video')() : setMediaBlocked(true)
-      }
-      onEncryptionError={drop('Lỗi mã hóa phòng khám video')}
-      onDisconnected={drop('Mất kết nối phòng khám video')}
-      onMediaDeviceFailure={() => setMediaBlocked(true)}
-    >
+    <LiveKitRoom serverUrl={token.url} token={token.token} room={room} connect={connect} audio video {...callEvents}>
       <Stage
         mediaBlocked={mediaBlocked}
         encrypted={!!token.e2ee}
@@ -135,12 +140,12 @@ function Stage({
   const connected = state === ConnectionState.Connected
   const staffIn = people.some((p) => !p.isLocal && isStaffParticipant(p.attributes))
 
-  // D-30: the wait counts from joining, or from the moment the last staff member left.
+  // D-30: the wait counts from joining, or from the moment the last staff member left; a reconnect does not restart it.
   const [aloneSince, setAloneSince] = useState<number>()
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
-    if (!connected || staffIn) setAloneSince(undefined)
-    else setAloneSince((t) => t ?? Date.now())
+    if (staffIn) setAloneSince(undefined)
+    else if (connected) setAloneSince((t) => t ?? Date.now())
   }, [connected, staffIn])
   useEffect(() => {
     if (aloneSince === undefined) return
