@@ -167,9 +167,7 @@ function DailyBars({ data }: { data: { day: string; count: number }[] }) {
   const total = data.reduce((a, d) => a + d.count, 0)
   return (
     <YStack gap={8}>
-      <Caption>
-        14 ngày gần nhất, tổng <Num scale="small">{total}</Num> báo cáo
-      </Caption>
+      <Caption>14 ngày gần nhất, tổng {total} báo cáo</Caption>
       <XStack
         height={160}
         alignItems="flex-end"
@@ -259,15 +257,20 @@ function ExportPanel({ me }: { me: Me }) {
     <YStack gap={12}>
       <SectionHead title="Xuất danh sách bệnh nhân" />
       <Surface padding={16} gap={12}>
-        <YStack maxWidth={560}>
-          <TextField
-            label="Mục đích xuất"
-            value={reason}
-            onChangeText={setReason}
-            placeholder="Ví dụ: giao ban khoa ngày 16/12"
-            hint="Ghi vào nhật ký truy cập cùng các cột đã chọn"
-          />
-        </YStack>
+        <XStack gap={12} alignItems="flex-end" flexWrap="wrap">
+          <YStack flex={1} minWidth={240} maxWidth={560}>
+            <TextField
+              label="Mục đích xuất"
+              value={reason}
+              onChangeText={setReason}
+              placeholder="Ví dụ: giao ban khoa ngày 16/12"
+            />
+          </YStack>
+          <Btn onPress={exportCsv} disabled={busy || reason.trim().length < 5}>
+            {busy ? 'Đang xuất…' : 'Xuất CSV'}
+          </Btn>
+        </XStack>
+        <Caption>Mục đích được ghi vào nhật ký truy cập cùng các cột đã chọn</Caption>
         <Disclosure label="Tùy chọn nâng cao">
           <YStack gap={8} paddingBottom={8}>
             {option('labs', 'Thêm xét nghiệm gần nhất (bilirubin, albumin, INR)')}
@@ -281,9 +284,6 @@ function ExportPanel({ me }: { me: Me }) {
           </YStack>
         </Disclosure>
         {error && <Notice text={error} onRetry={exportCsv} onClose={() => setError(undefined)} />}
-        <Btn alignSelf="flex-start" onPress={exportCsv} disabled={busy || reason.trim().length < 5}>
-          {busy ? 'Đang xuất…' : 'Xuất CSV'}
-        </Btn>
       </Surface>
     </YStack>
   )

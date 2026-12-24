@@ -137,7 +137,7 @@ function MockRoom() {
 
   return (
     <XStack minHeight="100vh" backgroundColor="#151B24" flexDirection={{ default: 'column', lg: 'row' }}>
-      <YStack flex={1} padding={24} gap={16}>
+      <YStack flex={{ default: 'none', lg: 1 }} minWidth={0} padding={{ default: 12, md: 24 }} gap={16}>
         <IdleGuard />
         {saveError && <Notice text={saveError} />}
         <XStack justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={12}>
@@ -168,8 +168,8 @@ function MockRoom() {
         {/* Remote participant: waiting state until a media server is wired in */}
         <YStack
           flex={1}
-          minHeight={360}
-          borderRadius={8}
+          minHeight={{ default: 320, md: 360 }}
+          borderRadius={12}
           backgroundColor="#1F2733"
           alignItems="center"
           justifyContent="center"
@@ -177,7 +177,7 @@ function MockRoom() {
           position="relative"
           overflow="hidden"
         >
-          <Text fontFamily="$body" fontSize="$4" color="$surface">
+          <Text fontFamily="$body" fontSize="$4" color="$surface" textAlign="center">
             Đang chờ {p.caregiver.relation === 'Bản thân' ? 'người bệnh' : 'gia đình'} vào phòng
           </Text>
           <Text fontFamily="$body" fontSize="$2" color="#AEB6C2">
@@ -187,9 +187,10 @@ function MockRoom() {
             position="absolute"
             right={16}
             bottom={16}
-            width={220}
-            height={150}
-            borderRadius={4}
+            // The permission message needs more room than a small preview gives it.
+            width={camError ? 220 : { default: 128, md: 220 }}
+            height={camError ? 'auto' : { default: 88, md: 150 }}
+            borderRadius={8}
             overflow="hidden"
             backgroundColor="#0E131A"
             borderWidth={1}
@@ -218,7 +219,7 @@ function MockRoom() {
           </YStack>
         </YStack>
 
-        <XStack gap={12} justifyContent="center">
+        <XStack gap={12} justifyContent="center" alignItems="center" flexWrap="wrap">
           <Btn tone="secondary" onPress={() => setMic(!mic)} aria-pressed={!mic}>
             {mic ? 'Tắt micro' : 'Bật micro'}
           </Btn>
@@ -232,7 +233,12 @@ function MockRoom() {
       </YStack>
 
       {/* What the doctor needs during the call, without leaving the room */}
-      <YStack width={{ default: '100%', lg: 400 }} backgroundColor="$surface" padding={24} gap={20}>
+      <YStack
+        width={{ default: '100%', lg: 400 }}
+        backgroundColor="$surface"
+        padding={{ default: 16, md: 24 }}
+        gap={20}
+      >
         <YStack gap={4}>
           <Heading>{p.name}</Heading>
           <Caption>
@@ -241,7 +247,7 @@ function MockRoom() {
         </YStack>
         {s && (
           <YStack gap={2}>
-            <Caption>{s.kind} hiện tại</Caption>
+            <Caption>Điểm hiện tại</Caption>
             <ScoreValue size="large" kind={s.kind} value={s.value} delta={prev ? s.value - prev.value : undefined} />
           </YStack>
         )}

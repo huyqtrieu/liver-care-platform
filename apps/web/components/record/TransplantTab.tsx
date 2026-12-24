@@ -199,7 +199,7 @@ function AssessmentPanel({ patient, act }: { patient: Patient; act: (fn: () => P
       <SectionHead title="Đánh giá mức độ và chỉ định ghép" />
       <Surface padding={14} gap={14}>
         <YStack gap={4}>
-          <Caption>{s?.kind ?? 'Điểm'} hiện tại</Caption>
+          <Caption>Điểm hiện tại</Caption>
           <ScoreValue size="large" kind={s?.kind} value={s?.value} />
           {d !== undefined && last && (
             <Caption>
@@ -269,6 +269,9 @@ function AssessmentPanel({ patient, act }: { patient: Patient; act: (fn: () => P
 function DonorPanel({ patient }: { patient: Patient }) {
   const d = patient.donor
   const total = d ? d.stepsDone.length + d.stepsLeft.length : 0
+  // The active step beside this card may already list the same missing items.
+  const missing = patient.transplant.flatMap((s) => s.missing ?? [])
+  const listed = !!d && d.stepsLeft.every((x) => missing.includes(x))
   return (
     <YStack gap={12}>
       <SectionHead title="Người hiến" />
@@ -283,7 +286,7 @@ function DonorPanel({ patient }: { patient: Patient }) {
               <YStack gap={2} flexShrink={1}>
                 <Body strong>{d.name}</Body>
                 <Caption>
-                  {d.relation} · <Num scale="small">{d.age}</Num> tuổi
+                  {d.relation} · {d.age} tuổi
                 </Caption>
               </YStack>
               <Pill tint={d.status === 'phuHop' ? 'stable' : d.status === 'khongPhuHop' ? 'danger' : 'neutral'}>
@@ -310,7 +313,7 @@ function DonorPanel({ patient }: { patient: Patient }) {
                     {d.stepsDone.length}/{total}
                   </Num>
                 </XStack>
-                {d.stepsLeft.length > 0 && (
+                {d.stepsLeft.length > 0 && !listed && (
                   <Body small color="$caution">
                     Còn: {d.stepsLeft.join(', ')}
                   </Body>

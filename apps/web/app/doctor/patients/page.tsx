@@ -121,7 +121,7 @@ export default function PatientsPage() {
             display={{ default: 'none', md: 'flex' }}
           >
             {/* Avatar indent lives inside the cell: padding on a flex-basis-0 cell would skew the column split. */}
-            <XStack flex={1} flexBasis={0} minWidth={{ default: 140, xl: 260 }}>
+            <XStack flex={1} flexBasis={0} minWidth={{ default: 200, xl: 260 }}>
               <Caption paddingLeft={46} fontWeight="600">
                 Bệnh nhân
               </Caption>
@@ -130,7 +130,9 @@ export default function PatientsPage() {
               PELD/MELD
             </Caption>
             <Caption width={136}>Theo dõi tại nhà</Caption>
-            <Caption width={{ default: 160, xl: 220 }}>Ghép gan</Caption>
+            <Caption width={220} display={{ default: 'none', xl: 'flex' }}>
+              Ghép gan
+            </Caption>
             <Caption width={96} textAlign="right">
               Tái khám
             </Caption>
@@ -191,13 +193,19 @@ export default function PatientsPage() {
                   outlineOffset={-2}
                   paddingHorizontal={16}
                   paddingVertical={8}
-                  gap={16}
+                  gap={{ default: 8, md: 16 }}
                   alignItems="center"
                   flexWrap={{ default: 'wrap', md: 'nowrap' }}
                   borderTopWidth={i === 0 ? 0 : 1}
                   borderColor="$line"
                 >
-                  <XStack flex={1} flexBasis={0} minWidth={{ default: 140, xl: 260 }} gap={12} alignItems="center">
+                  <XStack
+                    flex={1}
+                    flexBasis={{ default: '100%', md: 0 }}
+                    minWidth={{ default: 200, xl: 260 }}
+                    gap={12}
+                    alignItems="center"
+                  >
                     <Avatar name={p.name} size={34} />
                     <YStack flex={1} gap={2}>
                       <XStack gap={8} alignItems="center" flexWrap="wrap">
@@ -225,15 +233,12 @@ export default function PatientsPage() {
                   <YStack width={136}>
                     <HomeTracking p={p} />
                   </YStack>
-                  <YStack width={{ default: 160, xl: 220 }} gap={2}>
+                  <YStack width={220} gap={2} display={{ default: 'none', xl: 'flex' }}>
                     {p.transplantedAt ? (
                       <>
                         <Body small>Sau ghép</Body>
                         <Caption>
-                          ngày thứ{' '}
-                          <Num scale="small" tone="muted">
-                            {Math.floor((Date.now() - new Date(p.transplantedAt).getTime()) / 864e5)}
-                          </Num>
+                          ngày thứ {Math.floor((Date.now() - new Date(p.transplantedAt).getTime()) / 864e5)}
                         </Caption>
                       </>
                     ) : !p.transplant.length ? (
@@ -243,10 +248,7 @@ export default function PatientsPage() {
                         <Body small>{step.title}</Body>
                         <XStack gap={8}>
                           <Caption>
-                            <Num scale="small" tone="muted">
-                              {idx + 1}/{p.transplant.length}
-                            </Num>{' '}
-                            bước
+                            {idx + 1}/{p.transplant.length} bước
                           </Caption>
                           {missing > 0 && <Caption color="$caution">Thiếu {missing} hồ sơ</Caption>}
                         </XStack>
@@ -263,7 +265,7 @@ export default function PatientsPage() {
                   {p.nextVisit && visitIn ? (
                     <YStack width={96} alignItems="flex-end" gap={2}>
                       <Num scale="small">{fmt.date(p.nextVisit)}</Num>
-                      <Caption color={visitIn.startsWith('Quá') ? '$caution' : undefined}>{visitIn}</Caption>
+                      <Caption color={visitIn.startsWith('Quá') ? '$caution' : '$inkMuted'}>{visitIn}</Caption>
                     </YStack>
                   ) : (
                     <Num width={96} textAlign="right" scale="small" tone="muted">
@@ -294,7 +296,7 @@ function HomeTracking({ p }: { p: Pick<Patient, 'dob' | 'stoolHistory' | 'growth
   // shortcut: 2 kg threshold unsigned by the department
   return (
     <Caption
-      color={d >= 2 ? '$caution' : undefined}
+      color={d >= 2 ? '$caution' : '$inkMuted'}
     >{`Cân nặng ${d < 0 ? '−' : '+'}${fmt.num(Math.abs(d), 1)} kg`}</Caption>
   )
 }

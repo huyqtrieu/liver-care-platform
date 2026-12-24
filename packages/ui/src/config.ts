@@ -28,7 +28,7 @@ export const palette = {
   // Darker than the old #DC2626 so text on $dangerSoft also clears AA (5.84:1).
   danger: '#B42318',
   dangerSoft: '#FDEEEE',
-  caution: '#B45309',
+  caution: '#AD4F08',
   cautionSoft: '#FEF4E6',
   // 4.54:1 on $stableSoft; the older #16A34A was 2.98:1.
   stable: '#15803D',

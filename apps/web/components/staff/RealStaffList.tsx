@@ -55,11 +55,18 @@ export function RealStaffList() {
         </>
       ),
     },
-    { key: 'role', label: 'Vai trò', width: 130, render: (s) => <Caption color="$ink">{roleLabel[s.role]}</Caption> },
+    {
+      key: 'role',
+      label: 'Vai trò',
+      width: 130,
+      hideBelow: 'md',
+      render: (s) => <Caption color="$ink">{roleLabel[s.role]}</Caption>,
+    },
     {
       key: 'mfa',
       label: '2FA',
-      width: 80,
+      width: 72,
+      hideBelow: 'md',
       render: (s) => (
         <Caption color={s.status === 'active' && !s.mfa ? '$caution' : '$inkMuted'}>
           {s.mfa ? 'Bật' : 'Chưa bật'}

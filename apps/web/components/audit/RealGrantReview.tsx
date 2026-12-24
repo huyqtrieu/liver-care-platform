@@ -71,18 +71,37 @@ export function RealGrantReview() {
   }
 
   const cols: Col<GrantReview>[] = [
-    { key: 'at', label: 'Mở lúc', width: 110, render: (g) => <Num scale="small">{stamp(g.grantedAt)}</Num> },
+    {
+      key: 'at',
+      label: 'Mở lúc',
+      width: 96,
+      hideBelow: 'md',
+      render: (g) => <Num scale="small">{stamp(g.grantedAt)}</Num>,
+    },
     {
       key: 'staff',
       label: 'Người mở',
       flex: 1,
       render: (g) => (
-        <Body small strong numberOfLines={1}>
-          {g.staff.name ?? 'Không rõ tên'}
-        </Body>
+        <>
+          <Body small strong numberOfLines={1}>
+            {g.staff.name ?? 'Không rõ tên'}
+          </Body>
+          <YStack display={{ default: 'flex', md: 'none' }}>
+            <Caption>
+              {g.patientCode ?? '—'} · {stamp(g.grantedAt)}
+            </Caption>
+          </YStack>
+        </>
       ),
     },
-    { key: 'code', label: 'Hồ sơ', width: 110, render: (g) => <Body small>{g.patientCode ?? '—'}</Body> },
+    {
+      key: 'code',
+      label: 'Hồ sơ',
+      width: 88,
+      hideBelow: 'md',
+      render: (g) => <Body small>{g.patientCode ?? '—'}</Body>,
+    },
     {
       key: 'reason',
       label: 'Lý do',
@@ -93,7 +112,7 @@ export function RealGrantReview() {
     {
       key: 'review',
       label: 'Rà soát',
-      width: 170,
+      width: 152,
       render: (g) =>
         g.reviewedAt ? (
           <Caption numberOfLines={2}>

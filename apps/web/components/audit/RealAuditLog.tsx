@@ -144,37 +144,53 @@ function Events() {
   }
 
   const cols: Col<AuditEventRow>[] = [
-    { key: 'at', label: 'Thời gian', width: 150, render: (r) => <Num scale="small">{stamp(r.at)}</Num> },
+    {
+      key: 'at',
+      label: 'Thời gian',
+      width: 108,
+      hideBelow: 'md',
+      render: (r) => <Num scale="small">{stamp(r.at)}</Num>,
+    },
     {
       key: 'actor',
       label: 'Người thực hiện',
-      flex: 1.4,
+      flex: 1,
       render: (r) => (
         <>
-          <Body small strong numberOfLines={1}>
+          <Body small strong numberOfLines={2}>
             {actorText(r)}
           </Body>
           <Caption numberOfLines={1}>{r.actor.role ? (roleLabel[r.actor.role as Role] ?? r.actor.role) : '—'}</Caption>
+          <YStack display={{ default: 'flex', md: 'none' }}>
+            <Caption>{stamp(r.at)}</Caption>
+          </YStack>
         </>
       ),
     },
     {
       key: 'action',
       label: 'Hành động',
-      width: 220,
+      flex: 1,
       render: (r) => (
         <>
           <Body small numberOfLines={2}>
             {ACTION[r.action] ?? auditLabel[r.action] ?? r.action}
           </Body>
           <Caption numberOfLines={1}>{CATEGORY[r.category]}</Caption>
+          {/* Phones drop the record and outcome columns, never the fact that access was refused. */}
+          <YStack display={{ default: 'flex', md: 'none' }}>
+            <Caption color={r.outcome === 'denied' ? '$danger' : '$inkMuted'}>
+              {[r.patientCode, r.outcome === 'denied' ? 'Bị từ chối' : undefined].filter(Boolean).join(' · ')}
+            </Caption>
+          </YStack>
         </>
       ),
     },
     {
       key: 'target',
       label: 'Hồ sơ',
-      width: 120,
+      width: 110,
+      hideBelow: 'md',
       render: (r) => (
         <Body small numberOfLines={1}>
           {r.patientCode ?? '—'}
@@ -184,14 +200,15 @@ function Events() {
     {
       key: 'outcome',
       label: 'Kết quả',
-      width: 110,
+      width: 96,
+      hideBelow: 'md',
       render: (r) => (r.outcome === 'denied' ? <Pill tint="danger">Bị từ chối</Pill> : <Caption>Thành công</Caption>),
     },
     {
       key: 'detail',
       label: 'Chi tiết',
       width: 200,
-      hideBelow: 'lg',
+      hideBelow: 'xl',
       render: (r) => <Caption numberOfLines={2}>{detailText(r.detail)}</Caption>,
     },
   ]

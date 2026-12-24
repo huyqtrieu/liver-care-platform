@@ -100,30 +100,44 @@ function StaffPage() {
       label: 'Họ tên',
       flex: 1,
       render: (u) => (
-        <XStack gap={12} alignItems="center" minWidth={0}>
-          <Avatar name={u.name} size={36} />
+        <XStack gap={12} alignItems="center" alignSelf="stretch" minWidth={0}>
+          <Avatar name={u.name} size={32} />
           <YStack flex={1} minWidth={0}>
-            <Text fontFamily="$body" fontSize="$3" lineHeight="$3" fontWeight="600" color="$ink" numberOfLines={1}>
+            <Text fontFamily="$body" fontSize="$2" lineHeight="$2" fontWeight="600" color="$ink" numberOfLines={1}>
               {u.name}
             </Text>
-            <Caption numberOfLines={1}>{u.title}</Caption>
+            {/* The role has its own column from md up; the title shows only when it says more. */}
+            {u.title && u.title !== roleLabel[u.role] ? (
+              <Caption numberOfLines={1}>{u.title}</Caption>
+            ) : (
+              <YStack display={{ default: 'flex', md: 'none' }}>
+                <Caption numberOfLines={1}>{roleLabel[u.role]}</Caption>
+              </YStack>
+            )}
           </YStack>
         </XStack>
       ),
     },
-    { key: 'role', label: 'Vai trò', width: 120, render: (u) => <Caption color="$ink">{roleLabel[u.role]}</Caption> },
+    {
+      key: 'role',
+      label: 'Vai trò',
+      width: 120,
+      hideBelow: 'md',
+      render: (u) => <Caption color="$ink">{roleLabel[u.role]}</Caption>,
+    },
     {
       key: 'teams',
       label: 'Nhóm điều trị',
-      width: 180,
-      hideBelow: 'md',
+      flex: 0.8,
+      hideBelow: 'xl',
       render: (u) => <Caption numberOfLines={2}>{u.teamIds.length ? u.teamIds.map(teamName).join(', ') : '—'}</Caption>,
     },
     // 2FA off matters only on a working account; an invite has not set it up yet by design.
     {
       key: 'mfa',
       label: '2FA',
-      width: 80,
+      width: 72,
+      hideBelow: 'md',
       render: (u) => (
         <Caption color={u.status === 'active' && !u.mfa ? '$caution' : '$inkMuted'}>
           {u.mfa ? 'Đã bật' : 'Chưa bật'}
@@ -133,7 +147,8 @@ function StaffPage() {
     {
       key: 'login',
       label: 'Đăng nhập gần nhất',
-      width: 140,
+      width: 136,
+      hideBelow: 'xl',
       render: (u) => (
         <Num scale="small" tone={u.lastLoginAt ? undefined : 'muted'}>
           {u.lastLoginAt ? fmt.ago(u.lastLoginAt) : '—'}
@@ -145,12 +160,13 @@ function StaffPage() {
       label: 'Bệnh nhân',
       width: 80,
       align: 'right',
+      hideBelow: 'md',
       render: (u) => <Num scale="small">{u.role === 'admin' ? '—' : u.patientCount}</Num>,
     },
     {
       key: 'status',
       label: 'Trạng thái',
-      width: 120,
+      width: 128,
       // Only exceptions get a pill; a working account reads as quiet text.
       render: (u) =>
         u.status === 'active' ? (

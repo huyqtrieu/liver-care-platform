@@ -100,11 +100,20 @@ export function LabTable({
                   cursor="pointer"
                   paddingHorizontal={16}
                   paddingVertical={10}
-                  gap={10}
+                  columnGap={10}
+                  rowGap={2}
                   alignItems="center"
+                  flexWrap={{ default: 'wrap', md: 'nowrap' }}
                   backgroundColor={{ default: '$surfaceMuted', hover: '$paper' }}
                 >
-                  <Text flex={1} fontFamily="$body" fontSize="$2" fontWeight="600" color="$ink">
+                  <Text
+                    flex={1}
+                    flexBasis={{ default: '100%', md: 0 }}
+                    fontFamily="$body"
+                    fontSize="$2"
+                    fontWeight="600"
+                    color="$ink"
+                  >
                     {labGroupLabel[g]}
                   </Text>
                   <Caption>

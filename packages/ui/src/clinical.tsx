@@ -227,12 +227,9 @@ export function StoolStrip({
         ))}
       </XStack>
       {pale > 0 && (
-        <XStack gap={3} alignItems="baseline">
-          <Num scale="small" tone="danger">
-            {pale}/{history.length}
-          </Num>
-          <Caption color="$danger">bạc màu</Caption>
-        </XStack>
+        <Caption color="$danger" fontVariant={['tabular-nums']}>
+          {pale}/{history.length} bạc màu
+        </Caption>
       )}
     </YStack>
   )
@@ -293,7 +290,7 @@ export function LabTrend({
           {m.unit ? <Caption fontSize={11}>{m.unit}</Caption> : null}
         </XStack>
         {prev ? (
-          <Caption fontSize={11} color={flagged ? '$danger' : '$inkSubtle'} fontVariant={['tabular-nums']}>
+          <Caption fontSize={11} fontVariant={['tabular-nums']}>
             {fmt.signed(delta, m.digits)} · {fmt.date(prev.at).slice(0, 5)}
           </Caption>
         ) : null}
@@ -367,7 +364,9 @@ export function StepList({ steps, activeSlot }: { steps: TransplantStep[]; activ
                   {!s.missing?.length && <Pill tint="brand">Đang thực hiện</Pill>}
                 </XStack>
               ) : (
-                <Body color="$inkMuted">{s.title}</Body>
+                <Body small color="$inkMuted">
+                  {s.title}
+                </Body>
               )}
               {active && activeSlot ? (
                 activeSlot

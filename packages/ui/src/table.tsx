@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
-import { XStack, YStack } from 'tamagui'
+import { isWeb, XStack, YStack } from 'tamagui'
 import { Caption } from './primitives'
 
 export type Col<T> = {
@@ -8,13 +8,14 @@ export type Col<T> = {
   width?: number
   flex?: number
   align?: 'left' | 'right'
-  hideBelow?: 'md' | 'lg'
+  hideBelow?: 'md' | 'lg' | 'xl'
   render: (row: T) => ReactNode
 }
 
+// A flex cell keeps 96px: at 0 it collapsed on narrow screens and its text ran over the next column.
 // Flex cells take flex + flexBasis 0 and no padding: padding on a flexBasis-0 cell skews the column split.
 const cellProps = <T,>(c: Col<T>) => ({
-  ...(c.flex ? { flex: c.flex, flexBasis: 0, minWidth: 0 } : { width: c.width, flexShrink: 0 }),
+  ...(c.flex ? { flex: c.flex, flexBasis: 0, minWidth: 96 } : { width: c.width, flexShrink: 0 }),
   ...(c.hideBelow ? { display: { default: 'none', [c.hideBelow]: 'flex' } as never } : {}),
   alignItems: c.align === 'right' ? ('flex-end' as const) : ('flex-start' as const),
   justifyContent: 'center' as const,
@@ -44,7 +45,8 @@ export function DataTable<T>({
   label: string
 }) {
   return (
-    <YStack role="table" aria-label={label}>
+    // Callers hide side columns with hideBelow; if a row still does not fit, it scrolls instead of being cut.
+    <YStack role="table" aria-label={label} {...(isWeb ? { style: { overflowX: 'auto' } as never } : {})}>
       <XStack
         role="row"
         {...rowBox}
@@ -56,7 +58,7 @@ export function DataTable<T>({
       >
         {cols.map((c) => (
           <YStack key={c.key} role="columnheader" {...cellProps(c)}>
-            <Caption fontWeight="600" textAlign={c.align === 'right' ? 'right' : 'left'}>
+            <Caption fontWeight="600" numberOfLines={1} textAlign={c.align === 'right' ? 'right' : 'left'}>
               {c.label}
             </Caption>
           </YStack>

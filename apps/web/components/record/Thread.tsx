@@ -162,7 +162,7 @@ export function Thread({
                       <Caption>{m.pending ? 'đang gửi' : `${m.author} · ${fmt.time(m.at)}`}</Caption>
                       {unanswered && (
                         <Caption color="$caution" fontWeight="600">
-                          · Chờ trả lời
+                          Chờ trả lời
                         </Caption>
                       )}
                     </XStack>
