@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { StaffApprovalList, StaffList, StaffRequestResult } from '@liver-care/contracts'
+import type { StaffApprovalList, StaffApproveResult, StaffList, StaffRequestResult } from '@liver-care/contracts'
 import { staffTeamsApprovedEvent } from '@liver-care/contracts/events'
 import type { Me } from '@liver-care/core'
 import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
@@ -110,8 +110,11 @@ export class ApprovalService {
     }
   }
 
-  /** Head decides. Approve: invite → link sent; teams → event to `access`; MFA reset → sessions end, new link. */
-  async decide(me: Me, id: string, approve: boolean): Promise<void> {
+  /**
+   * Head decides. Approve: invite → link sent; teams → event to `access`; MFA reset → sessions end, new link. The
+   * decision stands when the SMS fails (`failed`); an admin resends the link.
+   */
+  async decide(me: Me, id: string, approve: boolean): Promise<StaffApproveResult> {
     const now = clock.now()
     const [request] = await this.db.select().from(staffApprovals).where(eq(staffApprovals.id, id))
     if (!request) throw notFound()
@@ -140,7 +143,7 @@ export class ApprovalService {
             .update(staffUsers)
             .set({ status: 'deactivated', updatedAt: now })
             .where(eq(staffUsers.id, row.staffId))
-        return undefined
+        return 'none'
       }
       switch (row.kind) {
         case 'invite':
@@ -158,7 +161,7 @@ export class ApprovalService {
             correlationId: row.id,
             payload: { staffId: row.staffId, teamIds: (row.payload as { teamIds: string[] }).teamIds },
           })
-          return undefined
+          return 'none'
         case 'mfaReset':
           await this.tokens.revokeSessions(tx, row.staffId, now)
           await tx
@@ -168,7 +171,7 @@ export class ApprovalService {
           return this.invites.sendMfaReset(tx, row.staffId, row.requestedBy, now)
       }
     })
-    if (link) await this.invites.deliver(link.phone, link.token)
+    return { link: link === 'none' ? link : await this.invites.deliver(link) }
   }
 
   /** The account a request is about: it exists and is not the requester. */

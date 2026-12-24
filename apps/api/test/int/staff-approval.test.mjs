@@ -127,7 +127,8 @@ test('teams: nothing changes until the head approves; then the access consumer a
 
   const request = await pendingFor(head.token, doc.id, 'teams')
   assert.deepEqual(request.teams, [{ id: teamB, name: 'Nhóm L15a B' }])
-  assert.equal((await call('POST', `/staff/approvals/${request.id}/approve`, head.token)).status, 204)
+  const approved = await call('POST', `/staff/approvals/${request.id}/approve`, head.token)
+  assert.deepEqual([approved.status, approved.body], [200, { link: 'none' }])
   assert.deepEqual(await teamsOf(doc.id), [teamA], 'applied by the consumer, not by identity')
   const event = await deliverTeams(doc.id)
   assert.deepEqual(event.payload, { staffId: doc.id, teamIds: [teamB] })
@@ -191,7 +192,8 @@ test('MFA reset: after approval the sessions end, TOTP is gone, a link sets pass
   assert.equal((await call('POST', `/staff/${doc.id}/mfa-reset`, admin.token)).status, 202)
   assert.equal((await call('GET', '/me', doc.token)).status, 200, 'no effect before approval')
   const r = await pendingFor(head.token, doc.id, 'mfaReset')
-  assert.equal((await call('POST', `/staff/approvals/${r.id}/approve`, head.token)).status, 204)
+  const approved = await call('POST', `/staff/approvals/${r.id}/approve`, head.token)
+  assert.deepEqual([approved.status, approved.body], [200, { link: 'sent' }])
   assert.equal((await call('GET', '/me', doc.token)).status, 401, 'sessions ended')
   assert.deepEqual(await q('SELECT mfa, totp_secret_enc, status FROM staff_users WHERE id = $1', [doc.id]), [
     { mfa: false, totp_secret_enc: null, status: 'active' },

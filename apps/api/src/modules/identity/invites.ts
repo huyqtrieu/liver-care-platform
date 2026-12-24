@@ -1,9 +1,15 @@
 import { randomBytes } from 'node:crypto'
-import type { ActivationBody, ActivationInfo, StaffInviteBody, StaffInviteResult } from '@liver-care/contracts'
+import type {
+  ActivationBody,
+  ActivationInfo,
+  StaffInviteBody,
+  StaffInviteResult,
+  StaffResendLinkResult,
+} from '@liver-care/contracts'
 import { authPolicy, type Me } from '@liver-care/core'
-import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
+import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
 import { hash } from '@node-rs/argon2'
-import { and, eq, gt, inArray, isNull, or } from 'drizzle-orm'
+import { and, eq, gt, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 import type Redis from 'ioredis'
 import { generateSecret, generateURI } from 'otplib'
 import { invalid, notFound } from '../../common/errors'
@@ -12,6 +18,7 @@ import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db, type Tx } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
+import { describeError } from '../../platform/logging'
 import { REDIS } from '../../platform/redis'
 import { SMS_SENDER, type SmsSender } from '../../platform/sms'
 import { totpOk } from './mfa'
@@ -24,6 +31,15 @@ const INVITE_MS = authPolicy.inviteTtlHours * 3_600_000
 // skipping the approval for it would be the easiest way around the rule (proposal, pending PO).
 const NEEDS_APPROVAL: readonly Role[] = ['nurse', 'doctor', 'head']
 const ACTIVATE_MAX_TRIES = 5
+const triesKey = (inviteId: string) => `auth:activate-tries:${inviteId}`
+/** An unused invite its account can still use: a first activation while `invited`, an MFA reset while `active`. */
+const USABLE = and(
+  isNull(staffInvites.usedAt),
+  or(
+    and(eq(staffInvites.purpose, 'activate'), eq(staffUsers.status, 'invited')),
+    and(eq(staffInvites.purpose, 'mfaReset'), eq(staffUsers.status, 'active')),
+  ),
+)
 
 /**
  * FR-1004 staff invites and activation, FR-901 approval of clinical invites (M2-L14). `staff_approvals` is the store of
@@ -31,6 +47,8 @@ const ACTIVATE_MAX_TRIES = 5
  */
 @Injectable()
 export class InviteService {
+  private readonly log = new Logger(InviteService.name)
+
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(REDIS) private readonly redis: Redis,
@@ -88,12 +106,45 @@ export class InviteService {
       }
       return { staffId: staff.id, link: await this.issue(tx, invite.id, staff.id, now) }
     })
-    if (sent.link) await this.deliver(body.phone, sent.link.token)
+    if (!sent.link) return { staffId: sent.staffId, status: 'pendingApproval', expiresAt: null }
+    const delivery = await this.deliver({ ...sent.link, phone: body.phone })
     return {
       staffId: sent.staffId,
-      status: sent.link ? 'sent' : 'pendingApproval',
-      expiresAt: sent.link?.expiresAt.toISOString() ?? null,
+      status: delivery === 'sent' ? 'sent' : 'sendFailed',
+      expiresAt: sent.link.expiresAt.toISOString(),
     }
+  }
+
+  /** FR-1004 (AF-06, proposal pending PO): a new 72 h link in place of one sent before and not used, expired or not. */
+  async resendLink(me: Me, staffId: string): Promise<StaffResendLinkResult> {
+    if (staffId === me.id) throw new ForbiddenException({ code: 'SCOPE_DENIED', message: 'Not on yourself' })
+    const now = clock.now()
+    const { link, expiresAt } = await this.db.transaction(async (tx) => {
+      const [staff] = await tx.select({ id: staffUsers.id }).from(staffUsers).where(eq(staffUsers.id, staffId))
+      if (!staff) throw notFound()
+      // Locks the invite row only, the first row `activate` writes: one waits for the other, no deadlock.
+      const [invite] = await tx
+        .select({ id: staffInvites.id })
+        .from(staffInvites)
+        .innerJoin(staffUsers, eq(staffUsers.id, staffInvites.staffId))
+        .where(and(eq(staffInvites.staffId, staffId), isNotNull(staffInvites.sentAt), USABLE))
+        .for('update', { of: staffInvites })
+      if (!invite)
+        throw new HttpException({ code: 'INVALID_TRANSITION', message: 'No link to send again' }, HttpStatus.CONFLICT)
+      const issued = await this.issue(tx, invite.id, staffId, now)
+      await this.audit.record(tx, {
+        actor: actorOf(me),
+        category: 'admin',
+        action: 'admin.staffResendLink',
+        outcome: 'ok',
+        targetId: staffId,
+      })
+      const link = await this.withPhone(tx, staffId, issued)
+      // Before the commit: if Redis is down nothing changes, instead of a new link that is saved but never sent.
+      await this.redis.del(triesKey(invite.id))
+      return { link, expiresAt: issued.expiresAt }
+    })
+    return { link: await this.deliver(link), expiresAt: expiresAt.toISOString() }
   }
 
   /** The token holder sees whom the link is for and the TOTP secret to enrol. Any dead link: the same 404. */
@@ -117,8 +168,8 @@ export class InviteService {
     const { invite, staff } = await this.live(token)
     if (body.pledgeVersion !== this.env.STAFF_PLEDGE_VERSION)
       throw invalid('pledgeVersion', 'outdated', 'Pledge version is not the current one')
-    // The link holder may guess codes: a few tries per invite, then the link stops (a new invite is needed).
-    const key = `auth:activate-tries:${invite.id}`
+    // The link holder may guess codes: a few tries per invite, then the link stops (an admin resends it).
+    const key = triesKey(invite.id)
     const [[, tries]] = (await this.redis.multi().incr(key).expire(key, 86_400).exec()) as [[null, number]]
     if (tries > ACTIVATE_MAX_TRIES)
       throw new HttpException({ code: 'RATE_LIMITED', message: 'Too many codes' }, HttpStatus.TOO_MANY_REQUESTS)
@@ -134,7 +185,15 @@ export class InviteService {
       const used = await tx
         .update(staffInvites)
         .set({ usedAt: now })
-        .where(and(eq(staffInvites.id, invite.id), isNull(staffInvites.usedAt), gt(staffInvites.expiresAt, now)))
+        .where(
+          and(
+            eq(staffInvites.id, invite.id),
+            // A resend may have replaced the link since `live` read it.
+            eq(staffInvites.tokenHash, this.crypto.hashToken(token)),
+            isNull(staffInvites.usedAt),
+            gt(staffInvites.expiresAt, now),
+          ),
+        )
         .returning({ id: staffInvites.id })
       if (!used.length) throw notFound()
       await tx
@@ -184,13 +243,23 @@ export class InviteService {
     return this.withPhone(tx, staffId, await this.issue(tx, invite.id, staffId, now))
   }
 
-  /** SMS the link; call after the transaction that made it committed. */
-  deliver(phone: string, token: string) {
-    // No diacritics: one GSM-7 segment. The link is the secret: never logged.
-    return this.sms.send(
-      phone,
-      `Moi kich hoat tai khoan Ghep Gan: ${this.env.WEB_PUBLIC_URL}/activate/${token} (het han sau ${authPolicy.inviteTtlHours} gio)`,
-    )
+  /**
+   * SMS the link; call after the transaction that made it committed. Never throws: everything is saved by then, so a
+   * failure (or an account without a phone) is an answer and an admin can resend.
+   */
+  async deliver(link: { phone: string; token: string } | undefined): Promise<'sent' | 'failed'> {
+    if (!link) return 'failed'
+    try {
+      // No diacritics: one GSM-7 segment. The link is the secret: never logged.
+      await this.sms.send(
+        link.phone,
+        `Moi kich hoat tai khoan Ghep Gan: ${this.env.WEB_PUBLIC_URL}/activate/${link.token} (het han sau ${authPolicy.inviteTtlHours} gio)`,
+      )
+      return 'sent'
+    } catch (err) {
+      this.log.error(`Staff link SMS failed: ${describeError(err)}`)
+      return 'failed'
+    }
   }
 
   private async withPhone(tx: Tx, staffId: string, link: { token: string; expiresAt: Date }) {
@@ -225,17 +294,7 @@ export class InviteService {
       .select({ invite: staffInvites, staff: staffUsers })
       .from(staffInvites)
       .innerJoin(staffUsers, eq(staffUsers.id, staffInvites.staffId))
-      .where(
-        and(
-          eq(staffInvites.tokenHash, this.crypto.hashToken(token)),
-          isNull(staffInvites.usedAt),
-          gt(staffInvites.expiresAt, now),
-          or(
-            and(eq(staffInvites.purpose, 'activate'), eq(staffUsers.status, 'invited')),
-            and(eq(staffInvites.purpose, 'mfaReset'), eq(staffUsers.status, 'active')),
-          ),
-        ),
-      )
+      .where(and(eq(staffInvites.tokenHash, this.crypto.hashToken(token)), gt(staffInvites.expiresAt, now), USABLE))
     if (!row) throw notFound()
     return row
   }
