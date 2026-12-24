@@ -74,6 +74,7 @@ export const auditLabel: Record<string, string> = {
   'auth.locked': 'Tạm khóa do nhập sai',
   'auth.reauth': 'Mở khóa phiên',
   'auth.expired': 'Hết phiên',
+  'auth.pushRegister': 'Đăng ký thiết bị nhận thông báo',
   'auth.logout': 'Đăng xuất',
   'record.view': 'Xem hồ sơ',
   'record.search': 'Tìm người bệnh',

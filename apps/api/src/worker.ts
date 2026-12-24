@@ -8,6 +8,7 @@ import { exhaustMap, interval, timer } from 'rxjs'
 import { consumers } from './consumers'
 import { sweepAlerts } from './modules/alerts'
 import { purgeVideoRoomKeys } from './modules/appointments'
+import { purgePushTokens } from './modules/identity'
 import { failStuckReads } from './modules/labs'
 import { notifyMissed } from './modules/notifications'
 import { AUDIT, type Audit } from './platform/audit'
@@ -80,6 +81,11 @@ async function bootstrap(): Promise<void> {
     interval(PURGE_INTERVAL_MS).subscribe(() => {
       const days = { outbox: env.OUTBOX_RETENTION_DAYS, processedEvents: env.PROCESSED_EVENTS_RETENTION_DAYS }
       track(purge(db, new Date(), days).catch((err: unknown) => logger.error(`purge: ${describe(err)}`)))
+      track(
+        purgePushTokens(db, new Date(), env.PUSH_TOKEN_MAX_AGE_DAYS).catch((err: unknown) =>
+          logger.error(`push tokens: ${describe(err)}`),
+        ),
+      )
       track(purgeVideoRoomKeys(db, new Date()).catch((err: unknown) => logger.error(`video keys: ${describe(err)}`)))
       track(
         failStuckReads(db, audit, new Date()).catch((err: unknown) => logger.error(`stuck reads: ${describe(err)}`)),

@@ -51,6 +51,7 @@ test('every operation outside the public auth routes requires bearerAuth', () =>
     '/auth/activation/{token}',
     // M4-L7b: LiveKit webhook, signed by LiveKit instead of a token — SRS deviation FR-1006 (C-20).
     '/video/livekit-webhook',
+    '/push-tokens/remove',
   ])
   for (const [path, item] of Object.entries(built.paths))
     for (const [method, op] of Object.entries(item)) {

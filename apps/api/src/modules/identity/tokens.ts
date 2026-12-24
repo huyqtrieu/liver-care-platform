@@ -8,6 +8,7 @@ import { AUDIT, type Audit } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db, type Tx } from '../../platform/db'
+import { dropSessionPush } from './push-tokens'
 import { patientRefreshTokens, patientSessions, patientUsers, refreshTokens, staffSessions, staffUsers } from './schema'
 import { IDLE_MS, isIdle } from './session'
 
@@ -87,6 +88,7 @@ export class TokenService {
         .where(eq(staffUsers.id, row.staffId))
       const deny = async (reason: AuthFailureReason | undefined, action = 'auth.refresh'): Promise<RefreshOutcome> => {
         await this.revokeFamily(tx, session.id, now)
+        if (reason === 'refreshReused') await dropSessionPush(tx, session.id)
         return { ok: false, actor: { kind: 'staff', id: row.staffId }, reason, action }
       }
 
@@ -129,6 +131,7 @@ export class TokenService {
     const patient = me.kind === 'patient'
     await this.db.transaction(async (tx) => {
       await (patient ? this.revokePatientFamily(tx, sessionId, now) : this.revokeFamily(tx, sessionId, now))
+      await dropSessionPush(tx, sessionId)
       await this.audit.record(tx, {
         actor: { kind: patient ? 'patientUser' : 'staff', id: me.id, name: me.name, role: me.role },
         category: 'auth',
@@ -208,6 +211,7 @@ export class TokenService {
     const actor = { kind: 'patientUser' as const, id: row.userId }
     const deny = async (reason: AuthFailureReason | undefined, action = 'auth.refresh'): Promise<RefreshOutcome> => {
       await this.revokePatientFamily(tx, session.id, now)
+      if (reason === 'refreshReused') await dropSessionPush(tx, session.id)
       return { ok: false, actor, reason, action }
     }
 

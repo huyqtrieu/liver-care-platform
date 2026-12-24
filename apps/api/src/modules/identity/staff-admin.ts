@@ -6,6 +6,7 @@ import { invalid, notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { DB, type Db, type Tx } from '../../platform/db'
+import { dropStaffPush } from './push-tokens'
 import { staffUsers } from './schema'
 import { TokenService } from './tokens'
 
@@ -50,7 +51,10 @@ export class StaffAdminService {
       if (status !== 'active' && target.role === 'admin' && target.status === 'active')
         await this.keepOneAdmin(tx, staffId, 'status')
       await tx.update(staffUsers).set({ status, updatedAt: now }).where(eq(staffUsers.id, staffId))
-      if (status !== 'active') await this.tokens.revokeSessions(tx, staffId, now)
+      if (status !== 'active') {
+        await this.tokens.revokeSessions(tx, staffId, now)
+        await dropStaffPush(tx, staffId)
+      }
       await this.audit.record(tx, {
         actor: actorOf(me),
         category: 'admin',

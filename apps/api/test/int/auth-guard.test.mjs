@@ -28,10 +28,12 @@ const PUBLIC_ROUTES = [
   '/v1/auth/activation/:token',
   // M4-L7b: chữ ký LiveKit — SRS deviation FR-1006 (C-20).
   '/v1/video/livekit-webhook',
+  // M5-L17a: takes a phone off the push list after a sign-out without a network; a random key, removes only (D-27).
+  '/v1/push-tokens/remove',
 ]
 // M2-L4a: self-service routes that need a valid token but no role permission (@Authenticated(), metadata
 // `isAuthenticated`). Owner decision at approve-trd, an exception to the @RequirePerm convention (ARC-03).
-const AUTHENTICATED_ROUTES = ['/v1/me', '/v1/auth/logout', '/v1/auth/reauth']
+const AUTHENTICATED_ROUTES = ['/v1/me', '/v1/me/push-token', '/v1/auth/logout', '/v1/auth/reauth']
 // M2-L3: the only route whose guard waives access expiry and idle (@Reauth(), metadata `isReauth`).
 const REAUTH_ROUTES = ['/v1/auth/reauth']
 // M3.8a: routes behind the AI gate (@AiGate(), metadata `isAiGate`) — 503 before auth (FR-407).

@@ -62,6 +62,8 @@ const envSchema = z
     // On-duty staff outside the care team get access to the patient of an alert that reached them (M5 D-23). Off until
     // khoa decides OQ-033. API and worker need the same value.
     ONCALL_GRANT_ENABLED: z.stringbool().default(false),
+    // A phone that did not open the app for this long gets no push any more (M5 D-27). Interim, waits for OQ-100.
+    PUSH_TOKEN_MAX_AGE_DAYS: z.coerce.number().int().min(1).max(365).default(90),
     // A pass still running after this waits on a dead connection: the worker exits so it is restarted (M5-L5, HZ-52).
     ALERT_SWEEP_DEADLINE_SEC: z.coerce.number().int().min(1).max(600).default(120),
     // Queue data retention in days (OQ-080, pending legal + CNTT BV): interim 30 / 30 / 14 as proposed.

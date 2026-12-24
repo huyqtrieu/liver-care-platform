@@ -6,6 +6,7 @@ import './patients/symptom-report.route' // side-effect: registers endpoints (ad
 import './patients/patient.route'
 import './auth/staff-auth.route'
 import './auth/patient-otp.route'
+import './auth/push-token.route'
 import './staff/staff-admin.route'
 import './staff/staff-invite.route'
 import './audit/audit-event.route'

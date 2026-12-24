@@ -193,3 +193,30 @@ export const staffApprovals = pgTable(
     uniqueIndex('staff_approvals_one_pending_idx').on(t.staffId, t.kind).where(sql`${t.status} = 'pending'`),
   ],
 )
+
+/**
+ * Phones that receive push (FR-1201, M5-L17a, D-27), one per app install. Kept next to the sessions because it goes in
+ * the same transaction as the session it came with. `sessionId` names a row of `staff_sessions` or `patient_sessions`.
+ */
+export const pushTokens = pgTable(
+  'push_tokens',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    token: text().notNull().unique('push_tokens_token_unique'),
+    platform: text().notNull(),
+    staffId: uuid().references(() => staffUsers.id),
+    userId: uuid().references(() => patientUsers.id),
+    sessionId: uuid().notNull(),
+    // Hash of the key that lets the phone take itself off after signing out without a network.
+    removeKeyHash: text().notNull().unique('push_tokens_remove_key_hash_unique'),
+    // Last time the app registered; too old = the install is probably gone.
+    seenAt: at().notNull().defaultNow(),
+  },
+  (t) => [
+    check('push_tokens_owner_check', sql`(${t.staffId} is null) <> (${t.userId} is null)`),
+    check('push_tokens_platform_check', sql`${t.platform} in ('ios', 'android')`),
+    index('push_tokens_staff_id_idx').on(t.staffId),
+    index('push_tokens_user_id_idx').on(t.userId),
+    index('push_tokens_session_id_idx').on(t.sessionId),
+  ],
+)
