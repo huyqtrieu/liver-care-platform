@@ -35,7 +35,7 @@ import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db, type Tx } from '../../platform/db'
 import { ENV, type Env, livekitConfig } from '../../platform/env'
 import { publish } from '../../platform/outbox'
-import { scopeFilter } from '../access'
+import { accessBasis, scopeFilter } from '../access'
 import { authRequired } from '../identity'
 import { patientCards } from '../patients'
 import { appointments, videoE2eeKeys, videoWebhookEvents } from './schema'
@@ -89,15 +89,12 @@ const move = (from: AppointmentStatus | null, to: AppointmentStatus, denial?: Tr
   `status:${from}>${to}${denial ? `:${denial}` : ''}`
 
 // D-35: why this account may join, set by the server only (participant attributes, audit `reason`).
-const accessBasis = (me: Me, teamId: string) => {
-  if (me.role === 'caregiver') return 'caregiver'
-  if (me.teamIds.includes(teamId)) return 'team'
-  return me.role === 'head' ? 'head' : 'breakGlass'
-}
+const joinBasis = (me: Me, patientId: string, teamId: string) =>
+  me.role === 'caregiver' ? 'caregiver' : accessBasis(me, patientId, teamId)
 
-// FR-1007: a break-glass token opens no room after the grant ends.
+// FR-1007, M5-L12: a break-glass or on-call token opens no room after the grant ends.
 const grantEnd = (me: Me, patientId: string, basis: string) =>
-  basis === 'breakGlass'
+  basis === 'breakGlass' || basis === 'onCall'
     ? Math.max(
         ...me.grants.filter((g) => g.patientId === patientId && !g.revokedAt).map((g) => Date.parse(g.expiresAt)),
       )
@@ -309,7 +306,7 @@ export class AppointmentsService {
       await audit('denied')
       throw notFound()
     }
-    const basis = accessBasis(me, card.teamId)
+    const basis = joinBasis(me, row.patientId, card.teamId)
     const now = clock.now().getTime()
     const config = this.videoConfig()
     const windowAt = (status: string) =>

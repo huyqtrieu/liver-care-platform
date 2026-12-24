@@ -1,5 +1,6 @@
 import type { MeResponse } from '@liver-care/contracts'
 import { api, auth, type Me } from '@liver-care/core'
+import { resetWatch } from '@/lib/client/alertWatch'
 import { logout } from '@/lib/client/auth'
 import { whenSessionEnds } from '@/lib/client/fetch'
 import { getMe } from '@/lib/client/me'
@@ -65,6 +66,7 @@ export async function signOut(router: { replace: (href: string) => void }, reaso
   if (REAL_AUTH) await logout().catch(() => undefined)
   await api.logout(reason)
   persist(undefined)
+  resetWatch()
   sessionStorage.clear()
   router.replace('/login')
 }

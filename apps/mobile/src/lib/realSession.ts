@@ -5,6 +5,7 @@ import { ApiError, whenIdle, whenSessionEnds } from './api/client'
 import { REAL_API } from './api/mode'
 import { backgroundStore, tokenStore } from './api/tokens'
 import { clearPicked } from './pickPhotos'
+import { clearReminders } from './reminders'
 
 /**
  * GAP-28 bridge (M2-L5, as the web of M2-L4): after a real sign-in the screens still read the mock, so they run as the
@@ -49,6 +50,8 @@ export async function restoreReal(): Promise<Me | undefined> {
 
 export async function signOutReal(): Promise<void> {
   await logout()
+  // After the session: a sync still running could set them again until then.
+  await clearReminders()
   await api.logout()
   clearPicked()
 }
@@ -69,5 +72,6 @@ whenIdle(() => {
 // A session that ended elsewhere (cap, reuse, revoked): the mock principal goes too, the layouts route to sign-in.
 whenSessionEnds(() => {
   clearPicked()
+  void clearReminders()
   void api.logout('expired')
 })

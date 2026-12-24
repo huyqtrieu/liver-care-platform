@@ -1,5 +1,6 @@
 'use client'
 
+import type { PatientSummary } from '@liver-care/contracts'
 import { api, can, fmt, type MedicalHistory, type NoteKind, noteKindLabel, type Patient } from '@liver-care/core'
 import {
   Body,
@@ -20,6 +21,9 @@ import {
 } from '@liver-care/ui'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
+import { REAL_AUTH } from '@/lib/mode'
+import { ReportHistory } from '../alerts/ReportDetail'
+import { RecordPicker } from './RecordPicker'
 
 const COUNTS: { key: 'giBleeds' | 'endoscopies' | 'cholangitis' | 'severeAdmissions'; label: string }[] = [
   { key: 'giBleeds', label: 'Xuất huyết tiêu hóa' },
@@ -28,10 +32,23 @@ const COUNTS: { key: 'giBleeds' | 'endoscopies' | 'cholangitis' | 'severeAdmissi
   { key: 'severeAdmissions', label: 'Nhập viện vì nặng' },
 ]
 
+/** GAP-28 bridge: this record is sample data, so the real one is picked here (M5-L8b, FR-204). */
+function RealReports() {
+  const [patient, setPatient] = useState<PatientSummary>()
+  return (
+    <Surface padding={16} gap={12}>
+      <SectionHead title="Báo cáo trên hệ thống" />
+      <RecordPicker selected={patient} onSelect={setPatient} />
+      {patient && <ReportHistory key={patient.id} patientId={patient.id} />}
+    </Surface>
+  )
+}
+
 export function HistoryTab({ patient, onChanged }: { patient: Patient; onChanged: () => void }) {
   return (
     <XStack gap={16} flexDirection={{ default: 'column', lg: 'row' }} alignItems="flex-start">
       <YStack flex={{ default: 'none', lg: 2 }} gap={12} width="100%">
+        {REAL_AUTH && <RealReports />}
         <NotesPanel patient={patient} />
       </YStack>
       <YStack flex={{ default: 'none', lg: 1 }} gap={12} width="100%" minWidth={300}>

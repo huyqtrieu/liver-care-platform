@@ -4,14 +4,16 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { Logger as NestLogger } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { Logger } from 'nestjs-pino'
-import { exhaustMap, interval } from 'rxjs'
+import { exhaustMap, interval, timer } from 'rxjs'
 import { consumers } from './consumers'
+import { sweepAlerts } from './modules/alerts'
 import { purgeVideoRoomKeys } from './modules/appointments'
 import { failStuckReads } from './modules/labs'
 import { AUDIT, type Audit } from './platform/audit'
 import { VIRUS_SCANNER, type VirusScanner } from './platform/clamd'
 import { DB, type Db } from './platform/db'
 import { ENV, type Env } from './platform/env'
+import { beat } from './platform/heartbeat'
 import { describeError as describe, exitOnFatal } from './platform/logging'
 import { purge } from './platform/outbox'
 import { PlatformModule } from './platform/platform.module'
@@ -24,6 +26,12 @@ const RELAY_INTERVAL_MS = 1000
 // Under Docker's default 10 s stop grace, so workers still close before SIGKILL.
 const SHUTDOWN_WAIT_MS = 8000
 const PURGE_INTERVAL_MS = 3_600_000
+
+const exitAfter = (ms: number, last: () => void) =>
+  setTimeout(() => {
+    last()
+    process.exit(1)
+  }, ms)
 
 /** Worker mode of the same apps/api image (ADR-017 §1): outbox relay + consumers, no HTTP. `pnpm start:worker`. */
 async function bootstrap(): Promise<void> {
@@ -83,6 +91,49 @@ async function bootstrap(): Promise<void> {
             .catch((err: unknown) => logger.error(`dlq retention: ${describe(err)}`)),
         )
     }),
+  )
+
+  // FR-1207 (M5-L5): its own timer, because a relay pass waits for ever on a dead Valkey and this must not (HZ-43).
+  // DB clock, the one `escalate_at` was written with. Ids only in the log.
+  const sweep = async () => {
+    // The pool has no query timeout, and exhaustMap would drop every later pass: stop loudly, let the restart policy
+    // bring a worker with fresh connections.
+    const stuck = exitAfter(env.ALERT_SWEEP_DEADLINE_SEC * 1000, () =>
+      logger.fatal('alert sweep stuck, exiting for a restart'),
+    )
+    try {
+      const { rows } = await db.$client.query<{ now: Date }>('select now() as now')
+      await sweepAlerts(
+        db,
+        audit,
+        rows[0].now,
+        (id, err) => logger.error(`alert ${id}: ${describe(err)}`),
+        env.ONCALL_GRANT_ENABLED,
+      )
+      await beat(db, 'alerts.sweep')
+    } finally {
+      clearTimeout(stuck)
+    }
+  }
+  timers.add(
+    // First pass at once: alerts may have waited while the worker was down.
+    timer(0, env.ALERT_SWEEP_INTERVAL_SEC * 1000)
+      .pipe(exhaustMap(() => track(sweep().catch((err: unknown) => logger.error(`alert sweep: ${describe(err)}`)))))
+      .subscribe(),
+  )
+  // Its own timer again: with Valkey down this waits for ever, and the missing beat is what tells (M5-L11, D-30).
+  const countFailed = async () => {
+    const counts = await Promise.all([...queues.values()].map((queue) => queue.getJobCounts('failed')))
+    await beat(
+      db,
+      'queues',
+      counts.reduce((n, c) => n + (c.failed ?? 0), 0),
+    )
+  }
+  timers.add(
+    timer(0, env.ALERT_SWEEP_INTERVAL_SEC * 1000)
+      .pipe(exhaustMap(() => countFailed().catch((err: unknown) => logger.error(`queue count: ${describe(err)}`))))
+      .subscribe(),
   )
 
   const shutdown = async () => {

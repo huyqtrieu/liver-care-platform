@@ -22,6 +22,8 @@ type Grant = typeof accessGrants.$inferSelect
 type Query = z.output<typeof grantReviewListQuerySchema>
 
 const HOUR = 3_600_000
+// On-call grants are given and ended by the alert: no daily limit, no early end and no review here (M5-L12, OQ-033).
+const breakGlass = eq(accessGrants.kind, 'breakGlass')
 const ended = (message: string) => new HttpException({ code: 'INVALID_TRANSITION', message }, HttpStatus.CONFLICT)
 const iso = (d: Date | null) => d?.toISOString() ?? null
 const toResult = (g: Grant): AccessGrantResult => ({
@@ -50,7 +52,13 @@ export class GrantsService {
       const [{ n }] = await this.db
         .select({ n: count() })
         .from(accessGrants)
-        .where(and(eq(accessGrants.staffId, me.id), gte(accessGrants.grantedAt, new Date(now.getTime() - 24 * HOUR))))
+        .where(
+          and(
+            breakGlass,
+            eq(accessGrants.staffId, me.id),
+            gte(accessGrants.grantedAt, new Date(now.getTime() - 24 * HOUR)),
+          ),
+        )
       if (n >= limit)
         throw new HttpException(
           { code: 'RATE_LIMITED', message: 'Break-glass limit reached' },
@@ -89,6 +97,7 @@ export class GrantsService {
         .set({ revokedAt: now })
         .where(
           and(
+            breakGlass,
             eq(accessGrants.id, id),
             eq(accessGrants.staffId, me.id),
             isNull(accessGrants.revokedAt),
@@ -100,7 +109,7 @@ export class GrantsService {
         const [own] = await tx
           .select({ id: accessGrants.id })
           .from(accessGrants)
-          .where(and(eq(accessGrants.id, id), eq(accessGrants.staffId, me.id)))
+          .where(and(breakGlass, eq(accessGrants.id, id), eq(accessGrants.staffId, me.id)))
         if (!own) throw notFound()
         throw ended('The grant has already ended')
       }
@@ -117,6 +126,7 @@ export class GrantsService {
       .from(accessGrants)
       .where(
         and(
+          breakGlass,
           pending === undefined
             ? undefined
             : pending
@@ -148,10 +158,13 @@ export class GrantsService {
       const [g] = await tx
         .update(accessGrants)
         .set({ reviewedBy: me.id, reviewedAt: now, reviewNote: note?.trim() || null })
-        .where(and(eq(accessGrants.id, id), isNull(accessGrants.reviewedAt)))
+        .where(and(breakGlass, eq(accessGrants.id, id), isNull(accessGrants.reviewedAt)))
         .returning()
       if (!g) {
-        const [exists] = await tx.select({ id: accessGrants.id }).from(accessGrants).where(eq(accessGrants.id, id))
+        const [exists] = await tx
+          .select({ id: accessGrants.id })
+          .from(accessGrants)
+          .where(and(breakGlass, eq(accessGrants.id, id)))
         if (!exists) throw notFound()
         throw ended('The grant has already been reviewed')
       }

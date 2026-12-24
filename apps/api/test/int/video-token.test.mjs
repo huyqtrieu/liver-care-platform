@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { afterAll, afterEach, beforeAll, inject, test } from 'vitest'
 import { startLivekitStub } from './livekit-stub.mjs'
+import { insertReport } from './report-fixture.mjs'
 
 // M4-L7c: the token flow now asks LiveKit who is in the room (D-20), so LIVEKIT_URL points at the stub.
 const livekit = await startLivekitStub()
@@ -311,6 +312,22 @@ test('FR-1007: a break-glass token ends with the grant; other roles keep the D-0
   assert.equal(res.status, 200, JSON.stringify(res.body))
   assert.equal(res.body.expiresAt, end.toISOString())
   assert.equal((await join('ok', 'doctorA')).body.expiresAt, new Date(T0 + 2 * HOUR).toISOString())
+  assert.equal((await lastAudit('ok')).reason, 'basis:team')
+  // M5-L12: an on-call grant opens the room no longer than a break-glass one, and the audit names it.
+  const [{ patient_id: patientId, id: grantId }] = await q('SELECT * FROM access_grants WHERE staff_id = $1', [
+    who.doctorGrant.id,
+  ])
+  const reportId = await insertReport(q, patientId)
+  const [{ id: alertId }] = await q(
+    `INSERT INTO danger_alerts (report_id, patient_id, received_at, status, ack_by, ack_at)
+     VALUES ($1, $2, now(), 'acknowledged', $3, now()) RETURNING id`,
+    [reportId, patientId, who.doctorGrant.id],
+  )
+  await q("UPDATE access_grants SET kind = 'onCall', alert_id = $1 WHERE id = $2", [alertId, grantId])
+  const duty = await join('ok', 'doctorGrant')
+  assert.equal(duty.body.expiresAt, end.toISOString())
+  assert.equal((await lastAudit('ok')).reason, 'basis:onCall')
+  await q("UPDATE access_grants SET kind = 'breakGlass', alert_id = null WHERE id = $1", [grantId])
   await q('UPDATE access_grants SET expires_at = $1 WHERE staff_id = $2', [before, who.doctorGrant.id])
 })
 

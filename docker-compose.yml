@@ -135,9 +135,12 @@ services:
     command: ["node", "dist/worker.js"]
     environment: *api-env
     healthcheck: { disable: true }
+    # A stuck escalation pass ends the process on purpose (ALERT_SWEEP_DEADLINE_SEC).
+    restart: unless-stopped
     depends_on:
       postgres: { condition: service_healthy }
-      valkey: { condition: service_healthy }
+      # Only started: escalation of danger alerts runs from PostgreSQL and must not wait for Valkey (M5-L5, HZ-43).
+      valkey: { condition: service_started }
 
   web:
     build:

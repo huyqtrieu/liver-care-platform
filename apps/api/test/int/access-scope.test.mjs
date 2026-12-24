@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { afterAll, beforeAll, inject, test } from 'vitest'
+import { insertReport } from './report-fixture.mjs'
 
 const require = createRequire(import.meta.url)
 const { can } = require('@liver-care/core')
@@ -43,6 +44,9 @@ beforeAll(async () => {
     grantExpiredJustBefore: { id: await patient(teamB), teamId: teamB },
     grantExpiresJustAfter: { id: await patient(teamB), teamId: teamB },
     grantRevoked: { id: await patient(teamB), teamId: teamB },
+    onCallValid: { id: await patient(teamB), teamId: teamB },
+    onCallExpired: { id: await patient(teamB), teamId: teamB },
+    onCallEnded: { id: await patient(teamB), teamId: teamB },
     noAccess: { id: await patient(teamB), teamId: teamB },
     linkFull: { id: await patient(teamB), teamId: teamB },
     linkView: { id: await patient(teamB), teamId: teamB },
@@ -76,6 +80,26 @@ const makeStaff = async (role, status) => {
   await grant(fixture.grantExpiredJustBefore, at(-1))
   await grant(fixture.grantExpiresJustAfter, at(1))
   await grant(fixture.grantRevoked, at(3_600_000), at(-60_000))
+  // M5-L12: given by a danger alert, same boundaries.
+  const onCall = async (p, expiresAt, revokedAt = null) => {
+    const reportId = await insertReport(q, p.id)
+    const alertId = await one(
+      'INSERT INTO danger_alerts (report_id, patient_id, received_at) VALUES ($1, $2, now()) RETURNING id',
+      [reportId, p.id],
+    )
+    // Not left open for the sweep tests of other files.
+    await q("UPDATE danger_alerts SET status = 'acknowledged', ack_by = $2, ack_at = now() WHERE id = $1", [
+      alertId,
+      id,
+    ])
+    await q(
+      "INSERT INTO access_grants (staff_id, patient_id, alert_id, kind, reason, expires_at, revoked_at) VALUES ($1, $2, $3, 'onCall', 'Trực: cảnh báo Nguy hiểm', $4, $5)",
+      [id, p.id, alertId, expiresAt, revokedAt],
+    )
+  }
+  await onCall(fixture.onCallValid, at(3_600_000))
+  await onCall(fixture.onCallExpired, NOW)
+  await onCall(fixture.onCallEnded, at(3_600_000), at(-1))
   return id
 }
 
@@ -120,7 +144,7 @@ for (const role of ROLES)
           ? []
           : role === 'head'
             ? Object.keys(fixture)
-            : ['grantExpiresJustAfter', 'grantValid', 'teamA1', 'teamA2']
+            : ['grantExpiresJustAfter', 'grantValid', 'onCallValid', 'teamA1', 'teamA2']
       assert.deepEqual(names(sqlSide), [...expected].sort())
     })
 
@@ -130,7 +154,7 @@ test('loadMe reads grants from the DB on every call: a revoked grant is gone on 
   assert.deepEqual(before.teamIds, [teamA])
   assert.deepEqual(
     before.grants.map((g) => g.patientId).sort(),
-    [fixture.grantExpiresJustAfter.id, fixture.grantValid.id].sort(),
+    [fixture.grantExpiresJustAfter.id, fixture.grantValid.id, fixture.onCallValid.id].sort(),
   )
   await q('UPDATE access_grants SET revoked_at = $1 WHERE staff_id = $2 AND patient_id = $3', [
     at(-1),
@@ -139,8 +163,8 @@ test('loadMe reads grants from the DB on every call: a revoked grant is gone on 
   ])
   const after = await loadMe(db, id, NOW)
   assert.deepEqual(
-    after.grants.map((g) => g.patientId),
-    [fixture.grantExpiresJustAfter.id],
+    after.grants.map((g) => g.patientId).sort(),
+    [fixture.grantExpiresJustAfter.id, fixture.onCallValid.id].sort(),
   )
   assert.ok(!(await viaSql({ id, role: 'doctor', status: 'active' })).has(fixture.grantValid.id))
 })

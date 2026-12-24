@@ -19,6 +19,8 @@ import {
 import { router } from 'expo-router'
 import { Check } from 'lucide-react-native'
 import { XStack, YStack } from 'tamagui'
+import { RealAlerts } from '@/lib/alerts/RealAlerts'
+import { REAL_API } from '@/lib/api/mode'
 import { ListRow } from '@/lib/ListRow'
 import { Page } from '@/lib/Page'
 import { ScoreChip } from '@/lib/ScoreChip'
@@ -73,6 +75,10 @@ function ReportRow({ item, onReviewed, first }: { item: TriageItem; onReviewed?:
 }
 
 export default function Alerts() {
+  return REAL_API ? <RealAlerts /> : <MockAlerts />
+}
+
+function MockAlerts() {
   const me = useMe()
   const q = useQuery(() => api.triageQueue(), [])
   // A danger report that arrived after the first mount must show when the nurse comes back to this tab (HZ-60).

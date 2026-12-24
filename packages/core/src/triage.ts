@@ -1,6 +1,12 @@
 import type { Severity, SymptomReport } from './types.ts'
 
 /**
+ * Version stored with every report (FR-209). Any change to the rules below needs a new one: an approved version must
+ * never describe different thresholds (HZ-13). `tam` = provisional, not signed by the department.
+ */
+export const TRIAGE_RULES_VERSION = 'tam-1'
+
+/**
  * Rule-based triage for caregiver reports. Order of checks = clinical priority.
  * shortcut: thresholds are placeholders; the department must sign off before go-live.
  */

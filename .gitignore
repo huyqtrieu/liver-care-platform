@@ -38,5 +38,5 @@ client-docs/
 .dsh/
 skills-lock.json
 
-# Design-review reports (PDF/HTML/screenshots): kept locally, not versioned
-reports/
+# Design-review reports (PDF/HTML/screenshots): kept locally, not versioned. Root only: apps/web has a route with this name.
+/reports/

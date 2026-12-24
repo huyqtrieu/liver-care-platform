@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { fromEvent, interval, merge } from 'rxjs'
 import { YStack } from 'tamagui'
+import { refreshAlerts } from '@/lib/client/alertWatch'
 import { reauth } from '@/lib/client/auth'
 import { BffError } from '@/lib/client/fetch'
 import { idleClock } from '@/lib/client/idle'
@@ -107,6 +108,7 @@ export function IdleGuard({
       sessionStorage.removeItem('gan_locked')
       last.current = Date.now()
       setLocked(false)
+      if (REAL_AUTH) void refreshAlerts('interactive')
     } catch (e) {
       if (!(e instanceof BffError)) return setError((e as Error).message)
       // Past the 12 h cap the session is gone: sign in again. Otherwise one message for a wrong password or code.
@@ -187,12 +189,13 @@ export function IdleGuard({
           <UnlockForm
             wide
             name={me.name}
-            text="Phiên đã khóa do không thao tác. Dữ liệu trên màn hình không cập nhật cho tới khi mở khóa. Nhập lại mật khẩu và mã xác thực để tiếp tục, trang và nội dung đang soạn được giữ nguyên."
+            text="Phiên đã khóa do không thao tác. Khi đang khóa, màn hình này KHÔNG báo cảnh báo mới và dữ liệu không cập nhật. Nhập lại mật khẩu và mã xác thực để tiếp tục, trang và nội dung đang soạn được giữ nguyên."
             error={error}
             busy={busy}
             onUnlock={unlock}
             onSignOut={() => signOut(router)}
-            demo={showDemo ? demo : undefined}
+            // The hint is the mock's code; against the real API it opens nothing.
+            demo={showDemo && !REAL_AUTH ? demo : undefined}
           />
         </YStack>
       )}

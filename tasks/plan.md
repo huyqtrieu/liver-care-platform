@@ -89,11 +89,13 @@ cho tới khi bật CI (OQ-060).
 
 ### M5 — Push + kênh dự phòng + ack/leo thang
 
+- Task chi tiết: [M5-BRD](../docs/01-requirements/milestones/M5-BRD.md) 1.4 (27 task, L1…L20; gộp lát cắt triage server theo quyết định chủ dự án 2026-12-24). L15…L19 chỉ merge sau khi khoa đánh giá HZ-48…HZ-53 (OQ-003). **Trạng thái 2026-12-24:** xong phần mã không cần G1 (L1…L14), đã merge vào `develop`; chưa thoát M5.
+- Phần FR còn mở sau M5: nhắc thuốc (FR-1203, Must) và báo đổi/ngừng thuốc (FR-1208) — làm cùng lát cắt đơn thuốc; thông báo tin nhắn mới — lát cắt tin nhắn; cả hai chưa có mốc, PO xếp lịch; bộ luật triage có chữ ký + cache (FR-209) — M6.
 - Expo Push/Web Push qua worker, payload không PHI · `DangerAlert.escalateAt` + bộ quét mỗi phút (ADR-012)
 - `alert:ack` UI web/mobile · SMS/ZNS dự phòng (FR-1206) · `onCall` tạm thời (OQ-033)
 - Chuyển tiếp từ M2-L4a (FR-1201): `POST /v1/auth/logout` của L4a chỉ thu hồi phiên và family refresh, **chưa xóa Expo push token**. Task FR-1201 mở rộng logout (và đổi tài khoản) để xóa push token theo SRS FR-1201; tới lúc đó thiết bị đã đăng xuất vẫn nhận push cho nhân viên (payload không PHI, không phải hazard mới).
 - Chuyển tiếp từ M4-BRD (C-05, C-12): phần nhắc lịch của FR-602 (push FR-1201, nhắc cục bộ FR-1203) và consumer của `appointment.statusChanged.v1` (thông báo "bên còn lại" khi hủy/đổi lịch — HZ-66). M4 chỉ phát sự kiện qua outbox, không có consumer.
-- Cần trước: giá trị T + lịch trực (OQ-032). Thoát: cảnh báo Nguy hiểm tới nurse/doctor qua ≥ 1 kênh; ack/leo thang có test.
+- Giá trị T + lịch trực (OQ-032) chặn dùng ngoài dev, không chặn code nhóm A (chủ dự án 2026-12-24). Thoát: cảnh báo Nguy hiểm tới nurse/doctor qua ≥ 1 kênh; ack/leo thang có test.
 
 ### Nghiệp vụ lõi — lát cắt dọc song song M2–M5
 

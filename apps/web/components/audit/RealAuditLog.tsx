@@ -57,6 +57,8 @@ const ACTION: Record<string, string> = {
   'access.denied': 'Không đủ quyền',
   'access.breakGlass': 'Truy cập khẩn cấp',
   'access.breakGlassRevoked': 'Kết thúc truy cập khẩn cấp sớm',
+  'access.onCall': 'Cấp quyền trực theo cảnh báo',
+  'access.onCallEnded': 'Hết quyền trực theo cảnh báo',
   'access.breakGlassReviewed': 'Rà soát truy cập khẩn cấp',
   'access.grantsView': 'Xem các lượt truy cập khẩn cấp',
   'auth.hardLock': 'Khóa cứng, chờ quản trị mở',

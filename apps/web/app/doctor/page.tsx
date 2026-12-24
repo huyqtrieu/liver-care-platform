@@ -35,6 +35,7 @@ import {
 import { Camera, Check, Inbox, WifiOff } from 'lucide-react-native'
 import { useRouter } from 'next/navigation'
 import { Text, XStack, YStack } from 'tamagui'
+import { RealQueue } from '@/components/alerts/RealQueue'
 import { PageHead, Shell } from '@/components/Shell'
 import { staffAppointments } from '@/lib/client/appointments'
 import { REAL_AUTH } from '@/lib/mode'
@@ -45,7 +46,18 @@ const todayConfirmed = () =>
     (r) => r.pagination.totalItems,
   )
 
-export default function TriagePage() {
+export default function Page() {
+  return REAL_AUTH ? <RealTriagePage /> : <TriagePage />
+}
+
+function RealTriagePage() {
+  const me = useMe()
+  const canManage = hasPerm(me, 'appointment:manage')
+  const today = useQuery(() => (canManage ? todayConfirmed() : Promise.resolve(undefined)), [me?.id, canManage])
+  return <RealQueue appointments={today.data} />
+}
+
+function TriagePage() {
   const q = useQuery(() => api.triageQueue())
   const stats = useQuery(() => api.adminStats())
   const router = useRouter()
@@ -53,13 +65,9 @@ export default function TriagePage() {
   const today = fmt.todayKey()
   const todayAppts = useQuery(
     () =>
-      REAL_AUTH
-        ? hasPerm(me, 'appointment:manage')
-          ? todayConfirmed()
-          : Promise.resolve(undefined)
-        : api
-            .appointments()
-            .then((l) => l.filter((a) => fmt.todayKey(new Date(a.at)) === today && a.status === 'daXacNhan').length),
+      api
+        .appointments()
+        .then((l) => l.filter((a) => fmt.todayKey(new Date(a.at)) === today && a.status === 'daXacNhan').length),
     [me?.id],
   ).data
   const canReview = hasPerm(me, 'symptom:review')

@@ -62,6 +62,14 @@ const report = {
   noSymptoms: true,
   photoCount: 0,
   status: 'new',
+  receivedAt: '2026-01-01T00:00:00.000Z',
+  severity: 'stable',
+  reasons: [],
+  callNow: false,
+  rulesetVersion: 'tam-1',
+  acknowledgedAt: null,
+  handledAt: null,
+  reportedBy: null,
 }
 
 test('symptom report ids are UUIDs', () => {

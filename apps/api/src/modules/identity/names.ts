@@ -1,6 +1,13 @@
+import type { AccountStatus, Role } from '@liver-care/core'
+import { Logger } from '@nestjs/common'
 import { and, eq, inArray } from 'drizzle-orm'
+import type { FieldCrypto } from '../../platform/crypto'
 import type { Db } from '../../platform/db'
+import { describeError } from '../../platform/logging'
+import { isLocked } from './lockout'
 import { patientUsers, staffUsers } from './schema'
+
+const log = new Logger('identity')
 
 /** Display names of staff and caregiver accounts by id, for lists of other modules (audit log, M2-L12). */
 export async function accountNames(db: Pick<Db, 'select'>, ids: string[]): Promise<Map<string, string>> {
@@ -10,6 +17,53 @@ export async function accountNames(db: Pick<Db, 'select'>, ids: string[]): Promi
     db.select({ id: patientUsers.id, name: patientUsers.name }).from(patientUsers).where(inArray(patientUsers.id, ids)),
   ])
   return new Map([...staff, ...users].map((r) => [r.id, r.name]))
+}
+
+/**
+ * Name and phone of a caregiver account, for staff acting on that person's danger report (M5 D-17). The caller audits the
+ * read. A number that cannot be decrypted is null and logged: the alert must still open (HZ-56).
+ */
+export async function caregiverContact(
+  db: Pick<Db, 'select'>,
+  crypto: Pick<FieldCrypto, 'decrypt'>,
+  userId: string,
+): Promise<{ name: string; phone: string | null } | null> {
+  const [row] = await db
+    .select({ name: patientUsers.name, phoneEnc: patientUsers.phoneEnc })
+    .from(patientUsers)
+    .where(eq(patientUsers.id, userId))
+  if (!row) return null
+  try {
+    return { name: row.name, phone: crypto.decrypt(row.phoneEnc, `patient_users.phone_enc:${userId}`) }
+  } catch (err) {
+    log.error(`patient_users.phone_enc unreadable: ${describeError(err)}`)
+    return { name: row.name, phone: null }
+  }
+}
+
+export type StaffAccount = { id: string; name: string; role: Role; status: AccountStatus; locked: boolean }
+
+/** Staff accounts by id, role or username, with `locked` for an automatic or hard lock at `now` (alerts, M5-L3; HZ-53). */
+export async function staffAccounts(
+  db: Pick<Db, 'select'>,
+  by: { ids: string[] } | { role: 'head' } | { username: string },
+  now: Date,
+): Promise<StaffAccount[]> {
+  if ('ids' in by && !by.ids.length) return []
+  const where =
+    'ids' in by
+      ? inArray(staffUsers.id, by.ids)
+      : 'role' in by
+        ? eq(staffUsers.role, by.role)
+        : eq(staffUsers.username, by.username)
+  const rows = await db.select().from(staffUsers).where(where)
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    role: r.role as Role,
+    status: r.status as AccountStatus,
+    locked: isLocked(r, now),
+  }))
 }
 
 /** Of `ids`, the nurses and doctors whose account is `active` (M2-L11, HZ-58): locked, invited, deactivated do not count. */

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { index, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
 // Platform tables (ADR-017 §7): shared infrastructure, not owned by a business module. Same role grants as clinical
 // tables; rows carry patientId + event type, i.e. health-related personal data (ARCHITECTURE 7.4, OQ-080).
@@ -36,3 +36,11 @@ export const processedEvents = pgTable(
   },
   (t) => [primaryKey({ columns: [t.consumer, t.eventId] })],
 )
+
+/** When each worker loop last finished a pass (M5-L11, D-30, HZ-52): a dead worker cannot report itself. */
+export const workerHeartbeats = pgTable('worker_heartbeats', {
+  name: text().primaryKey(),
+  at: timestamp({ withTimezone: true }).notNull(),
+  // `queues` only: failed jobs over all consumer queues (the DLQ), so the check needs no Valkey.
+  failedJobs: integer(),
+})

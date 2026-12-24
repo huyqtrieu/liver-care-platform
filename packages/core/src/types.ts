@@ -237,6 +237,8 @@ export interface PatientLink {
 /** Break-glass grant: emergency access outside one's teams. */
 export interface AccessGrant {
   id: string
+  /** Absent = break-glass; `onCall` comes with one danger alert (M5-L12, OQ-033). */
+  kind?: 'breakGlass' | 'onCall'
   userId: string
   patientId: string
   reason: string
