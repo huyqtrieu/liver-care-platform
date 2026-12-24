@@ -11,7 +11,6 @@ import type {
 } from '@liver-care/contracts'
 import { labApprovedEvent } from '@liver-care/contracts/events'
 import {
-  can,
   dialysisAsked,
   LAB_PLAUSIBLE_RANGES,
   type LabKey,
@@ -31,9 +30,10 @@ import { DB, type Db, type Tx } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
 import { publish } from '../../platform/outbox'
 import { hasValidConsent, scopeFilter } from '../access'
-import { patientCards, patientTeamId } from '../patients'
+import { patientCards } from '../patients'
 import { reviewIdentity } from './identity-review'
 import { documentExtractions, extractedValues, labResults, medicalDocuments } from './schema'
+import { assertCan, auditDenied, outOfScope } from './scope'
 import { toDocument } from './uploads.service'
 import { applyAiReadingWithdrawal } from './withdrawal'
 
@@ -43,7 +43,7 @@ type Page = z.output<typeof pendingLabResultQuerySchema>
 type Ranges = Readonly<Partial<Record<LabKey, LabPlausibleRange>>>
 
 const isLabKey = (code: string): code is LabKey => (labKeys as readonly string[]).includes(code)
-const outOfScope = () => new ForbiddenException({ code: 'SCOPE_DENIED', message: 'Out of scope' })
+const categoryOf = (perm: Perm) => (perm === 'record:read' ? 'view' : 'edit')
 const conflict = (code: 'INVALID_TRANSITION' | 'VERSION_CONFLICT', message: string) =>
   new HttpException({ code, message }, HttpStatus.CONFLICT)
 export const toLabResult = (r: Row): LabResult => ({
@@ -451,7 +451,7 @@ export class LabResultsService {
     }
   }
 
-  private async assertCan(
+  private assertCan(
     me: Me,
     now: Date,
     patientId: string,
@@ -459,20 +459,10 @@ export class LabResultsService {
     action: string,
     targetId?: string,
   ): Promise<void> {
-    const teamId = await patientTeamId(this.db, patientId)
-    if (teamId && can(me, perm, { id: patientId, teamId }, now)) return
-    await this.denied(me, perm, action, teamId ? patientId : undefined, targetId)
-    throw outOfScope()
+    return assertCan(this.db, this.audit, me, now, perm, { category: categoryOf(perm), action, patientId, targetId })
   }
 
   private denied(me: Me, perm: Perm, action: string, patientId?: string, targetId?: string): Promise<void> {
-    return this.audit.record(this.db, {
-      actor: actorOf(me),
-      category: perm === 'record:read' ? 'view' : 'edit',
-      action,
-      outcome: 'denied',
-      patientId,
-      targetId,
-    })
+    return auditDenied(this.db, this.audit, me, { category: categoryOf(perm), action, patientId, targetId })
   }
 }

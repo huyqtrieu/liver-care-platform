@@ -9,8 +9,8 @@ import {
   type UploadUrlResponse,
 } from '@liver-care/contracts'
 import { documentUploadedEvent } from '@liver-care/contracts/events'
-import { can, type Me } from '@liver-care/core'
-import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { type Me } from '@liver-care/core'
+import { Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { eq } from 'drizzle-orm'
 import type Redis from 'ioredis'
 import { invalid } from '../../common/errors'
@@ -19,9 +19,9 @@ import { DB, type Db } from '../../platform/db'
 import { publish } from '../../platform/outbox'
 import { REDIS } from '../../platform/redis'
 import { STORAGE, type Storage } from '../../platform/storage'
-import { patientTeamId } from '../patients'
 import { MAGIC_BYTES, matchesMime } from './magic'
 import { medicalDocuments } from './schema'
+import { assertCan, auditDenied, outOfScope } from './scope'
 
 type Row = typeof medicalDocuments.$inferSelect
 /** What `upload-url` bound to a documentId; `complete` trusts only this (HZ-61). */
@@ -29,6 +29,7 @@ type Pending = { patientId: string; kind: DocKind; mime: UploadMime; key: string
 
 // shortcut: fixed 1 h for a slow mobile upload to finish after the 60 s URL; make it env config if ops ask.
 const PENDING_TTL_SECONDS = 3600
+const UPLOAD = { category: 'document', action: 'document.upload' } as const
 const pendingKey = (documentId: string) => `labs:upload:${documentId}`
 
 export const toDocument = (r: Row): MedicalDocument => ({
@@ -145,24 +146,12 @@ export class UploadsService {
   /** Only the account that asked for the URL completes it, and only while it may still upload for the patient. */
   private async assertOwnUpload(me: Me, now: Date, patientId: string, uploaderId: string): Promise<void> {
     if (uploaderId === me.id) return this.assertCanUpload(me, now, patientId)
-    await this.deny(me, patientId)
+    await auditDenied(this.db, this.audit, me, { ...UPLOAD, patientId })
+    throw outOfScope()
   }
 
   /** Missing and out-of-scope patients both answer 403, so a record's existence never leaks. */
-  private async assertCanUpload(me: Me, now: Date, patientId: string): Promise<void> {
-    const teamId = await patientTeamId(this.db, patientId)
-    if (teamId && can(me, 'document:upload', { id: patientId, teamId }, now)) return
-    await this.deny(me, teamId ? patientId : undefined)
-  }
-
-  private async deny(me: Me, patientId: string | undefined): Promise<never> {
-    await this.audit.record(this.db, {
-      actor: actorOf(me),
-      category: 'document',
-      action: 'document.upload',
-      outcome: 'denied',
-      patientId,
-    })
-    throw new ForbiddenException({ code: 'SCOPE_DENIED', message: 'Out of scope' })
+  private assertCanUpload(me: Me, now: Date, patientId: string): Promise<void> {
+    return assertCan(this.db, this.audit, me, now, 'document:upload', { ...UPLOAD, patientId })
   }
 }
