@@ -136,7 +136,7 @@ OQ khác liên quan, không chặn code:
 | OQ-041, OQ-042 | Các điểm triage còn mở; ghi chú kèm "không có triệu chứng" có vào hàng chờ không | Khoa | Không đổi luật; có dòng nhắc trên form (L10b) |
 | OQ-079 | Ngân sách độ trễ đến thông báo đầu tiên | Khoa | Đo, không đặt ngưỡng |
 | OQ-089 (2) | `stoolColor` là `null` làm mọi báo cáo thành Nguy hiểm | Khoa | Triage chạy trên body đã validate, không chạy lại từ dòng DB (D-20) |
-| OQ-097 (mới) | Mức leo thang không có ai nhận được thì chờ hết T hay lên mức ngay | Khoa | Lên mức ngay (D-12) |
+| OQ-106 (mới) | Mức leo thang không có ai nhận được thì chờ hết T hay lên mức ngay | Khoa | Lên mức ngay (D-12) |
 | OQ-098 (mới) | Kết quả nào được đóng cảnh báo; đã nhận nhưng lâu không xử lý, bấm nhầm, hoặc người nhận hết ca thì làm gì | Khoa | "Không liên lạc được" không đóng; hiện tuổi và cờ khi người nhận không còn phụ trách (D-14, L8b) |
 | OQ-099 (mới) | Server không có bộ luật đang hiệu lực thì xử lý báo cáo thế nào | Khoa | Lưu, xếp ngay sau Nguy hiểm, **không leo thang** (D-19) |
 | OQ-100 (mới) | Phiên nhân viên hết hạn có xóa push token không | PO + khoa | Không xóa (D-27) |
@@ -200,7 +200,7 @@ Chủ dự án duyệt cả bảng một lần, chỉ sửa dòng không đồng
 | D-09 | Chưa có policy | Cảnh báo vẫn tạo và hiện, `escalateAt` trống, `policyConfigured: false`, tính vào nhóm "không có đồng hồ". Khi nạp policy, cảnh báo đang mở nhận hạn = lúc nạp + T | Khoa (đề xuất, chờ OQ-032) |
 | D-10 | Bộ quét | Chu kỳ theo SRS 6.8; `FOR UPDATE SKIP LOCKED`; giờ DB; vòng lặp riêng, không chờ relay hay Valkey. Hạn kế tiếp = giờ DB lúc lên mức + T, không cộng dồn từ hạn cũ. Mỗi lần quét đi qua chuỗi nhiều nhất một vòng | Tech lead |
 | D-11 | Người nhận | Mức 1: mọi nurse/doctor `active` của nhóm điều trị, `doctorId` hiển thị là người phụ trách (có thể trống). Mức 2: người trong lịch trực tại thời điểm đó. Mức 3: `head`. Tìm lại mỗi lần lên mức | Khoa (đề xuất, chờ OQ-104) |
-| D-12 | Mức không có ai nhận được | Ghi lý do, lên mức kế tiếp ngay; kiểm cả mức 1 ngay lúc tạo cảnh báo. "Nhận được" = `active`, không bị khóa, có `alert:ack` trên người bệnh đó; khi cờ `onCall` bật thì người trực ngoài nhóm được xét như đã có grant. Mức cuối trống thì theo D-13 | Khoa (đề xuất, chờ OQ-097) |
+| D-12 | Mức không có ai nhận được | Ghi lý do, lên mức kế tiếp ngay; kiểm cả mức 1 ngay lúc tạo cảnh báo. "Nhận được" = `active`, không bị khóa, có `alert:ack` trên người bệnh đó; khi cờ `onCall` bật thì người trực ngoài nhóm được xét như đã có grant. Mức cuối trống thì theo D-13 | Khoa (đề xuất, chờ OQ-106) |
 | D-13 | Hết chuỗi không ai ack | Lặp mỗi T phút ở mức cao nhất còn người nhận được, gắn cờ "cần gọi điện" và giữ cờ tới khi ack | Khoa + BGĐ (đề xuất, chờ OQ-032) |
 | D-14 | Kết quả xử lý | `daGoiGiaDinh`, `huongDanDenVien` đóng cảnh báo; `khongLienLacDuoc` ghi lại nhưng giữ `acknowledged`. Danh sách lấy từ HZ-01. Mọi người có `symptom:review` trong phạm vi đều xử lý được, không chỉ người đã ack | Khoa (đề xuất, chờ OQ-098) |
 | D-15 | Ghi nhận lên mức và gửi | `alert_escalations` ghi mỗi lần lên mức và mỗi lần gửi theo kênh, phân biệt được hai loại; `notifications` ghi kết quả gửi qua facade `alerts` | Tech lead |
@@ -474,7 +474,7 @@ Giả định: SRS và code được đọc ở `main` `3eb2412`; chưa chạy t
 
 SRS deviation cần BA xử lý:
 
-- FR-1207: mức không có ai nhận được lên ngay, không chờ T (D-12, OQ-097); mức 1 báo cả nhóm thay vì chỉ "người phụ trách" (D-11, OQ-104).
+- FR-1207: mức không có ai nhận được lên ngay, không chờ T (D-12, OQ-106); mức 1 báo cả nhóm thay vì chỉ "người phụ trách" (D-11, OQ-104).
 - FR-1207, FR-205: báo cáo `severity` trống nằm trên hàng chờ nhưng không có `DangerAlert` (D-19, OQ-099).
 - FR-209: ngoài production chạy bộ luật chưa duyệt; production có thể có báo cáo `severity` trống (D-19, OQ-099).
 - Mô hình dữ liệu mục 4: thêm kết quả xử lý của báo cáo (D-14), phân biệt lên mức và gửi trong `AlertEscalation` (D-15).

@@ -126,7 +126,7 @@ export function nextEscalation(input: {
 
 - Tới hạn → mức kế tiếp có người nhận được; mỗi mức bị bỏ qua là một `step` với `noRecipient`.
 - Đang ở mức cuối, hoặc mọi mức sau đều trống → `level` là mức cuối, `exhausted = true`, `step` là `repeat`. `step.level` là mức
-  cao nhất **còn người nhận được**, để không lặp lại cho một mức trống (chờ khoa, OQ-097).
+  cao nhất **còn người nhận được**, để không lặp lại cho một mức trống (chờ khoa, OQ-106).
 - Hạn mới là `now + T`, không cộng từ hạn cũ. Worker dừng lâu chỉ lên một lần cho mỗi lần quét, không dồn. Không còn ai nhận
   được thì hạn là `now`: thử lại mỗi lần quét, lịch sử chỉ ghi một lần.
 - `passedOn`: lên mức vì mức trước trống, để lịch sử không trông như có người để hết T.
@@ -156,7 +156,7 @@ File JSON, validate bằng zod, từ chối trường lạ:
 - `chain` phải theo thứ tự `team`, `onDuty`, `head`; được bỏ bớt mức, không được đảo.
 - `recipientsOf(db, alert, level, now)`: `team` = nurse/doctor của nhóm hiện tại của người bệnh; `onDuty` = người có ca chứa
   `now`; `head` = mọi `head`. Sau đó giữ người `active`, không bị khóa (`isLocked`) và `can('alert:ack')` trên người bệnh đó.
-  Quyền xét bằng `loadMe` + `can()`, không viết lại luật. Danh sách này là đề xuất, chờ khoa (OQ-097, OQ-104).
+  Quyền xét bằng `loadMe` + `can()`, không viết lại luật. Danh sách này là đề xuất, chờ khoa (OQ-106, OQ-104).
 - `raiseAlert` đặt `escalate_at = receivedAt + T`; nếu mức 1 trống thì đặt bằng `now` để lần quét kế tiếp lên mức ngay. Chưa
   có policy → để trống, cảnh báo vẫn được tạo.
 
@@ -246,7 +246,7 @@ Không câu nào chặn code; giá trị tạm nằm ở policy hoặc một hà
 | OQ     | Ảnh hưởng ở đây                       | Giá trị tạm                     |
 | ------ | ------------------------------------- | ------------------------------- |
 | OQ-032 | T, lịch trực, hành vi hết chuỗi       | Không có mặc định; lặp mức cuối |
-| OQ-097 | Mức trống lên ngay hay chờ T          | Lên ngay                        |
+| OQ-106 | Mức trống lên ngay hay chờ T          | Lên ngay                        |
 | OQ-103 | Thứ tự danh sách                      | Chờ lâu nhất trước              |
 | OQ-104 | Mức 1 báo cả nhóm hay người phụ trách | Cả nhóm                         |
 | OQ-105 | Ack qua break-glass                   | Cho phép theo SRS 6.7           |
