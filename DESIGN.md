@@ -44,7 +44,7 @@ It is a healthcare product, so the chrome stays calm and the data carries the co
 | `control`                                  | `#7F8B9E`                         | Edge of inputs and checkboxes, at least 3:1 on surface and paper. `line` stays for dividers.                |
 | `surface` / `surfaceMuted`                 | `#FFFFFF` / `#F4F7FB`             | Cards / inner wells, sent chat bubbles                                                                      |
 | `danger`                                   | `#B42318`                         | Needs action now, out-of-range values. Clears AA on `dangerSoft`. Never decorative.                         |
-| `caution`                                  | `#B45309`                         | Watch. Amber-brown on purpose: yellow means jaundice and stool colour here.                                 |
+| `caution`                                  | `#AD4F08`                         | Watch. Amber-brown on purpose: yellow means jaundice and stool colour here.                                 |
 | `stable`                                   | `#15803D`                         | No concern. Clears AA on `stableSoft`.                                                                      |
 | `orange`, `pink`, `sky`, `mint` (+ `Soft`) |                                   | Category icon chips only, never status. `sky` (`#0369A1`) also colours video visit times.                   |
 
@@ -89,6 +89,12 @@ true on native) gets the generous size; pointer devices keep the compact desktop
 
 `Btn` takes `size?: 'sm' | 'md'` (default `md`); `compact` is gone. Never set `height` or icon `size` at a
 call site — add a token instead. Keep the 56px tab/FAB, 66–67px medicine rows and focus-visible rings.
+
+**Tables and narrow screens.** The admin tables use `DataTable`. Below `xl` and `md`, hide side columns with
+`hideBelow`; a hidden fact that matters (record code, time, a refused access) moves under the name instead of
+disappearing. Flex columns never go under 96px, and a row that still does not fit scrolls sideways. Numbers inside a
+caption stay plain caption text: `Num` is for values that stand alone. A change since the last result is muted; only
+the value itself turns red.
 
 ## Wellness layer
 

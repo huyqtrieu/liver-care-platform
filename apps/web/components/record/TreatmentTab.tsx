@@ -116,19 +116,19 @@ function Prescription({ patient }: { patient: Patient }) {
                 />
               ) : (
                 <XStack gap={16} alignItems="center" flexWrap="wrap">
-                  <YStack flex={1} minWidth={220} gap={2}>
+                  <YStack flex={1} minWidth={200} gap={2}>
                     <Body strong>{m.name}</Body>
-                    <XStack gap={10} alignItems="baseline" flexWrap="wrap">
-                      <Num fontWeight="600">{m.dose}</Num>
-                      <Num scale="small" tone="muted">
-                        {m.times.join(' · ')}
-                      </Num>
-                    </XStack>
                     {(m.note || m.startedAt) && (
                       <Caption>
                         {[m.note, m.startedAt && `Từ ${fmt.date(m.startedAt)}`].filter(Boolean).join(' · ')}
                       </Caption>
                     )}
+                  </YStack>
+                  <YStack width={160} gap={2}>
+                    <Num fontWeight="600">{m.dose}</Num>
+                    <Num scale="small" tone="muted">
+                      {m.times.join(' · ')}
+                    </Num>
                   </YStack>
                   {canPrescribe && (
                     <XStack gap={4}>

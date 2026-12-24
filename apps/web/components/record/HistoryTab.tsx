@@ -235,20 +235,20 @@ function NotesPanel({ patient }: { patient: Patient }) {
   return (
     <>
       <SectionHead
-        title="Bệnh sử, khám lâm sàng, chẩn đoán"
+        title="Ghi chép khám"
         action={
-          <Segmented
-            label="Lọc ghi chép"
-            options={[
-              { value: 'all' as const, label: 'Tất cả' },
-              ...KINDS.map((k) => ({ value: k, label: noteKindLabel[k] })),
-            ]}
-            value={filter}
-            onChange={setFilter}
-          />
+          canEdit && !open ? (
+            <Btn
+              tone="secondary"
+              size="sm"
+              onPress={() => (setKind(filter !== 'all' ? filter : 'khamLamSang'), setOpen(true))}
+            >
+              Thêm ghi chép
+            </Btn>
+          ) : undefined
         }
       />
-      {open ? (
+      {open && (
         <Surface padding={14} gap={12}>
           <Segmented
             label="Loại ghi chép"
@@ -266,20 +266,20 @@ function NotesPanel({ patient }: { patient: Patient }) {
             </Btn>
           </XStack>
         </Surface>
-      ) : (
-        canEdit && (
-          <Btn
-            tone="secondary"
-            size="sm"
-            alignSelf="flex-start"
-            onPress={() => (setKind(filter !== 'all' ? filter : 'khamLamSang'), setOpen(true))}
-          >
-            Thêm ghi chép
-          </Btn>
-        )
       )}
       {error && <Notice text={`${error} Ghi chép vừa nhập đã bị gỡ khỏi danh sách.`} onClose={clearError} />}
       <Surface overflow="hidden">
+        <XStack padding={8} borderBottomWidth={1} borderColor="$line">
+          <Segmented
+            label="Lọc ghi chép"
+            options={[
+              { value: 'all' as const, label: 'Tất cả' },
+              ...KINDS.map((k) => ({ value: k, label: noteKindLabel[k] })),
+            ]}
+            value={filter}
+            onChange={setFilter}
+          />
+        </XStack>
         {q.loading && !q.data ? (
           <SkeletonList rows={3} />
         ) : shown.length === 0 ? (

@@ -185,6 +185,11 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
   }
   cached.counts = counts
   const [menu, setMenu] = useState(false)
+  // On phones the nav is one scrolling row: keep the open page's item in view.
+  useEffect(() => {
+    if (ready && path)
+      document.querySelector('nav [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [ready, path])
 
   if (!ready || !me)
     return (
@@ -225,18 +230,30 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
         height={{ default: 'auto', lg: 'calc(100vh - 24px)' } as never}
         {...({ overflowY: { default: 'visible', lg: 'auto' } } as object)}
       >
-        <YStack paddingHorizontal={8}>
+        <YStack
+          paddingHorizontal={8}
+          minHeight={{ default: REAL_AUTH ? 68 : 48, lg: 0 }}
+          justifyContent={{ default: 'center', lg: 'flex-start' }}
+        >
           <AppLogo size={32} subtitle={null} />
         </YStack>
 
         <XStack
           flexDirection={{ default: 'row', lg: 'column' }}
           gap={{ default: 4, lg: 16 }}
-          flexWrap="wrap"
+          flexWrap={{ default: 'nowrap', md: 'wrap' }}
           flex={{ default: 'none', lg: 1 }}
+          {...({ overflowX: { default: 'auto', md: 'visible' } } as object)}
         >
           {groups.map((g) => (
-            <YStack key={g} gap={2} maxWidth="100%" flexDirection={{ default: 'row', lg: 'column' }} flexWrap="wrap">
+            <YStack
+              key={g}
+              gap={2}
+              maxWidth={{ default: 'none', md: '100%' } as never}
+              flexShrink={{ default: 0, md: 1 }}
+              flexDirection={{ default: 'row', lg: 'column' }}
+              flexWrap={{ default: 'nowrap', md: 'wrap' }}
+            >
               <Caption
                 paddingHorizontal={8}
                 paddingBottom={4}
@@ -260,8 +277,8 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
                       aria-label={n.label}
                     >
                       <XStack
-                        paddingHorizontal={8}
-                        height={36}
+                        paddingHorizontal={{ default: 12, md: 8 }}
+                        height={{ default: 44, md: 36 }}
                         borderRadius={8}
                         alignItems="center"
                         gap={8}
@@ -274,6 +291,7 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
                           fontSize="$2"
                           fontWeight={on ? '600' : '500'}
                           color={on ? '$brand' : '$ink'}
+                          numberOfLines={1}
                           display={{ default: on ? 'flex' : 'none', md: 'flex' }}
                         >
                           {n.label}
@@ -307,11 +325,22 @@ export function Shell({ children, need }: { children: ReactNode; badge?: number;
           ))}
         </XStack>
 
-        <YStack gap={4}>
+        {/* Below lg the account sits on the logo row and its menu drops over the nav. */}
+        <YStack
+          gap={4}
+          flexDirection={{ default: 'column-reverse', lg: 'column' }}
+          position={{ default: 'absolute', lg: 'relative' }}
+          top={{ default: 8, lg: 0 }}
+          right={{ default: 12, lg: 0 }}
+          maxWidth={{ default: 210, lg: '100%' }}
+          zIndex={{ default: 30, lg: 0 }}
+        >
           {menu && (
-            <Btn tone="quiet" size="sm" icon={LogOut} justifyContent="flex-start" onPress={() => signOut(router)}>
-              Đăng xuất
-            </Btn>
+            <YStack backgroundColor="$surface" borderRadius={12} boxShadow={{ default: elevation.raised, lg: 'none' }}>
+              <Btn tone="quiet" size="sm" icon={LogOut} justifyContent="flex-start" onPress={() => signOut(router)}>
+                Đăng xuất
+              </Btn>
+            </YStack>
           )}
           <XStack
             role="button"
@@ -536,7 +565,7 @@ export function PageHead({
           {title}
         </Text>
         {description ? (
-          <Text fontFamily="$body" fontSize="$2" lineHeight="$2" color="$inkMuted" numberOfLines={1}>
+          <Text fontFamily="$body" fontSize="$2" lineHeight="$2" color="$inkMuted" numberOfLines={2}>
             {description}
           </Text>
         ) : null}

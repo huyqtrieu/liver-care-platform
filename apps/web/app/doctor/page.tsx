@@ -315,7 +315,7 @@ function ConsultRequests() {
                   {p.name}
                 </Text>
                 <Caption>
-                  {fmt.age(p.dob)}, {p.code}
+                  {fmt.age(p.dob)} · {p.code}
                 </Caption>
               </XStack>
               <Body small muted numberOfLines={1}>
@@ -325,7 +325,8 @@ function ConsultRequests() {
                 {p.caregiver.relation === 'Bản thân'
                   ? 'Người bệnh tự đăng ký'
                   : `${p.caregiver.relation} ${p.caregiver.name}`}
-                , {p.caregiver.phone}
+                {' · '}
+                {p.caregiver.phone}
               </Caption>
             </YStack>
             <Caption width={92} textAlign="right" display={{ default: 'none', md: 'flex' }}>

@@ -129,7 +129,13 @@ export default function StaffDetail() {
         title={u.name}
         description={[roleLabel[u.role], teamNames].filter(Boolean).join(' · ')}
         back={{ href: '/admin/staff', label: 'Nhân sự' }}
-        action={<Pill tint={u.status === 'locked' ? 'danger' : 'neutral'}>{statusLabel[u.status]}</Pill>}
+        action={
+          u.status === 'active' ? (
+            <Caption>{statusLabel.active}</Caption>
+          ) : (
+            <Pill tint={u.status === 'locked' ? 'danger' : 'neutral'}>{statusLabel[u.status]}</Pill>
+          )
+        }
       />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={48} gap={16} maxWidth={1280}>
         {error && <Notice text={error} onClose={() => setError(undefined)} />}
@@ -145,10 +151,18 @@ export default function StaffDetail() {
         )}
         {u.ledPatients.length > 0 && (
           <YStack gap={6}>
-            <Notice
-              tone="caution"
-              text={`${u.name} đang phụ trách ${u.ledPatients.length} người bệnh (${u.ledPatients.map((p) => p.code).join(', ')}). Trưởng khoa cần giao lại.`}
-            />
+            {/* Leading patients is normal for a working doctor; it needs action only once the account stops working. */}
+            {u.status === 'active' ? (
+              <Caption>
+                Đang phụ trách {u.ledPatients.length} người bệnh ({u.ledPatients.map((p) => p.code).join(', ')}). Trưởng
+                khoa cần giao lại trước khi khóa tài khoản.
+              </Caption>
+            ) : (
+              <Notice
+                tone="caution"
+                text={`${u.name} đang phụ trách ${u.ledPatients.length} người bệnh (${u.ledPatients.map((p) => p.code).join(', ')}). Trưởng khoa cần giao lại.`}
+              />
+            )}
             {/* Warn only: team scope keeps care going until the head reassigns. Admin cannot open records, so plain codes. */}
             {hasPerm(me, 'record:read') && (
               <XStack gap={12} flexWrap="wrap" paddingHorizontal={14}>
@@ -176,7 +190,7 @@ export default function StaffDetail() {
               onSave={(role, teamIds, reason) => act('role', () => api.updateStaff(u.id, { role, teamIds }, reason))}
             />
 
-            <Section title="Bảo mật">
+            <Section title="Tài khoản">
               <Row label="Xác thực 2 bước">
                 <Body small color={u.status === 'active' && !u.mfa ? '$caution' : '$ink'}>
                   {u.mfa ? 'Đã bật' : 'Chưa bật'}
@@ -197,9 +211,6 @@ export default function StaffDetail() {
                 )}
               </Row>
               {manage && <Caption>Đặt lại mật khẩu kết thúc mọi phiên đăng nhập của tài khoản này.</Caption>}
-            </Section>
-
-            <Section title="Trạng thái tài khoản">
               {u.lastLoginAt && (
                 <Row label="Đăng nhập gần nhất">
                   <Num scale="small">{fmt.ago(u.lastLoginAt)}</Num>
@@ -266,7 +277,7 @@ export default function StaffDetail() {
           </YStack>
 
           <Surface width={{ default: '100%', lg: 380 }} flexShrink={0} paddingVertical={16} gap={4}>
-            <Heading paddingHorizontal={20} paddingBottom={8} fontSize="$4" lineHeight="$4">
+            <Heading paddingHorizontal={20} paddingBottom={8} fontSize="$3" lineHeight="$3">
               Hoạt động gần đây
             </Heading>
             {u.recent.length ? (
@@ -285,7 +296,8 @@ export default function StaffDetail() {
                   </Num>
                   <Body small flex={1} numberOfLines={2}>
                     {auditLabel[e.action] ?? e.action}
-                    {e.outcome === 'denied' ? ' (bị từ chối)' : ''}
+                    {/* the label of access.denied already says it */}
+                    {e.outcome === 'denied' && e.action !== 'access.denied' ? ' (bị từ chối)' : ''}
                   </Body>
                   {e.patientCode ? (
                     <Num scale="small" tone="muted">
@@ -324,7 +336,7 @@ export default function StaffDetail() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Surface padding={20} gap={12}>
-      <Heading fontSize="$4" lineHeight="$4">
+      <Heading fontSize="$3" lineHeight="$3">
         {title}
       </Heading>
       {children}

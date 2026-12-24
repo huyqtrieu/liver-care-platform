@@ -135,12 +135,7 @@ function PatientPage() {
               ]}
             />
             {tab === 'tong-quan' && (
-              <Overview
-                patient={p}
-                pendingDocs={pendingDocs}
-                openComplications={openComplications}
-                goTo={(t) => router.replace(`?tab=${t}`)}
-              />
+              <Overview patient={p} openComplications={openComplications} goTo={(t) => router.replace(`?tab=${t}`)} />
             )}
             {tab === 'benh-su' && <HistoryTab patient={p} onChanged={refresh} />}
             {tab === 'ket-qua' && <ResultsTab patient={p} onChanged={refresh} />}
@@ -223,9 +218,7 @@ function Header({
           {self && p.emergencyContact && (
             <Caption>
               Khẩn cấp: {p.emergencyContact.relation.toLowerCase()} {p.emergencyContact.name},{' '}
-              <Num scale="small" color="$inkMuted">
-                {p.emergencyContact.phone}
-              </Num>
+              {p.emergencyContact.phone}
             </Caption>
           )}
         </YStack>
@@ -243,12 +236,10 @@ const GRAFT_LABS: LabKey[] = ['alt', 'ast', 'ggt', 'bilirubin', 'creatinine']
 
 function Overview({
   patient: p,
-  pendingDocs,
   openComplications,
   goTo,
 }: {
   patient: Patient
-  pendingDocs: number
   openComplications: Complication[]
   goTo: (t: Tab) => void
 }) {
@@ -298,7 +289,7 @@ function Overview({
     </YStack>
   )
 
-  // Open problems, one row each; the card is absent when there is nothing to act on.
+  // Open problems, one row each (documents to review are counted on their tab); the card is absent when there is nothing to act on.
   const problems = [
     ...openComplications.map((c) => (
       <>
@@ -326,18 +317,6 @@ function Overview({
             <Caption>{fmt.ago(consult.at)}</Caption>
             <Btn tone="quiet" size="sm" onPress={() => goTo('transplant')}>
               Xem
-            </Btn>
-          </>,
-        ]
-      : []),
-    ...(pendingDocs > 0
-      ? [
-          <>
-            <Body small flex={1}>
-              <Num scale="small">{pendingDocs}</Num> kết quả chờ duyệt
-            </Body>
-            <Btn tone="quiet" size="sm" onPress={() => goTo('ket-qua')}>
-              Duyệt
             </Btn>
           </>,
         ]
@@ -386,10 +365,7 @@ function Overview({
         /* How sick: the score is the first number a hepatologist looks for */
         <Surface padding={16} gap={20} flexDirection={{ default: 'column', xl: 'row' }}>
           <YStack gap={6} minWidth={220}>
-            <Caption>
-              {s?.kind ?? 'Điểm'}
-              {s && drawn ? `, xét nghiệm ${fmt.date(drawn)}` : ''}
-            </Caption>
+            <Caption>{s && drawn ? `Điểm theo xét nghiệm ${fmt.date(drawn)}` : 'Điểm'}</Caption>
             {s ? (
               <>
                 <ScoreValue size="large" kind={s.kind} value={s.value} />
@@ -399,33 +375,6 @@ function Overview({
               </>
             ) : (
               <Body muted>Chưa đủ xét nghiệm để tính điểm</Body>
-            )}
-            {lastAssessment && (
-              <YStack marginTop={8} gap={2}>
-                <Caption>
-                  Nhận định gần nhất · {fmt.date(lastAssessment.at)} · {lastAssessment.author}
-                </Caption>
-                <Body
-                  small
-                  strong
-                  color={
-                    lastAssessment.urgency === 'khan'
-                      ? '$danger'
-                      : lastAssessment.urgency === 'som'
-                        ? '$caution'
-                        : '$ink'
-                  }
-                >
-                  {urgencyLabel[lastAssessment.urgency]}, khi {lastAssessment.kind}{' '}
-                  <Num scale="small">{lastAssessment.score}</Num>
-                </Body>
-                {scoreDrift !== 0 && (
-                  <Caption color={scoreDrift > 0 ? '$danger' : '$inkMuted'}>
-                    {scoreDrift > 0 ? '+' : '−'}
-                    {Math.abs(scoreDrift)} từ lúc nhận định
-                  </Caption>
-                )}
-              </YStack>
             )}
             {scoreKind(p) === 'PELD' && lastStool && (
               <YStack marginTop={8}>
@@ -447,6 +396,32 @@ function Overview({
               {series.length > 1 ? `: ${series[0].value} → ${series.at(-1)!.value}` : ''}
             </Caption>
             <TrendChart label={`Điểm ${s?.kind}`} points={series} high={20} height={120} />
+            {lastAssessment && (
+              <YStack marginTop={8} gap={2}>
+                <Caption>
+                  Nhận định gần nhất · {fmt.date(lastAssessment.at)} · {lastAssessment.author}
+                </Caption>
+                <Body
+                  small
+                  strong
+                  color={
+                    lastAssessment.urgency === 'khan'
+                      ? '$danger'
+                      : lastAssessment.urgency === 'som'
+                        ? '$caution'
+                        : '$ink'
+                  }
+                >
+                  {urgencyLabel[lastAssessment.urgency]}, khi {lastAssessment.kind} {lastAssessment.score}
+                </Body>
+                {scoreDrift !== 0 && (
+                  <Caption color={scoreDrift > 0 ? '$danger' : '$inkMuted'}>
+                    {scoreDrift > 0 ? '+' : '−'}
+                    {Math.abs(scoreDrift)} từ lúc nhận định
+                  </Caption>
+                )}
+              </YStack>
+            )}
           </YStack>
           <YStack width={1} backgroundColor="$line" display={{ default: 'none', xl: 'flex' }} />
           <YStack flex={{ default: 'none', xl: 1.3 }} width="100%" gap={6} maxWidth={520}>
@@ -496,9 +471,9 @@ function Overview({
         <YStack flex={{ default: 'none', lg: 2 }} gap={12} width="100%">
           <SectionHead title="Cân nặng và dinh dưỡng" />
           <Surface padding={14} gap={10}>
-            <XStack gap={20} flexWrap="wrap">
+            <XStack gap={16} flexWrap="wrap">
               <YStack gap={2}>
-                <Field label="Cân nặng" unit="kg" at={lastGrowth?.at}>
+                <Field label="Cân nặng" unit="kg">
                   <Num scale="large" fontSize="$6">
                     {fmt.num(lastGrowth?.weightKg ?? p.weightKg, 1)}
                   </Num>
@@ -508,7 +483,7 @@ function Overview({
                     {weightDelta === 0
                       ? 'Không đổi'
                       : `${weightDelta > 0 ? '+' : '−'}${fmt.num(Math.abs(weightDelta), 1)} kg`}{' '}
-                    từ {fmt.date(p.growth[0].at)}
+                    từ {fmt.date(p.growth[0].at).slice(0, 5)}
                   </Caption>
                 )}
               </YStack>
@@ -529,9 +504,11 @@ function Overview({
               )}
               {lastGrowth?.appetite && (
                 <Field label="Ăn uống">
-                  <Pill tint={lastGrowth.appetite === 'tot' ? 'neutral' : 'caution'}>
-                    {appetiteLabel[lastGrowth.appetite]}
-                  </Pill>
+                  {lastGrowth.appetite === 'tot' ? (
+                    <Body>{appetiteLabel.tot}</Body>
+                  ) : (
+                    <Pill tint="caution">{appetiteLabel[lastGrowth.appetite]}</Pill>
+                  )}
                 </Field>
               )}
             </XStack>

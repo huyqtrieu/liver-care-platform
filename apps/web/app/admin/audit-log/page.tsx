@@ -174,40 +174,56 @@ function AuditLog() {
   const actorName = actorId && log.data?.rows.find((e) => e.actorId === actorId)?.actorName
 
   const cols: Col<Row>[] = [
-    { key: 'at', label: 'Thời gian', width: 150, render: (r) => <Num scale="small">{stamp(r.at)}</Num> },
+    {
+      key: 'at',
+      label: 'Thời gian',
+      width: 108,
+      hideBelow: 'md',
+      render: (r) => <Num scale="small">{stamp(r.at)}</Num>,
+    },
     {
       key: 'actor',
       label: 'Người thực hiện',
-      flex: 1.4,
+      flex: 1,
       render: (r) => (
         <>
-          <Body small strong numberOfLines={1}>
+          <Body small strong numberOfLines={2}>
             {r.actorName}
           </Body>
           <Caption numberOfLines={1}>{roleLabel[r.actorRole]}</Caption>
+          <YStack display={{ default: 'flex', md: 'none' }}>
+            <Caption>{stamp(r.at)}</Caption>
+          </YStack>
         </>
       ),
     },
     {
       key: 'action',
       label: 'Hành động',
-      width: 200,
-      render: (r) =>
-        r.views.length > 1 ? (
-          <Body small>
-            {auditLabel['record.view'] ?? 'Xem hồ sơ'} <Num scale="small">×{r.views.length}</Num> trong{' '}
-            <Num scale="small">{minutes(r)}</Num> phút
+      flex: 1,
+      render: (r) => (
+        <>
+          <Body small numberOfLines={3}>
+            {r.views.length > 1
+              ? `${auditLabel['record.view'] ?? 'Xem hồ sơ'} ×${r.views.length} trong ${minutes(r)} phút`
+              : actionText(r)}
           </Body>
-        ) : (
-          <Body small numberOfLines={2}>
-            {actionText(r)}
-          </Body>
-        ),
+          {/* Phones drop the target and outcome columns, never the fact that access was refused. */}
+          <YStack display={{ default: 'flex', md: 'none' }}>
+            <Caption color={r.outcome === 'denied' ? '$danger' : '$inkMuted'}>
+              {[r.patientName ?? r.patientCode ?? r.targetName, r.outcome === 'denied' ? 'Bị từ chối' : undefined]
+                .filter(Boolean)
+                .join(' · ')}
+            </Caption>
+          </YStack>
+        </>
+      ),
     },
     {
       key: 'target',
       label: 'Đối tượng',
-      width: 140,
+      width: 128,
+      hideBelow: 'md',
       // Names come back only for head; admin sees codes.
       render: (r) => (
         <Body small numberOfLines={1}>
@@ -218,14 +234,15 @@ function AuditLog() {
     {
       key: 'outcome',
       label: 'Kết quả',
-      width: 110,
+      width: 96,
+      hideBelow: 'md',
       render: (r) => (r.outcome === 'denied' ? <Pill tint="danger">Bị từ chối</Pill> : <Caption>Thành công</Caption>),
     },
     {
       key: 'device',
       label: 'Thiết bị',
       width: 130,
-      hideBelow: 'lg',
+      hideBelow: 'xl',
       render: (r) => <Caption numberOfLines={1}>{r.device ?? '—'}</Caption>,
     },
   ]

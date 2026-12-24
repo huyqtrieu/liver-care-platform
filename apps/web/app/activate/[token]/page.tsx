@@ -131,9 +131,7 @@ export default function ActivatePage() {
               backgroundColor={i <= step ? '$brand' : '$lineStrong'}
             />
           ))}
-          <Caption marginLeft={4}>
-            Bước <Num scale="small">{step + 1}</Num>/<Num scale="small">3</Num>
-          </Caption>
+          <Caption marginLeft={4}>Bước {step + 1}/3</Caption>
         </XStack>
         <Title aria-level={1} fontSize="$5" lineHeight="$5">
           {titles[step]}
@@ -142,13 +140,21 @@ export default function ActivatePage() {
 
         {step === 0 && (
           <>
-            <XStack gap={16} flexWrap="wrap">
-              <Field label="Họ tên">{info.data.name}</Field>
-              <Field label="Tên đăng nhập">
-                <Num>{info.data.username}</Num>
-              </Field>
-              <Field label="Vai trò">{roleLabel[info.data.role]}</Field>
-              {info.data.invitedBy && <Field label="Người mời">{info.data.invitedBy}</Field>}
+            <XStack rowGap={12} flexWrap="wrap">
+              {(
+                [
+                  ['Họ tên', info.data.name],
+                  ['Tên đăng nhập', info.data.username],
+                  ['Vai trò', roleLabel[info.data.role]],
+                  ['Người mời', info.data.invitedBy],
+                ] as const
+              ).map(([label, v]) =>
+                v ? (
+                  <YStack key={label} width="50%" paddingRight={12}>
+                    <Field label={label}>{v}</Field>
+                  </YStack>
+                ) : null,
+              )}
             </XStack>
             <TextField
               label="Mật khẩu mới"
