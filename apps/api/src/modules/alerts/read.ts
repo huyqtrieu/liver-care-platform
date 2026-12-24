@@ -1,6 +1,6 @@
 import type { AlertEscalation, AlertResult, AlertSummary } from '@liver-care/contracts'
 import { can, type Me } from '@liver-care/core'
-import { type AnyColumn, and, asc, desc, eq, inArray, type SQL, sql } from 'drizzle-orm'
+import { type AnyColumn, and, asc, desc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm'
 import type { Db } from '../../platform/db'
 import { loadMe, scopeFilter } from '../access'
 import { staffAccounts } from '../identity'
@@ -145,7 +145,7 @@ export async function alertDetail(
   const steps = await db
     .select()
     .from(alertEscalations)
-    .where(eq(alertEscalations.alertId, id))
+    .where(and(eq(alertEscalations.alertId, id), isNull(alertEscalations.channel)))
     .orderBy(asc(alertEscalations.at), asc(alertEscalations.seq))
   const [alert] = await toAlerts(db, now, [row])
   return {

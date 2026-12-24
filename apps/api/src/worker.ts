@@ -9,6 +9,7 @@ import { consumers } from './consumers'
 import { sweepAlerts } from './modules/alerts'
 import { purgeVideoRoomKeys } from './modules/appointments'
 import { failStuckReads } from './modules/labs'
+import { notifyMissed } from './modules/notifications'
 import { AUDIT, type Audit } from './platform/audit'
 import { VIRUS_SCANNER, type VirusScanner } from './platform/clamd'
 import { DB, type Db } from './platform/db'
@@ -110,6 +111,8 @@ async function bootstrap(): Promise<void> {
         (id, err) => logger.error(`alert ${id}: ${describe(err)}`),
         env.ONCALL_GRANT_ENABLED,
       )
+      // Same pass, after the escalation: telling people must not depend on Valkey either (M5-L15, HZ-48).
+      await notifyMissed({ db, env }, rows[0].now, (id, err) => logger.error(`notify ${id}: ${describe(err)}`))
       await beat(db, 'alerts.sweep')
     } finally {
       clearTimeout(stuck)

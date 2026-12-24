@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.40 |
+| Phiên bản | 1.41 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -66,6 +66,7 @@
 | 1.38 | 2026-12-24 | Nhóm kiến trúc | Audit code M4: ADR-018 bước 2 ghi `expires_at` của khóa phòng theo hạn muộn nhất của mọi token, không theo token mới nhất. |
 | 1.39 | 2026-12-24 | Nhóm phát triển | M5-L6a: ADR-017 mục 7 thêm bảng `symptom_reviews` của module `triage`. |
 | 1.40 | 2026-12-24 | Nhóm phát triển | M5-L11: ADR-017 mục 7 thêm bảng `worker_heartbeats` của hạ tầng `platform`. |
+| 1.41 | 2026-12-24 | Nhóm phát triển | M5-L15 (chờ G1 mới merge): ADR-017 mục 7 thêm `notifications`, `notification_deliveries`, chuyển `push_tokens` sang `identity`; mục 8 ghi ngoại lệ của consumer thông báo cảnh báo. |
 
 ### 0.2 Quy ước ID
 
@@ -672,7 +673,7 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
 
      | Module | Bảng sở hữu |
      |---|---|
-     | `identity` | `staff_users`, `staff_sessions`, `refresh_tokens`, `patient_users` |
+     | `identity` | `staff_users`, `staff_sessions`, `refresh_tokens`, `patient_users`, `push_tokens` (M5: token gắn với phiên, phải xóa cùng giao dịch với phiên) |
      | `access` | `care_teams`, `team_members`, `access_grants`, `consents`, `patient_links` |
      | `patients` | `patients` (+ bản ghi lâm sàng nhúng của hồ sơ: transplant, history, growth… cho tới khi tách lát cắt) |
      | `triage` | `symptom_reports`, `symptom_reviews`, `triage_rulesets` |
@@ -681,7 +682,7 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
      | `medications` | bảng thuốc (chốt trong PR lát cắt) |
      | `appointments` (+ video) | bảng lịch hẹn (chốt trong PR lát cắt) |
      | `messaging` | bảng tin nhắn (chốt trong PR lát cắt) |
-     | `notifications` | `push_tokens`, `notification_log` |
+     | `notifications` | `notifications`, `notification_deliveries` (tên cũ `notification_log`, theo SRS mục 4) |
      | `audit` | `audit_events` |
      | `reports` | không sở hữu bảng — chỉ đọc view đã công bố |
      | hạ tầng `platform` (không phải module) | `outbox`, `processed_events`, `worker_heartbeats` |
@@ -690,7 +691,7 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
   8. **Ngữ nghĩa giao event (at-least-once).**
      - Relay chọn dòng outbox chưa phát bằng `SELECT … FOR UPDATE SKIP LOCKED` (nhiều bản sao relay chạy an toàn), enqueue sang BullMQ (mỗi consumer một queue — fan-out), và **chỉ đánh dấu `publishedAt` sau khi enqueue thành công**.
      - BullMQ `jobId` = `<consumer>__<eventId>` (BullMQ cấm `:` trong custom id). `jobId` chỉ chống trùng khi job còn được lưu — **idempotency thật** là bảng `processed_events(consumer, eventId)`, insert cùng transaction với hiệu ứng DB của handler; hiệu ứng ra ngoài (push/SMS) chỉ đạt at-least-once.
-     - **Thứ tự:** consumer kiểm chuyển trạng thái hợp lệ theo SRS 4.1 và bỏ event có `aggregateVersion` cũ hơn trạng thái hiện tại (vd. không leo thang/không gửi thông báo cho cảnh báo đã `acknowledged`); không tin thứ tự giao.
+     - **Thứ tự:** consumer kiểm chuyển trạng thái hợp lệ theo SRS 4.1 và bỏ event có `aggregateVersion` cũ hơn trạng thái hiện tại (vd. không leo thang/không gửi thông báo cho cảnh báo đã `acknowledged`); không tin thứ tự giao. **Ngoại lệ (M5, D-25):** consumer thông báo cảnh báo chỉ kiểm "cảnh báo còn `open`", không so `aggregateVersion`: cảnh báo lên mức trong lúc Valkey tắt vẫn còn nợ thông báo đầu tiên. Bộ quét trong worker cũng tạo bù thông báo cho cảnh báo còn mở mà chưa ai được báo, dùng chung khóa chống trùng, nên thông báo cảnh báo không phụ thuộc hàng đợi.
      - **Kiểm lại tại lúc chạy:** trước khi xử lý dữ liệu người bệnh hoặc gửi ra ngoài, consumer đọc lại qua facade trạng thái hiện hành — đồng ý (`aiReading`…), grant, liên kết `active`, `scanStatus` — và bỏ qua (ghi lý do) nếu điều kiện không còn đúng (FR-1604, FR-1208). Lượt xử lý ghi audit với actor `system` (định danh consumer) kèm `correlationId`.
      - Retry + backoff; hết lượt → **hàng lỗi (DLQ)** kèm cảnh báo vận hành.
      - **Vận hành:** metric độ trễ outbox (outbox lag — sự kiện chưa phát quá ngưỡng) + độ dài DLQ + cảnh báo kênh IT; runbook xử lý/phát lại DLQ và **đối soát/phát lại outbox theo khoảng thời gian** khi Valkey mất dữ liệu sau khi relay đã đánh dấu phát (DEPLOYMENT.md mục 9.2). Giám sát sống còn worker + bộ quét (dead-man switch, giám sát ngoài tiến trình) — OQ-081.
