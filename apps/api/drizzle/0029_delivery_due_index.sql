@@ -1,0 +1,2 @@
+DROP INDEX "notification_deliveries_due_idx";--> statement-breakpoint
+CREATE INDEX "notification_deliveries_due_idx" ON "notification_deliveries" USING btree ("due_at") WHERE "notification_deliveries"."finished_at" is null;

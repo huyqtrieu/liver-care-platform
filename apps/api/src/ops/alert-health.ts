@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
 import { alertClock } from '../modules/alerts'
+import { lateDeliveries } from '../modules/notifications'
 import { unclassifiedWaiting } from '../modules/triage'
 import { createDb, type Db } from '../platform/db'
 import { parseEnv } from '../platform/env'
@@ -25,6 +26,7 @@ export async function alertHealth(db: Db, now: Date, limits: Limits) {
   const alerts = await alertClock(db, now, limits.lateSec)
   const unclassified = await unclassifiedWaiting(db)
   const { oldestPendingSeconds, quarantined } = await queueStats(db, [], now)
+  const unsent = await lateDeliveries(db, now, limits.outboxSec)
   const failedJobs = beats.find((b) => b.name === 'queues')?.failedJobs ?? 0
   const problems = [
     ...silent.map((name) => `silent:${name}`),
@@ -34,9 +36,19 @@ export async function alertHealth(db: Db, now: Date, limits: Limits) {
     unclassified > 0 && 'reports:unclassified',
     (oldestPendingSeconds ?? 0) > limits.outboxSec && 'outbox:late',
     quarantined > 0 && 'outbox:quarantined',
+    unsent > 0 && 'notifications:late',
     failedJobs > 0 && 'queues:failedJobs',
   ].filter((p): p is string => !!p)
-  return { ok: !problems.length, problems, ...alerts, unclassified, oldestPendingSeconds, quarantined, failedJobs }
+  return {
+    ok: !problems.length,
+    problems,
+    ...alerts,
+    unclassified,
+    oldestPendingSeconds,
+    quarantined,
+    unsent,
+    failedJobs,
+  }
 }
 
 // `pnpm --filter @liver-care/api ops:alert-health …` (after `build`): one JSON line; exit 0 = fine, 1 = act, 2 = usage.

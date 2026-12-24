@@ -51,3 +51,26 @@ export async function openAlerts(db: Reader): Promise<OpenAlert[]> {
   }
   return found
 }
+
+/**
+ * One hand-over of an alert to push or SMS (D-15): how many the provider took and how many it did not, or could not be
+ * reached at all. Kept with the steps of the alert, told apart by `channel`.
+ */
+export async function recordSend(
+  db: Pick<Db, 'select' | 'insert'>,
+  sent: { alertId: string; level: number; channel: 'push' | 'sms'; handed: number; failed: number; at: Date },
+): Promise<void> {
+  const { alertId, level, channel, handed, failed, at } = sent
+  const target = (await currentPolicy(db))?.chain[level - 1] ?? 'team'
+  await db.insert(alertEscalations).values({
+    alertId,
+    level,
+    target,
+    cause: 'sent',
+    channel,
+    recipientCount: handed,
+    failedCount: failed,
+    at,
+    seq: 0,
+  })
+}

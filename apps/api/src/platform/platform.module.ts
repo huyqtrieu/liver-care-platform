@@ -7,6 +7,7 @@ import { FIELD_CRYPTO, fieldCrypto } from './crypto'
 import { createDb, DB, type Db } from './db'
 import { ENV, type Env, parseEnv } from './env'
 import { loggerParams } from './logging'
+import { createPush, PUSH_SENDER } from './push'
 import { closeRedis, createRedis, REDIS } from './redis'
 import { createSms, SMS_SENDER } from './sms'
 import { createStorage, STORAGE, type Storage } from './storage'
@@ -22,10 +23,11 @@ import { createStorage, STORAGE, type Storage } from './storage'
     { provide: FIELD_CRYPTO, inject: [ENV], useFactory: (env: Env) => fieldCrypto(env) },
     { provide: AUDIT, inject: [DB], useFactory: (db: Db) => createAudit(db) },
     { provide: SMS_SENDER, inject: [ENV], useFactory: (env: Env) => createSms(env) },
+    { provide: PUSH_SENDER, inject: [ENV], useFactory: (env: Env) => createPush(env) },
     { provide: STORAGE, inject: [ENV], useFactory: (env: Env) => createStorage(env) },
     { provide: VIRUS_SCANNER, inject: [ENV], useFactory: (env: Env) => createClamd(env) },
   ],
-  exports: [ENV, DB, REDIS, FIELD_CRYPTO, AUDIT, SMS_SENDER, STORAGE, VIRUS_SCANNER],
+  exports: [ENV, DB, REDIS, FIELD_CRYPTO, AUDIT, SMS_SENDER, PUSH_SENDER, STORAGE, VIRUS_SCANNER],
 })
 export class PlatformModule implements OnApplicationShutdown {
   constructor(

@@ -73,6 +73,8 @@ beforeEach(async () => {
   await q('UPDATE outbox SET published_at = now(), quarantined_at = null')
   await beat('alerts.sweep', 5)
   await beat('queues', 5, 0)
+  await beat('notifications', 5)
+  await q('UPDATE notification_deliveries SET finished_at = now(), status = $1', ['dropped'])
 })
 afterEach(async () => {
   await q('ROLLBACK')
@@ -110,7 +112,10 @@ test('each other condition of D-30 on its own', async () => {
       ago(301),
       column === 'quarantined_at' ? now : null,
     ])
-  await alone(() => q('DELETE FROM worker_heartbeats'), ['silent:alerts.sweep', 'silent:queues'])
+  await alone(
+    () => q('DELETE FROM worker_heartbeats'),
+    ['silent:alerts.sweep', 'silent:queues', 'silent:notifications'],
+  )
   await alone(() => beat('queues', 61, 0), ['silent:queues'])
   await alone(() => alert(null), ['alerts:noDeadline'])
   await alone(() => alert(new Date(now.getTime() + 60_000), now), ['alerts:exhausted'])
@@ -121,6 +126,16 @@ test('each other condition of D-30 on its own', async () => {
   await alone(() => event('published_at'), ['outbox:late'])
   await alone(() => event('quarantined_at'), ['outbox:quarantined'])
   await alone(() => beat('queues', 5, 2), ['queues:failedJobs'])
+  await alone(async () => {
+    const [n] = await q(
+      "INSERT INTO notifications (kind, source, staff_id, patient_id, target_id, level) VALUES ('dangerAlert', $1, $2, $3, $3, 1) RETURNING id",
+      [`raised:${randomUUID()}`, nurse, patient],
+    )
+    await q("INSERT INTO notification_deliveries (notification_id, channel, due_at) VALUES ($1, 'push', $2)", [
+      n.id,
+      ago(301),
+    ])
+  }, ['notifications:late'])
 })
 
 test('the answer names no patient, no report and no symptom', async () => {

@@ -57,8 +57,8 @@ export const dropStaffPush = async (tx: Tx | Db, staffId: string): Promise<void>
 }
 
 /** The provider says the app is gone from that phone (`DeviceNotRegistered`). */
-export const dropPushToken = async (db: Tx | Db, token: string): Promise<void> => {
-  await db.delete(pushTokens).where(eq(pushTokens.token, token))
+export const dropPushToken = async (db: Tx | Db, id: string): Promise<void> => {
+  await db.delete(pushTokens).where(eq(pushTokens.id, id))
 }
 
 export const purgePushTokens = async (db: Db, now: Date, maxAgeDays: number): Promise<void> => {
@@ -66,17 +66,19 @@ export const purgePushTokens = async (db: Db, now: Date, maxAgeDays: number): Pr
 }
 const oldest = (now: Date, days: number) => new Date(now.getTime() - days * 86_400_000)
 
-/** Tokens per account id, of active accounts only, whatever happened to the account's sessions since. */
+export type PushDevice = { id: string; token: string }
+
+/** Phones per account id, of active accounts only, whatever happened to the account's sessions since. */
 export async function pushTokensOf(
   db: Pick<Db, 'select'>,
   accountIds: string[],
   now: Date,
   maxAgeDays: number,
-): Promise<Map<string, string[]>> {
-  const found = new Map<string, string[]>()
+): Promise<Map<string, PushDevice[]>> {
+  const found = new Map<string, PushDevice[]>()
   if (!accountIds.length) return found
   const rows = await db
-    .select({ token: pushTokens.token, staffId: pushTokens.staffId, userId: pushTokens.userId })
+    .select({ id: pushTokens.id, token: pushTokens.token, staffId: pushTokens.staffId, userId: pushTokens.userId })
     .from(pushTokens)
     .leftJoin(staffUsers, eq(staffUsers.id, pushTokens.staffId))
     .leftJoin(patientUsers, eq(patientUsers.id, pushTokens.userId))
@@ -87,9 +89,9 @@ export async function pushTokensOf(
         gt(pushTokens.seenAt, oldest(now, maxAgeDays)),
       ),
     )
-  for (const { token, staffId, userId } of rows) {
-    const id = staffId ?? userId ?? ''
-    found.set(id, [...(found.get(id) ?? []), token])
+  for (const { id, token, staffId, userId } of rows) {
+    const owner = staffId ?? userId ?? ''
+    found.set(owner, [...(found.get(owner) ?? []), { id, token }])
   }
   return found
 }

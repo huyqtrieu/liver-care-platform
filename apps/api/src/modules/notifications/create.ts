@@ -1,5 +1,6 @@
+import type { NotificationKind } from '@liver-care/core'
 import type { Db, Tx } from '../../platform/db'
-import { type NotificationKind, notificationDeliveries, notifications } from './schema'
+import { notificationDeliveries, notifications } from './schema'
 
 export type Notice = {
   kind: NotificationKind

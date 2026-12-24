@@ -43,7 +43,8 @@ const register = async (session, token) => {
   return res.body.removeKey
 }
 const has = async (token) => (await q('SELECT 1 FROM push_tokens WHERE token = $1', [token])).length === 1
-const sendsTo = async (id) => (await identity.pushTokensOf(db, [id], clock.now(), 90)).get(id) ?? []
+const sendsTo = async (id) =>
+  ((await identity.pushTokensOf(db, [id], clock.now(), 90)).get(id) ?? []).map((d) => d.token)
 
 const account = async (role = 'doctor') => {
   const [r] = await q(
@@ -182,7 +183,8 @@ test('a new token of the same install replaces the old; not registered or too ol
   assert.equal(await has(fresh), false)
   at(0)
   await register(s, fresh)
-  await identity.dropPushToken(db, fresh)
+  const [device] = (await identity.pushTokensOf(db, [s.id], clock.now(), 90)).get(s.id)
+  await identity.dropPushToken(db, device.id)
   assert.deepEqual(await sendsTo(s.id), [])
 })
 

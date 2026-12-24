@@ -10,7 +10,7 @@ import { sweepAlerts } from './modules/alerts'
 import { purgeVideoRoomKeys } from './modules/appointments'
 import { purgePushTokens } from './modules/identity'
 import { failStuckReads } from './modules/labs'
-import { notifyMissed } from './modules/notifications'
+import { notifyMissed, readReceipts, sendPushes } from './modules/notifications'
 import { AUDIT, type Audit } from './platform/audit'
 import { VIRUS_SCANNER, type VirusScanner } from './platform/clamd'
 import { DB, type Db } from './platform/db'
@@ -19,6 +19,7 @@ import { beat } from './platform/heartbeat'
 import { describeError as describe, exitOnFatal } from './platform/logging'
 import { purge } from './platform/outbox'
 import { PlatformModule } from './platform/platform.module'
+import { PUSH_SENDER, type PushSender } from './platform/push'
 import { closeQueueBackend, createQueueBackend, openQueue } from './platform/queue'
 import { type Routes, relayOnce } from './platform/relay'
 import { STORAGE, type Storage } from './platform/storage'
@@ -128,6 +129,19 @@ async function bootstrap(): Promise<void> {
     // First pass at once: alerts may have waited while the worker was down.
     timer(0, env.ALERT_SWEEP_INTERVAL_SEC * 1000)
       .pipe(exhaustMap(() => track(sweep().catch((err: unknown) => logger.error(`alert sweep: ${describe(err)}`)))))
+      .subscribe(),
+  )
+  // M5-L17b: hands waiting notifications to the providers, from the database, so Valkey has no part in it.
+  const sender = { db, env, push: ctx.get<PushSender>(PUSH_SENDER) }
+  const send = async () => {
+    const { rows } = await db.$client.query<{ now: Date }>('select now() as now')
+    await sendPushes(sender, rows[0].now)
+    await readReceipts(sender, rows[0].now)
+    await beat(db, 'notifications')
+  }
+  timers.add(
+    timer(0, env.NOTIFY_INTERVAL_SEC * 1000)
+      .pipe(exhaustMap(() => track(send().catch((err: unknown) => logger.error(`notify: ${describe(err)}`)))))
       .subscribe(),
   )
   // Its own timer again: with Valkey down this waits for ever, and the missing beat is what tells (M5-L11, D-30).

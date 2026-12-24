@@ -55,13 +55,13 @@ export const notificationDeliveries = pgTable(
     dueAt: at().notNull().defaultNow(),
     // Short machine code of the last failure; never a provider message, which may quote the token or number.
     error: text(),
-    // Provider ticket ids waiting for their receipt.
-    tickets: jsonb().$type<string[]>(),
+    // Provider tickets waiting for their receipt, with the phone each went to.
+    tickets: jsonb().$type<{ ticket: string; device: string }[]>(),
     finishedAt: at(),
   },
   (t) => [
     uniqueIndex('notification_deliveries_channel_unique').on(t.notificationId, t.channel),
-    index('notification_deliveries_due_idx').on(t.dueAt).where(sql`${t.status} in ('pending', 'accepted')`),
+    index('notification_deliveries_due_idx').on(t.dueAt).where(sql`${t.finishedAt} is null`),
     check('notification_deliveries_channel_check', sql`${t.channel} in ('push', 'sms')`),
     check(
       'notification_deliveries_status_check',
@@ -69,5 +69,3 @@ export const notificationDeliveries = pgTable(
     ),
   ],
 )
-
-export type NotificationKind = 'dangerAlert' | 'reportSeen' | 'appointmentChanged' | 'resultsReady' | 'documentRejected'

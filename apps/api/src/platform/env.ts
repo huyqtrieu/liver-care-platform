@@ -96,6 +96,13 @@ const envSchema = z
     // nothing; `http` posts `{ to, text }` JSON to SMS_HTTP_URL (the dev sink of the test stack until a vendor exists).
     SMS_PROVIDER: z.enum(['fake', 'http']).default('fake'),
     SMS_HTTP_URL: z.url().optional(),
+    // Push (M5 D-28): `expo` hands data to Expo, Google and Apple abroad, so it needs the reference of the approved
+    // assessment (G3, OQ-031). `fake` calls nobody, and in production reports every push as not sent.
+    PUSH_PROVIDER: z.enum(['fake', 'expo']).default('fake'),
+    PUSH_APPROVAL_REF: z.string().trim().min(5).optional(),
+    EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
+    // How often the worker hands waiting notifications to push and SMS.
+    NOTIFY_INTERVAL_SEC: z.coerce.number().int().min(1).max(60).default(5),
     // FR-1004 (M2-L14): base of the activation link sent by SMS (`<WEB_PUBLIC_URL>/activate/<token>`).
     WEB_PUBLIC_URL: z.url().default('http://localhost:3100'),
     // FR-1004: pledge version an activation must sign; bump when the department changes the pledge text.
@@ -160,6 +167,10 @@ const envSchema = z
   .refine((e) => e.NODE_ENV !== 'production' || e.REDIS_URL.startsWith('rediss://'), {
     path: ['REDIS_URL'],
     message: 'must use rediss:// (TLS) in production',
+  })
+  .refine((e) => e.PUSH_PROVIDER !== 'expo' || e.PUSH_APPROVAL_REF !== undefined, {
+    path: ['PUSH_APPROVAL_REF'],
+    message: 'required when PUSH_PROVIDER=expo: reference of the approved cross-border assessment (G3)',
   })
   .refine((e) => e.SMS_PROVIDER !== 'http' || e.SMS_HTTP_URL !== undefined, {
     path: ['SMS_HTTP_URL'],
