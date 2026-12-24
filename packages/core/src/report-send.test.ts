@@ -1,7 +1,15 @@
 // M5-L10b: the family app never says more than the server confirmed (HZ-03, HZ-40, HZ-70, HZ-71).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { attemptFor, guidanceOf, receiptText, sendFailure, sendStateText } from './report-send.ts'
+import {
+  attemptFor,
+  FAMILY_WAIT,
+  guidanceOf,
+  receiptText,
+  sendFailure,
+  sendStateText,
+  waitState,
+} from './report-send.ts'
 
 test('refused before storing → not received; anything else → unknown', () => {
   for (const status of [400, 401, 403, 404, 429, 503])
@@ -43,4 +51,54 @@ test('a resend keeps key and time; a new sign or another child makes a new repor
   assert.equal(attemptFor(first, 'an', { symptoms: ['vangDa'] }, again), first)
   assert.equal(attemptFor(first, 'an', { symptoms: ['vangDa', 'khoTho'] }, again).key, 'k2')
   assert.equal(attemptFor(first, 'binh', { symptoms: ['vangDa'] }, again).key, 'k2')
+})
+
+const T0 = Date.parse('2026-12-24T07:00:00Z')
+const MIN = 60_000
+const report = {
+  severity: 'danger',
+  callNow: false,
+  noSymptoms: false,
+  receivedAt: new Date(T0).toISOString(),
+  acknowledgedAt: null,
+  handledAt: null,
+} as const
+const at = (min: number, patch: object = {}) => waitState({ ...report, ...patch }, T0 + min * MIN, () => '14:00')
+const seen = { acknowledgedAt: 'x' }
+
+test('the wait limit: nothing just before it, the right advice at it (OQ-108)', () => {
+  const limit = FAMILY_WAIT.ackMin
+  assert.equal(at(limit - 1 / 60), undefined)
+  assert.match(at(limit)?.action ?? '', /^Không chờ khoa: gọi 115/)
+  assert.match(at(limit, { callNow: true })?.action ?? '', /^Gọi khoa ngay/)
+  assert.match(at(limit, { severity: null })?.action ?? '', /gọi 115/)
+})
+
+test('"Đã nhận" never takes the 115 advice away, only "đã xử lý" ends it (HZ-68)', () => {
+  assert.deepEqual(at(3, seen), {
+    kind: 'emergency',
+    seen: true,
+    lead: 'Khoa đã xem lúc 14:00.',
+    action: 'Vẫn gọi 115 hoặc đến cấp cứu ngay.',
+  })
+  assert.match(at(3, { ...seen, callNow: true })?.action ?? '', /Chưa ai gọi lại thì gọi khoa/)
+  for (const min of [3, 30, 60 * 48]) assert.equal(at(min, { ...seen, handledAt: 'y' }), undefined)
+})
+
+test('nothing for what never waits: no symptoms (also unclassified), stable, caution', () => {
+  for (const patch of [{ severity: null, noSymptoms: true }, { severity: 'stable' }, { severity: 'caution' }])
+    for (const min of [30, 60 * 48]) assert.equal(at(min, patch), undefined, JSON.stringify(patch))
+})
+
+test('an old report is no longer an alarm, but still says 115 first', () => {
+  const old = FAMILY_WAIT.staleHours * 60
+  assert.equal(at(old - 1)?.kind, 'emergency')
+  for (const patch of [{}, seen, { callNow: true }, { severity: null }]) {
+    assert.equal(at(old, patch)?.kind, 'stale')
+    assert.match(at(old, patch)?.action ?? '', /^Dấu hiệu nặng: gọi 115 ngay/)
+  }
+})
+
+test('without an acknowledgement on the phone it says "chưa thấy", never that nobody has read it', () => {
+  assert.match(at(30)?.lead ?? '', /^Chưa thấy/)
 })

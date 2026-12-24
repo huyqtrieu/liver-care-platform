@@ -5,6 +5,7 @@ import {
   fmt,
   type GrowthEntry,
   guidanceOf,
+  isWaiting,
   receiptText,
   type StoolColor,
   type SymptomKey,
@@ -12,6 +13,7 @@ import {
   sendStateText,
   symptomLabel,
   type UrineAmount,
+  waitState,
 } from '@liver-care/core'
 import {
   Body,
@@ -40,10 +42,11 @@ import { XStack, YStack } from 'tamagui'
 import { ApiError } from '@/lib/api/client'
 import { idempotencyKey } from '@/lib/api/documents'
 import { patientDetail } from '@/lib/api/records'
-import { latestReports, sendReport } from '@/lib/api/reports'
+import { latestReports, recentReports, sendReport } from '@/lib/api/reports'
 import { Page } from '@/lib/Page'
 import { type LinkedRecord, useRealRecord } from '@/lib/realRecord'
 import { ScreenHeader } from '@/lib/ScreenHeader'
+import { useServerNow } from '@/lib/useServerNow'
 import { isChild } from '@/lib/who'
 import { CallDepartment, CallEmergency, SafetyCard } from './EmergencyHelp'
 import { appetiteOptions, dangerKeys, postTransplantKeys, symptoms, urineOptions } from './options'
@@ -123,7 +126,9 @@ function RecordCard({ record, onOther }: { record: LinkedRecord; onOther?: () =>
 }
 
 type Sent =
-  { state: 'sending' | 'notStored' | 'unknown'; report?: undefined } | { state: 'stored'; report: SymptomReport }
+  | { state: 'sending' | 'notStored' | 'unknown'; report?: undefined }
+  /** `read`: when the phone last had this from the server. */
+  | { state: 'stored'; report: SymptomReport; read: string }
 const EMPTY = { picked: [] as SymptomKey[], noSymptoms: false, temp: '', note: '' }
 type Draft = typeof EMPTY & { stool?: StoolColor; urine?: UrineAmount; appetite?: GrowthEntry['appetite'] }
 const when = (iso: string) => `${fmt.time(iso)} ${fmt.date(iso)}`
@@ -187,7 +192,7 @@ function ReportForm({
     try {
       const report = await sendReport(id, next.key, { ...content, at: next.at })
       setSending(false)
-      setSent({ state: 'stored', report })
+      setSent({ state: 'stored', report, read: new Date().toISOString() })
     } catch (e) {
       const failure = e instanceof ApiError ? e : {}
       // 401: the session is over and the sign-in screen has to say what became of the report.
@@ -208,10 +213,10 @@ function ReportForm({
   const waiting = sent?.state === 'stored' && !sent.report.handledAt && !sent.report.noSymptoms
   usePoll(
     async () => {
-      const latest = (await latestReports(id, 'polling')).data
+      const latest = (await recentReports(id)).data
       setSent((s) => {
         const report = s?.state === 'stored' && latest.find((r) => r.id === s.report.id)
-        return report ? { state: 'stored', report } : s
+        return report ? { state: 'stored', report, read: new Date().toISOString() } : s
       })
     },
     30_000,
@@ -391,6 +396,12 @@ function Result({
   emergencyHref: Href
 }) {
   const { report, state } = sent
+  const now = useServerNow()
+  const wait = report && waitState(report, now, when)
+  // "Khoa đã xem" already stands under the title.
+  const waitText = wait && (
+    <Body strong>{wait.seen && wait.kind !== 'stale' ? wait.action : `${wait.lead} ${wait.action}`}</Body>
+  )
   const guidance = guidanceOf(report)
   const title = {
     emergency: record.basis === 'self' ? 'Đến cấp cứu ngay' : `Đưa ${child ? 'bé' : 'người bệnh'} đến cấp cứu ngay`,
@@ -412,14 +423,16 @@ function Result({
         {report ? (
           <Body small muted>
             {receiptText(report, when)}
+            {isWaiting(report) && ` Cập nhật lần cuối ${when(sent.read)}.`}
           </Body>
         ) : (
           state !== 'sending' && <Notice text={sendStateText[state]} />
         )}
       </YStack>
-      {guidance === 'safety' && <SafetyCard emergencyHref={emergencyHref} />}
+      {guidance === 'safety' && <SafetyCard emergencyHref={emergencyHref}>{waitText}</SafetyCard>}
       {(guidance === 'emergency' || guidance === 'callNow') && (
         <Surface padding={16} gap={12} borderColor="$danger" backgroundColor="$dangerSoft">
+          {waitText}
           <Body>
             {guidance === 'emergency'
               ? 'Không chờ khoa trả lời. Gọi cấp cứu hoặc đến cấp cứu gần nhất.'

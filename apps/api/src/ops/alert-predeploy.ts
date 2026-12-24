@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { contacts } from '@liver-care/core'
+import { contacts, FAMILY_WAIT } from '@liver-care/core'
 import { currentPolicy } from '../modules/alerts'
 import { rulesetInForce } from '../modules/triage'
 import { createDb, type Db } from '../platform/db'
@@ -10,13 +10,20 @@ import { describeError } from '../platform/logging'
 /** What must be in place before families can report (M5-L11; HZ-22, HZ-69, HZ-70). Empty = ready. */
 export async function missingForReporting(
   db: Db,
-  { reportingOpen, staffAppsDeployed, phone }: { reportingOpen: boolean; staffAppsDeployed: boolean; phone: string },
+  {
+    reportingOpen,
+    staffAppsDeployed,
+    phone,
+    familyWaitApproved,
+  }: { reportingOpen: boolean; staffAppsDeployed: boolean; phone: string; familyWaitApproved: boolean },
 ): Promise<string[]> {
   return [
     !(await currentPolicy(db)) && 'policy',
     !(await rulesetInForce(db)) && 'ruleset',
     // The number in the build (packages/core labels.ts) until khoa gives the real one (G9, OQ-051).
     /0{7}/.test(phone.replace(/\D/g, '')) && 'phone',
+    // How long a family waits before the app tells them to call: the value in this build, the app has its own (OQ-108).
+    !familyWaitApproved && 'familyWait',
     reportingOpen && !staffAppsDeployed && 'staffApps',
   ].filter((m): m is string => !!m)
 }
@@ -35,6 +42,7 @@ if (require.main === module) {
     reportingOpen: isOpen(env),
     staffAppsDeployed: values['staff-apps-deployed'],
     phone: contacts.department,
+    familyWaitApproved: FAMILY_WAIT.approved,
   })
     .then((missing) => {
       console.log(JSON.stringify({ ok: !missing.length, missing }))

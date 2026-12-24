@@ -130,14 +130,10 @@ test('the answer names no patient, no report and no symptom', async () => {
 })
 
 test('before the deployment: policy, signed rule set, real phone, staff apps', async () => {
-  const ready = { reportingOpen: true, staffAppsDeployed: true, phone: '028 3829 5723' }
+  const ready = { reportingOpen: true, staffAppsDeployed: true, phone: '028 3829 5723', familyWaitApproved: true }
   await q('DELETE FROM escalation_policies')
-  assert.deepEqual(await missingForReporting(db, { ...ready, staffAppsDeployed: false, phone: '028 0000 0000' }), [
-    'policy',
-    'ruleset',
-    'phone',
-    'staffApps',
-  ])
+  const nothing = { ...ready, staffAppsDeployed: false, phone: '028 0000 0000', familyWaitApproved: false }
+  assert.deepEqual(await missingForReporting(db, nothing), ['policy', 'ruleset', 'phone', 'familyWait', 'staffApps'])
   await q(
     `INSERT INTO escalation_policies (version, chain, ack_timeout_min, rota, loaded_by, reason)
      VALUES (1, '["team"]', 7, '[]', $1, 'Thử tổng hợp')`,

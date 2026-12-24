@@ -23,3 +23,7 @@ export async function sendReport(
 }
 export const latestReports = (patientId: string, kind?: RequestKind) =>
   api<SymptomReportList>(`${path(patientId)}?pageSize=3`, { kind })
+/** Enough to still find a danger report under many later mild ones (HZ-24). */
+// shortcut: 100 is the most one page gives; page on if a family ever sends more while a danger report waits.
+export const recentReports = (patientId: string) =>
+  api<SymptomReportList>(`${path(patientId)}?pageSize=100`, { kind: 'polling' })

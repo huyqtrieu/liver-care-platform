@@ -41,6 +41,67 @@ export function guidanceOf(report: Pick<SymptomReport, 'severity' | 'callNow'> |
   return report.severity === 'caution' ? 'watch' : 'noted'
 }
 
+/**
+ * How long a family waits before the app speaks up again (FR-206, FR-1203; OQ-108, HZ-72, HZ-73). Not approved: values
+ * for dev and test until khoa decides; `ops:alert-predeploy` answers `familyWait` until `approved`.
+ */
+export const FAMILY_WAIT = { approved: false as boolean, ackMin: 10, unsentMin: 2, staleHours: 24 }
+
+export interface WaitState {
+  kind: 'emergency' | 'callNow' | 'safety' | 'stale'
+  /** Somebody pressed "Đã nhận". It may be a slip, so it never takes the 115 advice away. */
+  seen: boolean
+  lead: string
+  action: string
+}
+type Waitable = Pick<
+  SymptomReport,
+  'severity' | 'callNow' | 'noSymptoms' | 'receivedAt' | 'acknowledgedAt' | 'handledAt'
+>
+
+/** Danger or unclassified, and nobody wrote down what was done. */
+export const isWaiting = (r: Waitable) =>
+  !r.handledAt && !r.noSymptoms && (r.severity === 'danger' || r.severity === null)
+
+/**
+ * What to add for a stored report that still waits; `now` is server time. "Chưa thấy", never "chưa có ai": a phone
+ * without a network cannot know (HZ-03).
+ */
+export function waitState(r: Waitable, now: number, when: (iso: string) => string): WaitState | undefined {
+  if (!isWaiting(r)) return undefined
+  const waited = now - Date.parse(r.receivedAt)
+  const seen = !!r.acknowledgedAt
+  if (waited >= FAMILY_WAIT.staleHours * 3600_000)
+    return {
+      kind: 'stale',
+      seen,
+      lead: `Báo cáo lúc ${when(r.receivedAt)} chưa có kết quả xử lý.`,
+      action: 'Dấu hiệu nặng: gọi 115 ngay. Còn dấu hiệu khác thì gọi khoa hoặc gửi báo cáo mới.',
+    }
+  if (!seen && waited < FAMILY_WAIT.ackMin * 60_000) return undefined
+  if (r.severity === null)
+    return {
+      kind: 'safety',
+      seen,
+      lead: 'Khoa chưa xử lý báo cáo này.',
+      action: 'Dấu hiệu nặng: gọi 115. Không thì gọi khoa.',
+    }
+  const lead = r.acknowledgedAt ? `Khoa đã xem lúc ${when(r.acknowledgedAt)}.` : 'Chưa thấy khoa nhận báo cáo.'
+  if (!r.callNow)
+    return {
+      kind: 'emergency',
+      seen,
+      lead,
+      action: seen ? 'Vẫn gọi 115 hoặc đến cấp cứu ngay.' : 'Không chờ khoa: gọi 115 hoặc đến cấp cứu ngay.',
+    }
+  return {
+    kind: 'callNow',
+    seen,
+    lead,
+    action: seen ? 'Chưa ai gọi lại thì gọi khoa.' : 'Gọi khoa ngay. Không gọi được thì đến cấp cứu gần nhất.',
+  }
+}
+
 /** A resend is the same report only while the record and the content are the same (D-06, HZ-71). */
 export interface Attempt {
   key: string
