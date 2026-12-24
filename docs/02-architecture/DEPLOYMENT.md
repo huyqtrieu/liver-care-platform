@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc triển khai — Liver Care Platform |
-| Phiên bản | 1.23 |
+| Phiên bản | 1.24 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -49,6 +49,7 @@
 | 1.21 | 2026-12-24 | Nhóm kiến trúc | Mục đóng gói & runtime: biến `OCR_PROVIDER` (`ai-extractor`) và `KEY_STORE_BACKEND` (`api`) theo ADR-019. |
 | 1.22 | 2026-12-24 | Nhóm phát triển | M5-R3, M5-R4: worker ×2 (đề xuất, chờ CNTT BV + BGĐ), runbook #20 thêm nhịp tim theo từng bản, `GET /health/alerts` và mục `familyWait`. |
 | 1.23 | 2026-12-24 | Nhóm kiến trúc | Biến `VIDEO_PROVIDER` (`api`, ADR-019): không đặt thì video tắt, production khởi động được mà không cần `LIVEKIT_*`. Đường webhook video đổi thành `/v1/video/webhook`. |
+| 1.24 | 2026-12-25 | Nhóm kiến trúc | Biến `ZNS_PROVIDER`, `ZNS_HTTP_URL`, `ZNS_TEMPLATES` (`api`, ADR-019). `SMS_PROVIDER=fake` ở production từ chối gửi, không còn báo đã gửi. |
 
 ### 0.2 Quy ước ID
 
@@ -472,7 +473,7 @@ Ma trận kỹ năng (9.1) được BV tự đánh giá và đạt mức yêu c�
 - **Fallback queue FR-1205:** là **chuyển đổi thủ công theo runbook** (mục 9.2, ADR-008), diễn tập trên staging — không phải gate tự động trong CI; spike xác minh BullMQ backend PostgreSQL ở M1.
 - **Môi trường:** dev (Docker Compose) → CI → **staging/UAT** (cấu hình giống prod thu nhỏ, dữ liệu tổng hợp sinh từ seed `mock.ts`, dùng cho UAT với khoa — M7; BOM tại checklist #15 mục 8.5; dựng khi chốt phương án hạ tầng — OQ-012) → prod. Promote image đã build qua staging rồi mới lên prod, có phê duyệt thủ công cho prod; secret mỗi môi trường tách riêng (mục 10.5).
 - **Đóng gói & runtime:** image Docker cho web (standalone Next 16), api, worker, `ai-extractor`; chạy bằng **Docker Compose trên VM** (restart policy, deploy cuốn chiếu qua 2 node sau LB có health gate — DP-14; không Kubernetes ở V1); mobile qua EAS Build/Update (quản trị OTA mục 9.7).
-- **Chọn adapter bằng env (ADR-019):** `OCR_PROVIDER` ở `ai-extractor` — không đặt thì đọc AI tắt (503) dù cờ vận hành bật; `mock` bị từ chối ở production. `KEY_STORE_BACKEND` ở `api` — production luôn là `valkey` (mặc định); `memory` bị từ chối vì mỗi tiến trình đếm riêng, giới hạn đăng nhập sẽ sai khi chạy 2 `api`. `VIDEO_PROVIDER` ở `api` — không đặt thì video tắt (chưa chọn nền tảng, OQ-107): API khởi động không cần biến video nào, app và web không đưa ra lựa chọn "Gọi video", đặt lịch video bị từ chối. `livekit` thì bắt buộc đủ bốn biến `LIVEKIT_*`. Môi trường đang dùng video phải đặt biến này khi nâng lên bản có nó, nếu không video sẽ tắt; đồng thời đổi URL webhook ở máy chủ LiveKit thành `/v1/video/webhook`.
+- **Chọn adapter bằng env (ADR-019):** `OCR_PROVIDER` ở `ai-extractor` — không đặt thì đọc AI tắt (503) dù cờ vận hành bật; `mock` bị từ chối ở production. `KEY_STORE_BACKEND` ở `api` — production luôn là `valkey` (mặc định); `memory` bị từ chối vì mỗi tiến trình đếm riêng, giới hạn đăng nhập sẽ sai khi chạy 2 `api`. `VIDEO_PROVIDER` ở `api` — không đặt thì video tắt (chưa chọn nền tảng, OQ-107): API khởi động không cần biến video nào, app và web không đưa ra lựa chọn "Gọi video", đặt lịch video bị từ chối. `livekit` thì bắt buộc đủ bốn biến `LIVEKIT_*`. Môi trường đang dùng video phải đặt biến này khi nâng lên bản có nó, nếu không video sẽ tắt; đồng thời đổi URL webhook ở máy chủ LiveKit thành `/v1/video/webhook`. `SMS_PROVIDER` ở `api` — mặc định `fake`; ở production bản này từ chối gửi: người chăm sóc không nhận được mã đăng nhập, lỗi `Sign-in code not sent` ghi trong log. `ZNS_PROVIDER` ở `api` — không đặt thì tắt; `ZNS_TEMPLATES` là JSON từ loại tin (`otp`, `staffLink`) sang mã mẫu đã duyệt, loại không có mã mẫu đi SMS.
 - **Role DB:** `liver_care_owner` chạy migration; `liver_care_app` dùng lúc runtime, không có UPDATE/DELETE trên `audit_events` (append-only — ARCHITECTURE.md mục 7.5); dev tạo hai role bằng init script của `docker-compose.yml`; prod chờ CNTT BV xác nhận khả năng tạo role trên PostgreSQL managed (OQ-012, OQ-015).
 - **Migration Drizzle:** sinh file SQL → review trong PR → chạy có lock **trước** khi nâng version app; **cấm migration phá hủy** (chỉ expand/contract); rollback = migration tiến mới, không bao giờ down sau khi có dữ liệu thật.
 - **Rollback bản phát hành:** giữ image cũ; hợp đồng `/v1` chỉ thay đổi additive nên rollback không phá vỡ client.

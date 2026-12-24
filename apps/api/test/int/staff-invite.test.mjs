@@ -75,13 +75,13 @@ beforeAll(async () => {
   const { configureApp } = require('../../dist/app.setup.js')
   ;({ clock } = require('../../dist/platform/clock.js'))
   const { DB } = require('../../dist/platform/db.js')
-  const { SMS_SENDER } = require('../../dist/platform/sms.js')
+  const { MESSAGE_SENDER } = require('../../dist/platform/messages.js')
   const { TokenService } = require('../../dist/modules/identity/index.js')
   app = configureApp(await NestFactory.create(AppModule, { logger: false }))
   await app.listen(0, '127.0.0.1')
   url = await app.getUrl()
   db = app.get(DB)
-  sms = app.get(SMS_SENDER)
+  sms = app.get(MESSAGE_SENDER)
   tokenService = app.get(TokenService)
   admin = await staff('admin')
   head = await staff('head')
@@ -242,7 +242,7 @@ const linkStatus = async (token) => (await call('GET', `/auth/activation/${token
 /** The next SMS fails with the number and the link in the message, as a provider error may; returns what was logged. */
 const smsDown = () => {
   const lines = []
-  vi.spyOn(sms, 'send').mockImplementation(async (phone, text) => {
+  vi.spyOn(sms, 'send').mockImplementation(async (phone, { text }) => {
     lines.lost = { phone, token: text.match(/\/activate\/([\w-]+)/)[1] }
     throw new Error(`cannot reach ${phone}: ${text}`)
   })

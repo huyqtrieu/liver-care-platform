@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.43 |
+| Phiên bản | 1.44 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -69,6 +69,7 @@
 | 1.41 | 2026-12-24 | Nhóm kiến trúc | **ADR-019 mới**: dịch vụ ngoài đi qua port, không có nhà cung cấp mặc định; thay ADR-005 (quyết định chủ dự án 2026-12-24). ADR-018 ghi chú xem lại khi chọn nhà cung cấp video. Kiểm tra tự động `scripts/check-vendors.mjs` trong `pnpm lint`. |
 | 1.42 | 2026-12-24 | Nhóm kiến trúc | ADR-019: cập nhật hiện trạng OCR, lưu trữ, Redis/hàng đợi sau khi `identity` và `labs` chuyển sang port `KeyStore`; mẫu quét có thêm `redis`. ADR-015: adapter OCR chọn bằng `OCR_PROVIDER`. |
 | 1.43 | 2026-12-24 | Nhóm kiến trúc | ADR-019: cập nhật hiện trạng video sau khi tách LiveKit ra adapter ở API, web và app; hệ thống chạy được khi không có video (`VIDEO_PROVIDER`). Danh sách vi phạm của `check-vendors.mjs` về 0. |
+| 1.44 | 2026-12-25 | Nhóm kiến trúc | ADR-019: SMS và Zalo ZNS đi chung port `MessageSender`; nghiệp vụ không biết tin đi bằng kênh nào. Bản SMS giả từ chối gửi ở production. Mẫu quét có thêm `zalo`, `zns`. |
 
 ### 0.2 Quy ước ID
 
@@ -768,15 +769,15 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
   |---|---|---|
   | Video | Self-host trong nước; mở/đóng phòng, liệt kê và gỡ người; vé vào phòng ngắn hạn gắn danh tính do server ký; sự kiện vào/rời có chữ ký; E2EE với khóa do ứng dụng cấp; relay qua TURN; SDK web và React Native | Port `VideoProvider` (`apps/api/src/platform/video.ts`), chọn bằng `VIDEO_PROVIDER`; mới có adapter LiveKit. Không đặt thì video tắt: API vẫn chạy, xin vé và webhook trả 503, `GET /v1/me` báo `videoEnabled: false`, không đặt được lịch video. SDK phía client nằm ở `apps/web/components/video/` và `apps/mobile/src/lib/video/`; màn phòng chỉ đọc cuộc gọi qua `CallState` của `packages/core` |
   | Push | Kết quả từng tin; báo thiết bị không còn dùng; báo nên thử lại. Tùy chọn: biên nhận đã giao, adapter tự cho biết khi nào hỏi lại | Port `PushSender` nằm ở M5 nhóm B, chưa merge |
-  | SMS | Gửi văn bản tới một số | Port `SmsSender` |
-  | Zalo ZNS | Gửi theo mẫu đã duyệt kèm tham số — cần xác nhận với nhà cung cấp (OQ-006) | Chưa có |
+  | SMS | Gửi văn bản tới một số | Port `MessageSender` (`apps/api/src/platform/messages.ts`): nghiệp vụ đưa loại tin, câu chữ và tham số, không biết tin đi bằng kênh nào. `SMS_PROVIDER` chọn adapter; mới có bản giả (`fake`, từ chối gửi ở production) và `http` (máy nhận tin thử) |
+  | Zalo ZNS | Gửi theo mẫu đã duyệt kèm tham số — cần xác nhận với nhà cung cấp (OQ-006) | Cùng port `MessageSender`, tắt khi không đặt `ZNS_PROVIDER`. Chỉ loại tin có mã mẫu trong `ZNS_TEMPLATES` mới đi ZNS; ZNS báo lỗi thì gửi SMS. Loại tin nào dùng ZNS và kênh nào đi trước: chờ OQ-006. Mới có adapter `http` để thử, chưa gửi Zalo thật |
   | OCR | Theo ADR-015 | Port `OcrProvider`, adapter chọn bằng `OCR_PROVIDER`. Mới có `mock` (dữ liệu tổng hợp), bị từ chối ở production; không đặt thì đọc AI trả 503 |
   | Lưu trữ | Presigned POST có giới hạn dung lượng, GET ngắn hạn, đọc, xóa (NFR-064) | Port `Storage`; luật tải lên có test chạy với kho giả trong bộ nhớ |
   | Redis, hàng đợi | Chỉ những thao tác nghiệp vụ đang dùng | Hàng đợi gói ở `platform/`, chạy trên Valkey hoặc PostgreSQL. Bộ đếm, mã dùng một lần và cửa sổ trượt qua port `KeyStore`; bản trong bộ nhớ chỉ dùng cho test, bị từ chối ở production |
 
 - **Phương án khác:** giữ LiveKit làm mặc định và chỉ tách code (không chọn: nhà cung cấp chưa chốt); chấp nhận dịch vụ video thuê có máy chủ trong nước (không chọn: chủ dự án yêu cầu self-host).
 - **Hệ quả:** đổi nhà cung cấp video hoặc push vẫn phải phát hành lại app mobile vì SDK nằm trong app; V1 chưa có nền tảng video chính thức; Jitsi đã bị loại ở TECH-STACK 6.3 vì xung đột phiên bản React Native nên số ứng viên self-host ít, cần khảo sát trước khi chốt port video.
-- **Giới hạn của kiểm tra tự động:** chỉ bắt được tên. Các mốc thời gian hỏi biên nhận push phải gỡ bằng tay khi tách push. Port video mới có một adapter nên có thể còn mang dáng LiveKit; xem lại khi chọn nền tảng (OQ-107).
+- **Giới hạn của kiểm tra tự động:** chỉ bắt được tên. Các mốc thời gian hỏi biên nhận push phải gỡ bằng tay khi tách push. ZNS nhận tin nhưng không giao được (số không dùng Zalo) thì port chưa biết để gửi SMS; adapter thật phải báo lỗi ngay hoặc đọc trạng thái giao tin. Port video mới có một adapter nên có thể còn mang dáng LiveKit; xem lại khi chọn nền tảng (OQ-107).
 - **Trạng thái:** Chốt 2026-12-24 (chủ dự án). Mở: OQ-107 (nhà cung cấp video), OQ-006 (SMS/ZNS), OQ-009 (OCR), OQ-029 (khóa E2EE), OQ-031 (đánh giá xuyên biên giới cho push).
 
 ### 10.2 Bằng chứng spike S2 cho ADR-008 — BullMQ trên PostgreSQL (M1-L15, 2026-12-23)

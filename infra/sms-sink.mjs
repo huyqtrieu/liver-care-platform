@@ -1,6 +1,6 @@
-// Dev-only SMS sink (FR-1005, vendor open — OQ-006). The API's `http` SMS provider posts `{ to, text }` here; GET /
-// lists the last messages (auto-refresh) and GET /messages returns them as JSON, so a tester reads an OTP or an
-// activation link. Memory only, nothing leaves the machine. Synthetic accounts only: never point real traffic at it.
+// Dev-only SMS sink (FR-1005, vendor open — OQ-006). The API's `http` providers post `{ to, text }` (SMS) and
+// `{ to, template, params }` (Zalo ZNS) here; GET / lists the last messages (auto-refresh) and GET /messages returns
+// them as JSON, so a tester reads an OTP or an activation link. Memory only, nothing leaves the machine. Synthetic accounts only: never point real traffic at it.
 import { createServer } from 'node:http'
 
 const MAX = 50
@@ -21,8 +21,9 @@ createServer((req, res) => {
     })
     req.on('end', () => {
       try {
-        const { to, text } = JSON.parse(body)
-        messages.unshift({ at: new Date().toISOString(), to: String(to), text: String(text) })
+        const { to, text, template, params } = JSON.parse(body)
+        const shown = template ? `ZNS ${template}: ${JSON.stringify(params)}` : String(text)
+        messages.unshift({ at: new Date().toISOString(), to: String(to), text: shown })
         if (messages.length > MAX) messages.pop()
         res.writeHead(204).end()
       } catch {

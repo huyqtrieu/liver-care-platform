@@ -102,7 +102,8 @@ accept them on `localhost`. The demo password is set only when `SEED_DEMO_PASSWO
 SMS (OTP codes, staff activation links) goes to a dev sink, not a phone, until the vendor is chosen (OQ-006): open
 http://localhost:13300 (or `curl localhost:13300/messages`). Caregivers sign in with `0900000401`…`0900000408`
 (`0900000405` is active). Outside the stack: `node infra/sms-sink.mjs` and `SMS_PROVIDER=http`,
-`SMS_HTTP_URL=http://localhost:8080/` in `apps/api/.env`.
+`SMS_HTTP_URL=http://localhost:8080/` in `apps/api/.env`. The sink also takes Zalo ZNS messages
+(`ZNS_PROVIDER=http`, see `apps/api/.env.example`).
 
 ## Docker images
 
