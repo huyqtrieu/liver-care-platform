@@ -2,12 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # Every commit on main keeps a finished run; superseded PR pushes are cancelled.
+  # Every commit on main and develop keeps a finished run; superseded PR pushes are cancelled.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:

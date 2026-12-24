@@ -16,7 +16,7 @@ Liver-transplant outpatient follow-up platform (Bệnh viện Nhi Đồng 2). pn
 
 ## Rules
 
-- Repo has a GitHub remote `origin` set up by the owner; agents never push. GitHub Actions CI runs on PRs and on `main` (OQ-060 still open), but
+- Repo has a GitHub remote `origin` set up by the owner; agents never push. GitHub Actions CI runs on PRs and on `main` and `develop` (OQ-060 still open), but
   still run checks locally before every commit:
   `pnpm typecheck && pnpm test && pnpm lint`.
 - Commits and PRs carry only the human author: no AI `Co-Authored-By` trailer, no "Generated with …" line, no AI
