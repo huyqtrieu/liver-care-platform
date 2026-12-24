@@ -14,6 +14,7 @@ const {
   alertSummarySchema,
   errorEnvelopeSchema,
   symptomQueueSchema,
+  symptomReportDetailSchema,
   symptomReportListSchema,
   symptomReportSchema,
 } = require('@liver-care/contracts')
@@ -177,12 +178,28 @@ test('queue: danger, unclassified, caution, stable; longest wait first; nothing 
   )
 
   const summary = await get(alertSummarySchema, '/alerts/summary', 'nurse')
-  assert.deepEqual([summary.open, summary.unclassifiedReports], [2, 1])
+  assert.deepEqual([summary.open, summary.unclassifiedReports, summary.cautionReports], [2, 1, 1])
   assert.equal(summary.open, data.filter((r) => r.severity === 'danger').length)
+  assert.ok(
+    data.every((r) => ['Mẹ', 'Dì'].includes(r.reportedBy)),
+    'staff see who sent it',
+  )
+
+  // A danger alert somebody took goes below the ones nobody took, whatever their age.
+  await call('POST', `/alerts/${await alertOf(dangerEarly)}/ack`, 'nurse')
+  const after = (await queue('nurse')).data.map((r) => r.id)
+  assert.deepEqual(after.slice(0, 3), [dangerLate, dangerEarly, unclassified])
+  const pages = []
+  for (const page of [1, 2, 3])
+    pages.push(...(await get(symptomQueueSchema, `/symptom-reports?pageSize=2&page=${page}`, 'nurse')).data)
+  assert.deepEqual(
+    pages.map((r) => r.id),
+    after,
+  )
   assert.equal((await get(alertSummarySchema, '/alerts/summary', 'stranger')).unclassifiedReports, 0)
 })
 
-test('queue and summary are for staff; polling the queue leaves no audit row, opening it does', async () => {
+test('queue and summary are for staff; polling is audited once in a while, opening always', async () => {
   for (const path of ['/symptom-reports', '/alerts/summary'])
     for (const key of ['mom', 'admin']) expectError(await call('GET', path, key), 403, 'SCOPE_DENIED', `${key} ${path}`)
   const views = async () =>
@@ -191,10 +208,10 @@ test('queue and summary are for staff; polling the queue leaves no audit row, op
         who.doctor.id,
       ])
     )[0].n
-  await queue('doctor', { 'x-activity': 'passive' })
-  assert.equal(await views(), 0)
-  await queue('doctor')
+  for (let i = 0; i < 3; i++) await queue('doctor', { 'x-activity': 'passive' })
   assert.equal(await views(), 1)
+  await queue('doctor')
+  assert.equal(await views(), 2)
 })
 
 test('history: every report of the record, check-ins too, newest first, for staff and linked caregivers (FR-204)', async () => {
@@ -211,22 +228,28 @@ test('history: every report of the record, check-ins too, newest first, for staf
       data.every((r) => r.patientId === p.An),
       key,
     )
+    assert.ok(
+      data.every((r) => (r.reportedBy !== null) === (key === 'nurse')),
+      `${key}: who sent it is for staff`,
+    )
   }
   expectError(await call('GET', path, 'stranger'), 404, 'NOT_FOUND')
   expectError(await call('GET', path, 'admin'), 403, 'SCOPE_DENIED')
   expectError(await call('GET', `${path}&from=x`, 'nurse'), 400, 'VALIDATION_FAILED')
 })
 
-test('the family sees "seen" only once staff acknowledged, never before', async () => {
+test('the family sees taken and handled as two different things, and nothing for merely opened', async () => {
   const id = await send('mom', 'An', { symptoms: ['xuatHuyet'] })
-  const seenAt = async () =>
-    (await get(symptomReportListSchema, `/patients/${p.An}/symptoms?pageSize=100`, 'mom')).data.find((r) => r.id === id)
-      .seenAt
+  const seen = async () => {
+    const { data } = await get(symptomReportListSchema, `/patients/${p.An}/symptoms?pageSize=100`, 'mom')
+    const r = data.find((x) => x.id === id)
+    return [r.acknowledgedAt, r.handledAt]
+  }
   const alert = await alertOf(id)
   assert.equal((await call('GET', `/alerts/${alert}`, 'nurse')).status, 200)
-  assert.equal(await seenAt(), null, 'opening it is not acknowledging it')
+  assert.deepEqual(await seen(), [null, null])
   const acked = await call('POST', `/alerts/${alert}/ack`, 'nurse')
-  assert.equal(await seenAt(), acked.body.acknowledgement.at)
+  assert.deepEqual(await seen(), [acked.body.acknowledgement.at, null])
 })
 
 test('detail: report, who sent it, contacts, responsible doctor, the other open reports; audited, polling too', async () => {
@@ -235,20 +258,55 @@ test('detail: report, who sent it, contacts, responsible doctor, the other open 
   const d = await get(alertDetailSchema, `/alerts/${alert}`, 'nurse', { 'x-activity': 'passive' })
   assert.deepEqual([d.report.id, d.report.note, d.report.reasons], [id, 'Ghi chú tổng hợp', ['Lú lẫn']])
   assert.deepEqual([d.patient.fullName, d.patient.dateOfBirth], ['Bé Tổng Hợp An', '2023-03-15'])
-  assert.deepEqual(d.reporter, { name: 'Mẹ Tổng Hợp', relation: 'Mẹ', phone: PHONE })
+  assert.deepEqual(d.reporter, { name: 'Mẹ Tổng Hợp', relation: 'Mẹ', phone: PHONE, stillLinked: true })
+  assert.equal(d.contactsUnreadable, false)
   assert.deepEqual([d.emergencyContact, d.doctorName], [EMERGENCY, 'NV doctor'])
   assert.deepEqual([d.escalations, d.reviews], [[], []])
   const waiting = await q(
     "SELECT id FROM symptom_reports WHERE patient_id = $1 AND status = 'new' AND NOT no_symptoms AND id <> $2 ORDER BY received_at",
     [p.An, id],
   )
-  assert.deepEqual(
-    d.otherReports.map((r) => r.id),
-    waiting.map((r) => r.id),
-  )
+  assert.deepEqual(d.otherReports.map((r) => r.id).sort(), waiting.map((r) => r.id).sort())
+  assert.equal(d.otherReportsTotal, waiting.length)
+  assert.equal(d.otherReports[0].severity, 'danger')
   const trail = await q("SELECT * FROM audit_events WHERE action = 'alert.read' AND target_id = $1", [alert])
   assert.deepEqual([trail.length, trail[0].outcome, trail[0].patient_id], [1, 'ok', p.An])
   assert.ok(!JSON.stringify(trail).includes(PHONE) && !JSON.stringify(trail).includes(EMERGENCY.phone))
+})
+
+test('a report without an alert opens too, with the numbers to call (HZ-70)', async () => {
+  const id = await send('mom', 'An', { symptoms: ['nonOi'] })
+  const d = await get(symptomReportDetailSchema, `/symptom-reports/${id}`, 'nurse')
+  assert.deepEqual([d.report.severity, d.reporter.phone, d.emergencyContact.phone], ['caution', PHONE, EMERGENCY.phone])
+  expectError(await call('GET', `/symptom-reports/${id}`, 'stranger'), 404, 'NOT_FOUND')
+  for (const key of ['mom', 'admin'])
+    expectError(await call('GET', `/symptom-reports/${id}`, key), 403, 'SCOPE_DENIED', key)
+  const trail = await q(
+    "SELECT outcome FROM audit_events WHERE action = 'symptom.read' AND target_id = $1 ORDER BY at",
+    [id],
+  )
+  assert.deepEqual(
+    trail.map((a) => a.outcome),
+    ['ok', 'denied'],
+  )
+})
+
+test('break-glass: sees and opens the report while the grant lasts, nothing after it (FR-1007)', async () => {
+  await staff('visitor', 'doctor')
+  const id = await send('mom', 'An', { symptoms: ['khoTho'] })
+  const sees = async () => [
+    (await queue('visitor')).data.some((r) => r.id === id),
+    (await call('GET', `/symptom-reports/${id}`, 'visitor')).status,
+    (await call('GET', `/alerts/${await alertOf(id)}`, 'visitor')).status,
+  ]
+  assert.deepEqual(await sees(), [false, 404, 404])
+  await q(
+    "INSERT INTO access_grants (staff_id, patient_id, kind, reason, expires_at) VALUES ($1, $2, 'breakGlass', 'Cấp cứu ngoài giờ, cần xem hồ sơ', now() + interval '1 hour')",
+    [who.visitor.id, p.An],
+  )
+  assert.deepEqual(await sees(), [true, 200, 200])
+  await q("UPDATE access_grants SET expires_at = now() - interval '1 second' WHERE staff_id = $1", [who.visitor.id])
+  assert.deepEqual(await sees(), [false, 404, 404])
 })
 
 test('detail out of scope: other team → 404 and audited; caregiver, admin → 403; unknown id → 404', async () => {
@@ -271,6 +329,6 @@ test('a phone number that cannot be read does not close the door: the rest of th
   await q("UPDATE patient_users SET phone_enc = 'v1.hong.hong' WHERE id = $1", [who.dad.id])
   await q("UPDATE patient_links SET status = 'revoked' WHERE user_id = $1", [who.dad.id])
   const d = await get(alertDetailSchema, `/alerts/${alert}`, 'nurse')
-  assert.deepEqual(d.reporter, { name: 'Cha Tổng Hợp', relation: 'Cha', phone: null })
-  assert.deepEqual([d.emergencyContact, d.doctorName], [null, null])
+  assert.deepEqual(d.reporter, { name: 'Cha Tổng Hợp', relation: 'Cha', phone: null, stillLinked: false })
+  assert.deepEqual([d.emergencyContact, d.doctorName, d.contactsUnreadable], [null, null, true])
 })

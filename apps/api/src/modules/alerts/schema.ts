@@ -23,6 +23,8 @@ export const dangerAlerts = pgTable(
     level: integer().notNull().default(1),
     // When the server stored the report; waiting time counts from here (D-07).
     receivedAt: at().notNull(),
+    // Device time of the report, when sent: a report may have waited on the phone for hours.
+    reportedAt: at(),
     // Next escalation. Null while `open` = no policy loaded, so nothing escalates it (D-09).
     escalateAt: at(),
     // First time the chain ran out with no acknowledgement ("cần gọi điện", D-13); never cleared.

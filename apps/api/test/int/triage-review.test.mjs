@@ -135,10 +135,8 @@ test('"could not reach the family" is written down each time and closes nothing 
     reviews: ['khongLienLacDuoc', 'khongLienLacDuoc'],
   })
   const queue = await call('GET', '/symptom-reports?pageSize=100', 'nurse')
-  assert.ok(
-    queue.body.data.some((x) => x.id === r.id),
-    'still waiting',
-  )
+  const waiting = queue.body.data.find((x) => x.id === r.id)
+  assert.deepEqual([waiting.lastReview.by, waiting.lastReview.outcome], ['NV nurse', 'khongLienLacDuoc'])
   const detail = alertDetailSchema.parse((await call('GET', `/alerts/${r.alert}`, 'doctor')).body)
   assert.deepEqual(
     detail.reviews.map((x) => [x.by, x.outcome]),
@@ -151,6 +149,16 @@ test('"could not reach the family" is written down each time and closes nothing 
   assert.equal((await state(r)).alert, 'resolved')
 })
 
+test('an unclassified report cannot be waved through without a result (HZ-70)', async () => {
+  const id = await insertReport(q, patient)
+  await owner.$client.query(
+    "UPDATE symptom_reports SET severity = null, ruleset_version = null, reasons = '{}' WHERE id = $1",
+    [id],
+  )
+  expectError(await review({ id }), 400, 'VALIDATION_FAILED')
+  assert.equal((await review({ id }, 'daGoiGiaDinh')).body.status, 'reviewed')
+})
+
 test('no alert: caution and stable close without an outcome; an unanswered call keeps them open too', async () => {
   const plain = await send(['nonOi'])
   assert.equal((await review(plain)).body.status, 'reviewed')
@@ -160,27 +168,24 @@ test('no alert: caution and stable close without an outcome; an unanswered call 
   assert.equal((await state(called)).report, 'new')
 })
 
-test('handled leaves the queue, and tells the family it was seen', async () => {
+test('handled leaves the queue, and tells the family it was handled', async () => {
   const r = await send(['phu'])
   await review(r)
   const queue = await call('GET', '/symptom-reports?pageSize=100', 'nurse')
   assert.ok(!queue.body.data.some((x) => x.id === r.id))
   const history = await call('GET', `/patients/${patient}/symptoms?pageSize=100`, 'mom')
-  assert.ok(history.body.data.find((x) => x.id === r.id).seenAt)
+  assert.ok(history.body.data.find((x) => x.id === r.id).handledAt)
 })
 
-test('two people at once, and again later: one review, one event, everybody gets the result', async () => {
+test('two people at once with different results: one is kept, the other is told, not silently dropped', async () => {
   const r = await send(['xuatHuyet'])
   await ack(r)
   const both = await Promise.all([review(r, 'daGoiGiaDinh'), review(r, 'huongDanDenVien', 'doctor')])
-  assert.deepEqual(
-    both.map((x) => [x.status, x.body.status]),
-    [
-      [200, 'reviewed'],
-      [200, 'reviewed'],
-    ],
-  )
-  assert.equal((await review(r, 'huongDanDenVien')).status, 200)
+  assert.deepEqual(both.map((x) => x.status).sort(), [200, 409])
+  const [first, second] = both[0].status === 200 ? ['nurse', 'doctor'] : ['doctor', 'nurse']
+  const kept = (await state(r)).reviews[0]
+  assert.equal((await review(r, kept, first)).status, 200, 'the same person sending the same again')
+  assert.equal((await review(r, kept, second)).status, 409)
   const s = await state(r)
   assert.deepEqual([s.events, s.reviews.length], [1, 1])
 })
@@ -260,6 +265,7 @@ test('KPI: totals over a period, T as it was when each report came in', async ()
     assert.deepEqual(await alertKpi(inside, at(0), at(1000)), {
       alerts: 5,
       acknowledged: 4,
+      notAcknowledged: 1,
       medianMinutesToAck: 10.5,
       p90MinutesToAck: 20.8,
       withPolicy: 4,
@@ -268,6 +274,7 @@ test('KPI: totals over a period, T as it was when each report came in', async ()
     assert.deepEqual(await alertKpi(inside, at(5000), at(6000)), {
       alerts: 0,
       acknowledged: 0,
+      notAcknowledged: 0,
       medianMinutesToAck: null,
       p90MinutesToAck: null,
       withPolicy: 0,

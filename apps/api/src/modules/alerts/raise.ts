@@ -42,11 +42,14 @@ async function deadlineOf(tx: Tx, patientId: string, receivedAt: Date): Promise<
 export async function raiseAlert(
   tx: Tx,
   audit: Audit,
-  input: { reportId: string; patientId: string; receivedAt: Date; reporter: Me },
+  input: { reportId: string; patientId: string; receivedAt: Date; reportedAt?: Date | null; reporter: Me },
 ): Promise<string> {
-  const { reportId, patientId, receivedAt, reporter } = input
+  const { reportId, patientId, receivedAt, reportedAt, reporter } = input
   const escalateAt = await deadlineOf(tx, patientId, receivedAt)
-  const [alert] = await tx.insert(dangerAlerts).values({ reportId, patientId, receivedAt, escalateAt }).returning()
+  const [alert] = await tx
+    .insert(dangerAlerts)
+    .values({ reportId, patientId, receivedAt, reportedAt, escalateAt })
+    .returning()
   const actor = actorOf(reporter)
   await audit.record(tx, {
     actor,

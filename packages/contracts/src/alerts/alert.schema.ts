@@ -1,9 +1,8 @@
 import { z } from 'zod'
-import { isoDateSchema, isoDateTimeSchema } from '../common/datetime'
+import { isoDateTimeSchema } from '../common/datetime'
 import { idSchema, patientIdSchema } from '../common/ids'
 import { pageQuerySchema, paginatedSchema } from '../common/pagination'
-import { caregiverSchema } from '../patients/patient.schema'
-import { symptomReportSchema, symptomReviewSchema } from '../patients/symptom-report.schema'
+import { symptomReportDetailSchema } from '../patients/symptom-report.schema'
 
 /** SRS 4.1e. */
 export const alertStatusSchema = z.enum(['open', 'acknowledged', 'resolved'])
@@ -19,6 +18,8 @@ export const alertSchema = z.object({
   level: z.number().int().min(1),
   /** When the server stored the report; waiting time counts from here. */
   receivedAt: isoDateTimeSchema,
+  /** Device time of the report; hours before `receivedAt` = it waited on the phone. Null when not sent. */
+  reportedAt: isoDateTimeSchema.nullable(),
   /** Next escalation; `null` while `open` = no policy loaded, so nothing will escalate (D-09). */
   escalateAt: isoDateTimeSchema.nullable(),
   /** `open` and either waiting for T or longer or already past level 1; always false without a policy. */
@@ -69,6 +70,8 @@ export const alertSummarySchema = z.object({
   unattended: z.number().int().min(0),
   /** Reports stored without a severity (HZ-70). */
   unclassifiedReports: z.number().int().min(0),
+  /** Unhandled "caution" reports: nothing escalates them, somebody has to look (OQ-035). */
+  cautionReports: z.number().int().min(0),
 })
 export type AlertSummary = z.infer<typeof alertSummarySchema>
 
@@ -92,22 +95,7 @@ export type AlertEscalation = z.infer<typeof alertEscalationSchema>
 
 /** `GET /alerts/{id}` (D-17): everything staff need to act, so no screen has to open the full record. */
 export const alertDetailSchema = alertSchema.extend({
-  patient: z.object({
-    id: patientIdSchema,
-    code: z.string().min(1),
-    fullName: z.string().min(1),
-    dateOfBirth: isoDateSchema,
-  }),
-  report: symptomReportSchema,
-  /** Other unhandled reports of the same patient, oldest first. */
-  otherReports: z.array(symptomReportSchema),
-  /** Who sent the report; `phone` null when none can be read. */
-  reporter: caregiverSchema.extend({ phone: z.string().min(1).nullable() }).nullable(),
-  emergencyContact: caregiverSchema.nullable(),
-  /** "BS phụ trách", display only. */
-  doctorName: z.string().min(1).nullable(),
+  ...symptomReportDetailSchema.shape,
   escalations: z.array(alertEscalationSchema),
-  /** What staff did about the report so far, oldest first. */
-  reviews: z.array(symptomReviewSchema),
 })
 export type AlertDetail = z.infer<typeof alertDetailSchema>

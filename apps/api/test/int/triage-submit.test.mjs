@@ -115,7 +115,7 @@ afterAll(async () => {
 test('danger: classified by the server, stored with one alert, one event; nobody has seen it yet', async () => {
   const r = ok(await send('mom', 'An', { ...BREATHLESS, note: NOTE }))
   assert.deepEqual([r.severity, r.reasons, r.callNow, r.rulesetVersion], ['danger', ['Khó thở'], false, 'tam-1'])
-  assert.deepEqual([r.status, r.seenAt], ['new', null])
+  assert.deepEqual([r.status, r.acknowledgedAt, r.handledAt, r.reportedBy], ['new', null, null, null])
   const [alert, ...more] = await alertsOf(r.id)
   assert.equal(more.length, 0)
   assert.deepEqual([alert.status, alert.patient_id], ['open', p.An])
@@ -208,8 +208,31 @@ test('a valid report is never refused for its clock or a missing consent (HZ-59,
     assert.equal(r.at, at)
     assert.ok(Math.abs(Date.parse(r.receivedAt) - Date.now()) < 60_000, 'waiting time counts from the server')
   }
-  const bare = ok(await send('mom', 'An', BREATHLESS))
-  assert.equal(bare.at, bare.receivedAt)
+  const late = ok(await send('mom', 'An', { ...BREATHLESS, at: '2026-12-24T01:00:00.000Z' }))
+  assert.equal((await alertsOf(late.id))[0].reported_at.toISOString(), late.at, 'staff see that it waited on the phone')
+  assert.equal(ok(await send('mom', 'An', BREATHLESS)).at, null, 'the server does not make up a device time')
+})
+
+test('odd but valid content still gets through: a NUL in the note, the same sign ticked twice', async () => {
+  const r = ok(await send('mom', 'An', { symptoms: ['khoTho', 'khoTho'], note: 'a\u0000b' }))
+  assert.deepEqual([r.symptoms, r.note, r.severity], [['khoTho'], 'ab', 'danger'])
+})
+
+test('with a policy in force the alert gets its deadline when the report is sent', async () => {
+  const { loadPolicy } = require('../../dist/modules/alerts/load-policy.js')
+  const { createDb } = require('../../dist/platform/db.js')
+  const [{ username }] = await q('SELECT username FROM staff_users WHERE id = $1', [who.head.id])
+  const file = { chain: ['team', 'head'], ackTimeoutMin: 7, rota: [] }
+  await loadPolicy(db, audit, { file, by: username, reason: 'Thử nghiệm tổng hợp', now: new Date() })
+  try {
+    const r = ok(await send('mom', 'An', BREATHLESS))
+    const [alert] = await alertsOf(r.id)
+    assert.equal(alert.escalate_at.getTime(), Date.parse(r.receivedAt) + 7 * 60_000)
+  } finally {
+    const owner = createDb(inject('migrationUrl'))
+    await owner.$client.query('TRUNCATE escalation_policies')
+    await owner.$client.end()
+  }
 })
 
 test('what is refused: SRS 5.2 bodies, unknown keys, a missing or malformed Idempotency-Key', async () => {
@@ -225,6 +248,8 @@ test('what is refused: SRS 5.2 bodies, unknown keys, a missing or malformed Idem
 
 test('closed: production by default, or the flag; nothing is stored (D-33, HZ-69)', async () => {
   const { NODE_ENV, SYMPTOM_REPORTING_ENABLED } = env
+  const key = randomUUID()
+  const sent = ok(await send('mom', 'An', BREATHLESS, key))
   const before = await count('symptom_reports', 'submitted_by', who.mom.id)
   try {
     env.NODE_ENV = 'production'
@@ -232,6 +257,11 @@ test('closed: production by default, or the flag; nothing is stored (D-33, HZ-69
     Object.assign(env, { NODE_ENV, SYMPTOM_REPORTING_ENABLED: false })
     expectError(await send('mom', 'An', BREATHLESS), 503, 'SERVICE_UNAVAILABLE')
     assert.equal(await count('symptom_reports', 'submitted_by', who.mom.id), before)
+    assert.equal(
+      ok(await send('mom', 'An', BREATHLESS, key)).id,
+      sent.id,
+      'stored before it closed: not "not received"',
+    )
 
     // Open in production without an approved rule set: stored, said to be unclassified, no alert (HZ-70).
     Object.assign(env, { NODE_ENV: 'production', SYMPTOM_REPORTING_ENABLED: true })

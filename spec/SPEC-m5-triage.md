@@ -73,14 +73,15 @@ Thứ tự kiểm: quyền và phạm vi → `Idempotency-Key` → body → cờ
 
 ### Đọc (L7a)
 
-| Endpoint                        | Cách làm                                                                                                                                                                               |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /v1/patients/:id/symptoms` | `record:read`; mới nhất trước; có `noSymptoms`; audit                                                                                                                                  |
-| `GET /v1/symptom-reports`       | `symptom:review` + `scopeFilter`; chưa xử lý, không `noSymptoms`; `danger` → chưa phân loại → `caution` → `stable`, cùng mức thì chờ lâu nhất trước (D-22). Audit như `GET /v1/alerts` |
-| `GET /v1/alerts/summary`        | `alertSummary` + số báo cáo chưa phân loại chưa xử lý trong phạm vi                                                                                                                    |
-| `GET /v1/alerts/:id`            | `alertDetail` + báo cáo, báo cáo khác chưa xử lý, các lần xử lý, người gửi, liên hệ khẩn cấp, bác sĩ phụ trách. Luôn ghi audit, kể cả polling                                          |
+| Endpoint                        | Cách làm                                                                                                                                                                                                                                             |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/patients/:id/symptoms` | `record:read`; mới nhất trước; có `noSymptoms`; audit                                                                                                                                                                                                |
+| `GET /v1/symptom-reports`       | `symptom:review` + `scopeFilter`; chưa xử lý, không `noSymptoms`; `danger` → chưa phân loại → `caution` → `stable`, cùng mức thì chờ lâu nhất trước (D-22); trong `danger`, ca chưa ai nhận đứng trước. Polling ghi audit nhiều nhất 15 phút một lần |
+| `GET /v1/alerts/summary`        | `alertSummary` + số báo cáo chưa phân loại chưa xử lý trong phạm vi                                                                                                                                                                                  |
+| `GET /v1/alerts/:id`            | `alertDetail` + báo cáo, báo cáo khác chưa xử lý, các lần xử lý, người gửi, liên hệ khẩn cấp, bác sĩ phụ trách. Luôn ghi audit, kể cả polling                                                                                                        |
 
-- `seenAt` = lần sớm nhất giữa ack và xử lý; `null` nghĩa là chưa ai xem.
+- `acknowledgedAt` (đã có người nhận) và `handledAt` (đã xử lý) tách riêng: ack có thể là bấm nhầm, nên không gọi là "đã xem".
+- `GET /v1/symptom-reports/:id` trả cùng nội dung với chi tiết cảnh báo cho báo cáo mọi mức (sửa sau review).
 - Số điện thoại chỉ giải mã ở `GET /v1/alerts/:id`. Một số không đọc được thì trả `null` cho số đó, không làm hỏng cả màn.
 - Quan hệ của người gửi lấy từ liên kết với đúng người bệnh, kể cả khi liên kết đã bị thu hồi sau lúc gửi.
 - Báo cáo ổn định gửi sau không làm báo cáo Nguy hiểm trước đó rời hàng chờ (HZ-24): hàng chờ liệt kê từng báo cáo, không gộp

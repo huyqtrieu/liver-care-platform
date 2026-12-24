@@ -5,20 +5,23 @@ import {
   type SymptomQueue,
   type SymptomReport,
   type SymptomReportList,
+  type SymptomReview,
   type symptomReviewBodySchema,
 } from '@liver-care/contracts'
 import { symptomReviewedEvent } from '@liver-care/contracts/events'
 import { can, type Me, type Perm } from '@liver-care/core'
 import { ForbiddenException, Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common'
-import { and, asc, count, desc, eq, type SQL, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray, type SQL, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import { invalid, invalidTransition, notFound } from '../../common/errors'
+import { auditThisView } from '../../common/passive-views'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
 import { publish } from '../../platform/outbox'
-import { scopeFilter } from '../access'
-import { type AlertOfReport, alertsOfReports, raiseAlert, resolveAlert } from '../alerts'
+import { linkRelations, scopeFilter } from '../access'
+import { type AlertOfReport, alertsOfReports, hasOpenAlert, raiseAlert, resolveAlert } from '../alerts'
+import { accountNames } from '../identity'
 import { patientCards } from '../patients'
 import { classify, type ReportBody } from './classify'
 import { symptomReports, symptomReviews } from './schema'
@@ -29,15 +32,19 @@ type Page = z.output<typeof pageQuerySchema>
 /** Still needs staff (FR-205); a "no symptoms" check-in never does (FR-204). */
 export const waiting = and(eq(symptomReports.status, 'new'), eq(symptomReports.noSymptoms, false))
 // FR-205: danger always first. Unclassified next, because it may be danger (D-19, HZ-70).
-const urgency = sql`case ${symptomReports.severity} when 'danger' then 0 when 'caution' then 2 when 'stable' then 3 else 1 end`
+// Among danger ones, those nobody took come first, or a page of taken ones would push a new one out of sight.
+export const urgency = sql`case ${symptomReports.severity} when 'danger' then (case when ${hasOpenAlert(symptomReports.id)} then 0 else 1 end) when 'caution' then 3 when 'stable' then 4 else 2 end`
 
-/** Contract shape; `seenAt` = the first time staff acknowledged or handled it, null while nobody has. */
-export function toReport(r: ReportRow, alert: AlertOfReport | undefined): SymptomReport {
-  const seen = [alert?.ackAt, r.reviewedAt].flatMap((d) => (d ? [d.getTime()] : []))
+/** Contract shape. `relations` only for staff answers: families do not get to see which of them wrote what. */
+export function toReport(
+  r: ReportRow,
+  alert: AlertOfReport | undefined,
+  relations?: Awaited<ReturnType<typeof linkRelations>>,
+): SymptomReport {
   return {
     id: r.id,
     patientId: r.patientId,
-    at: r.at.toISOString(),
+    at: r.at?.toISOString() ?? null,
     symptoms: r.symptoms as SymptomReport['symptoms'],
     noSymptoms: r.noSymptoms,
     temperature: r.temperature ?? undefined,
@@ -52,9 +59,17 @@ export function toReport(r: ReportRow, alert: AlertOfReport | undefined): Sympto
     reasons: r.reasons,
     callNow: r.callNow,
     rulesetVersion: r.rulesetVersion,
-    seenAt: seen.length ? new Date(Math.min(...seen)).toISOString() : null,
+    acknowledgedAt: alert?.ackAt?.toISOString() ?? null,
+    handledAt: r.reviewedAt?.toISOString() ?? null,
+    reportedBy: relations?.get(`${r.submittedBy}:${r.patientId}`)?.relation ?? null,
   }
 }
+
+export const toReview = (r: typeof symptomReviews.$inferSelect, names: Map<string, string>): SymptomReview => ({
+  by: names.get(r.by) ?? '—',
+  at: r.at.toISOString(),
+  outcome: r.outcome as SymptomReview['outcome'],
+})
 
 /** Symptom reports of families (FR-201, FR-204, FR-205, FR-209; M5-L6b). */
 @Injectable()
@@ -83,8 +98,6 @@ export class ReportsService {
     await this.allowed(me, now, patientId, 'symptom:report', 'symptom.report')
     const header = idempotencyHeaderSchema.safeParse({ 'idempotency-key': key })
     if (!header.success) throw invalid('Idempotency-Key', 'required', 'Idempotency-Key must be a UUID')
-    if (!(this.env.SYMPTOM_REPORTING_ENABLED ?? this.env.NODE_ENV !== 'production'))
-      throw new ServiceUnavailableException({ code: 'SERVICE_UNAVAILABLE', message: 'Symptom reporting is not open' })
     const resend = {
       submittedBy: me.id,
       patientId,
@@ -92,12 +105,27 @@ export class ReportsService {
       // Key order comes from the schema, so equal bodies give equal text.
       bodyHash: createHash('sha256').update(JSON.stringify(body)).digest('hex'),
     }
+    if (!(this.env.SYMPTOM_REPORTING_ENABLED ?? this.env.NODE_ENV !== 'production')) {
+      // Stored before it closed, answer lost: saying "not received" now would be wrong.
+      const stored = await this.stored(resend)
+      if (stored) return stored
+      throw new ServiceUnavailableException({ code: 'SERVICE_UNAVAILABLE', message: 'Symptom reporting is not open' })
+    }
     const result = await classify(this.db, this.env, body)
     const row = await this.db.transaction(async (tx) => {
       // A resend on its way at the same time waits here for the first one to commit.
       const [created] = await tx
         .insert(symptomReports)
-        .values({ ...body, ...result, ...resend, at: body.at ? new Date(body.at) : now, receivedAt: now })
+        .values({
+          ...body,
+          ...result,
+          ...resend,
+          symptoms: [...new Set(body.symptoms)],
+          // PostgreSQL text cannot hold NUL; a stray one must not cost the report.
+          note: body.note?.replaceAll('\0', ''),
+          at: body.at ? new Date(body.at) : null,
+          receivedAt: now,
+        })
         .onConflictDoNothing()
         .returning()
       if (!created) return undefined
@@ -110,14 +138,27 @@ export class ReportsService {
         targetId: created.id,
       })
       if (created.severity === 'danger')
-        await raiseAlert(tx, this.audit, { reportId: created.id, patientId, receivedAt: now, reporter: me })
+        await raiseAlert(tx, this.audit, {
+          reportId: created.id,
+          patientId,
+          receivedAt: now,
+          reportedAt: created.at,
+          reporter: me,
+        })
       return created
     })
     if (row) {
       if (row.severity === null) this.log.error(`report ${row.id} stored unclassified: no rule set in force`)
       return toReport(row, undefined)
     }
-    const [stored] = await this.db
+    // Not created, so the same report is there: the unique key said so.
+    return (await this.stored(resend)) as SymptomReport
+  }
+
+  private async stored(
+    resend: Pick<ReportRow, 'submittedBy' | 'patientId' | 'idempotencyKey' | 'bodyHash'>,
+  ): Promise<SymptomReport | undefined> {
+    const [row] = await this.db
       .select()
       .from(symptomReports)
       .where(
@@ -128,7 +169,7 @@ export class ReportsService {
           eq(symptomReports.bodyHash, resend.bodyHash),
         ),
       )
-    return toReport(stored, (await alertsOfReports(this.db, [stored.id])).get(stored.id))
+    return row && toReport(row, (await alertsOfReports(this.db, [row.id])).get(row.id))
   }
 
   /** FR-204: every report of one record, newest first, for staff and linked caregivers. */
@@ -143,12 +184,14 @@ export class ReportsService {
       rows.map((r) => r.id),
     )
     await this.viewed(me, 'symptom.list', rows.length, patientId)
-    return { data: rows.map((r) => toReport(r, alerts.get(r.id))), pagination }
+    const relations =
+      me.kind === 'staff' ? await linkRelations(this.db, [...new Set(rows.map((r) => r.submittedBy))]) : undefined
+    return { data: rows.map((r) => toReport(r, alerts.get(r.id), relations)), pagination }
   }
 
   /**
    * FR-205: reports waiting for staff, one row per report, so a later mild one never hides a danger one (HZ-24). Longest
-   * wait first within a severity (OQ-103, proposal). Polling is not audited, like the alert list.
+   * wait first within a severity (OQ-103, proposal). Audited like the alert list.
    */
   async queue(me: Me, now: Date, query: Page, passive: boolean): Promise<SymptomQueue> {
     const { rows, pagination } = await this.page(and(waiting, scopeFilter(me, now, symptomReports.patientId)), query, [
@@ -161,13 +204,16 @@ export class ReportsService {
       this.db,
       rows.map((r) => r.id),
     )
+    const relations = await linkRelations(this.db, [...new Set(rows.map((r) => r.submittedBy))])
+    const reviews = await this.lastReviews(rows.map((r) => r.id))
     const data = rows.flatMap((r) => {
       const card = cards.get(r.patientId)
       const alert = alerts.get(r.id)
       const patient = card && { id: r.patientId, code: card.code, displayName: card.name }
-      return patient ? [{ ...toReport(r, alert), patient, alertId: alert?.id ?? null }] : []
+      const lastReview = reviews.get(r.id) ?? null
+      return patient ? [{ ...toReport(r, alert, relations), patient, alertId: alert?.id ?? null, lastReview }] : []
     })
-    if (!passive) await this.viewed(me, 'symptom.queue', data.length)
+    if (auditThisView(passive, me.id, 'symptom.queue', now)) await this.viewed(me, 'symptom.queue', data.length)
     return { data, pagination }
   }
 
@@ -192,10 +238,20 @@ export class ReportsService {
     // Report first, then alert: acknowledging and the sweep lock the alert only, so nobody waits in a circle.
     const result = await this.db.transaction(async (tx) => {
       const [row] = await tx.select().from(symptomReports).where(eq(symptomReports.id, id)).for('update')
-      if (row.status === 'reviewed') return row
+      if (row.status === 'reviewed') {
+        const [closing] = await tx
+          .select()
+          .from(symptomReviews)
+          .where(eq(symptomReviews.reportId, id))
+          .orderBy(desc(symptomReviews.at))
+          .limit(1)
+        // The same again is a lost answer; anything else would vanish silently behind somebody else's result.
+        return closing?.by === me.id && closing.outcome === (outcome ?? null) ? row : 'closed'
+      }
       const alert = (await alertsOfReports(tx, [id])).get(id)
       if (alert?.status === 'open') return 'open'
-      if (alert && !outcome) throw invalid('outcome', 'required', 'A report with a danger alert needs an outcome')
+      if ((alert || row.severity === null) && !outcome)
+        throw invalid('outcome', 'required', 'A danger or unclassified report needs an outcome')
       await tx.insert(symptomReviews).values({ reportId: id, by: me.id, at: now, outcome })
       await this.audit.record(tx, { ...about, actor, outcome: 'ok', reason: `outcome:${outcome ?? 'none'}` })
       if (outcome === 'khongLienLacDuoc') return row
@@ -220,11 +276,23 @@ export class ReportsService {
       })
       return reviewed
     })
-    if (result === 'open') {
-      await this.audit.record(this.db, { ...about, actor, outcome: 'denied', reason: 'alert:open' })
+    if (result === 'open' || result === 'closed') {
+      const reason = result === 'open' ? 'alert:open' : `report:closed:outcome:${outcome ?? 'none'}`
+      await this.audit.record(this.db, { ...about, actor, outcome: 'denied', reason })
       throw invalidTransition()
     }
     return toReport(result, (await alertsOfReports(this.db, [id])).get(id))
+  }
+
+  private async lastReviews(reportIds: string[]): Promise<Map<string, SymptomReview>> {
+    if (!reportIds.length) return new Map()
+    const rows = await this.db
+      .select()
+      .from(symptomReviews)
+      .where(inArray(symptomReviews.reportId, reportIds))
+      .orderBy(asc(symptomReviews.at))
+    const names = await accountNames(this.db, [...new Set(rows.map((r) => r.by))])
+    return new Map(rows.map((r) => [r.reportId, toReview(r, names)]))
   }
 
   private async page(where: SQL | undefined, { page, pageSize }: Page, order: SQL[]) {

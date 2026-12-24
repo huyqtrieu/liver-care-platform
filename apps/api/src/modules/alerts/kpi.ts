@@ -9,6 +9,8 @@ import { describeError } from '../../platform/logging'
 export type AlertKpi = {
   alerts: number
   acknowledged: number
+  /** Read this before the times: they cover acknowledged alerts only. */
+  notAcknowledged: number
   medianMinutesToAck: number | null
   p90MinutesToAck: number | null
   /** Alerts raised while a policy was in force, and how many of those were acknowledged within its T. */
@@ -16,7 +18,8 @@ export type AlertKpi = {
   acknowledgedInTime: number
 }
 
-/** FR-1207 KPI over alerts received in [from, to): totals only, no ids and no names. T is the one in force at receipt. */
+/** FR-1207 KPI over alerts received in [from, to): totals only, no ids and no names. Unclassified
+ * reports raise no alert, so they are not in here (HZ-70). T is the one in force at receipt. */
 export async function alertKpi(db: Db, from: Date, to: Date): Promise<AlertKpi> {
   const { rows } = await db.execute<AlertKpi>(sql`
     with a as (
@@ -27,6 +30,7 @@ export async function alertKpi(db: Db, from: Date, to: Date): Promise<AlertKpi> 
     )
     select count(*)::int as "alerts",
       count(minutes)::int as "acknowledged",
+      (count(*) - count(minutes))::int as "notAcknowledged",
       round((percentile_cont(0.5) within group (order by minutes))::numeric, 1)::float8 as "medianMinutesToAck",
       round((percentile_cont(0.9) within group (order by minutes))::numeric, 1)::float8 as "p90MinutesToAck",
       count(t)::int as "withPolicy",

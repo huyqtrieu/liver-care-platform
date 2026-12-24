@@ -24,7 +24,7 @@ registry.registerPath({
   summary: 'Cảnh báo Nguy hiểm trong phạm vi',
   description:
     'FR-1207, FR-1702 (M5 D-03): `open` trước, rồi chờ lâu nhất trước (OQ-103). Mở danh sách ghi audit; request ' +
-    '`X-Activity: passive` không ghi (đề xuất, chờ CNTT BV).',
+    '`X-Activity: passive` ghi nhiều nhất một lần mỗi 15 phút (đề xuất, chờ CNTT BV).',
   tags: ['Alerts'],
   security: bearerAuth,
   request: { query: alertListQuerySchema, headers: activityHeaderSchema },

@@ -67,7 +67,9 @@ const report = {
   reasons: [],
   callNow: false,
   rulesetVersion: 'tam-1',
-  seenAt: null,
+  acknowledgedAt: null,
+  handledAt: null,
+  reportedBy: null,
 }
 
 test('symptom report ids are UUIDs', () => {

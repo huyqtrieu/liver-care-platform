@@ -17,6 +17,19 @@ L1 ∥ L2 → L3 → L4 → L5 → review (`feat/m5-alerts-review-fixes`). Tiế
 - [x] M5-L7a Hàng chờ, lịch sử, chi tiết cảnh báo, summary
 - [x] M5-L7b Xử lý báo cáo, KPI
 
-L6a → L6b → L7a → L7b. Tiếp: spec màn nhân viên (L8a…L9b), L11, L12.
+L6a → L6b → L7a → L7b. Review một lượt: `feat/m5-triage-review-fixes`.
+
+Màn hình và phần còn lại (`spec/SPEC-m5-screens.md`):
+
+- [ ] M5-L8a Web: hàng chờ, bộ đếm, ack, xử lý
+- [ ] M5-L8b Web: chi tiết, banner, âm báo, màn khóa
+- [ ] M5-L9a, L9b App nhân viên
+- [ ] M5-L10a, L10b App người chăm sóc
+- [ ] M5-L11 Giám sát worker, kiểm trước triển khai
+- [ ] M5-L12 Grant `onCall` sau cờ
+- [ ] M5-L13 Nhắc lịch hẹn cục bộ
+- [ ] M5-L14 Kiểm phần không cần G1
+- [ ] M5-L15…L19 Nhóm B: code được, **chỉ merge sau G1**
+- [ ] M5-L20 Kiểm thoát (chờ G1)
 
 Kiểm mỗi task: `pnpm typecheck && pnpm test && pnpm lint`; thêm `pnpm --filter @liver-care/api test:int` từ L3.

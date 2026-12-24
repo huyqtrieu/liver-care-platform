@@ -4,6 +4,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import { and, asc, count, eq, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import { invalidTransition, notFound } from '../../common/errors'
+import { auditThisView } from '../../common/passive-views'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { DB, type Db } from '../../platform/db'
 import { scopeFilter } from '../access'
@@ -19,7 +20,7 @@ export class AlertsService {
     @Inject(AUDIT) private readonly audit: Audit,
   ) {}
 
-  /** Scope in the WHERE clause (HZ-54). Polling is not audited, opening the list is (proposal, waiting CNTT BV). */
+  /** Scope in the WHERE clause (HZ-54). Opening it is audited, polling thinned out. */
   async list(
     me: Me,
     now: Date,
@@ -48,7 +49,7 @@ export class AlertsService {
       const card = cards.get(a.patientId)
       return card ? [{ ...a, patient: { id: a.patientId, code: card.code, displayName: card.name } }] : []
     })
-    if (!passive)
+    if (auditThisView(passive, me.id, 'alert.list', now))
       await this.audit.record(this.db, {
         actor: actorOf(me),
         category: 'view',

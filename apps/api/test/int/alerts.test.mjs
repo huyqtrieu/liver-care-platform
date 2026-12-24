@@ -167,7 +167,7 @@ test('raise: a second alert for the same report is refused, the first stays', as
   assert.equal((await q('SELECT 1 FROM danger_alerts WHERE report_id = $1', [reportId])).length, 1)
 })
 
-test('list: only the caller scope, open first and longest wait first; opening is audited, polling is not', async () => {
+test('list: only the caller scope, open first and longest wait first; opening is audited, polling once in a while', async () => {
   const late = await raise('A2', { receivedAt: new Date('2031-01-02T00:00:00Z') })
   const early = await raise('A2', { receivedAt: new Date('2031-01-01T00:00:00Z') })
   const other = await raise('B1')
@@ -197,10 +197,10 @@ test('list: only the caller scope, open first and longest wait first; opening is
         who.doctorA.id,
       ])
     )[0].n
-  await call('GET', '/alerts', 'doctorA', { 'x-activity': 'passive' })
-  assert.equal(await views(), 0)
+  for (let i = 0; i < 3; i++) await call('GET', '/alerts', 'doctorA', { 'x-activity': 'passive' })
+  assert.equal(await views(), 1, 'the header cannot switch the trail off')
   await call('GET', '/alerts', 'doctorA')
-  assert.equal(await views(), 1)
+  assert.equal(await views(), 2)
 })
 
 test('ack by role: team nurse and doctor, head, live break-glass → 200', async () => {

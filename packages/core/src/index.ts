@@ -1,6 +1,7 @@
 export * from './access'
 export * from './aiReview'
 export * from './alert-escalation'
+export * from './alert-view'
 export {
   api,
   demo,
@@ -32,6 +33,7 @@ export * from './labs'
 export * from './labUnits'
 export * from './meld'
 export * from './peld'
+export * from './report-send'
 export * from './session'
 export * from './session-tokens'
 export * from './signInNotice'

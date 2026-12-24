@@ -31,7 +31,10 @@
             "format": "uuid"
           },
           "at": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "symptoms": {
@@ -176,12 +179,26 @@
             ],
             "minLength": 1
           },
-          "seenAt": {
+          "acknowledgedAt": {
             "type": [
               "string",
               "null"
             ],
             "format": "date-time"
+          },
+          "handledAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reportedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
           }
         },
         "required": [
@@ -196,7 +213,9 @@
           "reasons",
           "callNow",
           "rulesetVersion",
-          "seenAt"
+          "acknowledgedAt",
+          "handledAt",
+          "reportedBy"
         ]
       },
       "ErrorEnvelope": {
@@ -824,6 +843,13 @@
             "type": "string",
             "format": "date-time"
           },
+          "reportedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
           "escalateAt": {
             "type": [
               "string",
@@ -873,6 +899,7 @@
           "status",
           "level",
           "receivedAt",
+          "reportedAt",
           "escalateAt",
           "overdue",
           "exhausted",
@@ -1091,7 +1118,10 @@
                       "format": "uuid"
                     },
                     "at": {
-                      "type": "string",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
                       "format": "date-time"
                     },
                     "symptoms": {
@@ -1236,12 +1266,26 @@
                       ],
                       "minLength": 1
                     },
-                    "seenAt": {
+                    "acknowledgedAt": {
                       "type": [
                         "string",
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "handledAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "reportedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1
                     }
                   },
                   "required": [
@@ -1256,7 +1300,9 @@
                     "reasons",
                     "callNow",
                     "rulesetVersion",
-                    "seenAt"
+                    "acknowledgedAt",
+                    "handledAt",
+                    "reportedBy"
                   ]
                 }
               }
@@ -1784,7 +1830,10 @@
                             "format": "uuid"
                           },
                           "at": {
-                            "type": "string",
+                            "type": [
+                              "string",
+                              "null"
+                            ],
                             "format": "date-time"
                           },
                           "symptoms": {
@@ -1929,12 +1978,26 @@
                             ],
                             "minLength": 1
                           },
-                          "seenAt": {
+                          "acknowledgedAt": {
                             "type": [
                               "string",
                               "null"
                             ],
                             "format": "date-time"
+                          },
+                          "handledAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "reportedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1
                           }
                         },
                         "required": [
@@ -1949,7 +2012,9 @@
                           "reasons",
                           "callNow",
                           "rulesetVersion",
-                          "seenAt"
+                          "acknowledgedAt",
+                          "handledAt",
+                          "reportedBy"
                         ]
                       }
                     },
@@ -2418,7 +2483,10 @@
                             "format": "uuid"
                           },
                           "at": {
-                            "type": "string",
+                            "type": [
+                              "string",
+                              "null"
+                            ],
                             "format": "date-time"
                           },
                           "symptoms": {
@@ -2563,12 +2631,26 @@
                             ],
                             "minLength": 1
                           },
-                          "seenAt": {
+                          "acknowledgedAt": {
                             "type": [
                               "string",
                               "null"
                             ],
                             "format": "date-time"
+                          },
+                          "handledAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "reportedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1
                           },
                           "patient": {
                             "type": "object",
@@ -2598,6 +2680,39 @@
                               "null"
                             ],
                             "format": "uuid"
+                          },
+                          "lastReview": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "by": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "outcome": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "daGoiGiaDinh",
+                                  "huongDanDenVien",
+                                  "khongLienLacDuoc",
+                                  null
+                                ]
+                              }
+                            },
+                            "required": [
+                              "by",
+                              "at",
+                              "outcome"
+                            ]
                           }
                         },
                         "required": [
@@ -2612,9 +2727,12 @@
                           "reasons",
                           "callNow",
                           "rulesetVersion",
-                          "seenAt",
+                          "acknowledgedAt",
+                          "handledAt",
+                          "reportedBy",
                           "patient",
-                          "alertId"
+                          "alertId",
+                          "lastReview"
                         ]
                       }
                     },
@@ -2919,6 +3037,872 @@
         }
       }
     },
+    "/symptom-reports/{id}": {
+      "get": {
+        "summary": "Chi tiết một báo cáo",
+        "description": "FR-205 (M5 D-17): đủ để xử lý báo cáo ở mọi mức, gồm người gửi và liên hệ khẩn cấp. Mỗi lần mở ghi audit.",
+        "tags": [
+          "Symptoms"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "passive"
+              ]
+            },
+            "required": false,
+            "name": "x-activity",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$"
+            },
+            "required": false,
+            "name": "x-request-id",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Báo cáo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "patient": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "code": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "fullName": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "dateOfBirth": {
+                          "type": "string",
+                          "format": "date"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "code",
+                        "fullName",
+                        "dateOfBirth"
+                      ]
+                    },
+                    "report": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "patientId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "at": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time"
+                        },
+                        "symptoms": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "sot",
+                              "vangDa",
+                              "ngua",
+                              "nonOi",
+                              "dauBung",
+                              "chuongBung",
+                              "phu",
+                              "xuatHuyet",
+                              "nuocTieuIt",
+                              "lomo",
+                              "luLan",
+                              "khoTho",
+                              "chuongBungCang",
+                              "phanBac",
+                              "tieuChay",
+                              "vetMo",
+                              "quenThuoc"
+                            ]
+                          }
+                        },
+                        "noSymptoms": {
+                          "type": "boolean"
+                        },
+                        "temperature": {
+                          "type": "number",
+                          "minimum": 30,
+                          "maximum": 45
+                        },
+                        "stoolColor": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "enum": [
+                                1
+                              ]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [
+                                2
+                              ]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [
+                                3
+                              ]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [
+                                4
+                              ]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [
+                                5
+                              ]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [
+                                6
+                              ]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [
+                                7
+                              ]
+                            }
+                          ]
+                        },
+                        "urine": {
+                          "type": "string",
+                          "enum": [
+                            "binhThuong",
+                            "it",
+                            "ratIt"
+                          ]
+                        },
+                        "appetite": {
+                          "type": "string",
+                          "enum": [
+                            "tot",
+                            "giam",
+                            "kem"
+                          ]
+                        },
+                        "note": {
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "photoCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "new",
+                            "reviewed"
+                          ]
+                        },
+                        "receivedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "severity": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "danger",
+                            "caution",
+                            "stable",
+                            null
+                          ]
+                        },
+                        "reasons": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "callNow": {
+                          "type": "boolean"
+                        },
+                        "rulesetVersion": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1
+                        },
+                        "acknowledgedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time"
+                        },
+                        "handledAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time"
+                        },
+                        "reportedBy": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "patientId",
+                        "at",
+                        "symptoms",
+                        "photoCount",
+                        "status",
+                        "receivedAt",
+                        "severity",
+                        "reasons",
+                        "callNow",
+                        "rulesetVersion",
+                        "acknowledgedAt",
+                        "handledAt",
+                        "reportedBy"
+                      ]
+                    },
+                    "otherReports": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "patientId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "symptoms": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "sot",
+                                "vangDa",
+                                "ngua",
+                                "nonOi",
+                                "dauBung",
+                                "chuongBung",
+                                "phu",
+                                "xuatHuyet",
+                                "nuocTieuIt",
+                                "lomo",
+                                "luLan",
+                                "khoTho",
+                                "chuongBungCang",
+                                "phanBac",
+                                "tieuChay",
+                                "vetMo",
+                                "quenThuoc"
+                              ]
+                            }
+                          },
+                          "noSymptoms": {
+                            "type": "boolean"
+                          },
+                          "temperature": {
+                            "type": "number",
+                            "minimum": 30,
+                            "maximum": 45
+                          },
+                          "stoolColor": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "enum": [
+                                  1
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  2
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  3
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  4
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  5
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  6
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  7
+                                ]
+                              }
+                            ]
+                          },
+                          "urine": {
+                            "type": "string",
+                            "enum": [
+                              "binhThuong",
+                              "it",
+                              "ratIt"
+                            ]
+                          },
+                          "appetite": {
+                            "type": "string",
+                            "enum": [
+                              "tot",
+                              "giam",
+                              "kem"
+                            ]
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 1000
+                          },
+                          "photoCount": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "new",
+                              "reviewed"
+                            ]
+                          },
+                          "receivedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "severity": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "danger",
+                              "caution",
+                              "stable",
+                              null
+                            ]
+                          },
+                          "reasons": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "callNow": {
+                            "type": "boolean"
+                          },
+                          "rulesetVersion": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1
+                          },
+                          "acknowledgedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "handledAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "reportedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "patientId",
+                          "at",
+                          "symptoms",
+                          "photoCount",
+                          "status",
+                          "receivedAt",
+                          "severity",
+                          "reasons",
+                          "callNow",
+                          "rulesetVersion",
+                          "acknowledgedAt",
+                          "handledAt",
+                          "reportedBy"
+                        ]
+                      }
+                    },
+                    "otherReportsTotal": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "reporter": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "relation": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1
+                        },
+                        "phone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1
+                        },
+                        "stillLinked": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "relation",
+                        "phone",
+                        "stillLinked"
+                      ]
+                    },
+                    "emergencyContact": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "relation": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "phone": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "relation",
+                        "phone"
+                      ]
+                    },
+                    "contactsUnreadable": {
+                      "type": "boolean"
+                    },
+                    "doctorName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1
+                    },
+                    "reviews": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "by": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "outcome": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "daGoiGiaDinh",
+                              "huongDanDenVien",
+                              "khongLienLacDuoc",
+                              null
+                            ]
+                          }
+                        },
+                        "required": [
+                          "by",
+                          "at",
+                          "outcome"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "patient",
+                    "report",
+                    "otherReports",
+                    "otherReportsTotal",
+                    "reporter",
+                    "emergencyContact",
+                    "contactsUnreadable",
+                    "doctorName",
+                    "reviews"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập / phiên hết hạn (AUTH_REQUIRED, details.reason).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có `symptom:review` (SCOPE_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có báo cáo hoặc ngoài phạm vi (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "message": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AUTH_REQUIRED",
+                        "MFA_REQUIRED",
+                        "SCOPE_DENIED",
+                        "CONSENT_REQUIRED",
+                        "RATE_LIMITED",
+                        "VALIDATION_FAILED",
+                        "SERVICE_UNAVAILABLE",
+                        "ACCOUNT_LOCKED",
+                        "VIDEO_WINDOW_CLOSED",
+                        "DOCUMENT_NOT_CLEAN",
+                        "OTP_EXPIRED",
+                        "LINK_RECONFIRM_REQUIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "INVALID_TRANSITION",
+                        "IDENTITY_MISMATCH",
+                        "INTERNAL_ERROR",
+                        "BAD_REQUEST"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "code",
+                          "message"
+                        ]
+                      }
+                    },
+                    "retryAfter": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "message",
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/symptom-reports/{id}/review": {
       "post": {
         "summary": "Đánh dấu đã xử lý báo cáo",
@@ -2999,7 +3983,10 @@
                       "format": "uuid"
                     },
                     "at": {
-                      "type": "string",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
                       "format": "date-time"
                     },
                     "symptoms": {
@@ -3144,12 +4131,26 @@
                       ],
                       "minLength": 1
                     },
-                    "seenAt": {
+                    "acknowledgedAt": {
                       "type": [
                         "string",
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "handledAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "reportedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1
                     }
                   },
                   "required": [
@@ -3164,14 +4165,16 @@
                     "reasons",
                     "callNow",
                     "rulesetVersion",
-                    "seenAt"
+                    "acknowledgedAt",
+                    "handledAt",
+                    "reportedBy"
                   ]
                 }
               }
             }
           },
           "400": {
-            "description": "Thiếu `outcome` cho báo cáo có cảnh báo, hoặc body sai (VALIDATION_FAILED).",
+            "description": "Thiếu `outcome` cho báo cáo có cảnh báo hoặc chưa phân loại, hoặc body sai (VALIDATION_FAILED).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3519,7 +4522,7 @@
             }
           },
           "409": {
-            "description": "Cảnh báo chưa được ack (INVALID_TRANSITION).",
+            "description": "Cảnh báo chưa được ack, hoặc người khác đã xử lý với kết quả khác (INVALID_TRANSITION).",
             "content": {
               "application/json": {
                 "schema": {
@@ -27343,7 +28346,7 @@
     "/alerts": {
       "get": {
         "summary": "Cảnh báo Nguy hiểm trong phạm vi",
-        "description": "FR-1207, FR-1702 (M5 D-03): `open` trước, rồi chờ lâu nhất trước (OQ-103). Mở danh sách ghi audit; request `X-Activity: passive` không ghi (đề xuất, chờ CNTT BV).",
+        "description": "FR-1207, FR-1702 (M5 D-03): `open` trước, rồi chờ lâu nhất trước (OQ-103). Mở danh sách ghi audit; request `X-Activity: passive` ghi nhiều nhất một lần mỗi 15 phút (đề xuất, chờ CNTT BV).",
         "tags": [
           "Alerts"
         ],
@@ -27449,6 +28452,13 @@
                             "type": "string",
                             "format": "date-time"
                           },
+                          "reportedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
                           "escalateAt": {
                             "type": [
                               "string",
@@ -27520,6 +28530,7 @@
                           "status",
                           "level",
                           "receivedAt",
+                          "reportedAt",
                           "escalateAt",
                           "overdue",
                           "exhausted",
@@ -27909,6 +28920,10 @@
                     "unclassifiedReports": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "cautionReports": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   },
                   "required": [
@@ -27921,7 +28936,8 @@
                     "stalled",
                     "acknowledged",
                     "unattended",
-                    "unclassifiedReports"
+                    "unclassifiedReports",
+                    "cautionReports"
                   ]
                 }
               }
@@ -28183,6 +29199,13 @@
                       "type": "string",
                       "format": "date-time"
                     },
+                    "reportedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
                     "escalateAt": {
                       "type": [
                         "string",
@@ -28263,7 +29286,10 @@
                           "format": "uuid"
                         },
                         "at": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "format": "date-time"
                         },
                         "symptoms": {
@@ -28408,12 +29434,26 @@
                           ],
                           "minLength": 1
                         },
-                        "seenAt": {
+                        "acknowledgedAt": {
                           "type": [
                             "string",
                             "null"
                           ],
                           "format": "date-time"
+                        },
+                        "handledAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time"
+                        },
+                        "reportedBy": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1
                         }
                       },
                       "required": [
@@ -28428,7 +29468,9 @@
                         "reasons",
                         "callNow",
                         "rulesetVersion",
-                        "seenAt"
+                        "acknowledgedAt",
+                        "handledAt",
+                        "reportedBy"
                       ]
                     },
                     "otherReports": {
@@ -28445,7 +29487,10 @@
                             "format": "uuid"
                           },
                           "at": {
-                            "type": "string",
+                            "type": [
+                              "string",
+                              "null"
+                            ],
                             "format": "date-time"
                           },
                           "symptoms": {
@@ -28590,12 +29635,26 @@
                             ],
                             "minLength": 1
                           },
-                          "seenAt": {
+                          "acknowledgedAt": {
                             "type": [
                               "string",
                               "null"
                             ],
                             "format": "date-time"
+                          },
+                          "handledAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "reportedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1
                           }
                         },
                         "required": [
@@ -28610,9 +29669,15 @@
                           "reasons",
                           "callNow",
                           "rulesetVersion",
-                          "seenAt"
+                          "acknowledgedAt",
+                          "handledAt",
+                          "reportedBy"
                         ]
                       }
+                    },
+                    "otherReportsTotal": {
+                      "type": "integer",
+                      "minimum": 0
                     },
                     "reporter": {
                       "type": [
@@ -28625,7 +29690,10 @@
                           "minLength": 1
                         },
                         "relation": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "minLength": 1
                         },
                         "phone": {
@@ -28634,12 +29702,16 @@
                             "null"
                           ],
                           "minLength": 1
+                        },
+                        "stillLinked": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "name",
                         "relation",
-                        "phone"
+                        "phone",
+                        "stillLinked"
                       ]
                     },
                     "emergencyContact": {
@@ -28667,12 +29739,48 @@
                         "phone"
                       ]
                     },
+                    "contactsUnreadable": {
+                      "type": "boolean"
+                    },
                     "doctorName": {
                       "type": [
                         "string",
                         "null"
                       ],
                       "minLength": 1
+                    },
+                    "reviews": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "by": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "outcome": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "daGoiGiaDinh",
+                              "huongDanDenVien",
+                              "khongLienLacDuoc",
+                              null
+                            ]
+                          }
+                        },
+                        "required": [
+                          "by",
+                          "at",
+                          "outcome"
+                        ]
+                      }
                     },
                     "escalations": {
                       "type": "array",
@@ -28717,39 +29825,6 @@
                           "at"
                         ]
                       }
-                    },
-                    "reviews": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "by": {
-                            "type": "string",
-                            "minLength": 1
-                          },
-                          "at": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "outcome": {
-                            "type": [
-                              "string",
-                              "null"
-                            ],
-                            "enum": [
-                              "daGoiGiaDinh",
-                              "huongDanDenVien",
-                              "khongLienLacDuoc",
-                              null
-                            ]
-                          }
-                        },
-                        "required": [
-                          "by",
-                          "at",
-                          "outcome"
-                        ]
-                      }
                     }
                   },
                   "required": [
@@ -28759,6 +29834,7 @@
                     "status",
                     "level",
                     "receivedAt",
+                    "reportedAt",
                     "escalateAt",
                     "overdue",
                     "exhausted",
@@ -28767,11 +29843,13 @@
                     "patient",
                     "report",
                     "otherReports",
+                    "otherReportsTotal",
                     "reporter",
                     "emergencyContact",
+                    "contactsUnreadable",
                     "doctorName",
-                    "escalations",
-                    "reviews"
+                    "reviews",
+                    "escalations"
                   ]
                 }
               }
@@ -29120,6 +30198,13 @@
                       "type": "string",
                       "format": "date-time"
                     },
+                    "reportedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
                     "escalateAt": {
                       "type": [
                         "string",
@@ -29169,6 +30254,7 @@
                     "status",
                     "level",
                     "receivedAt",
+                    "reportedAt",
                     "escalateAt",
                     "overdue",
                     "exhausted",

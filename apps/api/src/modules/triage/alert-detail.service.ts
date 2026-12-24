@@ -1,19 +1,21 @@
-import type { AlertDetail, AlertSummary } from '@liver-care/contracts'
+import type { AlertDetail, AlertSummary, SymptomReportDetail } from '@liver-care/contracts'
 import type { Me } from '@liver-care/core'
 import { Inject, Injectable } from '@nestjs/common'
-import { and, asc, count, eq, isNull } from 'drizzle-orm'
+import { and, asc, count, eq, isNull, ne } from 'drizzle-orm'
 import { notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
-import { linkRelation, scopeFilter } from '../access'
+import { linkRelations, scopeFilter } from '../access'
 import { alertDetail, alertSummary, alertsOfReports } from '../alerts'
-import { accountNames, caregiverContact } from '../identity'
+import { accountNames, caregiverContact, staffAccounts } from '../identity'
 import { patientCards, patientContacts } from '../patients'
-import { toReport, waiting } from './reports.service'
+import { type ReportRow, toReport, toReview, urgency, waiting } from './reports.service'
 import { symptomReports, symptomReviews } from './schema'
 
-/** The two alert routes that need report data; `alerts` never calls back into this module (M5-L7a, D-17). */
+const MAX_OTHERS = 20
+
+/** What staff open to act on a report or its alert; `alerts` never calls back into this module (M5-L7a, D-17). */
 @Injectable()
 export class AlertDetailService {
   constructor(
@@ -23,73 +25,93 @@ export class AlertDetailService {
   ) {}
 
   async summary(me: Me, now: Date): Promise<AlertSummary> {
-    const [{ unclassifiedReports }] = await this.db
-      .select({ unclassifiedReports: count() })
-      .from(symptomReports)
-      .where(and(waiting, isNull(symptomReports.severity), scopeFilter(me, now, symptomReports.patientId)))
-    return { ...(await alertSummary(this.db, me, now)), unclassifiedReports }
+    const scope = scopeFilter(me, now, symptomReports.patientId)
+    const waitingWith = async (severity: ReturnType<typeof eq>) => {
+      const [{ n }] = await this.db
+        .select({ n: count() })
+        .from(symptomReports)
+        .where(and(waiting, severity, scope))
+      return n
+    }
+    return {
+      ...(await alertSummary(this.db, me, now)),
+      unclassifiedReports: await waitingWith(isNull(symptomReports.severity)),
+      cautionReports: await waitingWith(eq(symptomReports.severity, 'caution')),
+    }
   }
 
-  /** Everything needed to act on one alert, phone numbers included, so every opening is audited (NFR-012). */
-  async detail(me: Me, now: Date, id: string): Promise<AlertDetail> {
-    const actor = actorOf(me)
+  /** `GET /alerts/:id`. */
+  async alert(me: Me, now: Date, id: string): Promise<AlertDetail> {
     const found = await alertDetail(this.db, me, now, id)
-    const [row] = found
-      ? await this.db.select().from(symptomReports).where(eq(symptomReports.id, found.alert.reportId))
-      : []
-    const card = row && (await patientCards(this.db, [row.patientId])).get(row.patientId)
-    if (!found || !row || !card) {
-      await this.audit.record(this.db, {
-        actor,
-        category: 'view',
-        action: 'alert.read',
-        outcome: 'denied',
-        targetId: id,
-      })
-      throw notFound()
-    }
-    const { patientId } = row
-    const waitingReports = await this.db
+    const detail = found && (await this.open(me, now, found.alert.reportId, 'alert.read', id))
+    if (!detail) return this.refuse(me, 'alert.read', id)
+    return { ...found.alert, ...detail, escalations: found.escalations }
+  }
+
+  /** `GET /symptom-reports/:id`: reports without an alert need the phone numbers too (HZ-70). */
+  async report(me: Me, now: Date, id: string): Promise<SymptomReportDetail> {
+    return (await this.open(me, now, id, 'symptom.read', id)) ?? this.refuse(me, 'symptom.read', id)
+  }
+
+  private async refuse(me: Me, action: string, targetId: string): Promise<never> {
+    await this.audit.record(this.db, { actor: actorOf(me), category: 'view', action, outcome: 'denied', targetId })
+    throw notFound()
+  }
+
+  /** Phone numbers included, so every opening is audited, polling too (NFR-012). Undefined when out of scope. */
+  private async open(
+    me: Me,
+    now: Date,
+    reportId: string,
+    action: string,
+    targetId: string,
+  ): Promise<SymptomReportDetail | undefined> {
+    const [row] = await this.db
       .select()
       .from(symptomReports)
-      .where(and(eq(symptomReports.patientId, patientId), waiting))
-      .orderBy(asc(symptomReports.receivedAt))
-    const others = waitingReports.filter((r) => r.id !== row.id)
+      .where(and(eq(symptomReports.id, reportId), scopeFilter(me, now, symptomReports.patientId)))
+    const card = row && (await patientCards(this.db, [row.patientId])).get(row.patientId)
+    if (!row || !card) return undefined
+    const { patientId } = row
+    const otherWaiting = and(eq(symptomReports.patientId, patientId), waiting, ne(symptomReports.id, row.id))
+    const [{ total }] = await this.db.select({ total: count() }).from(symptomReports).where(otherWaiting)
+    const others: ReportRow[] = await this.db
+      .select()
+      .from(symptomReports)
+      .where(otherWaiting)
+      .orderBy(urgency, asc(symptomReports.receivedAt))
+      .limit(MAX_OTHERS)
     const alerts = await alertsOfReports(this.db, [row.id, ...others.map((r) => r.id)])
+    const relations = await linkRelations(this.db, [...new Set([row, ...others].map((r) => r.submittedBy))])
     const reviews = await this.db
       .select()
       .from(symptomReviews)
       .where(eq(symptomReviews.reportId, row.id))
       .orderBy(asc(symptomReviews.at))
-    const reporter = await caregiverContact(this.db, this.crypto, row.submittedBy)
-    const { doctorId, emergencyContact } = await patientContacts(this.db, this.crypto, patientId)
-    const names = await accountNames(this.db, [...reviews.map((r) => r.by), ...(doctorId ? [doctorId] : [])])
+    const sender = await caregiverContact(this.db, this.crypto, row.submittedBy)
+    const link = relations.get(`${row.submittedBy}:${patientId}`)
+    const contacts = await patientContacts(this.db, this.crypto, patientId)
+    const [doctor] = await staffAccounts(this.db, { ids: contacts.doctorId ? [contacts.doctorId] : [] }, now)
+    const names = await accountNames(this.db, [...new Set(reviews.map((r) => r.by))])
     await this.audit.record(this.db, {
-      actor,
+      actor: actorOf(me),
       category: 'view',
-      action: 'alert.read',
+      action,
       outcome: 'ok',
       patientId,
-      targetId: id,
+      targetId,
       detail: { fields: ['report', 'reporter.phone', 'emergencyContact'] },
     })
     return {
-      ...found.alert,
       patient: { id: patientId, code: card.code, fullName: card.name, dateOfBirth: card.dob },
-      report: toReport(row, alerts.get(row.id)),
-      otherReports: others.map((r) => toReport(r, alerts.get(r.id))),
-      reporter: reporter && {
-        ...reporter,
-        relation: (await linkRelation(this.db, row.submittedBy, patientId)) ?? 'Người nhà',
-      },
-      emergencyContact,
-      doctorName: (doctorId && names.get(doctorId)) || null,
-      escalations: found.escalations,
-      reviews: reviews.map((r) => ({
-        by: names.get(r.by) ?? '—',
-        at: r.at.toISOString(),
-        outcome: r.outcome as AlertDetail['reviews'][number]['outcome'],
-      })),
+      report: toReport(row, alerts.get(row.id), relations),
+      otherReports: others.map((r) => toReport(r, alerts.get(r.id), relations)),
+      otherReportsTotal: total,
+      reporter: sender && { ...sender, relation: link?.relation ?? null, stillLinked: link?.active ?? false },
+      emergencyContact: contacts.emergencyContact,
+      contactsUnreadable: contacts.unreadable || sender?.phone === null,
+      doctorName: doctor?.status === 'active' ? doctor.name : null,
+      reviews: reviews.map((r) => toReview(r, names)),
     }
   }
 }

@@ -1,6 +1,6 @@
 import type { AlertEscalation, AlertResult, AlertSummary } from '@liver-care/contracts'
 import { can, type Me } from '@liver-care/core'
-import { and, asc, desc, eq, inArray, type SQL, sql } from 'drizzle-orm'
+import { type AnyColumn, and, asc, desc, eq, inArray, type SQL, sql } from 'drizzle-orm'
 import type { Db } from '../../platform/db'
 import { loadMe, scopeFilter } from '../access'
 import { staffAccounts } from '../identity'
@@ -46,6 +46,7 @@ export async function toAlerts(db: Reader, now: Date, rows: AlertRow[]): Promise
       status: r.status as AlertResult['status'],
       level: r.level,
       receivedAt: r.receivedAt.toISOString(),
+      reportedAt: r.reportedAt?.toISOString() ?? null,
       escalateAt: r.escalateAt?.toISOString() ?? null,
       overdue:
         r.status === 'open' &&
@@ -75,8 +76,16 @@ export async function alertsOfReports(db: Reader, reportIds: string[]): Promise<
   return new Map(rows.map((r) => [r.reportId, { ...r, status: r.status as AlertResult['status'] }]))
 }
 
+/** SQL condition: the report in `reportId` has an alert nobody took yet. For the order of the `triage` queue. */
+export const hasOpenAlert = (reportId: AnyColumn): SQL =>
+  sql`exists (select 1 from ${dangerAlerts} where ${dangerAlerts.reportId} = ${reportId} and ${dangerAlerts.status} = 'open')`
+
 /** Counts in the caller's scope (FR-205); the `triage` module adds the unclassified reports (`GET /alerts/summary`). */
-export async function alertSummary(db: Reader, me: Me, now: Date): Promise<Omit<AlertSummary, 'unclassifiedReports'>> {
+export async function alertSummary(
+  db: Reader,
+  me: Me,
+  now: Date,
+): Promise<Omit<AlertSummary, 'unclassifiedReports' | 'cautionReports'>> {
   const policy = await currentPolicy(db)
   const { status, escalateAt, exhaustedAt } = dangerAlerts
   const countOf = (where: SQL) => sql<number>`count(*) filter (where ${where})`.mapWith(Number)

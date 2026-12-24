@@ -1,5 +1,5 @@
 import type { Consent, ConsentKind, LinkBasis, PatientLink } from '@liver-care/core'
-import { and, asc, desc, eq } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import type { Db } from '../../platform/db'
 import { consents, patientLinks } from './schema'
 
@@ -24,19 +24,28 @@ export async function linksOf(db: Pick<Db, 'select'>, userId: string): Promise<P
   }))
 }
 
-/** How this account is related to the patient, whatever became of the link since; undefined when never linked. */
-export async function linkRelation(
+/**
+ * How caregiver accounts are related to patients, one entry per `userId:patientId` ever linked; the live link wins over
+ * an ended one, then the newest. `active` false = that person may no longer read the record.
+ */
+export async function linkRelations(
   db: Pick<Db, 'select'>,
-  userId: string,
-  patientId: string,
-): Promise<string | undefined> {
-  const [row] = await db
-    .select({ relation: patientLinks.relation })
+  userIds: string[],
+): Promise<Map<string, { relation: string; active: boolean }>> {
+  if (!userIds.length) return new Map()
+  const { userId, patientId, relation, status, createdAt } = patientLinks
+  const rows = await db
+    .select({ userId, patientId, relation, status })
     .from(patientLinks)
-    .where(and(eq(patientLinks.userId, userId), eq(patientLinks.patientId, patientId)))
-    .orderBy(desc(patientLinks.createdAt))
-    .limit(1)
-  return row?.relation
+    .where(inArray(userId, userIds))
+    .orderBy(asc(createdAt))
+  const found = new Map<string, { relation: string; active: boolean }>()
+  for (const r of rows) {
+    const key = `${r.userId}:${r.patientId}`
+    if (!found.get(key)?.active || r.status === 'active')
+      found.set(key, { relation: r.relation, active: r.status === 'active' })
+  }
+  return found
 }
 
 /**

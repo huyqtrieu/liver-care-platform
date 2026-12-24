@@ -1,9 +1,13 @@
 import type { AccountStatus, Role } from '@liver-care/core'
+import { Logger } from '@nestjs/common'
 import { and, eq, inArray } from 'drizzle-orm'
 import type { FieldCrypto } from '../../platform/crypto'
 import type { Db } from '../../platform/db'
+import { describeError } from '../../platform/logging'
 import { isLocked } from './lockout'
 import { patientUsers, staffUsers } from './schema'
+
+const log = new Logger('identity')
 
 /** Display names of staff and caregiver accounts by id, for lists of other modules (audit log, M2-L12). */
 export async function accountNames(db: Pick<Db, 'select'>, ids: string[]): Promise<Map<string, string>> {
@@ -17,7 +21,7 @@ export async function accountNames(db: Pick<Db, 'select'>, ids: string[]): Promi
 
 /**
  * Name and phone of a caregiver account, for staff acting on that person's danger report (M5 D-17). The caller audits the
- * read. A number that cannot be decrypted is null: the alert must still open (HZ-56).
+ * read. A number that cannot be decrypted is null and logged: the alert must still open (HZ-56).
  */
 export async function caregiverContact(
   db: Pick<Db, 'select'>,
@@ -31,7 +35,8 @@ export async function caregiverContact(
   if (!row) return null
   try {
     return { name: row.name, phone: crypto.decrypt(row.phoneEnc, `patient_users.phone_enc:${userId}`) }
-  } catch {
+  } catch (err) {
+    log.error(`patient_users.phone_enc unreadable: ${describeError(err)}`)
     return { name: row.name, phone: null }
   }
 }

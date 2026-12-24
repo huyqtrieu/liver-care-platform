@@ -37,10 +37,10 @@ docs/
 | [M5-BRD](./01-requirements/milestones/M5-BRD.md) | BRD milestone M5 — cảnh báo Nguy hiểm, ack/leo thang, thông báo (FR-1201…FR-1208, FR-1702) và lát cắt triage server (FR-201…FR-206, FR-209 một phần): tiêu chí thoát, gate G1…G11, OQ-097…OQ-105, HZ-67…HZ-71, 27 task (L1…L20) | 1.2 | Chủ dự án duyệt 2026-12-24 |
 | [Sơ đồ kiến trúc](./02-architecture/diagrams/diagrams-summary.md) | 4 sơ đồ (ngữ cảnh, container, triển khai cloud, on-prem) + bảng đối chiếu | — | Đã finalize 2026-12-22 |
 | [TEST-STRATEGY](./04-quality/TEST-STRATEGY.md) | Chiến lược kiểm thử: cấp kiểm thử, cổng CI, dữ liệu tổng hợp, UAT + ký duyệt lâm sàng | 1.6 | Bản nháp |
-| [HAZARD-LOG](./04-quality/HAZARD-LOG.md) | Nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129) | 1.63 | Khung ban đầu, chờ khoa |
+| [HAZARD-LOG](./04-quality/HAZARD-LOG.md) | Nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129) | 1.64 | Khung ban đầu, chờ khoa |
 | [PHIEU-KY-HZ-18](./04-quality/PHIEU-KY-HZ-18.md) | Phiếu ký một trang: quy tắc đối chiếu mã hồ sơ (AF-02) | 1.0 | Đề xuất, chờ khoa ký |
 | [PROTOTYPE-GAPS](./04-quality/PROTOTYPE-GAPS.md) | Sai lệch prototype ↔ đặc tả V1 (`GAP-xx`) | 1.36 | Đang cập nhật |
-| [OPEN-QUESTIONS](./decisions/OPEN-QUESTIONS.md) | Sổ câu hỏi mở duy nhất (`OQ-xxx`) | 1.25 | Đang cập nhật |
+| [OPEN-QUESTIONS](./decisions/OPEN-QUESTIONS.md) | Sổ câu hỏi mở duy nhất (`OQ-xxx`) | 1.26 | Đang cập nhật |
 
 ## Thứ tự đọc theo vai trò
 

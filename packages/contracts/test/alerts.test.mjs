@@ -29,7 +29,9 @@ const report = {
   reasons: ['Khó thở'],
   callNow: false,
   rulesetVersion: 'tam-1',
-  seenAt: null,
+  acknowledgedAt: null,
+  handledAt: null,
+  reportedBy: 'Mẹ',
 }
 const alert = {
   id: ALERT,
@@ -38,6 +40,7 @@ const alert = {
   status: 'open',
   level: 1,
   receivedAt: AT,
+  reportedAt: null,
   escalateAt: null,
   overdue: false,
   exhausted: false,
@@ -83,6 +86,8 @@ test('alert list row and detail parse; the detail may lack every contact', () =>
     patient: { id: PATIENT, code: 'GN-0001', fullName: 'Bé Mẫu', dateOfBirth: '2024-03-01' },
     report,
     otherReports: [],
+    otherReportsTotal: 0,
+    contactsUnreadable: false,
     reporter: null,
     emergencyContact: null,
     doctorName: null,
@@ -90,7 +95,9 @@ test('alert list row and detail parse; the detail may lack every contact', () =>
     reviews: [{ by: 'ĐD Mẫu', at: AT, outcome: 'khongLienLacDuoc' }],
   }
   assert.ok(ok(alertDetailSchema, detail))
-  assert.ok(ok(alertDetailSchema, { ...detail, reporter: { name: 'Mẹ Mẫu', relation: 'Mẹ', phone: null } }))
+  assert.ok(
+    ok(alertDetailSchema, { ...detail, reporter: { name: 'Mẹ Mẫu', relation: null, phone: null, stillLinked: false } }),
+  )
 })
 
 test('alert list query is strict', () => {

@@ -52,8 +52,8 @@ export const symptomReports = pgTable(
     submittedBy: uuid()
       .notNull()
       .references(() => patientUsers.id),
-    // Device time; `receivedAt` is the DB's and the one waiting times count from (D-07).
-    at: at().notNull(),
+    // Device time, null when the device sent none; `receivedAt` is the DB's and waiting times count from it (D-07).
+    at: at(),
     receivedAt: at().notNull(),
     symptoms: text().array().notNull(),
     noSymptoms: boolean().notNull().default(false),
@@ -78,7 +78,8 @@ export const symptomReports = pgTable(
     // D-06: a resend is the same person, patient, key AND content. Anything else is a new report (HZ-71).
     uniqueIndex('symptom_reports_resend_unique').on(t.submittedBy, t.patientId, t.idempotencyKey, t.bodyHash),
     index('symptom_reports_patient_received_idx').on(t.patientId, t.receivedAt),
-    index('symptom_reports_status_received_idx').on(t.status, t.receivedAt),
+    // What the polled queue and summary read; check-ins and handled reports pile up outside it.
+    index('symptom_reports_waiting_idx').on(t.receivedAt).where(sql`${t.status} = 'new' and not ${t.noSymptoms}`),
     check('symptom_reports_severity_check', sql`${t.severity} in ('danger', 'caution', 'stable')`),
     check('symptom_reports_ruleset_check', sql`(${t.severity} is null) = (${t.rulesetVersion} is null)`),
     check('symptom_reports_status_check', sql`${t.status} in ('new', 'reviewed')`),

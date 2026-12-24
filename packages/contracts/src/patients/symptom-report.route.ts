@@ -6,6 +6,7 @@ import { registry } from '../registry'
 import {
   createSymptomReportBodySchema,
   symptomQueueSchema,
+  symptomReportDetailSchema,
   symptomReportListSchema,
   symptomReportParamsSchema,
   symptomReportQuerySchema,
@@ -82,6 +83,23 @@ registry.registerPath({
 })
 
 registry.registerPath({
+  method: 'get',
+  path: '/symptom-reports/{id}',
+  summary: 'Chi tiết một báo cáo',
+  description:
+    'FR-205 (M5 D-17): đủ để xử lý báo cáo ở mọi mức, gồm người gửi và liên hệ khẩn cấp. Mỗi lần mở ghi audit.',
+  tags: ['Symptoms'],
+  security: bearerAuth,
+  request: { params: symptomReportParamsSchema, headers: activityHeaderSchema },
+  responses: {
+    200: { description: 'Báo cáo.', content: json(symptomReportDetailSchema) },
+    401: unauth,
+    403: err('Không có `symptom:review` (SCOPE_DENIED).'),
+    404: err('Không có báo cáo hoặc ngoài phạm vi (NOT_FOUND).'),
+  },
+})
+
+registry.registerPath({
   method: 'post',
   path: '/symptom-reports/{id}/review',
   summary: 'Đánh dấu đã xử lý báo cáo',
@@ -97,10 +115,10 @@ registry.registerPath({
   },
   responses: {
     200: { description: 'Báo cáo sau khi xử lý.', content: json(symptomReportSchema) },
-    400: err('Thiếu `outcome` cho báo cáo có cảnh báo, hoặc body sai (VALIDATION_FAILED).'),
+    400: err('Thiếu `outcome` cho báo cáo có cảnh báo hoặc chưa phân loại, hoặc body sai (VALIDATION_FAILED).'),
     401: unauth,
     403: err('Không có `symptom:review` (SCOPE_DENIED).'),
     404: err('Không có báo cáo hoặc ngoài phạm vi (NOT_FOUND).'),
-    409: err('Cảnh báo chưa được ack (INVALID_TRANSITION).'),
+    409: err('Cảnh báo chưa được ack, hoặc người khác đã xử lý với kết quả khác (INVALID_TRANSITION).'),
   },
 })
