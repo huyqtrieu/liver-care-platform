@@ -1,8 +1,8 @@
 import type { NotificationDetail, NotificationKindValue } from '@liver-care/contracts'
 import { fmt, inboxText } from '@liver-care/core'
 import { Body, Btn, Caption, EmptyState, Notice, SkeletonList, Surface, useQuery } from '@liver-care/ui'
-import { type Href, router } from 'expo-router'
-import { useState } from 'react'
+import { type Href, router, useLocalSearchParams } from 'expo-router'
+import { useEffect, useRef, useState } from 'react'
 import { YStack } from 'tamagui'
 import { ApiError } from './api/client'
 import { myNotifications, openNotification } from './api/notifications'
@@ -28,6 +28,15 @@ export function RealInbox() {
   const [opened, setOpened] = useState<NotificationDetail>()
   const [error, setError] = useState<string>()
   const rows = q.data?.data ?? []
+
+  // From a tap on a push (M5-L18): that one opens by itself, once.
+  const { open: wanted } = useLocalSearchParams<{ open?: string }>()
+  const shown = useRef<string>(undefined)
+  useEffect(() => {
+    if (!wanted || wanted === shown.current) return
+    shown.current = wanted
+    void open(wanted)
+  })
 
   const open = async (id: string) => {
     setError(undefined)

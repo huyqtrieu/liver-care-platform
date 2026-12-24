@@ -16,7 +16,9 @@ import { TamaguiProvider } from 'tamagui'
 import { REAL_API } from '@/lib/api/mode'
 import { forgetOldInstall, tokenStore } from '@/lib/api/tokens'
 import { OfflineStart } from '@/lib/OfflineStart'
+import { PushTaps } from '@/lib/PushTaps'
 import { clearPicked } from '@/lib/pickPhotos'
+import { PUSH } from '@/lib/push'
 import { restoreReal } from '@/lib/realSession'
 import { noteTouch, StaffLock, useStaffLocked } from '@/lib/StaffLock'
 import { usePrivacyScreen } from '@/lib/usePrivacyScreen'
@@ -107,6 +109,7 @@ export default function RootLayout() {
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.paper } }} />
           </View>
           {me?.kind === 'staff' && <StaffLock />}
+          {PUSH && <PushTaps />}
         </View>
       )}
     </TamaguiProvider>

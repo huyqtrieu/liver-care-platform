@@ -177,7 +177,7 @@ export function StaffLock() {
           <Page bottomSpace={16}>
             <UnlockForm
               name={me.name}
-              text="Ứng dụng đã khóa. Khi đang khóa, máy này KHÔNG báo cảnh báo mới và dữ liệu không cập nhật. Nhập lại mật khẩu và mã xác thực để tiếp tục, màn hình đang dở được giữ nguyên."
+              text="Ứng dụng đã khóa. {PUSH ? 'Khi đang khóa, dữ liệu không cập nhật và cảnh báo mới chỉ tới bằng thông báo của máy, nếu đã bật.' : 'Khi đang khóa, máy này KHÔNG báo cảnh báo mới và dữ liệu không cập nhật.'} Nhập lại mật khẩu và mã xác thực để tiếp tục, màn hình đang dở được giữ nguyên."
               error={error}
               busy={busy}
               onUnlock={unlock}

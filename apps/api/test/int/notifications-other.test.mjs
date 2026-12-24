@@ -203,6 +203,20 @@ test('the list: mine only, unread count, pages; opening tells whose record and m
   assert.deepEqual((await call('GET', '/me/notifications', w.nurse)).body, { data: [], nextCursor: null, unread: 0 })
 })
 
+test('staff open what a push was about, inside their scope only (M5-L18)', async () => {
+  const e = visit({ kind: 'patientUser', id: w.mom.id })
+  await deliver(e)
+  const id = await one('SELECT id FROM notifications WHERE source = $1 AND staff_id = $2', [
+    `event:${e.id}`,
+    w.nurse.id,
+  ])
+  assert.equal((await call('POST', `/me/notifications/${id}/open`, w.doctor)).status, 404, 'a colleague has their own')
+  const opened = notificationDetailSchema.parse((await call('POST', `/me/notifications/${id}/open`, w.nurse)).body)
+  assert.deepEqual([opened.kind, opened.targetId], ['appointmentChanged', e.aggregateId])
+  await q('DELETE FROM team_members WHERE staff_id = $1', [w.nurse.id])
+  assert.equal((await call('POST', `/me/notifications/${id}/open`, w.nurse)).status, 404)
+})
+
 test('the link ends → the detail does not open any more, and that is audited', async () => {
   const e = await reviewed(w.mom)
   await deliver(e)

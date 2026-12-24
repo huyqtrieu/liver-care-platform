@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { AppState } from 'react-native'
 import { DemoDataBanner } from '@/lib/DemoDataBanner'
 import { FloatingTabBar, type TabSpec } from '@/lib/FloatingTabBar'
+import { usePush } from '@/lib/push'
 import { syncReminders } from '@/lib/reminders'
 import { nextRoute, useCan } from '@/lib/session'
 
@@ -24,6 +25,7 @@ export default function PatientTabs() {
   const path = usePathname()
   const canReport = useCan('symptom:report')
 
+  usePush(me?.id)
   // D-31: every time the app opens or returns, whatever screen it shows.
   useEffect(() => {
     if (me?.kind !== 'patient') return

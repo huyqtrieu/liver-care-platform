@@ -1,47 +1,14 @@
 import { planReminders, reminderText } from '@liver-care/core'
 import * as Notifications from 'expo-notifications'
 import { useCallback, useState } from 'react'
-import { Platform } from 'react-native'
 import { patientAppointments } from './api/appointments'
 import { ApiError } from './api/client'
-import { REAL_API } from './api/mode'
 import { myRecords } from './api/records'
+import { askPermission, CHANNEL, channels, HERE, type Permission, permission } from './notify'
+import { registerPush } from './push'
 import { useOnReturn } from './useOnReturn'
 
 /** Appointment reminders set on the phone, so they fire without a network (M5-L13, FR-1203). Expo web has none. */
-const HERE = REAL_API && Platform.OS !== 'web'
-const CHANNEL = 'appointments'
-
-if (HERE)
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
-  })
-
-/** `blocked`: the system asks only once; after a no, only the phone's settings can change it. */
-export type Permission = 'unsupported' | 'granted' | 'ask' | 'blocked'
-const read = (p: Notifications.NotificationPermissionsStatus): Permission =>
-  p.granted || p.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL
-    ? 'granted'
-    : p.canAskAgain
-      ? 'ask'
-      : 'blocked'
-const permission = async (): Promise<Permission> =>
-  HERE ? read(await Notifications.getPermissionsAsync()) : 'unsupported'
-
-// Android 13+ shows its question only once a channel exists.
-const channel = () =>
-  Platform.OS === 'android'
-    ? Notifications.setNotificationChannelAsync(CHANNEL, {
-        name: reminderText.title,
-        importance: Notifications.AndroidImportance.HIGH,
-      })
-    : undefined
-
 // Every clear or newer sync outdates the ones before it: a slow answer must not set reminders after a sign-out.
 let current = 0
 
@@ -66,14 +33,14 @@ export async function syncReminders(): Promise<void> {
     const records = (await myRecords('background')).data
     const appointments = (await Promise.all(records.map((r) => visitsOf(r.patientId)))).flat()
     const { add, cancel } = planReminders({ appointments, scheduled: await waiting(), now: Date.now() })
-    await channel()
+    await channels()
     for (const id of cancel) if (mine === current) await Notifications.cancelScheduledNotificationAsync(id)
     for (const { id, at } of add) {
       if (mine !== current) return
       await Notifications.scheduleNotificationAsync({
         identifier: id,
         content: { ...reminderText },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL.appointments },
       })
       // Signed out while the phone was setting this one.
       if (mine !== current) await Notifications.cancelScheduledNotificationAsync(id)
@@ -104,9 +71,9 @@ export function useReminders() {
   }, [])
   useOnReturn(refresh)
   const ask = async () => {
-    await channel()
-    setState(read(await Notifications.requestPermissionsAsync()))
+    setState(await askPermission())
     void syncReminders()
+    void registerPush()
   }
   return { state, ask }
 }

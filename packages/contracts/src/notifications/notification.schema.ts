@@ -19,9 +19,13 @@ export const notificationListSchema = cursorPageSchema(notificationSchema).exten
 export type NotificationList = z.infer<typeof notificationListSchema>
 export const notificationListQuerySchema = cursorQuerySchema
 
-/** `POST /me/notifications/{id}/open`: which record and thing it is about, only while the link is active. Marks it read. */
+/**
+ * `POST /me/notifications/{id}/open`: which record and thing it is about, only while the caller may read that record.
+ * Marks it read. Staff reach it by tapping a push (M5-L18), so their danger alerts open here too.
+ */
 export const notificationParamsSchema = z.object({ id: idSchema }).strict()
 export const notificationDetailSchema = notificationSchema.extend({
+  kind: z.enum([...notificationKindSchema.options, 'dangerAlert']),
   patientId: patientIdSchema,
   patientName: z.string().min(1),
   targetId: idSchema,

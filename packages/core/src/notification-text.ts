@@ -22,3 +22,15 @@ export const inboxText: Record<Exclude<NotificationKind, 'dangerAlert'>, string>
   resultsReady: 'Có kết quả mới đã được khoa duyệt',
   documentRejected: 'Một tệp bạn tải lên không nhận được, cần tải lại bản khác',
 }
+
+/** Where a tap on a push leads, once the API said what it is about (M5-L18). The push itself carries only a random id. */
+export function pushRoute(
+  staff: boolean,
+  notice: { id: string; kind: NotificationKind; targetId: string },
+): { pathname: string; params?: Record<string, string> } {
+  // The family's list opens the notice itself: name of the record first, then the screen.
+  if (!staff) return { pathname: '/patient/notifications', params: { open: notice.id } }
+  if (notice.kind === 'dangerAlert')
+    return { pathname: '/staff/alerts/[id]', params: { id: notice.targetId, alert: notice.targetId } }
+  return { pathname: notice.kind === 'appointmentChanged' ? '/staff/appointments' : '/staff' }
+}

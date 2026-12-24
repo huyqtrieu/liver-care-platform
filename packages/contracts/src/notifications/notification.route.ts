@@ -35,7 +35,7 @@ registry.registerPath({
   summary: 'Mở một thông báo',
   description:
     'M5-L16b: trả hồ sơ và đối tượng của thông báo, đánh dấu đã đọc, ghi audit. Thông báo của người khác, không tồn tại ' +
-    'hoặc liên kết không còn `active` đều trả 404 (FR-1208, HZ-51).',
+    'hoặc hồ sơ không còn trong phạm vi đều trả 404 (FR-1208, HZ-51). Nhân viên gọi khi bấm push (M5-L18).',
   tags: ['Notifications'],
   security: bearerAuth,
   request: { headers: activityHeaderSchema, params: notificationParamsSchema },

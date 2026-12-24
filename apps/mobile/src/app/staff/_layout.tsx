@@ -7,6 +7,7 @@ import { useAlertWatch, useWatchAlerts } from '@/lib/alerts/watch'
 import { REAL_API } from '@/lib/api/mode'
 import { DemoDataBanner } from '@/lib/DemoDataBanner'
 import { FloatingTabBar, type TabSpec } from '@/lib/FloatingTabBar'
+import { usePush } from '@/lib/push'
 import { webOnly } from '@/lib/session'
 
 export default function StaffTabs() {
@@ -21,6 +22,7 @@ export default function StaffTabs() {
   // M5-L9a: open danger alerts on the tab, from any screen of the app.
   useWatchAlerts(allowed('alert:ack') ? me?.id : undefined)
   const danger = useAlertWatch().summary?.open
+  usePush(me?.id)
 
   // Screens on the API carry no "sample data" line, so no sample count may show there either.
   const real = path === '/staff' || path.startsWith('/staff/alerts')

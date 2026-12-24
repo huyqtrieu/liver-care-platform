@@ -7,7 +7,7 @@ import {
   notificationParamsSchema,
 } from '@liver-care/contracts'
 import { Controller, Get, HttpCode, Inject, Param, Post, Query, Req } from '@nestjs/common'
-import { and, count, desc, eq, isNull, sql } from 'drizzle-orm'
+import { and, count, desc, eq, isNull, or, sql } from 'drizzle-orm'
 import { createZodDto, ZodSerializerDto } from 'nestjs-zod'
 import { assertCursor, notFound } from '../../common/errors'
 import { RequirePerm } from '../../common/require-perm.decorator'
@@ -29,7 +29,7 @@ const toItem = (n: typeof notifications.$inferSelect) => ({
   readAt: n.readAt?.toISOString() ?? null,
 })
 
-/** The notification list of a caregiver (M5-L16b, FR-1208, D-26). Staff have none: only `user_id` rows are read. */
+/** The notification list of a caregiver (M5-L16b, FR-1208, D-26). Staff have no list: theirs is `GET /alerts`. */
 @Controller('me/notifications')
 export class InboxController {
   constructor(
@@ -77,7 +77,7 @@ export class InboxController {
       .where(
         and(
           eq(notifications.id, id),
-          eq(notifications.userId, user.id),
+          or(eq(notifications.userId, user.id), eq(notifications.staffId, user.id)),
           scopeFilter(user, now, notifications.patientId),
         ),
       )
@@ -92,6 +92,13 @@ export class InboxController {
       await tx.update(notifications).set({ readAt }).where(eq(notifications.id, id))
       await this.audit.record(tx, { ...audit, outcome: 'ok', patientId: row.patientId })
     })
-    return { ...toItem({ ...row, readAt }), patientId: row.patientId, patientName: card.name, targetId: row.targetId }
+    const kind = row.kind as NotificationDetail['kind']
+    return {
+      ...toItem({ ...row, readAt }),
+      kind,
+      patientId: row.patientId,
+      patientName: card.name,
+      targetId: row.targetId,
+    }
   }
 }

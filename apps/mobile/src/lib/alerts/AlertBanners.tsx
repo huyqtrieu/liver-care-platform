@@ -1,6 +1,7 @@
 import { alertBanners, fmt } from '@liver-care/core'
 import { Caption, Notice } from '@liver-care/ui'
 import { YStack } from 'tamagui'
+import { PUSH } from '@/lib/push'
 import { refreshWatch, useAlertWatch } from './watch'
 
 export function AlertBanners({ onRetry }: { onRetry?: () => void }) {
@@ -25,7 +26,9 @@ export function AlertBanners({ onRetry }: { onRetry?: () => void }) {
         alertBanners(summary).map((b) => (
           <Notice key={b.text} tone={b.tone === 'danger' ? 'danger' : 'caution'} text={b.text} />
         ))}
-      {at && !stale && <Caption>{`Cập nhật lúc ${at}. Máy này chỉ báo khi ứng dụng đang mở và chưa khóa.`}</Caption>}
+      {at && !stale && (
+        <Caption>{`Cập nhật lúc ${at}. ${PUSH ? 'Khi ứng dụng đóng hoặc khóa, cảnh báo chỉ tới bằng thông báo của máy.' : 'Máy này chỉ báo khi ứng dụng đang mở và chưa khóa.'}`}</Caption>
+      )}
     </YStack>
   )
 }
