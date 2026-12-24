@@ -42,8 +42,8 @@ export default function RolesPage() {
             backgroundColor="$surfaceMuted"
             borderBottomWidth={1}
             borderColor="$line"
-            borderTopLeftRadius={17}
-            borderTopRightRadius={17}
+            borderTopLeftRadius={12}
+            borderTopRightRadius={12}
           >
             <Caption role="columnheader" flex={1} minWidth={200} fontWeight="600">
               Quyền
@@ -123,9 +123,6 @@ export default function RolesPage() {
           <Caption>
             Người nhà chỉ xem: chỉ xem hồ sơ và gọi video. Người nhà được ủy quyền: không mời người khác, không đổi đồng
             ý.
-          </Caption>
-          <Caption>
-            Điều dưỡng, bác sĩ và trưởng khoa đều duyệt được tài liệu AI đọc; nhật ký ghi người duyệt và vai trò.
           </Caption>
         </YStack>
       </YStack>

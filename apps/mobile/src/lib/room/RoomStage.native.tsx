@@ -153,7 +153,7 @@ function Stage({
       )}
       <YStack
         height={360}
-        borderRadius={24}
+        borderRadius={16}
         overflow="hidden"
         backgroundColor="rgba(255,255,255,0.06)"
         alignItems="center"

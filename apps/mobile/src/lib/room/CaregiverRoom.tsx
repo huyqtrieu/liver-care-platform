@@ -76,7 +76,7 @@ export function CaregiverRoom({ aid }: { aid: string }) {
     return shell(
       <YStack paddingHorizontal={20} gap={12}>
         <Skeleton width="60%" height={22} opacity={0.3} />
-        <Skeleton height={320} borderRadius={24} opacity={0.2} />
+        <Skeleton height={320} borderRadius={16} opacity={0.2} />
       </YStack>,
     )
   if (!appt)

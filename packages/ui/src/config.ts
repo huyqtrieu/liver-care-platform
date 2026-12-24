@@ -3,43 +3,45 @@ import { animationsCSS } from '@tamagui/config/v5-css'
 import { createFont, createTamagui, isWeb } from 'tamagui'
 
 /**
- * Palette after the client's reference: bright medical blue on a pale grey-blue ground,
- * white cards, colourful round icon chips. Blue is #2563EB (not a lighter sky blue) so white
- * button text keeps AA contrast. Caution is amber-brown, never yellow: yellow means jaundice here.
+ * Palette after the client's reference: medical blue on a pale grey-blue ground, white cards.
+ * Blue is a muted #3A6CAE, the same for staff and families; white button text on it is 5.34:1. Caution is amber-brown, never yellow: yellow means jaundice here.
  * Red is reserved for danger and out-of-range values.
  */
 export const palette = {
-  brand: '#2563EB',
-  brandHover: '#1D4ED8',
-  brandPress: '#1E40AF',
-  brandSoft: '#EAF1FE',
-  brandTint: '#D5E4FD',
+  brand: '#3A6CAE',
+  brandHover: '#315D98',
+  brandPress: '#294F82',
+  brandSoft: '#EBF2FA',
+  brandTint: '#D7E5F4',
   ink: '#1B2437',
   inkMuted: '#5F6B80',
-  // Text/icon safe on both $surface and $paper (5.41:1 / 4.81:1).
-  inkSubtle: '#5D6E64',
-  paper: '#EEF2F7',
+  // Text/icon safe on both $surface and $paper (5.74:1 / 5.26:1).
+  inkSubtle: '#5B6779',
+  paper: '#F3F5F9',
   surface: '#FFFFFF',
   surfaceMuted: '#F4F7FB',
   line: '#EBEFF5',
   lineStrong: '#D9E0EA',
+  // Edge of inputs and checkboxes: at least 3:1 on $surface and $paper (WCAG 1.4.11).
+  control: '#7F8B9E',
   skeleton: '#E6EBF2',
-  online: '#22C55E',
   // Darker than the old #DC2626 so text on $dangerSoft also clears AA (5.84:1).
   danger: '#B42318',
   dangerSoft: '#FDEEEE',
   caution: '#B45309',
   cautionSoft: '#FEF4E6',
-  stable: '#16A34A',
+  // 4.54:1 on $stableSoft; the older #16A34A was 2.98:1.
+  stable: '#15803D',
   stableSoft: '#E9F7EE',
-  info: '#2563EB',
-  infoSoft: '#EAF1FE',
+  info: '#3A6CAE',
+  infoSoft: '#EBF2FA',
   // Decorative chip colours for categories (never for status).
   orange: '#F59E0B',
   orangeSoft: '#FFF5E6',
   pink: '#EC4899',
   pinkSoft: '#FDEDF6',
-  sky: '#0EA5E9',
+  // Also the text colour of video visit times, so it clears AA on $skySoft.
+  sky: '#0369A1',
   skySoft: '#E6F6FD',
   mint: '#14B8A6',
   mintSoft: '#E5F8F5',
@@ -47,9 +49,9 @@ export const palette = {
 
 /** Soft, wide elevation like the reference; borders stay near-invisible. */
 export const elevation = {
-  card: '0 10px 30px rgba(40, 62, 110, 0.06), 0 1px 2px rgba(40, 62, 110, 0.04)',
-  raised: '0 16px 40px rgba(40, 62, 110, 0.10), 0 2px 4px rgba(40, 62, 110, 0.04)',
-  chip: '0 4px 12px rgba(40, 62, 110, 0.08)',
+  card: '0 4px 16px rgba(27, 36, 55, 0.04), 0 1px 2px rgba(27, 36, 55, 0.04)',
+  raised: '0 12px 32px rgba(27, 36, 55, 0.10), 0 2px 4px rgba(27, 36, 55, 0.04)',
+  chip: '0 1px 3px rgba(27, 36, 55, 0.10)',
   // Small neutral lift for the one floating action (FAB, send). No coloured glow.
   lift: '0 4px 12px rgba(40, 62, 110, 0.14)',
 } as const
@@ -94,45 +96,6 @@ const light = {
   outlineColor: palette.brand,
 }
 
-/** Patient-only Care theme. Status colours stay untouched. */
-export const carePalette = {
-  brand: '#1F5B47',
-  brandHover: '#18493A',
-  brandPress: '#123B2E',
-  brandSoft: '#E4EFE8',
-  brandTint: '#D3E3D8',
-  info: '#1F5B47',
-  infoSoft: '#E4EFE8',
-  sky: '#1F5B47',
-  skySoft: '#E4EFE8',
-  ink: '#23402F',
-  inkMuted: '#456257',
-  inkSubtle: '#456257',
-  paper: '#F6F3EC',
-  surface: '#FFFCF5',
-  surfaceMuted: '#F3F1E7',
-  line: '#E2DED2',
-  lineStrong: '#CFC9BC',
-  skeleton: '#E8E3D7',
-}
-
-const care = {
-  ...light,
-  ...carePalette,
-  background: '#F6F3EC',
-  backgroundHover: '#FFFCF5',
-  backgroundPress: '#E4EFE8',
-  backgroundFocus: '#E4EFE8',
-  color: '#23402F',
-  colorHover: '#23402F',
-  colorPress: '#23402F',
-  borderColor: '#E2DED2',
-  borderColorHover: '#CFC9BC',
-  borderColorFocus: '#1F5B47',
-  placeholderColor: '#456257',
-  outlineColor: '#1F5B47',
-}
-
 export const config = createTamagui({
   ...defaultConfig,
   animations: animationsCSS,
@@ -142,7 +105,7 @@ export const config = createTamagui({
     color: palette,
   },
   // shortcut: light theme only; add a dark theme after clinical review of contrast.
-  themes: { ...defaultConfig.themes, light, dark: light, care },
+  themes: { ...defaultConfig.themes, light, dark: light },
   settings: {
     ...settings,
     onlyAllowShorthands: false,

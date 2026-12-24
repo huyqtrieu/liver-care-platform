@@ -299,7 +299,7 @@ export function ScanFlow({
             </XStack>
           </Surface>
         ) : (
-          <Skeleton height={64} borderRadius={22} />
+          <Skeleton height={64} borderRadius={16} />
         ))}
 
       {denied && (
@@ -329,10 +329,7 @@ export function ScanFlow({
         </Surface>
       ) : (
         <YStack gap={10}>
-          <XStack justifyContent="space-between" alignItems="baseline" gap={8}>
-            <Heading>Các trang</Heading>
-            <Caption>Bấm vào trang để xem, đổi thứ tự</Caption>
-          </XStack>
+          <Heading>Các trang</Heading>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
             {pages.map((pg, i) => (
               <PageThumb

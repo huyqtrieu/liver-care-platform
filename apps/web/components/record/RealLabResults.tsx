@@ -192,7 +192,7 @@ function EntryForm({ patient, onSaved }: { patient: PatientSummary; onSaved: () 
   }
 
   return (
-    <YStack id={MANUAL_ENTRY_ID} gap={12} borderWidth={1} borderColor="$line" borderRadius={14} padding={16}>
+    <YStack id={MANUAL_ENTRY_ID} gap={12} borderWidth={1} borderColor="$line" borderRadius={12} padding={16}>
       <YStack gap={2}>
         <Body strong>Nhập xét nghiệm thủ công</Body>
         <Caption>
@@ -221,7 +221,7 @@ function EntryForm({ patient, onSaved }: { patient: PatientSummary; onSaved: () 
             onChange={(e) => set({ code: (e.target.value || undefined) as LabKey | undefined, unit: undefined })}
             style={{
               height: 44,
-              borderRadius: 14,
+              borderRadius: 12,
               border: `1px solid ${errors.code ? '#C62828' : '#E3E8F0'}`,
               padding: '0 12px',
               fontFamily: 'inherit',
@@ -401,7 +401,7 @@ export function PendingLabResults({
 
   return (
     <YStack gap={12}>
-      <SectionHead title="Chờ duyệt" icon={ClipboardCheck} tint="caution" count={rows.length || undefined} />
+      <SectionHead title="Chờ duyệt" count={rows.length || undefined} />
       <Surface padding={16} gap={12}>
         <Caption>Giá trị nhập tay của các hồ sơ trong nhóm, chờ người thứ hai (không phải người nhập) duyệt.</Caption>
         {error && <Notice text={error} onClose={() => setError(undefined)} />}

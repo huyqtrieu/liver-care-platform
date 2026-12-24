@@ -290,7 +290,7 @@ function ReviewCard({
                         borderWidth={1}
                         borderColor={bad ? '$danger' : { default: '$line', hover: '$lineStrong', focus: '$brand' }}
                         placeholderTextColor="$inkSubtle"
-                        borderRadius={14}
+                        borderRadius={12}
                         paddingHorizontal={12}
                       />
                     </XStack>
@@ -476,7 +476,7 @@ export default function PatientDetail() {
           <Skeleton width={58} height={54} borderRadius={16} />
         </XStack>
         <Skeleton width="80%" height={14} />
-        <Skeleton height={180} borderRadius={22} />
+        <Skeleton height={180} borderRadius={16} />
       </Page>
     )
   }
@@ -822,7 +822,7 @@ export default function PatientDetail() {
       {tab === 'ketQua' && (
         <YStack gap={16}>
           {!docs.data ? (
-            <Skeleton height={200} borderRadius={22} />
+            <Skeleton height={200} borderRadius={16} />
           ) : (
             <>
               {pending.length > 0 ? (
@@ -1008,7 +1008,7 @@ export default function PatientDetail() {
             </YStack>
           </Disclosure>
           {!notes.data ? (
-            <Skeleton height={120} borderRadius={22} />
+            <Skeleton height={120} borderRadius={16} />
           ) : !notes.data.length ? (
             <EmptyState
               title="Chưa có ghi chép"

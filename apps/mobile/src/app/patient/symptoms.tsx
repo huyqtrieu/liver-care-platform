@@ -161,8 +161,8 @@ export default function SymptomReport() {
     return (
       <Page>
         <Skeleton width="70%" height={30} />
-        <Skeleton height={90} borderRadius={22} />
-        <Skeleton height={140} borderRadius={22} />
+        <Skeleton height={90} borderRadius={16} />
+        <Skeleton height={140} borderRadius={16} />
       </Page>
     )
   }
@@ -288,12 +288,12 @@ export default function SymptomReport() {
             tabIndex={0}
             onPress={chooseNoSymptoms}
             cursor="pointer"
-            minHeight={64}
-            paddingHorizontal={14}
+            minHeight={48}
+            paddingHorizontal={16}
             paddingVertical={12}
-            gap={10}
+            gap={12}
             flexDirection="row"
-            alignItems="flex-start"
+            alignItems="center"
             borderRadius={16}
             borderWidth={1}
             borderColor={noSymptoms ? '$brand' : '$line'}
@@ -318,7 +318,6 @@ export default function SymptomReport() {
             </YStack>
             <YStack flex={1}>
               <Body strong={noSymptoms}>Hôm nay không có dấu hiệu bất thường</Body>
-              <Caption>Chọn mục này nếu không có dấu hiệu nào bên dưới.</Caption>
             </YStack>
           </YStack>
         )}

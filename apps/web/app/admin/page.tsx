@@ -7,6 +7,7 @@ import {
   Caption,
   Checkbox,
   Disclosure,
+  Field,
   Notice,
   Num,
   SectionHead,
@@ -17,19 +18,6 @@ import {
   useMe,
   useQuery,
 } from '@liver-care/ui'
-import {
-  AlertTriangle,
-  BarChart3,
-  ClipboardCheck,
-  Download,
-  Gauge,
-  HeartHandshake,
-  ListChecks,
-  Lock,
-  MailPlus,
-  ShieldAlert,
-  Users,
-} from 'lucide-react-native'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { XStack, YStack } from 'tamagui'
@@ -47,136 +35,122 @@ export default function AdminOverview() {
     <Shell>
       <PageHead title="Tổng quan khoa" description={`Số liệu đến ${fmt.date(new Date().toISOString())}`} />
       <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={32} gap={20} maxWidth={1680}>
-        {/* The numbers that need someone to act lead; the census row supports them. */}
+        {/* The numbers that need someone to act lead; the census line supports them. */}
         <XStack gap={16} flexWrap="wrap">
           <StatCard
             label="Báo cáo nguy hiểm chưa xử lý"
             value={s?.dangerReports}
-            icon={AlertTriangle}
-            tint="danger"
+            tone="danger"
             hint={s ? `trong ${s.openReports} báo cáo mới` : undefined}
             onPress={go('/doctor', hasPerm(me, 'symptom:review'))}
           />
           <StatCard
             label="Kết quả chờ duyệt"
             value={s?.pendingDocs}
-            icon={ClipboardCheck}
-            tint="orange"
-            hint="cần bác sĩ hoặc điều dưỡng duyệt"
             onPress={go('/doctor/review', hasPerm(me, 'document:approve'))}
           />
+          <StatCard label="Đăng ký tư vấn ghép mới" value={s?.consultRequests} />
         </XStack>
-        <XStack gap={16} flexWrap="wrap">
-          <StatCard
-            label="Bệnh nhân đang theo dõi"
-            value={s?.patients}
-            icon={Users}
-            tint="brand"
-            hint={s ? `${s.peld} trẻ (PELD) · ${s.patients - s.peld} người lớn (MELD)` : undefined}
-          />
-          {/* Same total as the funnel below, so the two numbers on this screen agree. */}
-          <StatCard
-            label="Đang trong quy trình ghép"
-            value={s?.funnel.reduce((a, f) => a + f.count, 0)}
-            icon={ListChecks}
-            tint="mint"
-            hint={s ? `trong ${s.patients} bệnh nhân` : undefined}
-          />
-          <StatCard label="Đăng ký tư vấn ghép mới" value={s?.consultRequests} icon={HeartHandshake} tint="pink" />
-          {/* PELD and MELD are different scales: one median each, never pooled. */}
-          <StatCard
-            label="PELD trung vị"
-            value={s ? (s.medianPeld ?? '—') : undefined}
-            icon={Gauge}
-            tint="sky"
-            hint={s ? `${s.peld} trẻ` : undefined}
-          />
-          <StatCard
-            label="MELD 3.0 trung vị"
-            value={s ? (s.medianMeld ?? '—') : undefined}
-            icon={Gauge}
-            tint="sky"
-            hint={s ? `${s.patients - s.peld} người lớn` : undefined}
-          />
-        </XStack>
+        <Surface
+          paddingVertical={12}
+          paddingHorizontal={16}
+          columnGap={40}
+          rowGap={12}
+          flexDirection="row"
+          flexWrap="wrap"
+        >
+          {s ? (
+            <>
+              <Field label="Đang theo dõi">
+                {`${s.patients} bệnh nhân: ${s.peld} trẻ, ${s.patients - s.peld} người lớn`}
+              </Field>
+              {/* Same total as the funnel below, so the two numbers on this screen agree. */}
+              <Field label="Trong quy trình ghép">{`${s.funnel.reduce((a, f) => a + f.count, 0)} bệnh nhân`}</Field>
+              {/* PELD and MELD are different scales: one median each, never pooled. */}
+              <Field label="PELD trung vị (trẻ)">{s.medianPeld ?? '—'}</Field>
+              <Field label="MELD 3.0 trung vị (người lớn)">{s.medianMeld ?? '—'}</Field>
+            </>
+          ) : (
+            <Skeleton width="60%" height={40} />
+          )}
+        </Surface>
 
         {/* api returns security only for admin. */}
         {s?.security && (
           <YStack gap={12}>
-            <SectionHead title="Bảo mật" icon={ShieldAlert} tint="neutral" />
+            <SectionHead title="Bảo mật" />
             <XStack gap={16} flexWrap="wrap">
               <StatCard
                 label="Tài khoản tạm khóa"
                 value={s.security.locked}
-                icon={Lock}
-                tint="danger"
+                tone="danger"
                 onPress={go('/admin/staff?trang-thai=tam-khoa', can(me, 'user:read'))}
               />
               <StatCard
                 label="Lời mời chưa kích hoạt"
                 value={s.security.invited}
-                icon={MailPlus}
-                tint="neutral"
                 onPress={go('/admin/staff?trang-thai=da-moi', can(me, 'user:read'))}
               />
               <StatCard
                 label="Truy cập khẩn cấp chờ xem xét"
                 value={s.security.breakGlassUnreviewed}
-                icon={ShieldAlert}
-                tint={s.security.breakGlassUnreviewed > 0 ? 'caution' : 'neutral'}
+                tone="caution"
                 onPress={go('/admin/audit-log?xem-xet=1', can(me, 'audit:read'))}
               />
             </XStack>
           </YStack>
         )}
 
-        <YStack gap={12}>
-          <SectionHead title="Báo cáo triệu chứng mỗi ngày" icon={BarChart3} tint="sky" />
-          <Surface padding={24}>{s ? <DailyBars data={s.reportsByDay} /> : <Skeleton height={160} />}</Surface>
-        </YStack>
+        <XStack gap={16} flexDirection={{ default: 'column', lg: 'row' }}>
+          <YStack gap={8} flex={{ default: 'none', lg: 1 }} width="100%" minWidth={0}>
+            <SectionHead title="Báo cáo triệu chứng mỗi ngày" />
+            <Surface flexGrow={1} padding={16}>
+              {s ? <DailyBars data={s.reportsByDay} /> : <Skeleton height={160} />}
+            </Surface>
+          </YStack>
 
-        <YStack gap={12}>
-          <SectionHead title="Bệnh nhân theo bước ghép gan" icon={ListChecks} tint="brand" />
-          <Surface padding={24} gap={10}>
-            {s ? (
-              s.funnel.map((f, i, all) => {
-                const max = Math.max(...all.map((x) => x.count), 1)
-                return (
-                  <XStack key={f.title} gap={12} alignItems="center">
-                    <Num width={20} scale="small" tone="muted">
-                      {i + 1}
-                    </Num>
-                    <Body small width={240} flexShrink={0} numberOfLines={1}>
-                      {f.title}
-                    </Body>
-                    <Num
-                      width={32}
-                      textAlign="right"
-                      scale="small"
-                      tone={f.count ? undefined : 'muted'}
-                      fontWeight={f.count === max ? '600' : '400'}
-                    >
-                      {f.count}
-                    </Num>
-                    <XStack flex={1} alignItems="center">
-                      {/* Accent only on the busiest step: that is where the queue backs up. */}
-                      <YStack
-                        height={10}
-                        borderRadius={4}
-                        backgroundColor={f.count === max ? '$brand' : '$brandTint'}
-                        width={`${(f.count / max) * 100}%`}
-                        minWidth={f.count ? 4 : 0}
-                      />
+          <YStack gap={8} flex={{ default: 'none', lg: 1 }} width="100%" minWidth={0}>
+            <SectionHead title="Bệnh nhân theo bước ghép gan" />
+            <Surface flexGrow={1} padding={16} gap={8}>
+              {s ? (
+                s.funnel.map((f, i, all) => {
+                  const max = Math.max(...all.map((x) => x.count), 1)
+                  return (
+                    <XStack key={f.title} gap={12} alignItems="center">
+                      <Num width={20} scale="small" tone="muted">
+                        {i + 1}
+                      </Num>
+                      <Body small width={{ default: 160, sm: 224 }} flexShrink={0} numberOfLines={1}>
+                        {f.title}
+                      </Body>
+                      <Num
+                        width={32}
+                        textAlign="right"
+                        scale="small"
+                        tone={f.count ? undefined : 'muted'}
+                        fontWeight={f.count === max ? '600' : '400'}
+                      >
+                        {f.count}
+                      </Num>
+                      <XStack flex={1} alignItems="center">
+                        {/* Accent only on the busiest step: that is where the queue backs up. */}
+                        <YStack
+                          height={10}
+                          borderRadius={4}
+                          backgroundColor={f.count === max ? '$brand' : '$brandTint'}
+                          width={`${(f.count / max) * 100}%`}
+                          minWidth={f.count ? 4 : 0}
+                        />
+                      </XStack>
                     </XStack>
-                  </XStack>
-                )
-              })
-            ) : (
-              <Skeleton height={120} />
-            )}
-            <Caption>Số bệnh nhân đang ở mỗi bước, tính theo bước đang làm.</Caption>
-          </Surface>
-        </YStack>
+                  )
+                })
+              ) : (
+                <Skeleton height={120} />
+              )}
+            </Surface>
+          </YStack>
+        </XStack>
 
         {me && can(me, 'report:export') ? (
           <ExportPanel me={me} />
@@ -283,19 +257,15 @@ function ExportPanel({ me }: { me: Me }) {
 
   return (
     <YStack gap={12}>
-      <SectionHead title="Xuất báo cáo" icon={Download} tint="mint" />
-      <Surface padding={24} gap={16}>
-        <Body muted maxWidth={560}>
-          Danh sách bệnh nhân kèm điểm PELD/MELD hiện tại, dạng CSV mở được bằng Excel. Dùng cho giao ban khoa và báo
-          cáo chất lượng.
-        </Body>
+      <SectionHead title="Xuất danh sách bệnh nhân" />
+      <Surface padding={16} gap={12}>
         <YStack maxWidth={560}>
           <TextField
             label="Mục đích xuất"
             value={reason}
             onChangeText={setReason}
             placeholder="Ví dụ: giao ban khoa ngày 16/12"
-            hint="Ghi vào nhật ký truy cập cùng các cột đã chọn."
+            hint="Ghi vào nhật ký truy cập cùng các cột đã chọn"
           />
         </YStack>
         <Disclosure label="Tùy chọn nâng cao">

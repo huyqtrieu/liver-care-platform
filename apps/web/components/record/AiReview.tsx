@@ -191,7 +191,7 @@ export function AiReview({
                       onPress={() => set(i, { keep: !keep })}
                       width={18}
                       height={18}
-                      borderRadius={5}
+                      borderRadius={4}
                       borderWidth={1.5}
                       borderColor={keep ? '$brand' : '$lineStrong'}
                       backgroundColor={keep ? '$brand' : '$surface'}
@@ -360,7 +360,7 @@ export function AiReview({
           <Input
             height={36}
             paddingHorizontal={12}
-            borderRadius={10}
+            borderRadius={8}
             fontFamily="$body"
             fontSize="$2"
             color="$ink"

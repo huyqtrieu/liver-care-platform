@@ -189,7 +189,7 @@ function MockRoom() {
             bottom={16}
             width={220}
             height={150}
-            borderRadius={6}
+            borderRadius={4}
             overflow="hidden"
             backgroundColor="#0E131A"
             borderWidth={1}

@@ -35,8 +35,8 @@ export function ListRow({
       onPress={onPress}
       cursor={onPress ? 'pointer' : undefined}
       paddingHorizontal={16}
-      paddingVertical={14}
-      gap={14}
+      paddingVertical={12}
+      gap={12}
       // Tall rows (with a note or tag) keep the avatar level with the name, as in the reference.
       alignItems={children ? 'flex-start' : 'center'}
       borderTopWidth={first ? 0 : 1}

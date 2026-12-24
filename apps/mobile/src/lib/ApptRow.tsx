@@ -85,8 +85,8 @@ export function ApptRow({
       cursor={onPress ? 'pointer' : undefined}
       backgroundColor={onPress ? { default: 'transparent', press: '$surfaceMuted' } : 'transparent'}
       paddingHorizontal={16}
-      paddingVertical={14}
-      gap={14}
+      paddingVertical={12}
+      gap={12}
       borderTopWidth={first ? 0 : 1}
       borderTopColor="$line"
       alignItems="flex-start"
@@ -94,8 +94,8 @@ export function ApptRow({
       {/* Time chip: the slot leads, tinted blue for a video visit. */}
       <YStack
         width={64}
-        height={58}
-        borderRadius={16}
+        height={56}
+        borderRadius={12}
         alignItems="center"
         justifyContent="center"
         backgroundColor={a.mode === 'video' ? '$skySoft' : '$surfaceMuted'}
@@ -145,7 +145,7 @@ export function ApptRow({
             Vào phòng khám trực tuyến
           </Btn>
         )}
-        {early && <Caption>Nút vào phòng khám mở trước giờ hẹn 10 phút.</Caption>}
+        {early && <Caption>Phòng mở trước giờ hẹn 10 phút</Caption>}
         {actions}
       </YStack>
       {onPress && <Icon as={ChevronRight} size={18} color="$inkSubtle" />}

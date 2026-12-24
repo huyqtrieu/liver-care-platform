@@ -30,7 +30,7 @@ export function OtpInput({
             key={i}
             width={48}
             height={56}
-            borderRadius={14}
+            borderRadius={12}
             borderWidth={1}
             borderColor={focused && i === Math.min(code.length, n - 1) ? '$brand' : '$line'}
             backgroundColor="$surface"

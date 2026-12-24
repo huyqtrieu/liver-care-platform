@@ -17,14 +17,12 @@ import {
   urgencyLabel,
 } from '@liver-care/core'
 import {
-  Avatar,
   Body,
   Btn,
   Caption,
   Disclosure,
   EmptyState,
   Field,
-  IconBadge,
   LabTrend,
   Notice,
   Num,
@@ -43,7 +41,7 @@ import {
   useMe,
   useQuery,
 } from '@liver-care/ui'
-import { MessageCircle, MessageSquareText, Phone, Scale } from 'lucide-react-native'
+import { MessageCircle } from 'lucide-react-native'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import { XStack, YStack } from 'tamagui'
@@ -95,11 +93,17 @@ function PatientPage() {
       <PageHead
         title={p?.name ?? 'Hồ sơ bệnh nhân'}
         description={
-          p ? p.code : forbidden ? 'Ngoài nhóm điều trị của bạn' : patient.loading ? 'Đang tải hồ sơ' : undefined
+          p
+            ? identityLine(p)
+            : forbidden
+              ? 'Ngoài nhóm điều trị của bạn'
+              : patient.loading
+                ? 'Đang tải hồ sơ'
+                : undefined
         }
         back={{ href: '/doctor/patients', label: 'Danh sách bệnh nhân' }}
       />
-      <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={32} gap={14} maxWidth={1680}>
+      <YStack paddingHorizontal={{ default: 12, md: 24 }} paddingBottom={32} gap={12} maxWidth={1680}>
         <BreakGlassNotice pid={id} onEnded={refresh} />
         {patient.loading && !patient.data ? (
           <HeaderSkeleton />
@@ -157,6 +161,16 @@ function PatientPage() {
   )
 }
 
+const identityLine = (p: Patient) =>
+  [
+    p.code,
+    fmt.age(p.dob),
+    p.sex === 'nam' ? 'nam' : 'nữ',
+    `nhóm máu ${p.bloodGroup}`,
+    `${fmt.num(p.growth.at(-1)?.weightKg ?? p.weightKg, 1)} kg`,
+  ].join(' · ')
+
+/** Diagnosis, care team and who to call. Name, age and weight sit in the page head right above. */
 function Header({
   patient: p,
   tab,
@@ -170,20 +184,18 @@ function Header({
 }) {
   const self = p.caregiver.relation === 'Bản thân'
   const s = score(p)
-  const lastGrowth = p.growth.at(-1)
   return (
     // Top-aligned: opening 'Chuyển nhóm' grows the card, and centred items jumped to its middle.
     <Surface
-      paddingVertical={14}
+      paddingVertical={12}
       paddingHorizontal={16}
       gap={16}
       flexDirection={{ default: 'column', lg: 'row' }}
       alignItems="flex-start"
     >
-      <XStack gap={14} alignItems="flex-start" flex={1}>
-        <Avatar name={p.name} size={52} />
-        <YStack gap={4} flexShrink={1}>
-          <Body small strong>
+      <YStack gap={4} flex={{ default: 'none', lg: 1 }} width="100%" minWidth={0}>
+        <XStack gap={8} alignItems="center" flexWrap="wrap">
+          <Body strong>
             {p.diagnosis}
             {/* the diagnosis often already names Kasai; then only the date is added */}
             {p.kasaiDate
@@ -192,29 +204,18 @@ function Header({
                 : `, Kasai ${fmt.date(p.kasaiDate)}`
               : ''}
           </Body>
-          <Body muted small>
-            {fmt.age(p.dob)}, {p.sex === 'nam' ? 'nam' : 'nữ'}, nhóm máu {p.bloodGroup},{' '}
-            <Num scale="small">{fmt.num(lastGrowth?.weightKg ?? p.weightKg, 1)}</Num> kg
-          </Body>
-          {(p.history.allergies !== 'Chưa ghi nhận' || p.transplantedAt) && (
-            <XStack gap={6} flexWrap="wrap" marginTop={2}>
-              {p.history.allergies !== 'Chưa ghi nhận' && <Pill tint="danger">Dị ứng: {p.history.allergies}</Pill>}
-              {p.transplantedAt && (
-                <Pill>
-                  Sau ghép · ngày thứ {Math.floor((Date.now() - new Date(p.transplantedAt).getTime()) / 864e5)}
-                </Pill>
-              )}
-            </XStack>
+          {p.history.allergies !== 'Chưa ghi nhận' && <Pill tint="danger">Dị ứng: {p.history.allergies}</Pill>}
+          {p.transplantedAt && (
+            <Pill>Sau ghép · ngày thứ {Math.floor((Date.now() - new Date(p.transplantedAt).getTime()) / 864e5)}</Pill>
           )}
-          <CareTeam patient={p} onChanged={onChanged} />
-        </YStack>
-      </XStack>
+        </XStack>
+        <CareTeam patient={p} onChanged={onChanged} />
+      </YStack>
       {/* tong-quan and transplant open with their own large score */}
       {tab !== 'tong-quan' && tab !== 'transplant' && !p.transplantedAt && s && (
         <ScoreValue size="cell" kind={s.kind} value={s.value} />
       )}
-      <XStack gap={12} alignItems="center" padding={10} borderRadius={14} backgroundColor="$surfaceMuted">
-        <IconBadge icon={Phone} tint="mint" size={34} />
+      <XStack gap={16} alignItems="center">
         <YStack>
           <Caption>{self ? 'Người bệnh tự liên hệ' : `${p.caregiver.relation}: ${p.caregiver.name}`}</Caption>
           <Num fontWeight="600">{p.caregiver.phone}</Num>
@@ -374,7 +375,7 @@ function Overview({
             </XStack>
           </YStack>
           <YStack width={1} backgroundColor="$line" display={{ default: 'none', lg: 'flex' }} />
-          <YStack flex={1} gap={6} maxWidth={640}>
+          <YStack flex={{ default: 'none', lg: 1 }} width="100%" gap={6} maxWidth={640}>
             <Caption>Chức năng gan ghép</Caption>
             {GRAFT_LABS.map(
               (k) => p.labs[k] && <LabTrend key={k} lab={k} points={p.labs[k]!} adult={fmt.isAdult(p.dob)} />,
@@ -383,7 +384,7 @@ function Overview({
         </Surface>
       ) : (
         /* How sick: the score is the first number a hepatologist looks for */
-        <Surface padding={16} gap={20} flexDirection={{ default: 'column', lg: 'row' }}>
+        <Surface padding={16} gap={20} flexDirection={{ default: 'column', xl: 'row' }}>
           <YStack gap={6} minWidth={220}>
             <Caption>
               {s?.kind ?? 'Điểm'}
@@ -439,16 +440,16 @@ function Overview({
               </YStack>
             )}
           </YStack>
-          <YStack width={1} backgroundColor="$line" display={{ default: 'none', lg: 'flex' }} />
-          <YStack flex={1} gap={8}>
+          <YStack width={1} backgroundColor="$line" display={{ default: 'none', xl: 'flex' }} />
+          <YStack flex={{ default: 'none', xl: 1 }} width="100%" gap={8}>
             <Caption>
               Diễn tiến điểm {s?.kind}
               {series.length > 1 ? `: ${series[0].value} → ${series.at(-1)!.value}` : ''}
             </Caption>
             <TrendChart label={`Điểm ${s?.kind}`} points={series} high={20} height={120} />
           </YStack>
-          <YStack width={1} backgroundColor="$line" display={{ default: 'none', lg: 'flex' }} />
-          <YStack flex={1.3} gap={6} maxWidth={520}>
+          <YStack width={1} backgroundColor="$line" display={{ default: 'none', xl: 'flex' }} />
+          <YStack flex={{ default: 'none', xl: 1.3 }} width="100%" gap={6} maxWidth={520}>
             <Caption>
               Chỉ số đầu vào {s?.kind}
               {drawn ? `, ngày ${fmt.date(drawn)}` : ''}
@@ -462,11 +463,9 @@ function Overview({
       )}
 
       <XStack gap={14} flexDirection={{ default: 'column', lg: 'row' }} alignItems="flex-start">
-        <YStack flex={3} gap={12} width="100%">
+        <YStack flex={{ default: 'none', lg: 3 }} gap={12} width="100%">
           <SectionHead
             title={`Báo cáo của ${p.caregiver.relation === 'Bản thân' ? 'người bệnh' : 'gia đình'}`}
-            icon={MessageSquareText}
-            tint="sky"
             count={reports.data?.length}
           />
           <Surface overflow="hidden">
@@ -491,10 +490,11 @@ function Overview({
               </>
             )}
           </Surface>
+          <FamilyAccessCard patient={p} />
         </YStack>
 
-        <YStack flex={2} gap={12} width="100%">
-          <SectionHead title="Cân nặng và dinh dưỡng" icon={Scale} tint="mint" />
+        <YStack flex={{ default: 'none', lg: 2 }} gap={12} width="100%">
+          <SectionHead title="Cân nặng và dinh dưỡng" />
           <Surface padding={14} gap={10}>
             <XStack gap={20} flexWrap="wrap">
               <YStack gap={2}>
@@ -545,8 +545,6 @@ function Overview({
           </Surface>
         </YStack>
       </XStack>
-
-      <FamilyAccessCard patient={p} />
     </YStack>
   )
 }
@@ -555,17 +553,29 @@ function Overview({
 function CareTeam({ patient: p, onChanged }: { patient: Patient; onChanged: () => void }) {
   const info = useQuery(() => api.careInfo(p.id), [p.id, p.teamId, p.doctorId])
   const assign = can(useMe(), 'patient:assign', p)
+  const [open, setOpen] = useState(false)
   if (!info.data) return null
   return (
     <YStack gap={4}>
-      <Caption>
-        Nhóm: {info.data.team.name || 'Chưa xếp nhóm'} · BS phụ trách: {info.data.doctor?.name ?? 'Chưa phân công'}
-      </Caption>
-      {assign && (
-        <Disclosure label="Chuyển nhóm">
-          <AssignForm patient={p} onDone={onChanged} />
-        </Disclosure>
-      )}
+      <XStack gap={4} alignItems="center" flexWrap="wrap">
+        <Caption>
+          {info.data.team.name || 'Chưa xếp nhóm'} · {info.data.doctor?.name ?? 'Chưa phân công bác sĩ'}
+        </Caption>
+        {/* Beside the line it changes; the form opens below. */}
+        {assign && (
+          <Btn
+            tone="quiet"
+            size="sm"
+            marginVertical={-8}
+            paddingHorizontal={8}
+            aria-expanded={open}
+            onPress={() => setOpen(!open)}
+          >
+            {open ? 'Đóng' : 'Chuyển nhóm'}
+          </Btn>
+        )}
+      </XStack>
+      {open && <AssignForm patient={p} onDone={onChanged} />}
     </YStack>
   )
 }
@@ -673,39 +683,25 @@ function ActiveMeds({ patient }: { patient: Patient }) {
 function HeaderSkeleton() {
   return (
     <YStack gap={14} aria-busy aria-label="Đang tải hồ sơ">
-      <Surface
-        paddingVertical={14}
-        paddingHorizontal={16}
-        gap={16}
-        flexDirection={{ default: 'column', lg: 'row' }}
-        alignItems={{ default: 'flex-start', lg: 'center' }}
-      >
-        <XStack gap={14} alignItems="center" flex={1}>
-          <Skeleton width={52} height={52} borderRadius={26} />
-          <YStack gap={8}>
-            <Skeleton width={200} height={18} />
-            <Skeleton width={280} height={12} />
-            <XStack gap={6}>
-              {[64, 48, 88, 72].map((w, i) => (
-                <Skeleton key={i} width={w} height={22} borderRadius={11} />
-              ))}
-            </XStack>
-          </YStack>
-        </XStack>
-        <Skeleton width={300} height={56} borderRadius={14} />
+      <Surface paddingVertical={12} paddingHorizontal={16} gap={16} flexDirection="row" alignItems="center">
+        <YStack gap={8} flex={1}>
+          <Skeleton width={320} maxWidth="100%" height={16} />
+          <Skeleton width={240} maxWidth="80%" height={12} />
+        </YStack>
+        <Skeleton width={240} height={40} borderRadius={12} />
       </Surface>
-      <Skeleton width={620} maxWidth="100%" height={44} borderRadius={15} />
-      <Surface padding={16} gap={20} flexDirection={{ default: 'column', lg: 'row' }}>
+      <Skeleton width={620} maxWidth="100%" height={42} borderRadius={12} />
+      <Surface padding={16} gap={20} flexDirection={{ default: 'column', xl: 'row' }}>
         <YStack gap={8} minWidth={220}>
           <Skeleton width={90} height={12} />
           <Skeleton width={64} height={46} />
           <Skeleton width={160} height={12} />
         </YStack>
-        <YStack flex={1} gap={8}>
+        <YStack flex={{ default: 'none', xl: 1 }} width="100%" gap={8}>
           <Skeleton width={110} height={12} />
           <Skeleton height={120} />
         </YStack>
-        <YStack flex={1.3} gap={10} maxWidth={520}>
+        <YStack flex={{ default: 'none', xl: 1.3 }} width="100%" gap={10} maxWidth={520}>
           <Skeleton width={140} height={12} />
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} height={44} />

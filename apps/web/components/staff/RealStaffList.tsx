@@ -73,6 +73,8 @@ export function RealStaffList() {
       render: (s) =>
         s.lockNeedsAdmin || (s.lockedUntil && new Date(s.lockedUntil) > new Date()) ? (
           <Pill tint="danger">Đang khóa</Pill>
+        ) : s.status === 'active' ? (
+          <Caption>{statusLabel.active}</Caption>
         ) : (
           <Pill tint={s.status === 'locked' ? 'danger' : 'neutral'}>{statusLabel[s.status]}</Pill>
         ),

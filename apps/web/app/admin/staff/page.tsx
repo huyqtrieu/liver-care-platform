@@ -151,7 +151,13 @@ function StaffPage() {
       key: 'status',
       label: 'Trạng thái',
       width: 120,
-      render: (u) => <Pill tint={u.status === 'locked' ? 'danger' : 'neutral'}>{statusLabel[u.status]}</Pill>,
+      // Only exceptions get a pill; a working account reads as quiet text.
+      render: (u) =>
+        u.status === 'active' ? (
+          <Caption>{statusLabel.active}</Caption>
+        ) : (
+          <Pill tint={u.status === 'locked' ? 'danger' : 'neutral'}>{statusLabel[u.status]}</Pill>
+        ),
     },
   ]
 

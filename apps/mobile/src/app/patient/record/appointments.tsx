@@ -146,7 +146,7 @@ function Card({ children }: { children: ReactNode }) {
     <YStack
       borderWidth={1}
       borderColor="$line"
-      borderRadius={22}
+      borderRadius={16}
       boxShadow={elevation.card}
       overflow="hidden"
       backgroundColor="$surface"
@@ -191,7 +191,6 @@ function MockAppointments() {
       <ScreenHeader
         back="Hồ sơ"
         title="Lịch hẹn"
-        description="Tái khám tại khoa hoặc khám trực tuyến qua video"
         // Booking is rare: a secondary header action, so the list's join button stays the one primary.
         action={
           canRequest &&
@@ -373,7 +372,6 @@ function RealAppointments() {
       <ScreenHeader
         back="Hồ sơ"
         title="Lịch hẹn"
-        description="Tái khám tại khoa hoặc khám trực tuyến qua video"
         action={
           full &&
           !booking && (

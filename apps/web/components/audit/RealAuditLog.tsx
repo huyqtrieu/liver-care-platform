@@ -185,7 +185,7 @@ function Events() {
       key: 'outcome',
       label: 'Kết quả',
       width: 110,
-      render: (r) => (r.outcome === 'denied' ? <Pill tint="danger">Bị từ chối</Pill> : <Pill>Thành công</Pill>),
+      render: (r) => (r.outcome === 'denied' ? <Pill tint="danger">Bị từ chối</Pill> : <Caption>Thành công</Caption>),
     },
     {
       key: 'detail',

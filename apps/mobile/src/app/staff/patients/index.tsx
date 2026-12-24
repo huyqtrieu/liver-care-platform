@@ -13,7 +13,6 @@ import {
   useQuery,
 } from '@liver-care/ui'
 import { router } from 'expo-router'
-import { HeartPulse } from 'lucide-react-native'
 import { useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { ListRow } from '@/lib/ListRow'
@@ -60,7 +59,7 @@ export default function Patients() {
 
       {q.error && <Notice text={q.error} onRetry={q.reload} />}
 
-      {needle ? <SectionHead title="Kết quả tìm kiếm" icon={HeartPulse} tint="pink" count={list?.length} /> : null}
+      {needle ? <SectionHead title="Kết quả tìm kiếm" count={list?.length} /> : null}
       <Surface overflow="hidden" marginTop={needle ? -8 : 0}>
         {q.loading && !list ? (
           <SkeletonList rows={6} label="Đang tải bệnh nhân" />

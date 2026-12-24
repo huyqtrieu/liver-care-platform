@@ -135,7 +135,7 @@ function MockVisit({ id, staff }: { id: string; staff: boolean }) {
       <YStack
         flex={1}
         position="relative"
-        borderRadius={28}
+        borderRadius={16}
         backgroundColor="rgba(255,255,255,0.06)"
         alignItems="center"
         justifyContent="center"
@@ -168,7 +168,7 @@ function MockVisit({ id, staff }: { id: string; staff: boolean }) {
           bottom={12}
           width={96}
           height={128}
-          borderRadius={18}
+          borderRadius={16}
           backgroundColor="rgba(255,255,255,0.12)"
           alignItems="center"
           justifyContent="center"

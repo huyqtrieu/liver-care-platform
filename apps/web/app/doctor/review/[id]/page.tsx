@@ -10,7 +10,6 @@ import {
   type MedicalDocument,
   type Patient,
   qualityLabel,
-  scoreKind,
   uploaderText,
 } from '@liver-care/core'
 import {
@@ -364,7 +363,7 @@ function Viewer({ doc, page, setPage }: { doc: Doc; page: number; setPage: (n: n
       <YStack
         maxHeight={{ default: '50vh', md: 'calc(100vh - 200px)' } as never}
         overflow="scroll"
-        borderRadius={10}
+        borderRadius={8}
         backgroundColor="$surfaceMuted"
       >
         {pg.mime === 'application/pdf' ? (

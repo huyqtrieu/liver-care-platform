@@ -123,7 +123,7 @@ export default function Today() {
   const stool = (alert: boolean) =>
     p && (
       // shortcut: red from 2 pale days in 3, caution for 1; the department has not signed this threshold.
-      <Surface padding={18} gap={10} borderWidth={alert ? 1 : undefined} borderColor={alert ? paleTone : undefined}>
+      <Surface padding={16} gap={8} borderWidth={alert ? 1 : undefined} borderColor={alert ? paleTone : undefined}>
         {alert ? (
           <>
             <Body strong color={paleTone}>
@@ -178,7 +178,7 @@ export default function Today() {
       )
     const delta = p.growth[p.growth.length - 1].weightKg - p.growth[p.growth.length - 2].weightKg
     return (
-      <Surface padding={18} gap={10}>
+      <Surface padding={16} gap={8}>
         <Heading>Cân nặng gần đây</Heading>
         <TrendChart
           label="Cân nặng"
@@ -209,7 +209,7 @@ export default function Today() {
     <Page>
       {/* Header: whose record this is and today's date; no greeting. */}
       <XStack alignItems="center" gap={12}>
-        {p ? <Avatar name={p.name} size={52} /> : <Skeleton width={52} height={52} borderRadius={9999} />}
+        {p ? <Avatar name={p.name} size={44} /> : <Skeleton width={44} height={44} borderRadius={9999} />}
         <YStack flex={1}>
           <Text fontFamily="$body" fontSize="$5" lineHeight="$5" fontWeight="600" color="$ink" numberOfLines={1}>
             {p ? p.name : 'Đang tải'}
@@ -238,7 +238,7 @@ export default function Today() {
 
       {/* 1. Next dose: the one action that repeats every day. */}
       {doses.error && <Notice text={doses.error} onClose={doses.clearError} />}
-      <Surface padding={20} gap={12}>
+      <Surface padding={16} gap={12}>
         {doses.loading && !doses.data ? (
           <YStack gap={10}>
             <Skeleton width={120} height={14} />
@@ -327,7 +327,7 @@ export default function Today() {
           weight(p)
         )
       ) : (
-        <Skeleton height={120} borderRadius={22} />
+        <Skeleton height={120} borderRadius={16} />
       )}
 
       {/* One approved care read from the library; it yields to an active warning. */}

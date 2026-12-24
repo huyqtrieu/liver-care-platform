@@ -20,7 +20,7 @@ import {
   TextField,
   useMe,
 } from '@liver-care/ui'
-import { AlertTriangle, Gauge, HeartHandshake, ListChecks, ShieldAlert } from 'lucide-react-native'
+import { AlertTriangle } from 'lucide-react-native'
 import { useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 
@@ -111,12 +111,12 @@ export function TransplantTab({ patient, onChanged }: { patient: Patient; onChan
       )}
 
       <XStack gap={16} flexDirection={{ default: 'column', lg: 'row' }} alignItems="flex-start">
-        <YStack flex={3} gap={12} width="100%">
+        <YStack flex={{ default: 'none', lg: 3 }} gap={12} width="100%">
           {/* Open complications first: they are what the tab badge counts. */}
           <WaitlistPanel patient={patient} act={act} />
           {patient.transplantedAt ? (
             <>
-              <SectionHead title="Ca ghép" icon={ListChecks} tint="brand" />
+              <SectionHead title="Ca ghép" />
               <Surface padding={14} gap={12}>
                 <XStack gap={24} flexWrap="wrap">
                   <Field label="Ngày ghép">{fmt.date(patient.transplantedAt)}</Field>
@@ -136,7 +136,7 @@ export function TransplantTab({ patient, onChanged }: { patient: Patient; onChan
             </>
           ) : (
             <>
-              <SectionHead title="Quy trình đánh giá người nhận và người hiến" icon={ListChecks} tint="brand" />
+              <SectionHead title="Quy trình đánh giá người nhận và người hiến" />
               {patient.transplant.length === 0 ? (
                 <Surface>
                   <EmptyState
@@ -153,9 +153,7 @@ export function TransplantTab({ patient, onChanged }: { patient: Patient; onChan
                   />
                 </Surface>
               ) : (
-                <Surface paddingHorizontal={16} paddingVertical={6} gap={8}>
-                  {steps}
-                </Surface>
+                <Surface padding={16}>{steps}</Surface>
               )}
             </>
           )}
@@ -163,7 +161,7 @@ export function TransplantTab({ patient, onChanged }: { patient: Patient; onChan
 
         {/* Urgency assessment and donor work-up are pre-transplant; after the graft 'Ca ghép' names the donor. */}
         {!patient.transplantedAt && (
-          <YStack flex={2} gap={24} width="100%" minWidth={300}>
+          <YStack flex={{ default: 'none', lg: 2 }} gap={24} width="100%" minWidth={300}>
             <AssessmentPanel patient={patient} act={act} />
             <DonorPanel patient={patient} />
           </YStack>
@@ -198,7 +196,7 @@ function AssessmentPanel({ patient, act }: { patient: Patient; act: (fn: () => P
   )
   return (
     <YStack gap={12}>
-      <SectionHead title="Đánh giá mức độ và chỉ định ghép" icon={Gauge} tint="pink" />
+      <SectionHead title="Đánh giá mức độ và chỉ định ghép" />
       <Surface padding={14} gap={14}>
         <YStack gap={4}>
           <Caption>{s?.kind ?? 'Điểm'} hiện tại</Caption>
@@ -216,7 +214,7 @@ function AssessmentPanel({ patient, act }: { patient: Patient; act: (fn: () => P
             <Body small>{last.opinion}</Body>
           </YStack>
         ) : (
-          <Caption>Chưa có đánh giá chỉ định ghép.</Caption>
+          <Caption>Chưa có đánh giá chỉ định ghép</Caption>
         )}
         {canWrite && (
           <YStack borderTopWidth={1} borderColor="$line" paddingTop={8}>
@@ -273,7 +271,7 @@ function DonorPanel({ patient }: { patient: Patient }) {
   const total = d ? d.stepsDone.length + d.stepsLeft.length : 0
   return (
     <YStack gap={12}>
-      <SectionHead title="Người hiến" icon={HeartHandshake} tint="mint" />
+      <SectionHead title="Người hiến" />
       <Surface padding={14} gap={12}>
         {!d ? (
           <Body muted>
@@ -342,8 +340,6 @@ function WaitlistPanel({ patient, act }: { patient: Patient; act: (fn: () => Pro
     <YStack gap={12}>
       <SectionHead
         title={patient.transplantedAt ? 'Biến chứng sau ghép' : 'Biến chứng trong thời gian chờ ghép'}
-        icon={ShieldAlert}
-        tint="orange"
         count={open.length || undefined}
         action={
           canEdit &&

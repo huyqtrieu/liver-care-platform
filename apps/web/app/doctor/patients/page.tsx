@@ -65,7 +65,6 @@ export default function PatientsPage() {
     <Shell>
       <PageHead
         title="Bệnh nhân"
-        description="Sắp theo mức nguy hiểm, rồi theo điểm. PELD dưới 12 tuổi, MELD 3.0 từ 12 tuổi"
         action={
           REAL_AUTH && hasPerm(me, 'patient:create') ? (
             <Btn icon={Plus} onPress={() => router.push('/doctor/patients/new')}>
@@ -79,47 +78,39 @@ export default function PatientsPage() {
           <XStack
             paddingHorizontal={16}
             paddingVertical={8}
-            gap={12}
+            gap={8}
             alignItems="center"
-            justifyContent="space-between"
+            flexWrap="wrap"
             borderBottomWidth={1}
             borderColor="$line"
           >
-            <Caption>
+            <YStack width={{ default: '100%', md: 280 }}>
+              <SearchField
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Lọc theo tên, mã, chẩn đoán"
+                label="Lọc bệnh nhân"
+                width="100%"
+              />
+            </YStack>
+            {groups.length > 0 && (
+              <Caption fontWeight="600" marginLeft={8}>
+                Nhóm máu
+              </Caption>
+            )}
+            {groups.map((g) => (
+              <Chip key={g} selected={bloodGroups.includes(g)} onPress={() => toggleBloodGroup(g)}>
+                {g}
+              </Chip>
+            ))}
+            <Caption marginLeft="auto">
               {q.loading || q.error
                 ? ''
                 : filtering
                   ? `${rows.length} / ${q.data?.length ?? 0} bệnh nhân`
                   : `${rows.length} bệnh nhân`}
             </Caption>
-            <YStack width={{ default: '100%', md: 280 }}>
-              <SearchField
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Tên, mã hồ sơ, chẩn đoán"
-                label="Lọc bệnh nhân"
-                width="100%"
-              />
-            </YStack>
           </XStack>
-          {groups.length > 0 && (
-            <XStack
-              paddingHorizontal={16}
-              paddingVertical={10}
-              gap={8}
-              alignItems="center"
-              flexWrap="wrap"
-              borderBottomWidth={1}
-              borderColor="$line"
-            >
-              <Caption fontWeight="600">Nhóm máu</Caption>
-              {groups.map((g) => (
-                <Chip key={g} selected={bloodGroups.includes(g)} onPress={() => toggleBloodGroup(g)}>
-                  {g}
-                </Chip>
-              ))}
-            </XStack>
-          )}
           <XStack
             paddingHorizontal={16}
             paddingVertical={10}
@@ -199,7 +190,7 @@ export default function PatientsPage() {
                   outlineStyle={{ 'focus-visible': 'solid' }}
                   outlineOffset={-2}
                   paddingHorizontal={16}
-                  paddingVertical={9}
+                  paddingVertical={8}
                   gap={16}
                   alignItems="center"
                   flexWrap={{ default: 'wrap', md: 'nowrap' }}

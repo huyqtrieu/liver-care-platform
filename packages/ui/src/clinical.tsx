@@ -201,7 +201,7 @@ export function StoolStrip({
               </YStack>
               <YStack height={2} borderRadius={1} backgroundColor={h.color <= 3 ? '$danger' : 'transparent'} />
             </YStack>
-            <Caption fontSize={10} lineHeight="12px">
+            <Caption fontSize={11} lineHeight="14px">
               {weekday[new Date(h.at).getDay()]}
             </Caption>
           </YStack>
@@ -217,7 +217,7 @@ export function StoolStrip({
             <YStack
               width={16}
               height={16}
-              borderRadius={5}
+              borderRadius={4}
               backgroundColor={stoolSwatch[h.color]}
               borderWidth={1}
               borderColor="rgba(15,28,42,0.08)"

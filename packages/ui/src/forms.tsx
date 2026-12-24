@@ -87,11 +87,11 @@ export function TextField({
           color="$ink"
           backgroundColor="$surface"
           borderWidth={1}
-          borderColor={error ? '$danger' : { default: '$line', hover: '$lineStrong', focus: '$brand' }}
+          borderColor={error ? '$danger' : { default: '$control', hover: '$inkMuted', focus: '$brand' }}
           outlineColor={{ focus: '$brandTint' }}
           outlineWidth={{ focus: 3 }}
           outlineStyle={{ focus: 'solid' }}
-          borderRadius={14}
+          borderRadius={12}
           paddingHorizontal={12}
           aria-invalid={!!error}
           type={secure ? 'password' : undefined}
@@ -156,18 +156,18 @@ export function Checkbox({
       minHeight={44}
       gap={10}
       alignItems="center"
-      borderRadius={6}
+      borderRadius={4}
       {...focusRing}
     >
       <YStack
         width={18}
         height={18}
-        borderRadius={5}
+        borderRadius={4}
         flexShrink={0}
         alignItems="center"
         justifyContent="center"
         borderWidth={1}
-        borderColor={checked ? '$brand' : '$lineStrong'}
+        borderColor={checked ? '$brand' : '$control'}
         backgroundColor={checked ? '$brand' : '$surface'}
       >
         {checked && (
@@ -214,7 +214,7 @@ export function Chip({
       gap={6}
       borderRadius={9999}
       borderWidth={1}
-      borderColor={selected ? `$${tone}` : '$line'}
+      borderColor={selected ? `$${tone}` : '$lineStrong'}
       backgroundColor={
         selected ? (tone === 'danger' ? '$dangerSoft' : '$brandSoft') : { default: '$surface', hover: '$paper' }
       }
@@ -257,9 +257,9 @@ export function Segmented<T extends string>({
       backgroundColor="$surfaceMuted"
       borderWidth={1}
       borderColor="$line"
-      borderRadius={10}
-      padding={3}
-      gap={2}
+      borderRadius={12}
+      padding={4}
+      gap={4}
       alignSelf="flex-start"
       flexWrap="wrap"
       maxWidth="100%"
@@ -302,7 +302,7 @@ export function Segmented<T extends string>({
 }
 
 /**
- * Section tabs for long records, as pills in a white track. The count says what waits behind a tab;
+ * Section tabs for long records, in a white track; the open one is tinted so primary buttons stay the only solid fill. The count says what waits behind a tab;
  * it is red (tone 'danger') only for open clinical problems, neutral for work to do.
  * `fill` stretches the track to the row and keeps it on one line (narrow screens).
  */
@@ -321,12 +321,11 @@ export function TabBar<T extends string>({
     <XStack
       role="tablist"
       backgroundColor="$surface"
-      borderRadius={15}
-      padding={fill ? 3 : 4}
-      gap={fill ? 2 : 4}
+      borderRadius={12}
+      padding={4}
+      gap={4}
       flexWrap={fill ? 'nowrap' : 'wrap'}
       alignSelf={fill ? 'stretch' : 'flex-start'}
-      boxShadow="0 6px 18px rgba(40, 62, 110, 0.06)"
       borderWidth={1}
       borderColor="$line"
     >
@@ -348,9 +347,8 @@ export function TabBar<T extends string>({
             alignItems="center"
             // fill: grow from content width (basis auto), not equal cells, so long labels keep room for a badge
             {...(fill ? { flexGrow: 1, flexShrink: 1, minWidth: 0, justifyContent: 'center' } : {})}
-            borderRadius={11}
-            backgroundColor={on ? '$brand' : { default: 'transparent', hover: '$surfaceMuted' }}
-            boxShadow={on ? '0 1px 2px rgba(15,28,42,0.08)' : undefined}
+            borderRadius={8}
+            backgroundColor={on ? '$brandSoft' : { default: 'transparent', hover: '$surfaceMuted' }}
             outlineColor={{ 'focus-visible': '$brand' }}
             outlineWidth={{ 'focus-visible': 2 }}
             outlineStyle={{ 'focus-visible': 'solid' }}
@@ -361,7 +359,7 @@ export function TabBar<T extends string>({
               fontSize="$2"
               lineHeight="$2"
               fontWeight={on ? '600' : '500'}
-              color={on ? '$surface' : '$inkMuted'}
+              color={on ? '$brand' : '$inkMuted'}
               numberOfLines={fill ? 1 : undefined}
             >
               {t.label}
@@ -375,14 +373,14 @@ export function TabBar<T extends string>({
                 alignItems="center"
                 justifyContent="center"
                 flexShrink={0}
-                backgroundColor={on ? 'rgba(255,255,255,0.25)' : danger ? '$dangerSoft' : '$surfaceMuted'}
+                backgroundColor={danger ? '$dangerSoft' : on ? '$surface' : '$surfaceMuted'}
               >
                 <Num
                   scale="small"
                   fontSize={11}
                   lineHeight="13px"
                   fontWeight="600"
-                  color={on ? '$surface' : danger ? '$danger' : '$inkMuted'}
+                  color={danger ? '$danger' : on ? '$brand' : '$inkMuted'}
                 >
                   {t.count}
                 </Num>
@@ -414,13 +412,12 @@ export function SearchField({
       alignItems="center"
       gap={10}
       minHeight={{ default: 40, touchable: 44 }}
-      paddingHorizontal={14}
-      borderRadius={14}
+      paddingHorizontal={12}
+      borderRadius={12}
       backgroundColor="$surface"
-      boxShadow="0 6px 18px rgba(40, 62, 110, 0.06)"
       width={width as number}
       borderWidth={1}
-      borderColor="$line"
+      borderColor={{ default: '$control', 'focus-within': '$brand' }}
     >
       <Icon as={Search} size={18} color="$inkSubtle" />
       <Input
@@ -436,6 +433,7 @@ export function SearchField({
         backgroundColor="transparent"
         borderWidth={0}
         outlineWidth={0}
+        paddingHorizontal={0}
         minHeight={{ default: 38, touchable: 44 }}
       />
     </XStack>

@@ -73,7 +73,7 @@ export default function Profile() {
 
   return (
     <Page>
-      <ScreenHeader back="Hồ sơ" title="Thông tin hành chính" description="Địa chỉ, số điện thoại và bảo hiểm y tế" />
+      <ScreenHeader back="Hồ sơ" title="Thông tin hành chính" />
       {opt.error && <Notice text={`${opt.error} Thông tin cũ đã được giữ lại.`} onClose={opt.clearError} />}
 
       {!p ? (

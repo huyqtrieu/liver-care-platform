@@ -95,7 +95,7 @@ export function RealDocuments() {
 
   return (
     <YStack gap={12}>
-      <SectionHead title="Tài liệu trên hệ thống" icon={FileUp} tint="neutral" />
+      <SectionHead title="Tài liệu trên hệ thống" />
       <Surface padding={16} gap={12}>
         <Caption>
           Hồ sơ trên màn này còn là dữ liệu mẫu. Chọn hồ sơ trên hệ thống để tải, xem tài liệu và nhập xét nghiệm thật.

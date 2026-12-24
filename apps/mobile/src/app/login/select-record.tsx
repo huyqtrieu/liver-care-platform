@@ -16,7 +16,7 @@ import {
 import { Redirect, router } from 'expo-router'
 import { ChevronRight } from 'lucide-react-native'
 import { useState } from 'react'
-import { XStack, YStack } from 'tamagui'
+import { YStack } from 'tamagui'
 import { Page } from '@/lib/Page'
 import { signOut } from '@/lib/realSession'
 import { ScreenHeader } from '@/lib/ScreenHeader'
