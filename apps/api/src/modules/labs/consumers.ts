@@ -7,7 +7,7 @@ import {
   labExtractedEvent,
   labExtractRequestedEvent,
 } from '@liver-care/contracts/events'
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, lt, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { Audit } from '../../platform/audit'
 import type { ScanResult, VirusScanner } from '../../platform/clamd'
@@ -112,10 +112,46 @@ const setAi = async (tx: Tx, id: string, ai: string) =>
   (
     await tx
       .update(medicalDocuments)
-      .set({ ai, version: sql`${medicalDocuments.version} + 1` })
+      .set({
+        ai,
+        version: sql`${medicalDocuments.version} + 1`,
+        ...(ai === 'reading' && { aiStartedAt: new Date() }),
+      })
       .where(eq(medicalDocuments.id, id))
       .returning({ version: medicalDocuments.version })
   )[0].version
+
+const STUCK = 'labs.failStuckReads'
+const STUCK_MS = 3_600_000
+
+/**
+ * HZ-62 (AF-07): a document whose job died stays in `reading`; after 1 h it becomes `failed`, so staff can ask for a
+ * new read or enter the values. Rows locked by a job or by another worker's sweep wait for the next one.
+ */
+export async function failStuckReads(db: Db, audit: Audit, now: Date): Promise<number> {
+  return db.transaction(async (tx) => {
+    // No start time: written by the previous release while this one was being deployed.
+    const startedAt = sql`coalesce(${medicalDocuments.aiStartedAt}, ${medicalDocuments.uploadedAt})`
+    const docs = await tx
+      .select({ id: medicalDocuments.id, patientId: medicalDocuments.patientId })
+      .from(medicalDocuments)
+      .where(and(eq(medicalDocuments.ai, 'reading'), lt(startedAt, new Date(now.getTime() - STUCK_MS))))
+      .for('update', { skipLocked: true })
+    for (const doc of docs) {
+      await setAi(tx, doc.id, 'failed')
+      await audit.record(tx, {
+        actor: { kind: 'system', name: STUCK },
+        category: 'document',
+        action: 'document.extract',
+        outcome: 'ok',
+        patientId: doc.patientId,
+        targetId: doc.id,
+        reason: 'reading for over 1 h: failed',
+      })
+    }
+    return docs.length
+  })
+}
 
 /**
  * FR-402/FR-403 (M3.7, D27): one handler for `document.scanned.v1` (clean only) and `lab.extractRequested.v1`,
@@ -146,6 +182,8 @@ export function extractDocument({ db, audit, storage, env }: ExtractDeps): Consu
     db.transaction(async (tx): Promise<Doc | null> => {
       const [doc] = await tx.select().from(medicalDocuments).where(eq(medicalDocuments.id, documentId)).for('update')
       if (doc?.scanStatus !== 'clean' || !STARTS.has(doc.ai)) return null
+      // A late job of a read already given up on (`failed` came after its event): only a new request reads again.
+      if (doc.ai === 'failed' && event.aggregateVersion < doc.version) return null
       if (!(await hasValidConsent(tx, doc.patientId, 'aiReading'))) {
         if (doc.ai === 'reading') await setAi(tx, documentId, 'none')
         await record(tx, doc, 'denied', 'no aiReading consent: no job', event.correlationId)

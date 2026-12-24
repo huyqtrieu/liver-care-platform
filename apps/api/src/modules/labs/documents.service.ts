@@ -192,7 +192,7 @@ export class DocumentsService {
       return await this.db.transaction(async (tx) => {
         const [row] = await tx
           .update(medicalDocuments)
-          .set({ ai: 'reading', version: sql`${medicalDocuments.version} + 1` })
+          .set({ ai: 'reading', aiStartedAt: now, version: sql`${medicalDocuments.version} + 1` })
           .where(
             and(
               eq(medicalDocuments.id, documentId),
