@@ -101,10 +101,12 @@ test('the sound is for alerts that were not on the last list, never for the firs
 })
 
 test('a write without an answer is not called a failure', () => {
-  for (const e of [{}, { status: 0 }, { status: 502 }]) assert.match(alertWriteError(e), /Chưa rõ/)
-  assert.match(alertWriteError({ status: 409, code: 'INVALID_TRANSITION' }), /Đã nhận/)
-  assert.match(alertWriteError({ status: 404 }), /không còn quyền/)
-  assert.match(alertWriteError({ status: 400 }), /Chọn kết quả/)
+  for (const e of [{}, { status: 0 }, { status: 502 }]) assert.match(alertWriteError(e, 'ack'), /Chưa rõ/)
+  const moved = { status: 409, code: 'INVALID_TRANSITION' }
+  assert.match(alertWriteError(moved, 'ack'), /Người khác đã xử lý xong/)
+  assert.match(alertWriteError(moved, 'review'), /chưa có ai nhận, hoặc người khác/)
+  assert.match(alertWriteError({ status: 404 }, 'ack'), /không còn quyền/)
+  assert.match(alertWriteError({ status: 400 }, 'review'), /Chọn kết quả/)
 })
 
 test('only "could not reach" leaves the report open', () => {
