@@ -1,5 +1,5 @@
 import { api, demo, IDLE_MS, idlePhase, lockOnReturn } from '@liver-care/core'
-import { Avatar, Body, Btn, Caption, Notice, Num, Surface, TextField, useMe } from '@liver-care/ui'
+import { Notice, Num, UnlockForm, useMe } from '@liver-care/ui'
 import { router } from 'expo-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { AppState, View } from 'react-native'
@@ -40,8 +40,6 @@ export function StaffLock({ children }: { children: ReactNode }) {
   const backgroundAt = useRef<number>(undefined)
   const [now, setNow] = useState(Date.now())
   const [locked, setLocked] = useState(startsLocked)
-  const [pw, setPw] = useState('')
-  const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
 
@@ -77,8 +75,7 @@ export function StaffLock({ children }: { children: ReactNode }) {
     if (phase === 'locked') setLocked(true)
   }, [phase])
 
-  const unlock = async () => {
-    if (busy) return
+  const unlock = async (pw: string, code: string) => {
     setBusy(true)
     setError(undefined)
     try {
@@ -86,10 +83,7 @@ export function StaffLock({ children }: { children: ReactNode }) {
       else await api.reauth(pw, code)
       last.current = Date.now()
       setLocked(false)
-      setPw('')
-      setCode('')
     } catch (e) {
-      setCode('')
       if (!(e instanceof ApiError)) return setError((e as Error).message)
       // Past the 12 h cap the session is gone: sign in again.
       if (e.reason === 'sessionMax') return void signOut().then(() => router.replace('/'))
@@ -152,47 +146,18 @@ export function StaffLock({ children }: { children: ReactNode }) {
           justifyContent="center"
           padding={16}
         >
-          <Surface padding={16} gap={12}>
-            <YStack alignItems="center" gap={8}>
-              <Avatar name={me.name} size={48} />
-              <Body strong>{me.name}</Body>
-              <Caption textAlign="center">
-                Ứng dụng đã khóa. Dữ liệu trên màn hình không cập nhật cho tới khi mở khóa. Nhập lại mật khẩu và mã xác
-                thực để tiếp tục, màn hình đang dở được giữ nguyên.
-              </Caption>
-            </YStack>
-            {error && <Notice text={error} />}
-            <TextField label="Mật khẩu" value={pw} onChangeText={setPw} secure autoComplete="current-password" />
-            <TextField
-              label="Mã xác thực"
-              value={code}
-              onChangeText={(v) => setCode(v.replace(/\D/g, ''))}
-              inputMode="numeric"
-              tabular
-              maxLength={6}
-              autoComplete="one-time-code"
-              onSubmit={unlock}
-            />
-            <Btn onPress={unlock} disabled={busy || !pw || code.length !== 6}>
-              {busy ? 'Đang kiểm tra…' : 'Mở khóa'}
-            </Btn>
-            <Btn
-              tone="quiet"
-              size="sm"
-              alignSelf="center"
-              onPress={async () => {
-                await signOut()
-                router.replace('/')
-              }}
-            >
-              Đăng nhập tài khoản khác
-            </Btn>
-            {showDemo && (
-              <Caption textAlign="center">
-                Thử: <Num scale="small">{demo.password}</Num> · <Num scale="small">{demo.totp}</Num>
-              </Caption>
-            )}
-          </Surface>
+          <UnlockForm
+            name={me.name}
+            text="Ứng dụng đã khóa. Dữ liệu trên màn hình không cập nhật cho tới khi mở khóa. Nhập lại mật khẩu và mã xác thực để tiếp tục, màn hình đang dở được giữ nguyên."
+            error={error}
+            busy={busy}
+            onUnlock={unlock}
+            onSignOut={async () => {
+              await signOut()
+              router.replace('/')
+            }}
+            demo={showDemo ? demo : undefined}
+          />
         </YStack>
       )}
     </View>

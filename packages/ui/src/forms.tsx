@@ -1,7 +1,8 @@
 import { Search } from 'lucide-react-native'
-import { type ReactNode, useId } from 'react'
+import { type ReactNode, useId, useState } from 'react'
 import { Input, Text, TextArea, XStack, YStack } from 'tamagui'
-import { Body, Caption, Icon, Num } from './primitives'
+import { Notice } from './feedback'
+import { Avatar, Body, Btn, Caption, Icon, Num, Surface } from './primitives'
 
 const focusRing = {
   outlineColor: { 'focus-visible': '$brand' },
@@ -437,5 +438,76 @@ export function SearchField({
         minHeight={{ default: 38, touchable: 44 }}
       />
     </XStack>
+  )
+}
+
+/** Lock screen form of the web and the staff app (AF-15): the caller owns the lock, the API call and the error text. */
+export function UnlockForm({
+  name,
+  text,
+  error,
+  busy,
+  onUnlock,
+  onSignOut,
+  demo,
+  wide,
+}: {
+  name: string
+  text: string
+  error?: string
+  busy: boolean
+  /** Settles when the attempt is over; the code is single-use, so it is cleared then. */
+  onUnlock: (password: string, code: string) => Promise<void>
+  onSignOut: () => void
+  /** Demo builds only: the secrets to show under the form. */
+  demo?: { password: string; totp: string }
+  /** Centred card on a desktop page; without it the card fills the phone's width. */
+  wide?: boolean
+}) {
+  const [pw, setPw] = useState('')
+  const [code, setCode] = useState('')
+  const submit = async () => {
+    if (busy) return
+    await onUnlock(pw, code)
+    setCode('')
+  }
+  return (
+    <Surface {...(wide ? { width: '100%', maxWidth: 380, padding: 24, gap: 14 } : { padding: 16, gap: 12 })}>
+      <YStack alignItems="center" gap={wide ? 6 : 8}>
+        <Avatar name={name} size={48} />
+        <Body strong>{name}</Body>
+        <Caption textAlign="center">{text}</Caption>
+      </YStack>
+      {error && <Notice text={error} />}
+      <TextField
+        label="Mật khẩu"
+        value={pw}
+        onChangeText={setPw}
+        secure
+        autoComplete="current-password"
+        onSubmit={submit}
+      />
+      <TextField
+        label="Mã xác thực"
+        value={code}
+        onChangeText={(v) => setCode(v.replace(/\D/g, ''))}
+        inputMode="numeric"
+        tabular
+        maxLength={6}
+        autoComplete="one-time-code"
+        onSubmit={submit}
+      />
+      <Btn onPress={submit} disabled={busy || !pw || code.length !== 6}>
+        {busy ? 'Đang kiểm tra…' : 'Mở khóa'}
+      </Btn>
+      <Btn tone="quiet" size="sm" alignSelf="center" onPress={onSignOut}>
+        Đăng nhập tài khoản khác
+      </Btn>
+      {demo && (
+        <Caption textAlign="center">
+          Thử: <Num scale="small">{demo.password}</Num> · <Num scale="small">{demo.totp}</Num>
+        </Caption>
+      )}
+    </Surface>
   )
 }
