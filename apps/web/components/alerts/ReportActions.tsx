@@ -29,7 +29,7 @@ export function ReportActions({ target, onChanged }: { target: ActionTarget; onC
   const [outcome, setOutcome] = useState<ReviewOutcome>()
   const [notice, setNotice] = useState<{ text: string; tone: 'danger' | 'info' }>()
 
-  const run = async (write: () => Promise<unknown>, done?: string) => {
+  const run = async (step: 'ack' | 'review', write: () => Promise<unknown>, done?: string) => {
     setBusy(true)
     setNotice(undefined)
     try {
@@ -38,7 +38,7 @@ export function ReportActions({ target, onChanged }: { target: ActionTarget; onC
       setOutcome(undefined)
       if (done) setNotice({ text: done, tone: 'info' })
     } catch (e) {
-      setNotice({ text: alertWriteError(e instanceof BffError ? e : {}), tone: 'danger' })
+      setNotice({ text: alertWriteError(e instanceof BffError ? e : {}, step), tone: 'danger' })
     } finally {
       setBusy(false)
       onChanged()
@@ -55,7 +55,7 @@ export function ReportActions({ target, onChanged }: { target: ActionTarget; onC
           size="sm"
           disabled={busy}
           aria-label={`Đã nhận cảnh báo của ${target.who}`}
-          onPress={() => run(() => acknowledge(alertId))}
+          onPress={() => run('ack', () => acknowledge(alertId))}
         >
           {busy ? 'Đang ghi nhận' : 'Đã nhận'}
         </Btn>
@@ -104,6 +104,7 @@ export function ReportActions({ target, onChanged }: { target: ActionTarget; onC
               disabled={busy || (target.needsOutcome && !outcome)}
               onPress={() =>
                 run(
+                  'review',
                   () => reviewReport(target.reportId, outcome),
                   outcome === 'khongLienLacDuoc' ? 'Đã ghi lần gọi. Báo cáo vẫn mở.' : undefined,
                 )

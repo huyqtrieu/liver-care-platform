@@ -90,10 +90,12 @@ export function alertBanners(s: AlertSummary): AlertState[] {
 export const newOpenAlerts = (seen: ReadonlySet<string> | undefined, open: readonly Pick<AlertListItem, 'id'>[]) =>
   seen ? open.filter((a) => !seen.has(a.id)).length : 0
 
-/** Words for a refused acknowledgement or review; no status = no answer, so it may or may not be saved. */
-export function alertWriteError(e: { status?: number; code?: string }): string {
+/** Words for a refused acknowledgement (`ack`) or result (`review`); no status = no answer, so it may or may not be saved. */
+export function alertWriteError(e: { status?: number; code?: string }, step: 'ack' | 'review'): string {
   if (e.code === 'INVALID_TRANSITION')
-    return 'Cảnh báo đã đổi trạng thái: cần "Đã nhận" trước khi ghi kết quả. Đã tải lại.'
+    return step === 'ack'
+      ? 'Người khác đã xử lý xong cảnh báo này, không cần nhận nữa. Đã tải lại.'
+      : 'Chưa ghi được kết quả: cảnh báo chưa có ai nhận, hoặc người khác đã ghi kết quả rồi. Đã tải lại, xem trạng thái mới.'
   if (e.status === 400) return 'Chọn kết quả xử lý trước khi lưu.'
   if (e.status === 403 || e.status === 404) return 'Bạn không còn quyền với cảnh báo này. Danh sách đã tải lại.'
   if (!e.status || e.status >= 500)
