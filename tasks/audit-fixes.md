@@ -70,24 +70,28 @@ nhánh UI trước khi sang lô D.
 
 Điều kiện: thay đổi ở `feat/ui-wellness` và `refactor/mobile-design-system` đã commit; rebase hoặc merge trước khi bắt đầu.
 
-- [ ] **T13. AF-04a: API trả tên người bệnh khi chờ duyệt và tìm hồ sơ bằng `q`.** Contract, service, openapi, test phạm vi.
+- [x] **T13. AF-04a: API trả tên người bệnh khi chờ duyệt và tìm hồ sơ bằng `q`.** Contract, service, openapi, test phạm vi.
       INT. _Phụ thuộc:_ T4. _Cỡ:_ M.
-- [ ] **T14. AF-04b: web dùng tên và ô tìm kiếm.** _Kiểm tay:_ 101 hồ sơ. _Phụ thuộc:_ T13. _Cỡ:_ S.
-- [ ] **T15. AF-06a: API `resend-link` và trạng thái gửi SMS.** Contract, `invites.ts`, `approvals.ts`, controller, test,
+- [x] **T14. AF-04b: web dùng tên và ô tìm kiếm.** _Kiểm tay:_ 101 hồ sơ. _Phụ thuộc:_ T13. _Cỡ:_ S.
+- [x] **T15. AF-06a: API `resend-link` và trạng thái gửi SMS.** Contract, `invites.ts`, `approvals.ts`, controller, test,
       `authz-matrix`, SRS FR-1004. INT. _Phụ thuộc:_ T8. _Cỡ:_ M.
-- [ ] **T16. AF-06b: web "Gửi lại link" và thông báo chưa gửi được.** _Kiểm tay:_ tắt SMS sink rồi mời người mới.
+- [x] **T16. AF-06b: web "Gửi lại link" và thông báo chưa gửi được.** _Kiểm tay:_ tắt SMS sink rồi mời người mới.
       _Phụ thuộc:_ T15. _Cỡ:_ M.
-- [ ] **T17. AF-08: app nhân viên khóa khi mở lại.** _Test:_ hàm quyết định ở core, biên 5 phút, thiếu mốc → khóa. _Kiểm tay:_
+- [x] **T17. AF-08: app nhân viên khóa khi mở lại.** _Test:_ hàm quyết định ở core, biên 5 phút, thiếu mốc → khóa. _Kiểm tay:_
       máy ảo. _File:_ `core/src/app-lock.ts`, `StaffLock.tsx`, `realSession.ts`, `tokens.ts`. _Phụ thuộc:_ nhánh UI. _Cỡ:_ M.
+
+_Còn lại của T17:_ chưa kiểm trên điện thoại hay máy ảo (máy phát triển không có công cụ native); mới giả lập SecureStore
+trên trình duyệt. Kiểm trên máy thật trước khi phát hành. Vắng mặt từ 15 phút thì server đã hết phiên idle nên app mở ở màn
+đăng nhập, không phải màn khóa.
 
 **Mốc D:** kiểm tay ba luồng trên web/máy ảo, đóng trình duyệt sau khi kiểm.
 
 ## Lô E — Gộp giao diện trùng
 
-- [ ] **T18. AF-14: một component đồng ý trong `activate.tsx`.** _Kiểm:_ so ảnh trước và sau. _Cỡ:_ S.
-- [ ] **T19. AF-15: form mở khóa dùng chung ở `packages/ui`.** _Kiểm:_ khóa và mở khóa trên web và app. _Phụ thuộc:_ T17.
+- [x] **T18. AF-14: một component đồng ý trong `activate.tsx`.** _Kiểm:_ so ảnh trước và sau. _Cỡ:_ S.
+- [x] **T19. AF-15: form mở khóa dùng chung ở `packages/ui`.** _Kiểm:_ khóa và mở khóa trên web và app. _Phụ thuộc:_ T17.
       _Cỡ:_ M.
-- [ ] **T20. AF-19 + phần còn lại của AF-18.** `uploadFormParts`, `stamp`, xóa `Divider` và `severityColor`. _Cỡ:_ S.
+- [x] **T20. AF-19 + phần còn lại của AF-18.** `uploadFormParts`, `stamp`, xóa `Divider` và `severityColor`. _Cỡ:_ S.
 
 **Mốc cuối:** mọi tiêu chí ở spec mục 4 có bằng chứng; spec chuyển `Status: implemented`; báo số dòng và dependency đã giảm.
 

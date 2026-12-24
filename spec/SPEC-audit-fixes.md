@@ -1,6 +1,6 @@
 # Spec Delta: Sửa lỗi và dọn code trùng sau audit 2026-12-24 — V1
 
-Status: approved (chủ dự án, 2026-12-24)
+Status: implemented (2026-12-24; duyệt bởi chủ dự án 2026-12-24). Còn chờ: khoa ký HZ-18 (AF-02), kiểm AF-08 trên máy thật.
 
 Nguồn: báo cáo audit toàn repo 2026-12-24 (19 mục; ký hiệu AF-01…AF-19 theo đúng số trong báo cáo). SRS FR-109,
 FR-404, FR-408, FR-409, FR-901, FR-902, FR-1003, FR-1004, FR-1009, FR-1102, FR-1103, NFR-019, NFR-035; HZ-04, HZ-18,

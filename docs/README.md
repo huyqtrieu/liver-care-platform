@@ -36,7 +36,7 @@ docs/
 | [M4-BRD](./01-requirements/milestones/M4-BRD.md) | BRD milestone M4 — Video LiveKit P1 self-host trong nước (FR-1301…FR-1304) và lịch hẹn (FR-601, FR-602): tiêu chí thoát, phạm vi, GAP-34…GAP-36, OQ-090…OQ-093, HZ-63…HZ-66, sổ mâu thuẫn C-01…C-20, task L1…L15 cho workflow brd-to-pr | 1.2 | Chờ phê duyệt |
 | [Sơ đồ kiến trúc](./02-architecture/diagrams/diagrams-summary.md) | 4 sơ đồ (ngữ cảnh, container, triển khai cloud, on-prem) + bảng đối chiếu | — | Đã finalize 2026-12-22 |
 | [TEST-STRATEGY](./04-quality/TEST-STRATEGY.md) | Chiến lược kiểm thử: cấp kiểm thử, cổng CI, dữ liệu tổng hợp, UAT + ký duyệt lâm sàng | 1.6 | Bản nháp |
-| [HAZARD-LOG](./04-quality/HAZARD-LOG.md) | Nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129) | 1.55 | Khung ban đầu, chờ khoa |
+| [HAZARD-LOG](./04-quality/HAZARD-LOG.md) | Nhật ký mối nguy an toàn lâm sàng (ISO 14971 / DCB0129) | 1.56 | Khung ban đầu, chờ khoa |
 | [PHIEU-KY-HZ-18](./04-quality/PHIEU-KY-HZ-18.md) | Phiếu ký một trang: quy tắc đối chiếu mã hồ sơ (AF-02) | 1.0 | Đề xuất, chờ khoa ký |
 | [PROTOTYPE-GAPS](./04-quality/PROTOTYPE-GAPS.md) | Sai lệch prototype ↔ đặc tả V1 (`GAP-xx`) | 1.32 | Đang cập nhật |
 | [OPEN-QUESTIONS](./decisions/OPEN-QUESTIONS.md) | Sổ câu hỏi mở duy nhất (`OQ-xxx`) | 1.22 | Đang cập nhật |
