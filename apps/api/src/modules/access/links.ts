@@ -24,6 +24,21 @@ export async function linksOf(db: Pick<Db, 'select'>, userId: string): Promise<P
   }))
 }
 
+/** How this account is related to the patient, whatever became of the link since; undefined when never linked. */
+export async function linkRelation(
+  db: Pick<Db, 'select'>,
+  userId: string,
+  patientId: string,
+): Promise<string | undefined> {
+  const [row] = await db
+    .select({ relation: patientLinks.relation })
+    .from(patientLinks)
+    .where(and(eq(patientLinks.userId, userId), eq(patientLinks.patientId, patientId)))
+    .orderBy(desc(patientLinks.createdAt))
+    .limit(1)
+  return row?.relation
+}
+
 /**
  * Every caregiver-account ↔ record link hospital-wide, any status (D26 counts siblings conservatively: a revoked or
  * pending link still says the account is that child's caregiver). Ids only.

@@ -1,5 +1,6 @@
 import type { AccountStatus, Role } from '@liver-care/core'
 import { and, eq, inArray } from 'drizzle-orm'
+import type { FieldCrypto } from '../../platform/crypto'
 import type { Db } from '../../platform/db'
 import { isLocked } from './lockout'
 import { patientUsers, staffUsers } from './schema'
@@ -12,6 +13,27 @@ export async function accountNames(db: Pick<Db, 'select'>, ids: string[]): Promi
     db.select({ id: patientUsers.id, name: patientUsers.name }).from(patientUsers).where(inArray(patientUsers.id, ids)),
   ])
   return new Map([...staff, ...users].map((r) => [r.id, r.name]))
+}
+
+/**
+ * Name and phone of a caregiver account, for staff acting on that person's danger report (M5 D-17). The caller audits the
+ * read. A number that cannot be decrypted is null: the alert must still open (HZ-56).
+ */
+export async function caregiverContact(
+  db: Pick<Db, 'select'>,
+  crypto: Pick<FieldCrypto, 'decrypt'>,
+  userId: string,
+): Promise<{ name: string; phone: string | null } | null> {
+  const [row] = await db
+    .select({ name: patientUsers.name, phoneEnc: patientUsers.phoneEnc })
+    .from(patientUsers)
+    .where(eq(patientUsers.id, userId))
+  if (!row) return null
+  try {
+    return { name: row.name, phone: crypto.decrypt(row.phoneEnc, `patient_users.phone_enc:${userId}`) }
+  } catch {
+    return { name: row.name, phone: null }
+  }
 }
 
 export type StaffAccount = { id: string; name: string; role: Role; status: AccountStatus; locked: boolean }

@@ -142,6 +142,14 @@ export type SymptomQueue = z.infer<typeof symptomQueueSchema>
 export const reviewOutcomeSchema = z.enum(['daGoiGiaDinh', 'huongDanDenVien', 'khongLienLacDuoc'])
 export type ReviewOutcome = z.infer<typeof reviewOutcomeSchema>
 
+/** One attempt to deal with a report; a call nobody answered is one too. */
+export const symptomReviewSchema = z.object({
+  by: z.string().min(1),
+  at: isoDateTimeSchema,
+  outcome: reviewOutcomeSchema.nullable(),
+})
+export type SymptomReview = z.infer<typeof symptomReviewSchema>
+
 /** `POST /symptom-reports/{id}/review`: `outcome` is required when the report has a danger alert (the API checks). */
 export const symptomReviewBodySchema = z.strictObject({ outcome: reviewOutcomeSchema.optional() })
 export type SymptomReviewBody = z.input<typeof symptomReviewBodySchema>

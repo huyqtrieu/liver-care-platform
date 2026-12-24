@@ -3,7 +3,7 @@ import { isoDateSchema, isoDateTimeSchema } from '../common/datetime'
 import { idSchema, patientIdSchema } from '../common/ids'
 import { pageQuerySchema, paginatedSchema } from '../common/pagination'
 import { caregiverSchema } from '../patients/patient.schema'
-import { symptomReportSchema } from '../patients/symptom-report.schema'
+import { symptomReportSchema, symptomReviewSchema } from '../patients/symptom-report.schema'
 
 /** SRS 4.1e. */
 export const alertStatusSchema = z.enum(['open', 'acknowledged', 'resolved'])
@@ -107,5 +107,7 @@ export const alertDetailSchema = alertSchema.extend({
   /** "BS phụ trách", display only. */
   doctorName: z.string().min(1).nullable(),
   escalations: z.array(alertEscalationSchema),
+  /** What staff did about the report so far, oldest first. */
+  reviews: z.array(symptomReviewSchema),
 })
 export type AlertDetail = z.infer<typeof alertDetailSchema>

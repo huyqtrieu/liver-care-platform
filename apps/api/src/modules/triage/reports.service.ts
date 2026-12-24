@@ -1,18 +1,32 @@
 import { createHash } from 'node:crypto'
-import { idempotencyHeaderSchema, type SymptomReport } from '@liver-care/contracts'
+import {
+  idempotencyHeaderSchema,
+  type pageQuerySchema,
+  type SymptomQueue,
+  type SymptomReport,
+  type SymptomReportList,
+} from '@liver-care/contracts'
 import { can, type Me, type Perm } from '@liver-care/core'
 import { ForbiddenException, Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common'
-import { and, eq } from 'drizzle-orm'
+import { and, asc, count, desc, eq, type SQL, sql } from 'drizzle-orm'
+import type { z } from 'zod'
 import { invalid, notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
+import { scopeFilter } from '../access'
 import { type AlertOfReport, alertsOfReports, raiseAlert } from '../alerts'
 import { patientCards } from '../patients'
 import { classify, type ReportBody } from './classify'
 import { symptomReports } from './schema'
 
 export type ReportRow = typeof symptomReports.$inferSelect
+type Page = z.output<typeof pageQuerySchema>
+
+/** Still needs staff (FR-205); a "no symptoms" check-in never does (FR-204). */
+export const waiting = and(eq(symptomReports.status, 'new'), eq(symptomReports.noSymptoms, false))
+// FR-205: danger always first. Unclassified next, because it may be danger (D-19, HZ-70).
+const urgency = sql`case ${symptomReports.severity} when 'danger' then 0 when 'caution' then 2 when 'stable' then 3 else 1 end`
 
 /** Contract shape; `seenAt` = the first time staff acknowledged or handled it, null while nobody has. */
 export function toReport(r: ReportRow, alert: AlertOfReport | undefined): SymptomReport {
@@ -112,6 +126,69 @@ export class ReportsService {
         ),
       )
     return toReport(stored, (await alertsOfReports(this.db, [stored.id])).get(stored.id))
+  }
+
+  /** FR-204: every report of one record, newest first, for staff and linked caregivers. */
+  async history(me: Me, now: Date, patientId: string, query: Page): Promise<SymptomReportList> {
+    await this.allowed(me, now, patientId, 'record:read', 'symptom.list')
+    const { rows, pagination } = await this.page(eq(symptomReports.patientId, patientId), query, [
+      desc(symptomReports.receivedAt),
+      desc(symptomReports.id),
+    ])
+    const alerts = await alertsOfReports(
+      this.db,
+      rows.map((r) => r.id),
+    )
+    await this.viewed(me, 'symptom.list', rows.length, patientId)
+    return { data: rows.map((r) => toReport(r, alerts.get(r.id))), pagination }
+  }
+
+  /**
+   * FR-205: reports waiting for staff, one row per report, so a later mild one never hides a danger one (HZ-24). Longest
+   * wait first within a severity (OQ-103, proposal). Polling is not audited, like the alert list.
+   */
+  async queue(me: Me, now: Date, query: Page, passive: boolean): Promise<SymptomQueue> {
+    const { rows, pagination } = await this.page(and(waiting, scopeFilter(me, now, symptomReports.patientId)), query, [
+      urgency,
+      asc(symptomReports.receivedAt),
+      asc(symptomReports.id),
+    ])
+    const cards = await patientCards(this.db, [...new Set(rows.map((r) => r.patientId))])
+    const alerts = await alertsOfReports(
+      this.db,
+      rows.map((r) => r.id),
+    )
+    const data = rows.flatMap((r) => {
+      const card = cards.get(r.patientId)
+      const alert = alerts.get(r.id)
+      const patient = card && { id: r.patientId, code: card.code, displayName: card.name }
+      return patient ? [{ ...toReport(r, alert), patient, alertId: alert?.id ?? null }] : []
+    })
+    if (!passive) await this.viewed(me, 'symptom.queue', data.length)
+    return { data, pagination }
+  }
+
+  private async page(where: SQL | undefined, { page, pageSize }: Page, order: SQL[]) {
+    const [{ total }] = await this.db.select({ total: count() }).from(symptomReports).where(where)
+    const rows = await this.db
+      .select()
+      .from(symptomReports)
+      .where(where)
+      .orderBy(...order)
+      .limit(pageSize)
+      .offset((page - 1) * pageSize)
+    return { rows, pagination: { page, pageSize, totalItems: total, totalPages: Math.ceil(total / pageSize) } }
+  }
+
+  private viewed(me: Me, action: string, n: number, patientId?: string) {
+    return this.audit.record(this.db, {
+      actor: actorOf(me),
+      category: 'view',
+      action,
+      outcome: 'ok',
+      patientId,
+      detail: { count: n },
+    })
   }
 
   /** Missing or out of scope → 404 (OQ-083); in scope without the permission, such as a `view` link → 403. */
