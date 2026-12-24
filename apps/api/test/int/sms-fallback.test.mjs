@@ -64,8 +64,10 @@ const raise = async (receivedAt) => {
   )
 }
 const sms = { send: async (phone, text) => void sent.push({ phone, text }) }
-const texts = (extra = {}, now = new Date()) => sendAlertSms({ db, env: { ...env, ...extra }, sms, crypto }, now)
-const pushes = (push = fakePush()) => sendPushes({ db, env, push }, new Date())
+// `due_at` comes from the DB clock with microseconds; a JS date of the same millisecond would still be before it.
+const soon = () => new Date(Date.now() + 1000)
+const texts = (extra = {}, now = soon()) => sendAlertSms({ db, env: { ...env, ...extra }, sms, crypto }, now)
+const pushes = (push = fakePush()) => sendPushes({ db, env, push }, soon())
 const missed = () => notifyMissed({ db, env }, new Date())
 const numbers = () => sent.map((m) => m.phone).sort()
 const sends = async (id) =>
@@ -197,7 +199,7 @@ test('no number, provider down, limit reached: each is written on the alert with
   const other = await raise(new Date(Date.now() - 8 * MIN))
   await sweepAlerts(db, audit, new Date())
   await missed()
-  let now = Date.now()
+  let now = soon().getTime()
   for (let i = 0; i < 6; i++) {
     await sendAlertSms({ db, env, sms: down, crypto }, new Date(now))
     now += 20 * MIN
