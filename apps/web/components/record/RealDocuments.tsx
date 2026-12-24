@@ -53,10 +53,9 @@ import {
   uploadDocument,
 } from '@/lib/client/documents'
 import { BffError } from '@/lib/client/fetch'
-import { apiPatients } from '@/lib/client/patients'
 import { RealAiReview } from './RealAiReview'
 import { MANUAL_ENTRY_ID, PatientLabResults, PendingLabResults } from './RealLabResults'
-import { SelectField } from './SelectField'
+import { RecordPicker } from './RecordPicker'
 
 /**
  * Results-tab documents on the real API (M3.12; FR-401, FR-1101, FR-1103; HZ-62): upload in three steps, scan and AI
@@ -87,12 +86,10 @@ const errorText = (e: unknown) => {
 
 export function RealDocuments() {
   const me = useMe()
-  const patients = useQuery(apiPatients, [])
-  const [patientId, setPatientId] = useState<string>()
+  const [patient, setPatient] = useState<PatientSummary>()
   // Bumped by a save or an approval, so the record's values and the team queue reload together (M3.14).
   const [tick, setTick] = useState(0)
   const bump = () => setTick((t) => t + 1)
-  const patient = patients.data?.data.find((p) => p.id === patientId)
 
   return (
     <YStack gap={12}>
@@ -101,23 +98,11 @@ export function RealDocuments() {
         <Caption>
           Hồ sơ trên màn này còn là dữ liệu mẫu. Chọn hồ sơ trên hệ thống để tải, xem tài liệu và nhập xét nghiệm thật.
         </Caption>
-        {patients.error && !patients.data ? (
-          <Notice text="Không tải được danh sách hồ sơ. Thử lại." onRetry={patients.reload} />
-        ) : patients.loading && !patients.data ? (
-          <SkeletonList rows={2} label="Đang tải hồ sơ" />
-        ) : (
-          <SelectField label="Hồ sơ trên hệ thống" placeholder="Chọn hồ sơ…" value={patientId} onChange={setPatientId}>
-            {patients.data?.data.map((p) => (
-              <option key={p.id} value={p.id}>{`${p.name} · ${p.code}`}</option>
-            ))}
-          </SelectField>
-        )}
+        <RecordPicker selected={patient} onSelect={setPatient} />
         {patient && <PatientDocuments key={patient.id} patient={patient} onChanged={bump} />}
         {patient && <PatientLabResults key={`labs-${patient.id}`} patient={patient} tick={tick} onChanged={bump} />}
       </Surface>
-      {hasPerm(me, 'document:approve') && (
-        <PendingLabResults patients={patients.data?.data ?? []} tick={tick} onChanged={bump} />
-      )}
+      {hasPerm(me, 'document:approve') && <PendingLabResults tick={tick} onChanged={bump} />}
     </YStack>
   )
 }

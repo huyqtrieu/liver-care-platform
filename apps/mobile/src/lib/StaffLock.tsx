@@ -1,5 +1,5 @@
 import { api, auth, demo, IDLE_MS, idlePhase, lockOnReturn } from '@liver-care/core'
-import { Avatar, Body, Btn, Caption, Notice, Num, Surface, TextField, useMe } from '@liver-care/ui'
+import { Notice, Num, UnlockForm, useMe } from '@liver-care/ui'
 import { router } from 'expo-router'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { AppState, BackHandler, Keyboard, Platform } from 'react-native'
@@ -8,8 +8,9 @@ import { YStack } from 'tamagui'
 import { reauth, me as touchServer } from './api/auth'
 import { ApiError } from './api/client'
 import { REAL_API } from './api/mode'
+import { backgroundStore } from './api/tokens'
 import { Page } from './Page'
-import { onServerIdle, signOut } from './realSession'
+import { onServerIdle, signOut, startsLocked } from './realSession'
 
 const showDemo = __DEV__ || process.env.EXPO_PUBLIC_DEMO === '1'
 // Real API: the screens still run on the mock (GAP-28), so touches send no request; one interactive /v1/me a minute
@@ -53,6 +54,7 @@ const mmss = (ms: number) => {
 /**
  * Staff app lock (M2-L10, FR-1009, NFR-019, GAP-04 mobile): idle 15 min (warning from minute 13, `idlePhase` of M2-L9)
  * and 5 min in the background (`lockOnReturn`) both lock; the screen underneath stays mounted, so drafts survive.
+ * Killed and reopened, a restored session starts locked unless it was away less than 5 min (`lockOnStart`, AF-08).
  * Unlock: password + TOTP only until OQ-069 settles biometrics/PIN. The app still runs on the mock; the API and the
  * `X-Activity` background helper arrive with M2-L5.
  * Rendered by the root layout beside the screens, so the video room is covered too.
@@ -62,9 +64,7 @@ export function StaffLock() {
   const { top } = useSafeAreaInsets()
   const backgroundAt = useRef<number>(undefined)
   const [now, setNow] = useState(Date.now())
-  const [locked, setLocked] = useState(false)
-  const [pw, setPw] = useState('')
-  const [code, setCode] = useState('')
+  const [locked, setLocked] = useState(startsLocked)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
 
@@ -72,20 +72,29 @@ export function StaffLock() {
     last.current = Date.now()
     const tick = setInterval(() => setNow(Date.now()), 1000)
     const offIdle = onServerIdle(() => setLocked(true))
+    return () => {
+      clearInterval(tick)
+      offIdle()
+    }
+  }, [])
+
+  useEffect(() => {
+    // In use, just locked or just unlocked: no time stored, so a kill from here opens locked.
+    backgroundStore.set()
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
-        backgroundAt.current ??= Date.now()
+        // iOS sends `inactive` first (app switcher, control centre) and may kill the app there: the first one counts.
+        if (backgroundAt.current !== undefined) return
+        backgroundAt.current = Date.now()
+        if (!locked) backgroundStore.set(backgroundAt.current)
         return
       }
       if (lockOnReturn(backgroundAt.current, Date.now())) setLocked(true)
       backgroundAt.current = undefined
+      backgroundStore.set()
     })
-    return () => {
-      clearInterval(tick)
-      sub.remove()
-      offIdle()
-    }
-  }, [])
+    return () => sub.remove()
+  }, [locked])
 
   // Locked: native modals hide, the keyboard closes and Android's back button cannot move the screen below.
   useEffect(() => {
@@ -104,8 +113,7 @@ export function StaffLock() {
     if (phase === 'locked') setLocked(true)
   }, [phase])
 
-  const unlock = async () => {
-    if (busy) return
+  const unlock = async (pw: string, code: string) => {
     setBusy(true)
     setError(undefined)
     try {
@@ -113,10 +121,7 @@ export function StaffLock() {
       else await api.reauth(pw, code)
       last.current = Date.now()
       setLocked(false)
-      setPw('')
-      setCode('')
     } catch (e) {
-      setCode('')
       if (!(e instanceof ApiError)) return setError((e as Error).message)
       // Past the 12 h cap the session is gone: sign in again.
       if (e.reason === 'sessionMax') return void signOut().then(() => router.replace('/'))
@@ -170,47 +175,18 @@ export function StaffLock() {
         >
           {/* Page: scrolls and clears the keyboard, so "Mở khóa" stays reachable on a small phone. */}
           <Page bottomSpace={16}>
-            <Surface padding={16} gap={12}>
-              <YStack alignItems="center" gap={8}>
-                <Avatar name={me.name} size={48} />
-                <Body strong>{me.name}</Body>
-                <Caption textAlign="center">
-                  Ứng dụng đã khóa. Dữ liệu trên màn hình không cập nhật cho tới khi mở khóa. Nhập lại mật khẩu và mã
-                  xác thực để tiếp tục, màn hình đang dở được giữ nguyên.
-                </Caption>
-              </YStack>
-              {error && <Notice text={error} />}
-              <TextField label="Mật khẩu" value={pw} onChangeText={setPw} secure autoComplete="current-password" />
-              <TextField
-                label="Mã xác thực"
-                value={code}
-                onChangeText={(v) => setCode(v.replace(/\D/g, ''))}
-                inputMode="numeric"
-                tabular
-                maxLength={6}
-                autoComplete="one-time-code"
-                onSubmit={unlock}
-              />
-              <Btn onPress={unlock} disabled={busy || !pw || code.length !== 6}>
-                {busy ? 'Đang kiểm tra…' : 'Mở khóa'}
-              </Btn>
-              <Btn
-                tone="quiet"
-                size="sm"
-                alignSelf="center"
-                onPress={async () => {
-                  await signOut()
-                  router.replace('/')
-                }}
-              >
-                Đăng nhập tài khoản khác
-              </Btn>
-              {showDemo && (
-                <Caption textAlign="center">
-                  Thử: <Num scale="small">{demo.password}</Num> · <Num scale="small">{demo.totp}</Num>
-                </Caption>
-              )}
-            </Surface>
+            <UnlockForm
+              name={me.name}
+              text="Ứng dụng đã khóa. Dữ liệu trên màn hình không cập nhật cho tới khi mở khóa. Nhập lại mật khẩu và mã xác thực để tiếp tục, màn hình đang dở được giữ nguyên."
+              error={error}
+              busy={busy}
+              onUnlock={unlock}
+              onSignOut={async () => {
+                await signOut()
+                router.replace('/')
+              }}
+              demo={showDemo ? demo : undefined}
+            />
           </Page>
         </YStack>
       )}

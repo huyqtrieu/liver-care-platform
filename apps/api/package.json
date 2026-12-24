@@ -54,8 +54,6 @@
     "@types/passport-jwt": "^4.0.2",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
-    "ts-node": "^10.9.2",
-    "tsconfig-paths": "^4.2.0",
     "typescript": "catalog:",
     "vitest": "^5.1.2"
   }

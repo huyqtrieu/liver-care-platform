@@ -2,7 +2,7 @@ import type { TeamCoverage, UncoveredPatients } from '@liver-care/contracts'
 import type { Me } from '@liver-care/core'
 import { Inject, Injectable } from '@nestjs/common'
 import { asc, count, inArray } from 'drizzle-orm'
-import { AUDIT, type Audit } from '../../platform/audit'
+import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { DB, type Db } from '../../platform/db'
 import { teamRoster } from '../access'
 import { activeClinicalStaff } from '../identity'
@@ -63,7 +63,7 @@ export class ReportsService {
           .orderBy(asc(patients.code))
       : []
     await this.audit.record(this.db, {
-      actor: { kind: 'staff', id: me.id, name: me.name, role: me.role },
+      actor: actorOf(me),
       category: 'view',
       action: 'report.uncoveredPatients',
       outcome: 'ok',

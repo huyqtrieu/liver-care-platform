@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import type { StaffApprovalList, StaffList, StaffRequestResult } from '@liver-care/contracts'
+import type { StaffApprovalList, StaffApproveResult, StaffList, StaffRequestResult } from '@liver-care/contracts'
 import { staffTeamsApprovedEvent } from '@liver-care/contracts/events'
 import type { Me } from '@liver-care/core'
-import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { and, asc, eq } from 'drizzle-orm'
+import { invalid, notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { DB, type Db } from '../../platform/db'
@@ -17,12 +18,8 @@ import { TokenService } from './tokens'
 type Kind = StaffApprovalList['data'][number]['kind']
 type Role = StaffApprovalList['data'][number]['target']['role']
 
-const notFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'Not found' })
 const denied = (message: string) => new ForbiddenException({ code: 'SCOPE_DENIED', message })
 const conflict = (message: string) => new HttpException({ code: 'INVALID_TRANSITION', message }, HttpStatus.CONFLICT)
-const invalid = (path: string, code: string, message: string) =>
-  new HttpException({ code: 'VALIDATION_FAILED', message, details: [{ path, code, message }] }, HttpStatus.BAD_REQUEST)
-
 /**
  * FR-901 two-person rule (M2-L14 invites, M2-L15a teams and MFA reset): an admin files a request, a head
  * (`staff:approve`) decides. Nobody decides their own request or a request about themselves, and nobody asks for
@@ -113,8 +110,11 @@ export class ApprovalService {
     }
   }
 
-  /** Head decides. Approve: invite → link sent; teams → event to `access`; MFA reset → sessions end, new link. */
-  async decide(me: Me, id: string, approve: boolean): Promise<void> {
+  /**
+   * Head decides. Approve: invite → link sent; teams → event to `access`; MFA reset → sessions end, new link. The
+   * decision stands when the SMS fails (`failed`); an admin resends the link.
+   */
+  async decide(me: Me, id: string, approve: boolean): Promise<StaffApproveResult> {
     const now = clock.now()
     const [request] = await this.db.select().from(staffApprovals).where(eq(staffApprovals.id, id))
     if (!request) throw notFound()
@@ -143,7 +143,7 @@ export class ApprovalService {
             .update(staffUsers)
             .set({ status: 'deactivated', updatedAt: now })
             .where(eq(staffUsers.id, row.staffId))
-        return undefined
+        return 'none'
       }
       switch (row.kind) {
         case 'invite':
@@ -161,7 +161,7 @@ export class ApprovalService {
             correlationId: row.id,
             payload: { staffId: row.staffId, teamIds: (row.payload as { teamIds: string[] }).teamIds },
           })
-          return undefined
+          return 'none'
         case 'mfaReset':
           await this.tokens.revokeSessions(tx, row.staffId, now)
           await tx
@@ -171,7 +171,7 @@ export class ApprovalService {
           return this.invites.sendMfaReset(tx, row.staffId, row.requestedBy, now)
       }
     })
-    if (link) await this.invites.deliver(link.phone, link.token)
+    return { link: link === 'none' ? link : await this.invites.deliver(link) }
   }
 
   /** The account a request is about: it exists and is not the requester. */
@@ -187,17 +187,13 @@ export class ApprovalService {
 
   private async file(me: Me, staffId: string, kind: 'teams' | 'mfaReset', payload: object | null) {
     return this.db.transaction(async (tx) => {
-      const [open] = await tx
-        .select({ id: staffApprovals.id })
-        .from(staffApprovals)
-        .where(
-          and(eq(staffApprovals.staffId, staffId), eq(staffApprovals.kind, kind), eq(staffApprovals.status, 'pending')),
-        )
-      if (open) throw conflict('A request of this kind is already waiting')
+      // The partial unique index decides, so two parallel requests cannot both get in (AF-09).
       const [row] = await tx
         .insert(staffApprovals)
         .values({ kind, staffId, requestedBy: me.id, payload })
+        .onConflictDoNothing()
         .returning({ id: staffApprovals.id })
+      if (!row) throw conflict('A request of this kind is already waiting')
       await this.audit.record(tx, {
         actor: actorOf(me),
         category: 'admin',

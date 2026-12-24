@@ -318,3 +318,9 @@ test('D-23: any full-link caregiver cancels daXacNhan before the appointment tim
   const [denied] = (await audits(past)).filter((r) => r.outcome === 'denied')
   assert.equal(denied.reason, 'status:daXacNhan>huy:pastCancelDeadline')
 })
+
+test('40 parallel transitions on a pool of 10 all answer', async () => {
+  const ids = await Promise.all(Array.from({ length: 40 }, () => insert('A1', 'choXacNhan')))
+  const done = await Promise.all(ids.map((id) => move(id, 'nurseA', { to: 'daXacNhan', version: 1 })))
+  assert.deepEqual([...new Set(done.map((r) => r.status))], [200])
+})

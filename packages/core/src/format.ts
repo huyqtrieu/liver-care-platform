@@ -30,6 +30,12 @@ export function time(iso: string): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+/** "24/12 09:05", or "24/12 09:05:07" for log rows. */
+export function stamp(iso: string, seconds = false): string {
+  const d = new Date(iso)
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${time(iso)}${seconds ? `:${pad(d.getSeconds())}` : ''}`
+}
+
 const VN_DAY = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Ho_Chi_Minh',
   year: 'numeric',

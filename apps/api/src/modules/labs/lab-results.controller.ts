@@ -7,7 +7,9 @@ import {
   labResultParamsSchema,
   labResultSchema,
   manualLabEntryBodySchema,
+  type PendingLabResultList,
   patientDocumentsParamsSchema,
+  pendingLabResultListSchema,
   pendingLabResultQuerySchema,
 } from '@liver-care/contracts'
 import { Body, Controller, Get, HttpCode, Param, Post, Query, Req } from '@nestjs/common'
@@ -60,8 +62,8 @@ export class LabResultsController {
   /** GET /v1/lab-results/pending (FR-408, D23): pending manual entries across the caller's scope, staff who approve. */
   @RequirePerm('document:approve')
   @Get('pending')
-  @ZodSerializerDto(labResultListSchema)
-  pending(@Query() query: PendingLabResultQuery, @Req() req: AuthedRequest): Promise<LabResultList> {
+  @ZodSerializerDto(pendingLabResultListSchema)
+  pending(@Query() query: PendingLabResultQuery, @Req() req: AuthedRequest): Promise<PendingLabResultList> {
     return this.labResults.pending(req.user, req.dbNow, query)
   }
 

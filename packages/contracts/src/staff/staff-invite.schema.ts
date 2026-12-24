@@ -25,10 +25,13 @@ export const staffInviteBodySchema = z.strictObject({
 })
 export type StaffInviteBody = z.input<typeof staffInviteBodySchema>
 
-/** `sent`: the link is on its way (admin role); `pendingApproval`: a clinical role waits for the head (`staff:approve`). */
+/**
+ * `sent`: the link is on its way (admin role); `sendFailed`: account and link saved but the SMS failed, resend it;
+ * `pendingApproval`: a clinical role waits for the head (`staff:approve`).
+ */
 export const staffInviteResultSchema = z.object({
   staffId: idSchema,
-  status: z.enum(['sent', 'pendingApproval']),
+  status: z.enum(['sent', 'sendFailed', 'pendingApproval']),
   expiresAt: isoDateTimeSchema.nullable(),
 })
 export type StaffInviteResult = z.infer<typeof staffInviteResultSchema>
@@ -47,6 +50,14 @@ export type StaffApproval = z.infer<typeof staffApprovalSchema>
 export const staffApprovalListSchema = z.object({ data: z.array(staffApprovalSchema) })
 export type StaffApprovalList = z.infer<typeof staffApprovalListSchema>
 export const staffApprovalParamsSchema = z.object({ id: idSchema })
+
+/** `POST /staff/approvals/{id}/approve`: the decision is saved; `none` = nothing to send (teams). */
+export const staffApproveResultSchema = z.object({ link: z.enum(['sent', 'failed', 'none']) })
+export type StaffApproveResult = z.infer<typeof staffApproveResultSchema>
+
+/** `POST /staff/{id}/resend-link` (FR-1004): the new link replaces the old one even when its SMS failed. */
+export const staffResendLinkResultSchema = z.object({ link: z.enum(['sent', 'failed']), expiresAt: isoDateTimeSchema })
+export type StaffResendLinkResult = z.infer<typeof staffResendLinkResultSchema>
 
 /** Activation link token (opaque, base64url). */
 export const activationParamsSchema = z.object({ token: z.string().min(20).max(100) })

@@ -21,7 +21,8 @@ registry.registerPath({
   summary: 'Danh sách người bệnh trong phạm vi',
   description:
     'Phạm vi theo SRS 6.7: nhân viên lâm sàng — người bệnh của nhóm điều trị hoặc có grant còn hiệu lực; head — toàn khoa; ' +
-    'caregiver — người bệnh có PatientLink active; admin — 403 (FR-1006).',
+    'caregiver — người bệnh có PatientLink active; admin — 403 (FR-1006). `q` tìm một phần mã hoặc tên trong phạm vi đó, ' +
+    'không phân biệt hoa thường, phải đúng dấu.',
   tags: ['Patients'],
   security: bearerAuth,
   request: { query: patientListQuerySchema, headers: activityHeaderSchema },

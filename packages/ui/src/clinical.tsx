@@ -21,7 +21,6 @@ import { Text, XStack, YStack } from 'tamagui'
 import { Sparkline } from './charts'
 import { Body, Caption, Icon, Num, Pill } from './primitives'
 
-export const severityColor: Record<Severity, string> = { danger: '$danger', caution: '$caution', stable: '$stable' }
 const severityIcon = { danger: AlertTriangle, caution: Eye, stable: CheckCircle2 } as const
 
 /** Words for scoreBand, so the band never relies on the number's colour alone. */

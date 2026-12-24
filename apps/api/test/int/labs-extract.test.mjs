@@ -72,6 +72,7 @@ let parseEnv
 let processorFor
 let extractDocument
 let applyAiReadingWithdrawal
+let failStuckReads
 let team
 let fake
 let fakeUrl
@@ -165,7 +166,7 @@ beforeAll(async () => {
   const { STORAGE } = require('../../dist/platform/storage.js')
   ;({ parseEnv } = require('../../dist/platform/env.js'))
   ;({ processorFor } = require('../../dist/platform/subscribe.js'))
-  ;({ extractDocument, applyAiReadingWithdrawal } = require('../../dist/modules/labs/index.js'))
+  ;({ extractDocument, applyAiReadingWithdrawal, failStuckReads } = require('../../dist/modules/labs/index.js'))
   app = await NestFactory.createApplicationContext(AppModule, { logger: false })
   db = app.get(DB)
   audit = app.get(AUDIT)
@@ -469,5 +470,74 @@ describe('extraction job (FR-402, D27)', () => {
     await assert.rejects(deliver({ ...scanned(doc), payload: {} }), /schema/)
     assert.equal(requests.length, 0)
     assert.equal(await aiOf(doc.id), 'none')
+  })
+})
+
+describe('document stuck in reading (AF-07, HZ-62)', () => {
+  const sweep = () => failStuckReads(db, audit, new Date())
+  const startedAgo = (id, minutes) =>
+    q("UPDATE medical_documents SET ai_started_at = now() - $2 * interval '1 minute' WHERE id = $1", [id, minutes])
+
+  test('61 min → failed with one system audit entry, even with two workers at once; 59 min → untouched', async () => {
+    const stuck = await document({ ai: 'reading' })
+    const recent = await document({ ai: 'reading' })
+    await startedAgo(stuck.id, 61)
+    await startedAgo(recent.id, 59)
+    await Promise.all([sweep(), sweep()])
+    assert.equal(await aiOf(stuck.id), 'failed')
+    assert.deepEqual(await extractAudit(stuck.id), [
+      {
+        actor_kind: 'system',
+        actor_name: 'labs.failStuckReads',
+        outcome: 'ok',
+        reason: 'reading for over 1 h: failed',
+      },
+    ])
+    assert.equal(await aiOf(recent.id), 'reading')
+    assert.deepEqual(await extractAudit(recent.id), [])
+  })
+
+  test('the job records when reading starts; a retry does not restart the clock', async () => {
+    const doc = await document()
+    behaviour.status = 503
+    await assert.rejects(deliver(scanned(doc)))
+    const started = async () =>
+      (await q('SELECT ai_started_at AS at FROM medical_documents WHERE id = $1', [doc.id]))[0].at
+    const first = await started()
+    assert.ok(Math.abs(Date.now() - first.getTime()) < 60_000)
+    await assert.rejects(deliver(scanned(doc), { attemptsMade: 1 }))
+    assert.deepEqual(await started(), first)
+  })
+
+  test('no start time (written by the previous release during a deploy) → judged by the upload time', async () => {
+    const doc = await document({ ai: 'reading' })
+    await sweep()
+    assert.equal(await aiOf(doc.id), 'reading')
+    await q("UPDATE medical_documents SET uploaded_at = now() - interval '61 minutes' WHERE id = $1", [doc.id])
+    await sweep()
+    assert.equal(await aiOf(doc.id), 'failed')
+  })
+
+  test('a result arriving after the sweep is dropped', async () => {
+    const doc = await document()
+    behaviour.onRequest = async () => {
+      await startedAgo(doc.id, 61)
+      await sweep()
+    }
+    await deliver(scanned(doc))
+    assert.equal(requests.length, 1)
+    assert.equal(await aiOf(doc.id), 'failed')
+    assert.deepEqual(await valuesOf(doc.id), [])
+    assert.deepEqual(await extractedEvents(doc.id), [])
+  })
+
+  test('a job that only runs after the sweep does not read again', async () => {
+    const doc = await document({ ai: 'reading' })
+    await q('UPDATE medical_documents SET version = 2 WHERE id = $1', [doc.id]) // the version its request event carries
+    await startedAgo(doc.id, 61)
+    await sweep()
+    await deliver(requested(doc))
+    assert.equal(requests.length, 0)
+    assert.equal(await aiOf(doc.id), 'failed')
   })
 })

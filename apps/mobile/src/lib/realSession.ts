@@ -1,9 +1,9 @@
 import type { MeResponse } from '@liver-care/contracts'
-import { api, auth, DEMO_IDS, type Me, type Role } from '@liver-care/core'
+import { api, auth, DEMO_IDS, lockOnStart, type Me, type Role } from '@liver-care/core'
 import { me as fetchMe, logout } from './api/auth'
 import { ApiError, whenIdle, whenSessionEnds } from './api/client'
 import { REAL_API } from './api/mode'
-import { tokenStore } from './api/tokens'
+import { backgroundStore, tokenStore } from './api/tokens'
 import { clearPicked } from './pickPhotos'
 
 /**
@@ -17,7 +17,13 @@ const MOCK_FOR_ROLE: Partial<Record<Role, string>> = {
   caregiver: 'u1',
 }
 
-export async function adopt(real: MeResponse): Promise<Me | undefined> {
+let startLocked = false
+/** StaffLock's first render (AF-08): locked at once, so the screen underneath never flashes. */
+export const startsLocked = () => startLocked
+
+export async function adopt(real: MeResponse, restored = false): Promise<Me | undefined> {
+  // Before restoreSession: it signs the mock account in, and that can already mount the staff screens.
+  startLocked = lockOnStart(restored, restored ? await backgroundStore.get() : undefined, Date.now())
   const mockId = MOCK_FOR_ROLE[real.role]
   const mock = mockId ? await api.restoreSession(mockId) : undefined
   if (!mock) return undefined
@@ -34,7 +40,7 @@ export async function adopt(real: MeResponse): Promise<Me | undefined> {
 export async function restoreReal(): Promise<Me | undefined> {
   if (!(await tokenStore.get())) return undefined
   try {
-    return await adopt(await fetchMe('background'))
+    return await adopt(await fetchMe('background'), true)
   } catch (e) {
     if (e instanceof ApiError && (e.status === 0 || e.status >= 500)) throw e
     return undefined

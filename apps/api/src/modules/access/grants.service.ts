@@ -7,10 +7,11 @@ import type {
   grantReviewListQuerySchema,
 } from '@liver-care/contracts'
 import { authPolicy, type Me } from '@liver-care/core'
-import { HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { and, count, desc, eq, gt, gte, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { z } from 'zod'
-import { AUDIT, type Audit } from '../../platform/audit'
+import { assertCursor, notFound } from '../../common/errors'
+import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { DB, type Db } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
 import { accountNames } from '../identity'
@@ -21,8 +22,6 @@ type Grant = typeof accessGrants.$inferSelect
 type Query = z.output<typeof grantReviewListQuerySchema>
 
 const HOUR = 3_600_000
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const notFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'Not found' })
 const ended = (message: string) => new HttpException({ code: 'INVALID_TRANSITION', message }, HttpStatus.CONFLICT)
 const iso = (d: Date | null) => d?.toISOString() ?? null
 const toResult = (g: Grant): AccessGrantResult => ({
@@ -112,15 +111,7 @@ export class GrantsService {
 
   /** Newest first, keyset on (granted_at, id) like the audit log; reading the first page leaves an audit row. */
   async list(me: Me, now: Date, { pending, cursor, limit }: Query): Promise<GrantReviewList> {
-    if (cursor !== undefined && !UUID.test(cursor))
-      throw new HttpException(
-        {
-          code: 'VALIDATION_FAILED',
-          message: 'Invalid cursor',
-          details: [{ path: 'cursor', code: 'invalid', message: 'Invalid cursor' }],
-        },
-        HttpStatus.BAD_REQUEST,
-      )
+    assertCursor(cursor)
     const rows = await this.db
       .select()
       .from(accessGrants)
@@ -141,13 +132,13 @@ export class GrantsService {
     const page = rows.slice(0, limit)
     if (!cursor)
       await this.audit.record(this.db, {
-        actor: { kind: 'staff', id: me.id, name: me.name, role: me.role },
+        actor: actorOf(me),
         category: 'access',
         action: 'access.grantsView',
         outcome: 'ok',
         detail: { count: page.length },
       })
-    const data = await this.toReviews(page, now)
+    const data = await this.toReviews(this.db, page, now)
     return { data, nextCursor: rows.length > limit ? page[page.length - 1].id : null }
   }
 
@@ -165,13 +156,13 @@ export class GrantsService {
         throw ended('The grant has already been reviewed')
       }
       await this.record(tx, me, 'access.breakGlassReviewed', g)
-      return (await this.toReviews([g], now))[0]
+      return (await this.toReviews(tx, [g], now))[0]
     })
   }
 
   private record(tx: Parameters<Audit['record']>[0], me: Me, action: string, g: Grant) {
     return this.audit.record(tx, {
-      actor: { kind: 'staff', id: me.id, name: me.name, role: me.role },
+      actor: actorOf(me),
       category: 'access',
       action,
       outcome: 'ok',
@@ -180,11 +171,11 @@ export class GrantsService {
     })
   }
 
-  private async toReviews(rows: Grant[], now: Date): Promise<GrantReview[]> {
+  private async toReviews(db: Pick<Db, 'select'>, rows: Grant[], now: Date): Promise<GrantReview[]> {
     const people = [...new Set(rows.flatMap((g) => (g.reviewedBy ? [g.staffId, g.reviewedBy] : [g.staffId])))]
     const [names, codes] = await Promise.all([
-      accountNames(this.db, people),
-      patientCodes(this.db, [...new Set(rows.map((g) => g.patientId))]),
+      accountNames(db, people),
+      patientCodes(db, [...new Set(rows.map((g) => g.patientId))]),
     ])
     const overdueBefore = now.getTime() - this.env.BREAK_GLASS_REVIEW_HOURS * HOUR
     return rows.map((g) => ({

@@ -4,7 +4,7 @@ import { ForbiddenException, Inject, Injectable } from '@nestjs/common'
 import { verify } from '@node-rs/argon2'
 import { eq } from 'drizzle-orm'
 import type Redis from 'ioredis'
-import { AUDIT, type Audit } from '../../platform/audit'
+import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
@@ -41,7 +41,7 @@ export class ReauthService {
     // Staff only (FR-1009): a caregiver session has no password, TOTP or idle lock (M2-L8a).
     if (me.kind !== 'staff') throw new ForbiddenException({ code: 'SCOPE_DENIED', message: 'Staff only' })
     const now = clock.now()
-    const actor = { kind: 'staff' as const, id: me.id, name: me.name, role: me.role }
+    const actor = actorOf(me)
     const [row] = await this.db
       .select({
         startedAt: staffSessions.startedAt,

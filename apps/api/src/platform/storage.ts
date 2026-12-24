@@ -1,8 +1,10 @@
 import { Readable } from 'node:stream'
 import {
+  CopyObjectCommand,
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  NoSuchKey,
   NotFound,
   S3Client,
   type S3ClientConfig,
@@ -29,6 +31,8 @@ export type Storage = {
   stream(key: string): Promise<Readable>
   /** Size and type, or null when the object does not exist. */
   head(key: string): Promise<{ size: number; contentType: string | undefined } | null>
+  /** Server-side copy that keeps the Content-Type; false when `from` does not exist. */
+  copy(from: string, to: string): Promise<boolean>
   remove(key: string): Promise<void>
   destroy(): void
 }
@@ -74,6 +78,15 @@ export function createStorage(env: StorageEnv): Storage {
         return { size: res.ContentLength ?? 0, contentType: res.ContentType }
       } catch (err) {
         if (err instanceof NotFound) return null
+        throw err
+      }
+    },
+    async copy(from, to) {
+      try {
+        await s3.send(new CopyObjectCommand({ Bucket, Key: to, CopySource: encodeURI(`${Bucket}/${from}`) }))
+        return true
+      } catch (err) {
+        if (err instanceof NoSuchKey) return false
         throw err
       }
     },

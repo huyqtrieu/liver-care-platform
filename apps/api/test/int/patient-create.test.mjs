@@ -52,6 +52,14 @@ const body = (over = {}) => ({
   teamId: teamA,
   ...over,
 })
+/** Fails instead of waiting for ever when the pool is stuck. */
+const within = (ms, run) => {
+  let timer
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`no answer in ${ms} ms`)), ms)
+  })
+  return Promise.race([run(), late]).finally(() => clearTimeout(timer))
+}
 const detailsOf = (res) => errorEnvelopeSchema.parse(res.body).details?.map((d) => `${d.path}:${d.code}`)
 
 beforeAll(async () => {
@@ -134,6 +142,40 @@ test('create: nurse for another team → 403; head for any team → 201; admin �
   assert.equal(errorEnvelopeSchema.parse(other.body).code, 'SCOPE_DENIED')
   assert.equal((await call('/patients', head.token, body({ teamId: teamB }))).status, 201)
   assert.equal((await call('/patients', (await staff('admin')).token, body())).status, 403)
+})
+
+test('create: 20 parallel requests on a pool of 10 all succeed with their own code', async () => {
+  const results = await within(10_000, () =>
+    Promise.all(Array.from({ length: 20 }, () => call('/patients', nurseA.token, body()))),
+  )
+  assert.deepEqual([...new Set(results.map((r) => r.status))], [201])
+  assert.equal(new Set(results.map((r) => r.body.code)).size, 20)
+})
+
+test('no free connection → the request fails after the pool timeout instead of hanging', async () => {
+  const held = await Promise.all(Array.from({ length: 10 }, () => db.$client.connect()))
+  try {
+    const res = await within(10_000, () => call('/patients', nurseA.token, body()))
+    assert.ok(res.status >= 500, `status ${res.status}`)
+  } finally {
+    for (const c of held) c.release()
+  }
+}, 15_000)
+
+test('create: "today" is the Vietnamese day — at 01:00 there, born today → 201, tomorrow → 400', async () => {
+  const real = clock.now
+  // 18:30 UTC the day before is 01:30 in Vietnam; a session opened now stays valid at that hour.
+  const today = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10)
+  const at = new Date(`${today}T01:30:00+07:00`)
+  clock.now = () => at
+  try {
+    const nurse = await staff('nurse', teamA)
+    const next = new Date(at.getTime() + 31 * 3_600_000).toISOString().slice(0, 10)
+    assert.equal((await call('/patients', nurse.token, body({ dob: today }))).status, 201)
+    assert.deepEqual(detailsOf(await call('/patients', nurse.token, body({ dob: next }))), ['dob:future'])
+  } finally {
+    clock.now = real
+  }
 })
 
 test('import: valid rows created, bad and duplicate rows listed with reasons, one patient.import audit row', async () => {

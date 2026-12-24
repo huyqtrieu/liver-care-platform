@@ -117,3 +117,10 @@ export type LabResultList = z.infer<typeof labResultListSchema>
 
 export const pendingLabResultQuerySchema = pageQuerySchema
 export type PendingLabResultQuery = z.input<typeof pendingLabResultQuerySchema>
+/** Each row says whose value it is, so the approver never approves an unnamed record (HZ-07). */
+export const pendingLabResultSchema = labResultSchema.extend({
+  patient: z.object({ code: z.string(), name: z.string(), dob: isoDateSchema }),
+})
+export type PendingLabResult = z.infer<typeof pendingLabResultSchema>
+export const pendingLabResultListSchema = paginatedSchema(pendingLabResultSchema)
+export type PendingLabResultList = z.infer<typeof pendingLabResultListSchema>

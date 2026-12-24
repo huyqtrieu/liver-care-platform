@@ -4,12 +4,10 @@ import { type Job, UnrecoverableError } from 'bullmq'
 import { and, eq } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { Audit } from './audit'
-import type { Db } from './db'
+import type { Db, Tx } from './db'
 import { describeError } from './logging'
 import { openWorker, type QueueBackend, type WorkerHandle } from './queue'
 import { processedEvents } from './schema'
-
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 /**
  * A consumer of one event type (ADR-017 §8). Not a general bus (SL-04): a name, the event schema it accepts, and its

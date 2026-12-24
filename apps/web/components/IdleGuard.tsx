@@ -1,7 +1,7 @@
 'use client'
 
 import { api, authPolicy, demo, fmt, IDLE_MS, idlePhase } from '@liver-care/core'
-import { Avatar, Body, Btn, Caption, Notice, Num, Surface, TextField, useMe } from '@liver-care/ui'
+import { Notice, Num, UnlockForm, useMe } from '@liver-care/ui'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { fromEvent, interval, merge } from 'rxjs'
@@ -44,8 +44,6 @@ export function IdleGuard({ inset = { md: 24, xl: 24 } }: { inset?: { md: number
   const [now, setNow] = useState(() => Date.now())
   // Sticky across reloads of this tab, so a refresh does not skip the lock. [mock] sessionStorage.
   const [locked, setLocked] = useState(false)
-  const [pw, setPw] = useState('')
-  const [code, setCode] = useState('')
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
 
@@ -96,8 +94,7 @@ export function IdleGuard({ inset = { md: 24, xl: 24 } }: { inset?: { md: number
     if (end && now >= end) void signOut(router, 'expired')
   }, [end, now, router])
 
-  const unlock = async () => {
-    if (busy) return
+  const unlock = async (pw: string, code: string) => {
     setBusy(true)
     setError(undefined)
     try {
@@ -106,10 +103,7 @@ export function IdleGuard({ inset = { md: 24, xl: 24 } }: { inset?: { md: number
       sessionStorage.removeItem('gan_locked')
       last.current = Date.now()
       setLocked(false)
-      setPw('')
-      setCode('')
     } catch (e) {
-      setCode('')
       if (!(e instanceof BffError)) return setError((e as Error).message)
       // Past the 12 h cap the session is gone: sign in again. Otherwise one message for a wrong password or code.
       if (e.reason === 'sessionMax') return void signOut(router, 'expired')
@@ -186,46 +180,16 @@ export function IdleGuard({ inset = { md: 24, xl: 24 } }: { inset?: { md: number
           justifyContent="center"
           padding={16}
         >
-          <Surface width="100%" maxWidth={380} padding={24} gap={14}>
-            <YStack alignItems="center" gap={6}>
-              <Avatar name={me.name} size={48} />
-              <Body strong>{me.name}</Body>
-              <Caption textAlign="center">
-                Phiên đã khóa do không thao tác. Dữ liệu trên màn hình không cập nhật cho tới khi mở khóa. Nhập lại mật
-                khẩu và mã xác thực để tiếp tục, trang và nội dung đang soạn được giữ nguyên.
-              </Caption>
-            </YStack>
-            {error && <Notice text={error} />}
-            <TextField
-              label="Mật khẩu"
-              value={pw}
-              onChangeText={setPw}
-              secure
-              autoComplete="current-password"
-              onSubmit={unlock}
-            />
-            <TextField
-              label="Mã xác thực"
-              value={code}
-              onChangeText={(v) => setCode(v.replace(/\D/g, ''))}
-              inputMode="numeric"
-              tabular
-              maxLength={6}
-              autoComplete="one-time-code"
-              onSubmit={unlock}
-            />
-            <Btn onPress={unlock} disabled={busy || !pw || code.length !== 6}>
-              {busy ? 'Đang kiểm tra…' : 'Mở khóa'}
-            </Btn>
-            <Btn tone="quiet" size="sm" alignSelf="center" onPress={() => signOut(router)}>
-              Đăng nhập tài khoản khác
-            </Btn>
-            {showDemo && (
-              <Caption textAlign="center">
-                Thử: <Num scale="small">{demo.password}</Num> · <Num scale="small">{demo.totp}</Num>
-              </Caption>
-            )}
-          </Surface>
+          <UnlockForm
+            wide
+            name={me.name}
+            text="Phiên đã khóa do không thao tác. Dữ liệu trên màn hình không cập nhật cho tới khi mở khóa. Nhập lại mật khẩu và mã xác thực để tiếp tục, trang và nội dung đang soạn được giữ nguyên."
+            error={error}
+            busy={busy}
+            onUnlock={unlock}
+            onSignOut={() => signOut(router)}
+            demo={showDemo ? demo : undefined}
+          />
         </YStack>
       )}
     </>

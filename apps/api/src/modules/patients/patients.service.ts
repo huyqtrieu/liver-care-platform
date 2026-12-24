@@ -4,12 +4,13 @@ import type {
   PatientSummary,
   PatientTeamBody,
   PatientTeamResult,
-  pageQuerySchema,
+  patientListQuerySchema,
 } from '@liver-care/contracts'
 import { can, type Me } from '@liver-care/core'
-import { HttpException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
-import { and, asc, count, eq, sql } from 'drizzle-orm'
+import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
+import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm'
 import type { z } from 'zod'
+import { invalid, notFound } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
@@ -17,7 +18,7 @@ import { scopeFilter, teamExists } from '../access'
 import { patients } from './schema'
 
 type Row = typeof patients.$inferSelect
-type Page = z.output<typeof pageQuerySchema>
+type Query = z.output<typeof patientListQuerySchema>
 
 const toSummary = (r: Row): PatientSummary => ({
   id: r.id,
@@ -34,8 +35,6 @@ const toSummary = (r: Row): PatientSummary => ({
 })
 
 // OQ-083 interim (user 2026-12-23): out of scope looks exactly like missing, so a record's existence never leaks.
-const notFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'Not found' })
-
 @Injectable()
 export class PatientsService {
   constructor(
@@ -45,13 +44,18 @@ export class PatientsService {
   ) {}
 
   /** In-scope page only: the scope is in the WHERE clause, so totalItems counts in-scope rows (FR-1006, HZ-54). */
-  async findAll(me: Me, now: Date, { page, pageSize }: Page): Promise<PatientList> {
-    const inScope = scopeFilter(me, now, patients.id)
-    const [{ total }] = await this.db.select({ total: count() }).from(patients).where(inScope)
+  async findAll(me: Me, now: Date, { page, pageSize, q }: Query): Promise<PatientList> {
+    // shortcut: diacritics must match and the scan is unindexed; add unaccent + pg_trgm past ~10k records.
+    const like = q && `%${q.replace(/[\\%_]/g, '\\$&')}%`
+    const where = and(
+      scopeFilter(me, now, patients.id),
+      like ? or(ilike(patients.code, like), ilike(patients.name, like)) : undefined,
+    )
+    const [{ total }] = await this.db.select({ total: count() }).from(patients).where(where)
     const rows = await this.db
       .select()
       .from(patients)
-      .where(inScope)
+      .where(where)
       .orderBy(asc(patients.code), asc(patients.id))
       .limit(pageSize)
       .offset((page - 1) * pageSize)
@@ -78,15 +82,7 @@ export class PatientsService {
    * next request of either team already sees the change. Stale `version` → 409, never a silent overwrite.
    */
   async assignTeam(me: Me, id: string, { teamId, version }: PatientTeamBody): Promise<PatientTeamResult> {
-    if (!(await teamExists(this.db, teamId)))
-      throw new HttpException(
-        {
-          code: 'VALIDATION_FAILED',
-          message: 'Unknown team',
-          details: [{ path: 'teamId', code: 'unknownTeam', message: 'Unknown team' }],
-        },
-        HttpStatus.BAD_REQUEST,
-      )
+    if (!(await teamExists(this.db, teamId))) throw invalid('teamId', 'unknownTeam', 'Unknown team')
     return this.db.transaction(async (tx) => {
       const [row] = await tx
         .update(patients)
@@ -102,7 +98,7 @@ export class PatientsService {
         )
       }
       await this.audit.record(tx, {
-        actor: { kind: 'staff', id: me.id, name: me.name, role: me.role },
+        actor: actorOf(me),
         category: 'edit',
         action: 'patient.assignTeam',
         outcome: 'ok',

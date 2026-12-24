@@ -1,7 +1,7 @@
 'use client'
 
 import type { AuditCategory, AuditEventRow } from '@liver-care/contracts'
-import { auditLabel, type Role, roleLabel } from '@liver-care/core'
+import { auditLabel, fmt, type Role, roleLabel } from '@liver-care/core'
 import {
   Body,
   Btn,
@@ -62,6 +62,7 @@ const ACTION: Record<string, string> = {
   'auth.hardLock': 'Khóa cứng, chờ quản trị mở',
   'auth.sessionEnded': 'Phiên kết thúc',
   'admin.staffInvite': 'Mời nhân sự',
+  'admin.staffResendLink': 'Gửi lại link cho nhân sự',
   'admin.staffActivate': 'Kích hoạt tài khoản',
   'admin.staffApprove': 'Duyệt đề nghị nhân sự',
   'admin.staffReject': 'Từ chối đề nghị nhân sự',
@@ -100,11 +101,6 @@ const ACTION: Record<string, string> = {
 }
 const DAYS = { '1': 1, '7': 7, '30': 30 } as const
 type Days = keyof typeof DAYS
-const pad = (n: number) => String(n).padStart(2, '0')
-const stamp = (iso: string) => {
-  const d = new Date(iso)
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-}
 const detailText = (d: AuditEventRow['detail']) =>
   [d?.fields?.length ? `Mục: ${d.fields.join(', ')}` : '', d?.count !== undefined ? `Số lượng: ${d.count}` : '']
     .filter(Boolean)
@@ -190,7 +186,7 @@ function Events({ tabs }: { tabs: ReactNode }) {
       label: 'Thời gian',
       width: 108,
       hideBelow: 'md',
-      render: (r) => <Num scale="small">{stamp(r.at)}</Num>,
+      render: (r) => <Num scale="small">{fmt.stamp(r.at, true)}</Num>,
     },
     {
       key: 'actor',
@@ -203,7 +199,7 @@ function Events({ tabs }: { tabs: ReactNode }) {
           </Body>
           {r.actor.role && <Caption numberOfLines={1}>{roleLabel[r.actor.role as Role] ?? r.actor.role}</Caption>}
           <YStack display={{ default: 'flex', md: 'none' }}>
-            <Caption>{stamp(r.at)}</Caption>
+            <Caption>{fmt.stamp(r.at, true)}</Caption>
           </YStack>
         </>
       ),

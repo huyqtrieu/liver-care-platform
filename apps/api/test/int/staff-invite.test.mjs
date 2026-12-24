@@ -5,17 +5,22 @@ import '../env.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
-import { afterAll, afterEach, beforeAll, inject, test } from 'vitest'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { afterAll, afterEach, beforeAll, inject, test, vi } from 'vitest'
+import { blockedOnAudit } from './blocked-on-audit.mjs'
 
 const require = createRequire(import.meta.url)
 require('reflect-metadata')
+const { Logger } = require('@nestjs/common')
 const { NestFactory } = require('@nestjs/core')
 const { generate } = require('otplib')
 const {
   activationInfoSchema,
   errorEnvelopeSchema,
   staffApprovalListSchema,
+  staffApproveResultSchema,
   staffInviteResultSchema,
+  staffResendLinkResultSchema,
 } = require('@liver-care/contracts')
 
 let app
@@ -82,6 +87,7 @@ beforeAll(async () => {
   head = await staff('head')
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   clock.now = () => new Date()
 })
 afterAll(() => app?.close())
@@ -152,7 +158,8 @@ test('clinical role waits for the head: no link until approved; approval audited
 
   for (const who of [admin, await staff('doctor')])
     assert.equal((await call('POST', `/staff/approvals/${request.id}/approve`, who.token)).status, 403)
-  assert.equal((await call('POST', `/staff/approvals/${request.id}/approve`, head.token)).status, 204)
+  const approved = await call('POST', `/staff/approvals/${request.id}/approve`, head.token)
+  assert.deepEqual([approved.status, approved.body], [200, { link: 'sent' }])
   const token = linkSentTo(body.phone)
   assert.ok(token)
   assert.equal((await call('POST', `/staff/approvals/${request.id}/reject`, head.token)).status, 409)
@@ -178,7 +185,7 @@ test('nobody decides their own request (service check and DB CHECK)', async () =
   const body = invitee('nurse')
   const result = staffInviteResultSchema.parse((await call('POST', '/staff/invites', admin.token, body)).body)
   const [own] = await q(
-    "INSERT INTO staff_approvals (kind, staff_id, requested_by) VALUES ('invite', $1, $2) RETURNING id",
+    "INSERT INTO staff_approvals (kind, staff_id, requested_by) VALUES ('mfaReset', $1, $2) RETURNING id",
     [result.staffId, head.id],
   )
   const res = await call('POST', `/staff/approvals/${own.id}/approve`, head.token)
@@ -217,4 +224,181 @@ test('wrong TOTP → 400 code:mismatch; the 6th try → 429; old pledge → 400;
 test('only user:manage invites: head and doctor → 403', async () => {
   for (const who of [head, await staff('doctor')])
     assert.equal((await call('POST', '/staff/invites', who.token, invitee('nurse'))).status, 403)
+})
+
+// AF-06: a failed SMS after the commit is an answer, not a 500; an admin sends the link again.
+const invite = async (role) => {
+  const body = invitee(role)
+  const res = await call('POST', '/staff/invites', admin.token, body)
+  assert.equal(res.status, 201, JSON.stringify(res.body))
+  return { ...body, ...staffInviteResultSchema.parse(res.body) }
+}
+const approve = async (staffId, verb = 'approve') => {
+  const [r] = await q("SELECT id FROM staff_approvals WHERE staff_id = $1 AND status = 'pending'", [staffId])
+  return call('POST', `/staff/approvals/${r.id}/${verb}`, head.token)
+}
+const resend = (staffId, who = admin) => call('POST', `/staff/${staffId}/resend-link`, who.token)
+const linkStatus = async (token) => (await call('GET', `/auth/activation/${token}`)).status
+/** The next SMS fails with the number and the link in the message, as a provider error may; returns what was logged. */
+const smsDown = () => {
+  const lines = []
+  vi.spyOn(sms, 'send').mockImplementation(async (phone, text) => {
+    lines.lost = { phone, token: text.match(/\/activate\/([\w-]+)/)[1] }
+    throw new Error(`cannot reach ${phone}: ${text}`)
+  })
+  for (const level of ['error', 'warn'])
+    vi.spyOn(Logger.prototype, level).mockImplementation((...args) => lines.push(JSON.stringify(args)))
+  return lines
+}
+/** A TOTP time step works once per person (M2-L3), so a second activation of the same person needs a later one. */
+const nextTotpStep = () => {
+  const t = new Date(clock.now().getTime() + 60_000)
+  clock.now = () => t
+}
+const assertLogged = (lines) => {
+  assert.equal(lines.length, 1, 'one line per failure')
+  assert.ok(!lines[0].includes(lines.lost.phone) && !lines[0].includes(lines.lost.token), lines[0])
+  assert.ok(!lines[0].includes('activate'), lines[0])
+}
+
+test('AF-06: SMS down on invite → 201 sendFailed, all saved; resend delivers a new link and the old one is dead', async () => {
+  const log = smsDown()
+  const person = await invite('admin')
+  assert.equal(person.status, 'sendFailed')
+  assert.ok(person.expiresAt)
+  assertLogged(log)
+  vi.restoreAllMocks()
+
+  const t0 = new Date(Date.now() + 60_000)
+  clock.now = () => t0
+  const res = await resend(person.staffId)
+  assert.equal(res.status, 200, JSON.stringify(res.body))
+  assert.deepEqual(staffResendLinkResultSchema.parse(res.body), {
+    link: 'sent',
+    expiresAt: new Date(t0.getTime() + 72 * 3_600_000).toISOString(),
+  })
+  const token = linkSentTo(person.phone)
+  assert.notEqual(token, log.lost.token)
+  assert.equal(await linkStatus(log.lost.token), 404, 'old link')
+  assert.equal((await activate(token)).status, 204, 'new link')
+  assert.deepEqual(
+    await q(
+      "SELECT actor_id, category, outcome FROM audit_events WHERE action = 'admin.staffResendLink' AND target_id = $1",
+      [person.staffId],
+    ),
+    [{ actor_id: admin.id, category: 'admin', outcome: 'ok' }],
+  )
+})
+
+test('AF-06: SMS down on approve → 200 failed and the decision stays; resend reports its own failure too', async () => {
+  const person = await invite('doctor')
+  const log = smsDown()
+  const approved = await approve(person.staffId)
+  assert.equal(approved.status, 200, JSON.stringify(approved.body))
+  assert.deepEqual(staffApproveResultSchema.parse(approved.body), { link: 'failed' })
+  assertLogged(log)
+  assert.deepEqual(await q('SELECT status FROM staff_approvals WHERE staff_id = $1', [person.staffId]), [
+    { status: 'approved' },
+  ])
+  log.length = 0
+  const again = await resend(person.staffId)
+  assert.deepEqual([again.status, again.body.link], [200, 'failed'])
+  assertLogged(log)
+  vi.restoreAllMocks()
+  assert.equal((await resend(person.staffId)).body.link, 'sent')
+  assert.equal((await activate(linkSentTo(person.phone))).status, 204)
+})
+
+test('AF-06: an expired unused link can be sent again; the tries counter starts over', async () => {
+  const person = await invite('admin')
+  const old = linkSentTo(person.phone)
+  for (let i = 0; i < 5; i++) assert.equal((await activate(old, { code: '000000' })).status, 400)
+  assert.equal((await activate(old)).status, 429)
+  const later = new Date(Date.now() + 73 * 3_600_000)
+  clock.now = () => later
+  assert.equal(await linkStatus(old), 404, 'expired')
+  // The admin's own session is over by then: sign in again.
+  const res = await resend(person.staffId, await staff('admin'))
+  assert.equal(res.status, 200, JSON.stringify(res.body))
+  assert.equal((await activate(linkSentTo(person.phone))).status, 204)
+})
+
+test('AF-06: MFA reset: nothing to resend before the head approves, then a new link re-enrols, then 409 again', async () => {
+  const person = await invite('admin')
+  await activate(linkSentTo(person.phone))
+  const refused = async (why) => {
+    const res = await resend(person.staffId)
+    assert.equal(res.status, 409, why)
+    assert.equal(envelope(res).code, 'INVALID_TRANSITION')
+  }
+  await refused('already activated')
+  assert.equal((await call('POST', `/staff/${person.staffId}/mfa-reset`, admin.token)).status, 202)
+  await refused('reset not approved')
+  assert.deepEqual((await approve(person.staffId)).body, { link: 'sent' })
+  const old = linkSentTo(person.phone)
+  await q("UPDATE staff_users SET status = 'locked' WHERE id = $1", [person.staffId])
+  await refused('locked account')
+  await q("UPDATE staff_users SET status = 'active' WHERE id = $1", [person.staffId])
+  assert.equal((await resend(person.staffId)).status, 200)
+  assert.equal(await linkStatus(old), 404)
+  nextTotpStep()
+  assert.equal((await activate(linkSentTo(person.phone))).status, 204)
+  await refused('re-enrolled')
+})
+
+test('AF-06: waiting or rejected invite → 409 and nothing sent; oneself → 403; unknown → 404; head → 403', async () => {
+  const person = await invite('nurse')
+  const waiting = await resend(person.staffId)
+  assert.deepEqual([waiting.status, envelope(waiting).code], [409, 'INVALID_TRANSITION'])
+  assert.equal((await approve(person.staffId, 'reject')).status, 204)
+  const rejected = await resend(person.staffId)
+  assert.deepEqual([rejected.status, envelope(rejected).code], [409, 'INVALID_TRANSITION'])
+  assert.equal(linkSentTo(person.phone), undefined)
+  assert.equal(
+    (await q("SELECT 1 FROM audit_events WHERE action = 'admin.staffResendLink' AND target_id = $1", [person.staffId]))
+      .length,
+    0,
+  )
+  const self = await resend(admin.id)
+  assert.deepEqual([self.status, envelope(self).code], [403, 'SCOPE_DENIED'])
+  assert.equal((await resend(randomUUID())).status, 404)
+  assert.equal((await resend(person.staffId, head)).status, 403)
+})
+
+test('AF-06: two resends at the same time: both answer, exactly one of the two links works', async () => {
+  const person = await invite('admin')
+  const before = sms.sent.length
+  const results = await blockedOnAudit(db, 2, () => [resend(person.staffId), resend(person.staffId)])
+  assert.deepEqual(
+    results.map((r) => r.status),
+    [200, 200],
+  )
+  const tokens = sms.sent.slice(before).map((m) => m.text.match(/\/activate\/([\w-]+)/)[1])
+  assert.deepEqual((await Promise.all(tokens.map(linkStatus))).sort(), [200, 404])
+})
+
+test('AF-06: resend and activation with the old link at the same time: only the first one takes effect', async () => {
+  /** Starts `f` once the other request holds the invite row and waits on the audit lock. */
+  const second = async (f) => {
+    const waiting = "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+    for (let i = 0; i < 100 && !(await q(waiting)).length; i++) await sleep(20)
+    return f()
+  }
+  const a = await invite('admin')
+  const old = linkSentTo(a.phone)
+  const resendFirst = await blockedOnAudit(db, 2, () => [resend(a.staffId), second(() => activate(old))])
+  assert.deepEqual(
+    resendFirst.map((r) => r.status),
+    [200, 404],
+  )
+  nextTotpStep()
+  assert.equal((await activate(linkSentTo(a.phone))).status, 204)
+
+  const b = await invite('admin')
+  const link = linkSentTo(b.phone)
+  const activateFirst = await blockedOnAudit(db, 2, () => [activate(link), second(() => resend(b.staffId))])
+  assert.deepEqual(
+    activateFirst.map((r) => r.status),
+    [204, 409],
+  )
 })
