@@ -48,22 +48,42 @@ export function roomParticipant(name: string | undefined, attributes: Readonly<R
   } satisfies RoomParticipant
 }
 
+export interface CallPerson {
+  identity: string
+  name?: string
+  /** Signed into the ticket by the server, see `roomParticipant`. */
+  attributes: Readonly<Record<string, string>>
+  isLocal: boolean
+}
+
+/** A running call as the room screens see it; web and app each have one adapter that fills it (ADR-019). */
+export interface CallState<Source = unknown> {
+  connected: boolean
+  /** Everyone in the room, the own person included. */
+  people: CallPerson[]
+  /** `source` goes to the adapter's camera view as is. */
+  otherCameras: { id: string; source: Source }[]
+  ownCamera?: { id: string; source: Source }
+  micOn: boolean
+  cameraOn: boolean
+  /** Both reject when the device is refused or missing. */
+  setMic(on: boolean): Promise<void>
+  setCamera(on: boolean): Promise<void>
+}
+
 /** What stopped, or tried to stop, a call on the room screen (web and app). */
 export type RoomEvent =
   /** Token refused; `reason` from the error envelope or the local window check, none for 404, 503 or no network. */
   | { type: 'denied'; reason?: string }
-  /** LiveKitRoom `onError`: connecting failed, or the camera/micro did. */
+  /** Connecting failed, or the camera/micro did. */
   | { type: 'error'; error: unknown }
-  /** LiveKitRoom `onDisconnected`, with livekit's `DisconnectReason`. */
-  | { type: 'disconnected'; reason?: number }
+  /** The call ended; `roomClosed`: because the server closed the room. */
+  | { type: 'disconnected'; roomClosed: boolean }
   | { type: 'encryption' }
   | { type: 'encryptionSetup' }
 
 /** `stay`: a camera/micro problem, the person stays in the room; otherwise the message that replaces the call. */
 export type RoomOutcome = { stay: true } | ({ stay: false } & VideoDeniedMessage)
-
-/** livekit's `DisconnectReason.ROOM_DELETED`; kept here so core does not import livekit. */
-const ROOM_DELETED = 5
 
 // getUserMedia names. Not `MediaDeviceFailure.getFailure`: it answers `Other` for any named error, a lost connection too.
 const DEVICE_ERRORS = new Set([
@@ -106,7 +126,7 @@ export function roomOutcome(event: RoomEvent, status?: AppointmentStatusValue): 
     case 'denied':
       return say()
     case 'disconnected':
-      return say(event.reason === ROOM_DELETED ? CLOSED : { title: 'Mất kết nối phòng khám video', body: RETRY })
+      return say(event.roomClosed ? CLOSED : { title: 'Mất kết nối phòng khám video', body: RETRY })
     case 'encryption':
       return say({ title: 'Lỗi mã hóa phòng khám video', body: RETRY })
     case 'encryptionSetup':

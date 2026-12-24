@@ -21,7 +21,7 @@ export const bookAppointment = (body: AppointmentCreateBody) => api<AppointmentR
 export const transitionAppointment = (id: string, body: AppointmentTransitionBody) =>
   api<AppointmentResult>(`/v1/appointments/${encodeURIComponent(id)}/status`, { body })
 
-/** M4-L11: room header (full name + date of birth, D-38) and the LiveKit token (D-04); the token stays in memory. */
+/** M4-L11: room header (full name + date of birth, D-38) and the video token (D-04); the token stays in memory. */
 export const appointmentDetail = (id: string) => api<AppointmentDetail>(`/v1/appointments/${encodeURIComponent(id)}`)
 export const videoToken = (id: string, body: VideoTokenBody) =>
   api<VideoToken>(`/v1/appointments/${encodeURIComponent(id)}/video-token`, { body })

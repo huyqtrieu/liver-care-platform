@@ -1,14 +1,1 @@
-{
-  "apps/mobile/src/app/video-call/[id].tsx": 1,
-  "apps/mobile/src/lib/api/appointments.ts": 1,
-  "apps/mobile/src/lib/api/tokens.ts": 1,
-  "apps/mobile/src/lib/room/CaregiverRoom.tsx": 1,
-  "apps/mobile/src/lib/room/RoomParts.tsx": 1,
-  "apps/mobile/src/lib/room/RoomStage.native.tsx": 9,
-  "apps/mobile/src/lib/room/RoomStage.tsx": 1,
-  "apps/web/app/doctor/appointments/[aid]/page.tsx": 1,
-  "apps/web/components/appointments/RealAppointments.tsx": 1,
-  "apps/web/components/appointments/RealRoom.tsx": 12,
-  "apps/web/lib/client/appointments.ts": 1,
-  "packages/core/src/video-room.ts": 3
-}
+{}

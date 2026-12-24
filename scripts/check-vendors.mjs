@@ -14,7 +14,7 @@ const SCANNED = [
   'packages/core/src',
   'packages/ui/src',
 ]
-const ADAPTERS = ['apps/api/src/platform/']
+const ADAPTERS = ['apps/api/src/platform/', 'apps/web/components/video/', 'apps/mobile/src/lib/video/']
 const BASELINE = 'scripts/vendor-baseline.json'
 
 for (const bad of [
