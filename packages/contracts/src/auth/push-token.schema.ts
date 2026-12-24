@@ -5,7 +5,8 @@ import { z } from 'zod'
  * that sends it. A token that belonged to another account moves to this one.
  */
 export const pushTokenBodySchema = z.strictObject({
-  token: z.string().regex(/^Expo(nent)?PushToken\[[^\]\s]{1,200}\]$/),
+  /** As the push provider gave it; the API refuses one that is not in that provider's form (ADR-019). */
+  token: z.string().min(1).max(250),
   platform: z.enum(['ios', 'android']),
 })
 export type PushTokenBody = z.input<typeof pushTokenBodySchema>

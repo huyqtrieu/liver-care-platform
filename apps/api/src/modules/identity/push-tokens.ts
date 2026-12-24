@@ -2,9 +2,11 @@ import type { PushRegistration, PushTokenBody } from '@liver-care/contracts'
 import type { Me } from '@liver-care/core'
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common'
 import { and, eq, gt, inArray, lte, ne, or } from 'drizzle-orm'
+import { invalid } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db, type Tx } from '../../platform/db'
+import { isPushToken } from '../../platform/push'
 import { patientSessions, patientUsers, pushTokens, staffSessions, staffUsers } from './schema'
 
 /** FR-1201 (M5-L17a, D-27). The token itself never goes into a log line or an audit row. */
@@ -18,6 +20,7 @@ export class PushTokenService {
 
   /** Called at each app start: same phone and account → refreshed; another account's phone → now this one's. */
   async register(me: Me, sessionId: string, { token, platform }: PushTokenBody, now: Date): Promise<PushRegistration> {
+    if (!isPushToken(token)) throw invalid('token', 'invalid_format', 'Not a push token')
     // The same for the same phone and session, so an answer that got lost leaves the phone with a key that still works.
     const removeKey = this.crypto.hashToken(`push-remove:${sessionId}:${token}`)
     const owner = me.kind === 'staff' ? { staffId: me.id, userId: null } : { staffId: null, userId: me.id }
@@ -65,7 +68,7 @@ export const dropStaffPush = async (tx: Tx | Db, staffId: string): Promise<void>
   await tx.delete(pushTokens).where(eq(pushTokens.staffId, staffId))
 }
 
-/** The provider says the app is gone from that phone (`DeviceNotRegistered`). */
+/** The provider says the app is gone from that phone (`gone` in platform/push.ts). */
 export const dropPushToken = async (db: Tx | Db, id: string): Promise<void> => {
   await db.delete(pushTokens).where(eq(pushTokens.id, id))
 }

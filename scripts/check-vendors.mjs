@@ -5,7 +5,8 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 
 // Adding a vendor adds its name here. `expo-notifications` is not a vendor service: it sets reminders on the phone.
-const VENDOR = /livekit|expo[a-z()? -]{0,8}push|expo-server-sdk|DeviceNotRegistered|@aws-sdk|bullmq|ioredis|\bredis\b/i
+const VENDOR =
+  /livekit|expo(?!rt)[a-z()? -]{0,8}push|expo-server-sdk|DeviceNotRegistered|@aws-sdk|bullmq|ioredis|\bredis\b/i
 const SCANNED = [
   'apps/api/src',
   'apps/web',
@@ -14,7 +15,7 @@ const SCANNED = [
   'packages/core/src',
   'packages/ui/src',
 ]
-const ADAPTERS = ['apps/api/src/platform/']
+const ADAPTERS = ['apps/api/src/platform/', 'apps/mobile/src/lib/push.ts']
 const BASELINE = 'scripts/vendor-baseline.json'
 
 for (const bad of [
@@ -25,7 +26,8 @@ for (const bad of [
   'this.redis.del(key)',
 ])
   assert.match(bad, VENDOR)
-assert.doesNotMatch("import * as Notifications from 'expo-notifications'", VENDOR)
+for (const fine of ["import * as Notifications from 'expo-notifications'", 'export type PushDevice'])
+  assert.doesNotMatch(fine, VENDOR)
 
 // -o: a new file counts before it is staged.
 const files = execFileSync('git', ['ls-files', '-z', '-co', '--exclude-standard', '--', ...SCANNED], {

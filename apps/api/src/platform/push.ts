@@ -15,10 +15,15 @@ export type PushSender = {
   receipts(tickets: string[]): Promise<Map<string, { ok: true } | PushFailure>>
 }
 
+/** The code for an app that is no longer on the phone: nobody can repair that, unlike the other failures. */
+export const PUSH_GONE = 'DeviceNotRegistered'
+/** The form of a token, checked where it comes in: a wrong one would only collect errors. */
+export const isPushToken = (token: string) => /^Expo(nent)?PushToken\[[^\]\s]{1,200}\]$/.test(token)
+
 const failure = (code: string, retry = false): PushFailure => ({
   ok: false,
   code,
-  gone: code === 'DeviceNotRegistered',
+  gone: code === PUSH_GONE,
   retry,
 })
 

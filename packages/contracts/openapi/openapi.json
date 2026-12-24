@@ -8578,7 +8578,8 @@
                 "properties": {
                   "token": {
                     "type": "string",
-                    "pattern": "^Expo(nent)?PushToken\\[[^\\]\\s]{1,200}\\]$"
+                    "minLength": 1,
+                    "maxLength": 250
                   },
                   "platform": {
                     "type": "string",
