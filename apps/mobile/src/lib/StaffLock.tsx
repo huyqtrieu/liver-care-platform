@@ -8,7 +8,8 @@ import { YStack } from 'tamagui'
 import { reauth, me as touchServer } from './api/auth'
 import { ApiError } from './api/client'
 import { REAL_API } from './api/mode'
-import { onServerIdle, signOut } from './realSession'
+import { backgroundStore } from './api/tokens'
+import { onServerIdle, signOut, startsLocked } from './realSession'
 
 const showDemo = __DEV__ || process.env.EXPO_PUBLIC_DEMO === '1'
 // Real API: the screens still run on the mock (GAP-28), so touches send no request; one interactive /v1/me a minute
@@ -28,6 +29,7 @@ const mmss = (ms: number) => {
 /**
  * Staff app lock (M2-L10, FR-1009, NFR-019, GAP-04 mobile): idle 15 min (warning from minute 13, `idlePhase` of M2-L9)
  * and 5 min in the background (`lockOnReturn`) both lock; the screen underneath stays mounted, so drafts survive.
+ * Killed and reopened, a restored session starts locked unless it was away less than 5 min (`lockOnStart`, AF-08).
  * Unlock: password + TOTP only until OQ-069 settles biometrics/PIN. The app still runs on the mock; the API and the
  * `X-Activity` background helper arrive with M2-L5.
  */
@@ -37,7 +39,7 @@ export function StaffLock({ children }: { children: ReactNode }) {
   const last = useRef(Date.now())
   const backgroundAt = useRef<number>(undefined)
   const [now, setNow] = useState(Date.now())
-  const [locked, setLocked] = useState(false)
+  const [locked, setLocked] = useState(startsLocked)
   const [pw, setPw] = useState('')
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
@@ -46,20 +48,29 @@ export function StaffLock({ children }: { children: ReactNode }) {
   useEffect(() => {
     const tick = setInterval(() => setNow(Date.now()), 1000)
     const offIdle = onServerIdle(() => setLocked(true))
+    return () => {
+      clearInterval(tick)
+      offIdle()
+    }
+  }, [])
+
+  useEffect(() => {
+    // In use, just locked or just unlocked: no time stored, so a kill from here opens locked.
+    backgroundStore.set()
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
-        backgroundAt.current ??= Date.now()
+        // iOS sends `inactive` first (app switcher, control centre) and may kill the app there: the first one counts.
+        if (backgroundAt.current !== undefined) return
+        backgroundAt.current = Date.now()
+        if (!locked) backgroundStore.set(backgroundAt.current)
         return
       }
       if (lockOnReturn(backgroundAt.current, Date.now())) setLocked(true)
       backgroundAt.current = undefined
+      backgroundStore.set()
     })
-    return () => {
-      clearInterval(tick)
-      sub.remove()
-      offIdle()
-    }
-  }, [])
+    return () => sub.remove()
+  }, [locked])
 
   const { phase, msLeft } = idlePhase(last.current + IDLE_MS, now)
   useEffect(() => {

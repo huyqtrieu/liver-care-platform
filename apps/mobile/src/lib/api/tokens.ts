@@ -1,8 +1,10 @@
 import type { AuthTokens } from '@liver-care/contracts'
 import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
+import { REAL_API } from './mode'
 
 const KEY = 'lc.session'
+const BACKGROUND_KEY = 'lc.staffBackgroundAt'
 // Expo web has no secure store (SecureStore is Android/iOS only): the web build keeps the pair in memory only.
 let memory: AuthTokens | undefined
 
@@ -19,7 +21,31 @@ export const tokenStore = {
   },
   async clear() {
     memory = undefined
-    if (Platform.OS !== 'web') await SecureStore.deleteItemAsync(KEY).catch(() => undefined)
+    if (Platform.OS === 'web') return
+    await SecureStore.deleteItemAsync(KEY).catch(() => undefined)
+    await SecureStore.deleteItemAsync(BACKGROUND_KEY).catch(() => undefined)
+  },
+}
+
+/**
+ * When the unlocked staff app left the foreground (AF-08). Only stored while it is away: nothing stored means it was
+ * locked, crashed or storage failed, and `lockOnStart` locks. Not kept on Expo web, where no session outlives the page.
+ */
+export const backgroundStore = {
+  async get(): Promise<number | undefined> {
+    if (Platform.OS === 'web') return undefined
+    const raw = await SecureStore.getItemAsync(BACKGROUND_KEY).catch(() => null)
+    return raw ? Number(raw) : undefined
+  },
+  // Synchronous: the system may kill the app right after it leaves the foreground.
+  set(at?: number) {
+    if (!REAL_API || Platform.OS === 'web') return
+    try {
+      SecureStore.setItem(BACKGROUND_KEY, at === undefined ? '' : String(at))
+    } catch {
+      // Storage error means locked: no older time may stay behind.
+      void SecureStore.deleteItemAsync(BACKGROUND_KEY).catch(() => undefined)
+    }
   },
 }
 
