@@ -76,7 +76,7 @@ export function Thread({
   const waiting = q.data?.at(-1)?.from === 'caregiver'
 
   return (
-    <Surface padding={14} gap={16} maxWidth={960}>
+    <Surface padding={16} gap={16} maxWidth={960}>
       {withContext && (
         <XStack gap={12} alignItems="center" paddingBottom={14} borderBottomWidth={1} borderColor="$line">
           <Avatar name={self ? patient.name : patient.caregiver.name} size={44} />
@@ -115,7 +115,7 @@ export function Thread({
             const lastOfGroup = !next || !sameGroup(next) || dayKey(next.at) !== dayKey(m.at)
             const unanswered = waiting && i === all.length - 1 && !m.pending
             return (
-              <YStack key={m.id} marginTop={i === 0 ? 0 : firstOfGroup ? 14 : 4} gap={14}>
+              <YStack key={m.id} marginTop={i === 0 ? 0 : firstOfGroup ? 12 : 4} gap={12}>
                 {newDay && (
                   <Caption alignSelf="center" textAlign="center">
                     {dayLabel(m.at)}

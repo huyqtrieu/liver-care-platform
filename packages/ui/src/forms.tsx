@@ -224,7 +224,7 @@ export function Chip({
       cursor={disabled ? 'not-allowed' : 'pointer'}
       opacity={disabled ? 0.5 : 1}
       minHeight={{ default: 32, touchable: 44 }}
-      paddingHorizontal={14}
+      paddingHorizontal={12}
       alignItems="center"
       gap={6}
       borderRadius={9999}
@@ -362,7 +362,7 @@ export function TabBar<T extends string>({
             onPress={() => onChange(t.value)}
             cursor="pointer"
             height={{ default: 32, touchable: 44 }}
-            paddingHorizontal={fill ? 6 : 14}
+            paddingHorizontal={fill ? 6 : 12}
             gap={fill ? 4 : 8}
             alignItems="center"
             // fill: grow from content width (basis auto), not equal cells, so long labels keep room for a badge

@@ -165,7 +165,7 @@ export default function StaffDetail() {
             )}
             {/* Warn only: team scope keeps care going until the head reassigns. Admin cannot open records, so plain codes. */}
             {hasPerm(me, 'record:read') && (
-              <XStack gap={12} flexWrap="wrap" paddingHorizontal={14}>
+              <XStack gap={12} flexWrap="wrap" paddingHorizontal={16}>
                 {u.ledPatients.map((p) => (
                   <Link key={p.id} href={`/doctor/patients/${p.id}`} style={{ textDecoration: 'none' }}>
                     <Num scale="small" color="$brand" fontWeight="600">

@@ -168,7 +168,7 @@ function TeamCard({ team, staff, onSave }: { team: Team; staff: StaffUser[]; onS
   }
 
   return (
-    <Surface width={cardWidth} padding={20} gap={14}>
+    <Surface width={cardWidth} padding={20} gap={12}>
       <XStack gap={12} alignItems="flex-start" justifyContent="space-between">
         {name === undefined ? (
           <YStack flex={1} gap={2} minWidth={0}>

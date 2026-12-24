@@ -49,7 +49,7 @@ export function EmptyState({
 }) {
   if (compact) {
     return (
-      <YStack paddingVertical={14} paddingHorizontal={14} gap={2} alignItems="flex-start" alignSelf="stretch">
+      <YStack paddingVertical={12} paddingHorizontal={16} gap={2} alignItems="flex-start" alignSelf="stretch">
         <Body small strong>
           {title}
         </Body>
@@ -111,7 +111,7 @@ export function Notice({
       backgroundColor={t.bg}
       borderRadius={12}
       paddingVertical={10}
-      paddingHorizontal={14}
+      paddingHorizontal={16}
       gap={10}
       alignItems="center"
       flexWrap="wrap"

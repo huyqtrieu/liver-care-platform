@@ -18,9 +18,9 @@ import {
   useMe,
   useQuery,
 } from '@liver-care/ui'
-import { Plus } from 'lucide-react-native'
+import { Plus, ShieldAlert } from 'lucide-react-native'
 import { useRouter } from 'next/navigation'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { PageHead, Shell } from '@/components/Shell'
 import { REAL_AUTH } from '@/lib/mode'
@@ -60,6 +60,25 @@ export default function PatientsPage() {
           severityRank[a.severity] - severityRank[b.severity] || (b.score?.value ?? -99) - (a.score?.value ?? -99),
       )
   }, [q.data, query, bloodGroups])
+
+  // No match in the caller's teams: a full record code of another team still leads to break-glass, as in the top search.
+  const [outside, setOutside] = useState<{ id: string; code: string }>()
+  const noMatch = !!q.data && rows.length === 0
+  useEffect(() => {
+    setOutside(undefined)
+    if (!noMatch || !query.trim()) return
+    let live = true
+    const t = setTimeout(() => {
+      api.searchPatients(query).then(
+        (r) => live && setOutside(r.outOfScope),
+        () => live && setOutside(undefined),
+      )
+    }, 250)
+    return () => {
+      live = false
+      clearTimeout(t)
+    }
+  }, [query, noMatch])
 
   return (
     <Shell>
@@ -144,6 +163,13 @@ export default function PatientsPage() {
               title="Không tải được danh sách"
               body={q.error}
               action={{ label: 'Tải lại', onPress: q.reload }}
+            />
+          ) : rows.length === 0 && outside ? (
+            <EmptyState
+              icon={ShieldAlert}
+              title={`${outside.code} không thuộc nhóm của bạn`}
+              body="Chỉ mở được bằng truy cập khẩn cấp, có ghi lý do và nhật ký."
+              action={{ label: 'Truy cập khẩn cấp', onPress: () => router.push(`/doctor/patients/${outside.id}`) }}
             />
           ) : rows.length === 0 ? (
             <EmptyState

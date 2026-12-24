@@ -61,7 +61,7 @@ export default function InboxPage() {
                   onPress={() => setSelected(t.patient.id)}
                   {...pressKeys(() => setSelected(t.patient.id))}
                   cursor="pointer"
-                  padding={14}
+                  padding={16}
                   gap={2}
                   borderTopWidth={i ? 1 : 0}
                   borderColor="$line"

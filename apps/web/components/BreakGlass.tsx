@@ -45,7 +45,7 @@ export function BreakGlass({ pid, onOpened }: { pid: string; onOpened: () => voi
       {can(me, 'access:breakGlass') && (
         <YStack borderTopWidth={1} borderColor="$line" paddingHorizontal={16} paddingVertical={8}>
           <Disclosure label="Truy cập khẩn cấp">
-            <YStack gap={14} paddingTop={4}>
+            <YStack gap={12} paddingTop={4}>
               <Segmented
                 label="Tình huống"
                 options={PRESETS.map((p) => ({ value: p, label: p }))}

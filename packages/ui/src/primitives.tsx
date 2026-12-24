@@ -284,7 +284,7 @@ export function Pill({ tint = 'neutral', children, icon }: { tint?: Tint; childr
       borderRadius={9999}
       maxWidth="100%"
       paddingHorizontal={10}
-      paddingVertical={3}
+      paddingVertical={2}
       alignItems="center"
       gap={4}
       // Hugs its text without leaving the row's vertical centring; native has no fit-content.
@@ -422,7 +422,7 @@ export function Btn({
       : {
           height: { default: 36, touchable: 'auto' },
           minHeight: { default: 36, touchable: 44 },
-          paddingHorizontal: { default: 14, touchable: 16 },
+          paddingHorizontal: 16,
           paddingVertical: { default: 8, touchable: 11 },
           fontSize: { default: '$2', touchable: 15 },
           lineHeight: { default: '$2', touchable: '22px' },
@@ -463,7 +463,7 @@ export function Field({
     <YStack gap={2}>
       <Caption>{label}</Caption>
       {unit ? (
-        <XStack alignItems="baseline" gap={3}>
+        <XStack alignItems="baseline" gap={4}>
           {value}
           <Caption>{unit}</Caption>
         </XStack>

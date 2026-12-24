@@ -6,8 +6,8 @@ import { Caption } from './primitives'
 const MARK =
   'M6 16C9 10 20 8 29 9.5C32 10 34 11.5 37 11.5C44 11.5 51 10.5 55.5 12.5C61.5 15 62 23 56 26.5L43 33.5C39.5 35.4 37.5 37.2 36.5 39.5C33.5 48 27 54.5 18 54.5C8 54.5 3 44.5 3 31.5C3 24 4 19 6 16ZM17.0 21.0H25.0V28.0H32.0V36.0H25.0V43.0H17.0V36.0H10.0V28.0H17.0Z'
 
-// Same blue as the app icon and favicon files, not the softer $brand of the interface.
-const LOGO_BLUE = '#2563EB'
+// Same value as $brand; the app icon and favicon files carry it too, so change them together.
+const LOGO_BLUE = '#3A6CAE'
 
 /** 'mark' = blue mark alone; 'tile' = white mark on a rounded blue tile (favicon geometry). */
 export function LogoMark({ size = 32, variant = 'mark' }: { size?: number; variant?: 'mark' | 'tile' }) {

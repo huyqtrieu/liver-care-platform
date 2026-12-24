@@ -209,7 +209,7 @@ function Review({ doc }: { doc: Doc }) {
         <IdentityCard patient={p} identity={doc.identity} check={doc.check} />
 
         {blocked ? (
-          <Surface backgroundColor="$dangerSoft" padding={14} gap={8}>
+          <Surface backgroundColor="$dangerSoft" padding={16} gap={8}>
             <Heading color="$danger">Phiếu không đúng người bệnh này</Heading>
             <Body small>
               Họ tên hoặc ngày sinh trên phiếu khác hồ sơ. Chỉ số không hiển thị và không lưu được. Yêu cầu gửi lại sẽ
@@ -225,7 +225,7 @@ function Review({ doc }: { doc: Doc }) {
             )}
           </Surface>
         ) : (
-          <Surface padding={14} gap={12}>
+          <Surface padding={16} gap={12}>
             {canAct && doc.check.needsTick && (
               <Checkbox
                 checked={verified}
@@ -289,7 +289,7 @@ function Review({ doc }: { doc: Doc }) {
 
         {canAct && !blocked && (
           // In the flow, not sticky: a sticky footer covered the last rows and the conclusion field.
-          <Surface padding={14} gap={10}>
+          <Surface padding={16} gap={10}>
             {error && <Notice text={error} onClose={() => setError(undefined)} />}
             <Caption>
               {labs.length

@@ -129,7 +129,7 @@ function Login() {
     <>
       <AuthCard below={<Caption>Quên mật khẩu? Liên hệ quản trị hệ thống để nhận liên kết đặt lại.</Caption>}>
         {!challenge ? (
-          <YStack gap={14}>
+          <YStack gap={12}>
             <Title aria-level={1} fontSize="$5" lineHeight="$5">
               Đăng nhập nhân viên
             </Title>
@@ -157,7 +157,7 @@ function Login() {
             </Btn>
           </YStack>
         ) : (
-          <YStack gap={14}>
+          <YStack gap={12}>
             <Title aria-level={1} fontSize="$5" lineHeight="$5">
               Xác thực hai bước
             </Title>
