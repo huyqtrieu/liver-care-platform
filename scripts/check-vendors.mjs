@@ -19,7 +19,7 @@ const ADAPTERS = [
   'apps/api/src/platform/',
   'apps/web/components/video/',
   'apps/mobile/src/lib/video/',
-  'apps/mobile/src/lib/push.ts',
+  'apps/mobile/src/lib/pushToken.ts',
 ]
 const BASELINE = 'scripts/vendor-baseline.json'
 

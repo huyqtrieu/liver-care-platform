@@ -3,7 +3,7 @@ import '../env.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
-import { afterAll, afterEach, beforeAll, inject, test } from 'vitest'
+import { afterAll, afterEach, beforeAll, inject, test, vi } from 'vitest'
 
 const require = createRequire(import.meta.url)
 require('reflect-metadata')
@@ -212,7 +212,9 @@ test('a new token of the same install replaces the old; not registered or too ol
   assert.deepEqual(await sendsTo(s.id), [])
 })
 
-test('only an Expo token is taken; no token in any log line or audit row', async () => {
+test("only a token in the provider's form is taken; no token in any log line or audit row", async () => {
+  const { PUSH_SENDER, expoPush } = require('../../dist/platform/push.js')
+  vi.spyOn(app.get(PUSH_SENDER), 'takes').mockImplementation(expoPush().takes)
   const s = await signIn(await account())
   const token = phone()
   await register(s, token)

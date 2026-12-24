@@ -66,6 +66,7 @@ const history = (alertId) =>
     [alertId],
   )
 const pass = (sender = push, ms = now) => send.sendPushes({ db, env, push: sender }, new Date(ms))
+const MADE = { everyMs: 15 * MIN, keptMs: 24 * 60 * MIN }
 const receipts = (sender, ms) => send.readReceipts({ db, env, push: sender }, new Date(ms))
 
 beforeAll(async () => {
@@ -188,7 +189,7 @@ test('provider down: tried again later and later, then given up; one worker gone
   const alertId = await alert()
   await phone(nurse)
   const id = await notice(alertId, nurse)
-  const down = { send: async (m) => m.map(() => ({ ok: false, code: 'noAnswer', gone: false, retry: true })) }
+  const down = { send: async (m) => m.map(() => ({ ok: false, code: 'noAnswer' })) }
   await pass(down)
   assert.equal(await pass(down, now + 14_000), 0, 'not before its time')
   assert.deepEqual(await history(alertId), [], 'a try that will be repeated is no result yet')
@@ -209,32 +210,30 @@ test('provider down: tried again later and later, then given up; one worker gone
 })
 
 test('two phones, one without the app: the fault that can be repaired is the one noted (HZ-50)', async () => {
-  const [gone, refused] = ['DeviceNotRegistered', 'InvalidCredentials'].map((code) => ({
-    ok: false,
-    code,
-    gone: code === 'DeviceNotRegistered',
-    retry: false,
-  }))
+  const [gone, refused] = ['gone', 'refused'].map((code) => ({ ok: false, code }))
   await phone(nurse)
   await phone(nurse)
   const id = await notice(await alert(), nurse)
   await pass({ send: async () => [gone, refused] })
-  assert.deepEqual([(await delivery(id)).status, (await delivery(id)).error], ['failed', 'InvalidCredentials'])
+  assert.deepEqual([(await delivery(id)).status, (await delivery(id)).error], ['failed', 'refused'])
 
   await phone(nurse)
   const second = await notice(await alert(), nurse)
-  await pass({ send: async () => [1, 2].map((n) => ({ ok: true, ticket: `t${n}` })) })
+  await pass({ send: async () => [1, 2].map((n) => ({ ok: true, ticket: `t${n}` })), receipts: MADE })
   await receipts(
     {
-      receipts: async () =>
-        new Map([
-          ['t1', gone],
-          ['t2', refused],
-        ]),
+      receipts: {
+        ...MADE,
+        read: async () =>
+          new Map([
+            ['t1', gone],
+            ['t2', refused],
+          ]),
+      },
     },
     now + 16 * MIN,
   )
-  assert.deepEqual([(await delivery(second)).status, (await delivery(second)).error], ['failed', 'InvalidCredentials'])
+  assert.deepEqual([(await delivery(second)).status, (await delivery(second)).error], ['failed', 'refused'])
 })
 
 test('Expo: batches of 100, the agreed payload and nothing else; a phone without the app is forgotten', async () => {
@@ -275,10 +274,7 @@ test('Expo: batches of 100, the agreed payload and nothing else; a phone without
   assert.ok([goneNotice, ...ids].includes(message.data.n))
   const wire = JSON.stringify(requests.map((r) => r.body))
   for (const secret of [NAME, patient, alertId, 'dangerAlert']) assert.ok(!wire.includes(secret), secret)
-  assert.deepEqual(
-    [(await delivery(goneNotice)).status, (await delivery(goneNotice)).error],
-    ['failed', 'DeviceNotRegistered'],
-  )
+  assert.deepEqual([(await delivery(goneNotice)).status, (await delivery(goneNotice)).error], ['failed', 'gone'])
   assert.equal((await q('SELECT 1 FROM push_tokens WHERE token = $1', [goneToken])).length, 0)
   assert.deepEqual(await history(alertId), [{ channel: 'push', took: 99, failed: 1 }])
   const stored = JSON.stringify(
@@ -300,12 +296,35 @@ test('Expo receipts: not there yet → asked again; a phone that dropped the app
     json: { data: { 've-1': { status: 'error', message: token, details: { error: 'DeviceNotRegistered' } } } },
   })
   await receipts(expo, now + 32 * MIN)
-  assert.deepEqual([(await delivery(id)).status, (await delivery(id)).error], ['failed', 'DeviceNotRegistered'])
+  assert.deepEqual([(await delivery(id)).status, (await delivery(id)).error], ['failed', 'gone'])
   assert.equal((await q('SELECT 1 FROM push_tokens WHERE token = $1', [token])).length, 0)
   assert.deepEqual(await history(alertId), [
     { channel: 'push', took: 1, failed: 0 },
     { channel: 'push', took: 0, failed: 1 },
   ])
+})
+
+test('a provider without receipts: taken is the last word, and nothing is asked later (ADR-019)', async () => {
+  await phone(nurse)
+  const id = await notice(await alert(), nurse)
+  const plain = { send: async (messages) => messages.map(() => ({ ok: true, ticket: 't' })) }
+  await pass(plain)
+  const row = await delivery(id)
+  assert.deepEqual([row.status, row.error, row.tickets], ['accepted', null, null])
+  assert.ok(row.finished_at)
+  assert.equal(await receipts(plain, now + 60 * MIN), 0)
+})
+
+test('Expo codes become ours: a full queue is tried again, wrong credentials are not', async () => {
+  await phone(nurse)
+  const id = await notice(await alert(), nurse)
+  const refuse = (error) => () => ({ json: { data: [{ status: 'error', message: 'x', details: { error } }] } })
+  answer = refuse('MessageRateExceeded')
+  await pass(expo)
+  assert.deepEqual([(await delivery(id)).status, (await delivery(id)).error], ['pending', 'busy'])
+  answer = refuse('InvalidCredentials')
+  await pass(expo, now + MIN)
+  assert.deepEqual([(await delivery(id)).status, (await delivery(id)).error], ['failed', 'refused'])
 })
 
 test('one token of another app in the batch: refused alone, everybody else is told', async () => {
@@ -345,6 +364,6 @@ test('D-28: Expo needs the reference of the approval; the stand-in never claims 
   const { createPush } = require('../../dist/platform/push.js')
   const prod = createPush({ PUSH_PROVIDER: 'fake', NODE_ENV: 'production' })
   assert.deepEqual(await prod.send([{ token: 'x', id: 'y', title: '', body: '', urgent: true }]), [
-    { ok: false, code: 'notConfigured', gone: false, retry: false },
+    { ok: false, code: 'notConfigured' },
   ])
 })

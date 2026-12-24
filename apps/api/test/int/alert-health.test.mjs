@@ -217,7 +217,7 @@ test('a provider that refuses danger alerts is heard of; a person without a phon
     )
   await ended('sms', 'unreachable', 'noPhone')
   await ended('push', 'unreachable', 'noDevice')
-  await ended('push', 'failed', 'DeviceNotRegistered')
+  await ended('push', 'failed', 'gone')
   await ended('sms', 'failed', 'limit')
   await ended('sms', 'failed', 'providerError', 31 * 60)
   assert.deepEqual(await problems(), [])

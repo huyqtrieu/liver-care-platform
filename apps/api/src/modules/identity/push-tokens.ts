@@ -6,7 +6,7 @@ import { invalid } from '../../common/errors'
 import { AUDIT, type Audit, actorOf } from '../../platform/audit'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db, type Tx } from '../../platform/db'
-import { isPushToken } from '../../platform/push'
+import { PUSH_SENDER, type PushSender } from '../../platform/push'
 import { patientSessions, patientUsers, pushTokens, staffSessions, staffUsers } from './schema'
 
 /** FR-1201 (M5-L17a, D-27). The token itself never goes into a log line or an audit row. */
@@ -16,11 +16,12 @@ export class PushTokenService {
     @Inject(DB) private readonly db: Db,
     @Inject(AUDIT) private readonly audit: Audit,
     @Inject(FIELD_CRYPTO) private readonly crypto: FieldCrypto,
+    @Inject(PUSH_SENDER) private readonly push: PushSender,
   ) {}
 
   /** Called at each app start: same phone and account → refreshed; another account's phone → now this one's. */
   async register(me: Me, sessionId: string, { token, platform }: PushTokenBody, now: Date): Promise<PushRegistration> {
-    if (!isPushToken(token)) throw invalid('token', 'invalid_format', 'Not a push token')
+    if (!this.push.takes(token)) throw invalid('token', 'invalid_format', 'Not a push token')
     // The same for the same phone and session, so an answer that got lost leaves the phone with a key that still works.
     const removeKey = this.crypto.hashToken(`push-remove:${sessionId}:${token}`)
     const owner = me.kind === 'staff' ? { staffId: me.id, userId: null } : { staffId: null, userId: me.id }
@@ -36,7 +37,7 @@ export class PushTokenService {
       if (!session || session.revokedAt)
         throw new UnauthorizedException({ code: 'AUTH_REQUIRED', message: 'Authentication required' })
       const [before] = await tx.select().from(pushTokens).where(eq(pushTokens.token, token)).for('update')
-      // Expo may give an install a new token: the session's old one would only collect errors.
+      // A provider may give an install a new token: the session's old one would only collect errors.
       await tx.delete(pushTokens).where(and(eq(pushTokens.sessionId, sessionId), ne(pushTokens.token, token)))
       await tx
         .insert(pushTokens)
