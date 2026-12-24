@@ -11,7 +11,7 @@ const barBottom = (inset: number) => Math.max(inset, 12) + 4
 /** Top edge of the bar, measured from the bottom of the screen; Page keeps its content above it. */
 export const tabBarTop = (inset: number) => barBottom(inset) + BAR_HEIGHT
 
-export type TabSpec = { name: string; label: string; icon: LucideIcon; badge?: number }
+export type TabSpec = { name: string; label: string; icon: LucideIcon; badge?: number; badgeText?: string }
 
 /**
  * Floating white tab bar after the client's reference, with a raised round "+" in the middle.
@@ -42,7 +42,7 @@ export function FloatingTabBar({
         key={key}
         {...tap(press, 'tab')}
         aria-selected={focused}
-        aria-label={spec.badge ? `${spec.label}, ${spec.badge} chưa đọc` : spec.label}
+        aria-label={spec.badge ? `${spec.label}, ${spec.badge} ${spec.badgeText ?? 'chưa đọc'}` : spec.label}
         flex={1}
         height={56}
         alignItems="center"

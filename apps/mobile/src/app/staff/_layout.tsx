@@ -3,6 +3,7 @@ import { useMe, useQuery } from '@liver-care/ui'
 import { Redirect, router, Tabs, usePathname } from 'expo-router'
 import { CalendarClock, HeartPulse, MessagesSquare, Search, Siren } from 'lucide-react-native'
 import { useEffect } from 'react'
+import { useAlertWatch, useWatchAlerts } from '@/lib/alerts/watch'
 import { DemoDataBanner } from '@/lib/DemoDataBanner'
 import { FloatingTabBar, type TabSpec } from '@/lib/FloatingTabBar'
 import { webOnly } from '@/lib/session'
@@ -16,6 +17,10 @@ export default function StaffTabs() {
   const inbox = useQuery(async () => (canMsg ? api.inbox() : undefined), [path, canMsg])
   const unanswered = inbox.data?.filter((t) => t.unanswered).length
 
+  // M5-L9a: open danger alerts on the tab, from any screen of the app.
+  useWatchAlerts(allowed('alert:ack') ? me?.id : undefined)
+  const danger = useAlertWatch().summary?.open
+
   const adminHere = !!me && webOnly(me)
   useEffect(() => {
     // [backend] refuses admin tokens for the mobile client id; here the session just ends.
@@ -27,7 +32,14 @@ export default function StaffTabs() {
 
   const tabs = (
     [
-      { name: 'index', label: 'Cảnh báo', icon: Siren, perm: 'symptom:review' },
+      {
+        name: 'index',
+        label: 'Cảnh báo',
+        icon: Siren,
+        perm: 'symptom:review',
+        badge: danger,
+        badgeText: 'cảnh báo chưa ai nhận',
+      },
       { name: 'patients', label: 'Bệnh nhân', icon: HeartPulse, perm: 'record:read' },
       { name: 'appointments', label: 'Lịch hẹn', icon: CalendarClock, perm: 'appointment:manage' },
       { name: 'messages', label: 'Tin nhắn', icon: MessagesSquare, perm: 'message:send', badge: unanswered },
@@ -36,7 +48,7 @@ export default function StaffTabs() {
   const hidden = (name: string) => (tabs.some((t) => t.name === name) ? {} : { href: null })
 
   return (
-    <DemoDataBanner>
+    <DemoDataBanner hidden={path === '/staff' || path.startsWith('/staff/alerts')}>
       <Tabs
         screenOptions={{ headerShown: false }}
         tabBar={(props) => (
@@ -52,6 +64,7 @@ export default function StaffTabs() {
         )}
       >
         <Tabs.Screen name="index" options={{ title: 'Cảnh báo', ...hidden('index') }} />
+        <Tabs.Screen name="alerts/[id]" options={{ title: 'Chi tiết cảnh báo', href: null }} />
         <Tabs.Screen name="patients" options={{ title: 'Bệnh nhân', ...hidden('patients') }} />
         <Tabs.Screen name="appointments" options={{ title: 'Lịch hẹn', ...hidden('appointments') }} />
         <Tabs.Screen name="messages" options={{ title: 'Tin nhắn', ...hidden('messages') }} />
