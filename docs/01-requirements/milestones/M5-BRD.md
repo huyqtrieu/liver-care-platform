@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.4 |
+| Phiên bản | 1.5 |
 | Ngày | 2026-12-24 |
 | Nguồn | [BRD](../BRD.md) 2.11 mục 13.2, [SRS](../SRS.md) 2.15 (3.2.2, 3.2.12, 3.2.19 FR-1702, 4, 4.1e, 6.4, 6.7, 6.8), [MOSCOW-PROPOSAL](../MOSCOW-PROPOSAL.md) (đề xuất, chờ OQ-076), [ARCHITECTURE](../../02-architecture/ARCHITECTURE.md) 1.38 (ADR-012, ADR-013, ADR-017), [HAZARD-LOG](../../04-quality/HAZARD-LOG.md) 1.60, [PROTOTYPE-GAPS](../../04-quality/PROTOTYPE-GAPS.md) 1.35, [OPEN-QUESTIONS](../../decisions/OPEN-QUESTIONS.md) 1.24, `tasks/plan.md` mục M5, `spec/capability-map-m5.md` bản 2 (chủ dự án duyệt 2026-12-24) |
 | Phụ thuộc milestone | M2 (phiên, quyền, liên kết), M3 (sự kiện `lab.approved.v1`, `document.scanned.v1`), M4 (lịch hẹn, `appointment.statusChanged.v1`): đều đã có ở `main` (`3eb2412`) |
@@ -16,7 +16,8 @@
 | 1.1 | 2026-12-24 | Nhóm phân tích nghiệp vụ | Sửa sau review chéo 5 vai (BA, an toàn lâm sàng, kiến trúc, bảo mật, QA). Chính: chống gửi trùng không còn nuốt báo cáo đã sửa hoặc của trẻ khác (D-06); app gửi vào đúng hồ sơ thật (L10a); bỏ câu "khoa đã nhận" khi chưa ai xem; bảng quyền từng endpoint; báo cáo chưa phân loại không leo thang được nói rõ (D-19, HZ-70); khóa tự động không xóa push token (D-27); hạn leo thang không dồn (D-10); SMS luôn tới nhóm điều trị; cờ mở đường báo cáo thật (D-33). Tách L6, L7, L8, L9, L10, L16, L17: tổng 27 task. Thêm G11, OQ-102…OQ-105, HZ-70, HZ-71, GAP-39. |
 | 1.2 | 2026-12-24 | Nhóm phát triển | Khi viết `spec/SPEC-m5-alerts.md`: chi tiết cảnh báo và `summary` cần dữ liệu của `triage`, mà `alerts` không được gọi ngược `triage`, nên hai endpoint này do `triage` phục vụ và chuyển từ L3 sang L7a. Đường dẫn, contract, quyền không đổi. |
 | 1.3 | 2026-12-24 | Nhóm phát triển | M5-L14: ghi kết quả kiểm phần không cần G1 vào mục 11. Không đổi phạm vi, quyết định hay cổng. |
-| 1.4 | 2026-12-24 | Nhóm phát triển | Mục 11: ghi trạng thái nhóm B (có mã, chưa merge, chờ G1) và kết quả review mã. Không đổi phạm vi, quyết định hay cổng. |
+| 1.4 | 2026-12-24 | Nhóm phát triển | Merge L1…L14 vào `develop`: chạy lại tiêu chí a–f, i; OQ-097 cũ của M5 đổi thành OQ-106 vì trùng mã; gỡ các spec đã làm xong. Không đổi phạm vi, quyết định hay cổng. |
+| 1.5 | 2026-12-24 | Nhóm phát triển | Mục 11: ghi trạng thái nhóm B (có mã, chưa merge, chờ G1) và kết quả review mã. Không đổi phạm vi, quyết định hay cổng. |
 
 ## Thuật ngữ
 
@@ -137,7 +138,7 @@ OQ khác liên quan, không chặn code:
 | OQ-041, OQ-042 | Các điểm triage còn mở; ghi chú kèm "không có triệu chứng" có vào hàng chờ không | Khoa | Không đổi luật; có dòng nhắc trên form (L10b) |
 | OQ-079 | Ngân sách độ trễ đến thông báo đầu tiên | Khoa | Đo, không đặt ngưỡng |
 | OQ-089 (2) | `stoolColor` là `null` làm mọi báo cáo thành Nguy hiểm | Khoa | Triage chạy trên body đã validate, không chạy lại từ dòng DB (D-20) |
-| OQ-097 (mới) | Mức leo thang không có ai nhận được thì chờ hết T hay lên mức ngay | Khoa | Lên mức ngay (D-12) |
+| OQ-106 (mới) | Mức leo thang không có ai nhận được thì chờ hết T hay lên mức ngay | Khoa | Lên mức ngay (D-12) |
 | OQ-098 (mới) | Kết quả nào được đóng cảnh báo; đã nhận nhưng lâu không xử lý, bấm nhầm, hoặc người nhận hết ca thì làm gì | Khoa | "Không liên lạc được" không đóng; hiện tuổi và cờ khi người nhận không còn phụ trách (D-14, L8b) |
 | OQ-099 (mới) | Server không có bộ luật đang hiệu lực thì xử lý báo cáo thế nào | Khoa | Lưu, xếp ngay sau Nguy hiểm, **không leo thang** (D-19) |
 | OQ-100 (mới) | Phiên nhân viên hết hạn có xóa push token không | PO + khoa | Không xóa (D-27) |
@@ -201,7 +202,7 @@ Chủ dự án duyệt cả bảng một lần, chỉ sửa dòng không đồng
 | D-09 | Chưa có policy | Cảnh báo vẫn tạo và hiện, `escalateAt` trống, `policyConfigured: false`, tính vào nhóm "không có đồng hồ". Khi nạp policy, cảnh báo đang mở nhận hạn = lúc nạp + T | Khoa (đề xuất, chờ OQ-032) |
 | D-10 | Bộ quét | Chu kỳ theo SRS 6.8; `FOR UPDATE SKIP LOCKED`; giờ DB; vòng lặp riêng, không chờ relay hay Valkey. Hạn kế tiếp = giờ DB lúc lên mức + T, không cộng dồn từ hạn cũ. Mỗi lần quét đi qua chuỗi nhiều nhất một vòng | Tech lead |
 | D-11 | Người nhận | Mức 1: mọi nurse/doctor `active` của nhóm điều trị, `doctorId` hiển thị là người phụ trách (có thể trống). Mức 2: người trong lịch trực tại thời điểm đó. Mức 3: `head`. Tìm lại mỗi lần lên mức | Khoa (đề xuất, chờ OQ-104) |
-| D-12 | Mức không có ai nhận được | Ghi lý do, lên mức kế tiếp ngay; kiểm cả mức 1 ngay lúc tạo cảnh báo. "Nhận được" = `active`, không bị khóa, có `alert:ack` trên người bệnh đó; khi cờ `onCall` bật thì người trực ngoài nhóm được xét như đã có grant. Mức cuối trống thì theo D-13 | Khoa (đề xuất, chờ OQ-097) |
+| D-12 | Mức không có ai nhận được | Ghi lý do, lên mức kế tiếp ngay; kiểm cả mức 1 ngay lúc tạo cảnh báo. "Nhận được" = `active`, không bị khóa, có `alert:ack` trên người bệnh đó; khi cờ `onCall` bật thì người trực ngoài nhóm được xét như đã có grant. Mức cuối trống thì theo D-13 | Khoa (đề xuất, chờ OQ-106) |
 | D-13 | Hết chuỗi không ai ack | Lặp mỗi T phút ở mức cao nhất còn người nhận được, gắn cờ "cần gọi điện" và giữ cờ tới khi ack | Khoa + BGĐ (đề xuất, chờ OQ-032) |
 | D-14 | Kết quả xử lý | `daGoiGiaDinh`, `huongDanDenVien` đóng cảnh báo; `khongLienLacDuoc` ghi lại nhưng giữ `acknowledged`. Danh sách lấy từ HZ-01. Mọi người có `symptom:review` trong phạm vi đều xử lý được, không chỉ người đã ack | Khoa (đề xuất, chờ OQ-098) |
 | D-15 | Ghi nhận lên mức và gửi | `alert_escalations` ghi mỗi lần lên mức và mỗi lần gửi theo kênh, phân biệt được hai loại; `notifications` ghi kết quả gửi qua facade `alerts` | Tech lead |
@@ -475,7 +476,7 @@ Giả định: SRS và code được đọc ở `main` `3eb2412`; chưa chạy t
 
 SRS deviation cần BA xử lý:
 
-- FR-1207: mức không có ai nhận được lên ngay, không chờ T (D-12, OQ-097); mức 1 báo cả nhóm thay vì chỉ "người phụ trách" (D-11, OQ-104).
+- FR-1207: mức không có ai nhận được lên ngay, không chờ T (D-12, OQ-106); mức 1 báo cả nhóm thay vì chỉ "người phụ trách" (D-11, OQ-104).
 - FR-1207, FR-205: báo cáo `severity` trống nằm trên hàng chờ nhưng không có `DangerAlert` (D-19, OQ-099).
 - FR-209: ngoài production chạy bộ luật chưa duyệt; production có thể có báo cáo `severity` trống (D-19, OQ-099).
 - Mô hình dữ liệu mục 4: thêm kết quả xử lý của báo cáo (D-14), phân biệt lên mức và gửi trong `AlertEscalation` (D-15).
@@ -509,7 +510,7 @@ Rủi ro:
 
 ## 11. Kết quả kiểm thoát
 
-**Phần không cần G1 (L14, 2026-12-24): xong phần mã. Đây chưa phải thoát M5.** Mã nằm trên chuỗi nhánh `docs/m5-brd` … `feat/m5-screens-review-fixes`, chưa merge vào `main` và chưa push. Vì vậy tiêu chí "chạy lại trên `main`" của L14 phải làm lại sau khi merge.
+**Phần không cần G1 (L14, 2026-12-24): xong phần mã, đã merge vào `develop`. Đây chưa phải thoát M5.** Tiêu chí a–f và i đã chạy lại trên bản merge với `develop`; còn phải chạy lại trên `main` khi chủ repo đưa lên `main`.
 
 | # | Kết quả | Bằng chứng |
 |---|---|---|
@@ -520,7 +521,7 @@ Rủi ro:
 | e | Đạt | `alerts-sweep.test.mjs`, `alerts-policy.test.mjs` |
 | f | Đạt | `alert-health.test.mjs`; chạy tay: worker tắt khi có cảnh báo quá hạn → mã thoát 1, worker chạy lại → 0 |
 | g, h | Có mã và test trên nhánh, **chưa tính là đạt**: chưa merge, chờ G1 | xem "Nhóm B" bên dưới |
-| i | Đạt | `typecheck`, `test`, `lint` xanh; `test:int` xanh (512 test ở nhánh `feat/m5-screens-review-fixes`) |
+| i | Đạt | `typecheck`, `test`, `lint` xanh; `test:int` 512 test xanh trên bản merge |
 
 Chạy tay (2026-12-24, dữ liệu tổng hợp, máy phát triển): web ở 1440 px và 500 px; app nhân viên và app gia đình bằng bản Expo web ở 500 px, không phải trên điện thoại. Gồm: tài khoản hai trẻ, người chỉ xem, người chưa đồng ý, gửi lại sau khi mất mạng, tắt API, chế độ demo.
 

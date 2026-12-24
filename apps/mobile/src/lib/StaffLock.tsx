@@ -186,7 +186,8 @@ export function StaffLock() {
                 await signOut()
                 router.replace('/')
               }}
-              demo={showDemo ? demo : undefined}
+              // The hint is the mock's code; against the real API it opens nothing.
+              demo={showDemo && !REAL_API ? demo : undefined}
             />
           </Page>
         </YStack>

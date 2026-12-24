@@ -61,7 +61,7 @@ export async function onDutyOutside(
 
 /**
  * Staff ids who can be reached at each level of the chain at `now`, level 1 first (D-11, D-12; proposal waiting khoa,
- * OQ-097, OQ-104). Looked up each time, so a new team, a lock or a shift change counts at once (HZ-53, HZ-58). Reached
+ * OQ-106, OQ-104). Looked up each time, so a new team, a lock or a shift change counts at once (HZ-53, HZ-58). Reached
  * = active, not locked, and allowed to acknowledge for this patient: an on-duty doctor who could not open the alert is
  * not a recipient (HZ-44), unless `onCall` (D-23) will give them access at that level.
  */

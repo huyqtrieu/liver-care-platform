@@ -43,7 +43,7 @@ Rủi ro cao làm sớm: S1, S2 (spike) chạy song song từ đầu M1. Thiết
 
 ### Sprint 0 — quyết định chặn M1 (không phải code)
 
-- [~] OQ-060 repo có remote GitHub `origin` (chủ repo quản lý, agent không push); còn chốt remote dài hạn + bật CI. Chủ: pháp chế + CNTT BV.
+- [~] OQ-060 repo có remote GitHub `origin` (chủ repo quản lý và tự push `main`; agent được push nhánh và `develop`, từ 2026-12-24); còn chốt remote dài hạn + bật CI. Chủ: pháp chế + CNTT BV.
 - [ ] OQ-061 bundle ID, tài khoản store, D-U-N-S đứng tên BV — chưa có thông tin. Chủ: BV.
 - [x] OQ-062 Vitest cho `apps/api` (đóng 2026-12-22).
 - [x] OQ-064 `apps/ai-extractor` độc lập + adapter (đóng 2026-12-22).
@@ -89,7 +89,7 @@ cho tới khi bật CI (OQ-060).
 
 ### M5 — Push + kênh dự phòng + ack/leo thang
 
-- Task chi tiết: [M5-BRD](../docs/01-requirements/milestones/M5-BRD.md) 1.4 (27 task, L1…L20; gộp lát cắt triage server theo quyết định chủ dự án 2026-12-24). L15…L19 chỉ merge sau khi khoa đánh giá HZ-48…HZ-53 (OQ-003). **Trạng thái 2026-12-24:** xong phần mã không cần G1 (L1…L14), chưa merge; nhóm B (L15…L19) có mã trên nhánh, chờ G1 mới merge; chưa thoát M5.
+- Task chi tiết: [M5-BRD](../docs/01-requirements/milestones/M5-BRD.md) 1.5 (27 task, L1…L20; gộp lát cắt triage server theo quyết định chủ dự án 2026-12-24). L15…L19 chỉ merge sau khi khoa đánh giá HZ-48…HZ-53 (OQ-003). **Trạng thái 2026-12-24:** xong phần mã không cần G1 (L1…L14), đã merge vào `develop`; nhóm B (L15…L19) có mã trên nhánh, chờ G1 mới merge; chưa thoát M5.
 - Phần FR còn mở sau M5: nhắc thuốc (FR-1203, Must) và báo đổi/ngừng thuốc (FR-1208) — làm cùng lát cắt đơn thuốc; thông báo tin nhắn mới — lát cắt tin nhắn; cả hai chưa có mốc, PO xếp lịch; bộ luật triage có chữ ký + cache (FR-209) — M6.
 - Expo Push/Web Push qua worker, payload không PHI · `DangerAlert.escalateAt` + bộ quét mỗi phút (ADR-012)
 - `alert:ack` UI web/mobile · SMS/ZNS dự phòng (FR-1206) · `onCall` tạm thời (OQ-033)

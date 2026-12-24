@@ -248,7 +248,9 @@ function ReportLine({ report, now }: { report: SymptomReport; now: number }) {
         minHeight={44}
         justifyContent="center"
       >
-        <Body small>{report.noSymptoms ? 'Không có dấu hiệu bất thường' : reportSummary(report)}</Body>
+        <Body small color="$brand" textDecorationLine="underline">
+          {report.noSymptoms ? 'Không có dấu hiệu bất thường' : reportSummary(report)}
+        </Body>
       </YStack>
       <Caption>{`${report.reportedBy ?? 'Người nhà'}, ${waitedFor(report.receivedAt, now)} trước`}</Caption>
       {report.noSymptoms && report.note && <Caption color="$caution">{`Có ghi chú: “${report.note}”`}</Caption>}

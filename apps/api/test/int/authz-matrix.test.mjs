@@ -172,6 +172,7 @@ test('FR-1006: every non-public route answers 401 AUTH_REQUIRED without a token'
   }
 })
 
+// Roles times routes: grows with every new route, so it gets more than the default 5 s.
 test('SRS 6.7: each role on each route → past the guard when granted, else 403 SCOPE_DENIED', async () => {
   for (const role of ROLES)
     for (const route of routes.filter((r) => !r.isPublic)) {
@@ -187,7 +188,7 @@ test('SRS 6.7: each role on each route → past the guard when granted, else 403
       assert.equal(res.status, 403, label)
       assert.equal(errorEnvelopeSchema.parse(res.body).code, 'SCOPE_DENIED', label)
     }
-})
+}, 30_000)
 
 test('FR-1006: admin is denied every clinical (patient-scoped) route', async () => {
   const clinical = routes.filter((r) => r.perms?.some((perm) => PATIENT_SCOPED.includes(perm)))
