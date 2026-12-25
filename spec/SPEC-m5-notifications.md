@@ -42,5 +42,5 @@ khỏe. Mặc định không gọi ra ngoài: push và SMS đều chạy bản g
 
 ## Boundaries
 
-- Không merge vào `main` hay `develop` trước G1. Không bật bản gửi thật trước G3, G5.
+- Không merge vào `main` trước G1 (vào `develop` trước theo quyết định chủ dự án 2026-12-25). Không bật bản gửi thật trước G3, G5.
 - Câu chữ, trần SMS, tuổi tối đa của token và của sự kiện là giá trị tạm, chờ chủ sở hữu (OQ-071, OQ-100, OQ-105).

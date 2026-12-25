@@ -2,8 +2,8 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 1.7 |
-| Ngày | 2026-12-24 |
+| Phiên bản | 1.8 |
+| Ngày | 2026-12-25 |
 | Nguồn | [BRD](../BRD.md) 2.11 mục 13.2, [SRS](../SRS.md) 2.15 (3.2.2, 3.2.12, 3.2.19 FR-1702, 4, 4.1e, 6.4, 6.7, 6.8), [MOSCOW-PROPOSAL](../MOSCOW-PROPOSAL.md) (đề xuất, chờ OQ-076), [ARCHITECTURE](../../02-architecture/ARCHITECTURE.md) 1.38 (ADR-012, ADR-013, ADR-017), [HAZARD-LOG](../../04-quality/HAZARD-LOG.md) 1.60, [PROTOTYPE-GAPS](../../04-quality/PROTOTYPE-GAPS.md) 1.35, [OPEN-QUESTIONS](../../decisions/OPEN-QUESTIONS.md) 1.24, `tasks/plan.md` mục M5, `spec/capability-map-m5.md` bản 2 (chủ dự án duyệt 2026-12-24) |
 | Phụ thuộc milestone | M2 (phiên, quyền, liên kết), M3 (sự kiện `lab.approved.v1`, `document.scanned.v1`), M4 (lịch hẹn, `appointment.statusChanged.v1`): đều đã có ở `main` (`3eb2412`) |
 | Trạng thái | Chủ dự án duyệt 2026-12-24 (gồm mục 6 và hai dependency ở D-32). Dòng ghi "chờ" vẫn là giá trị tạm, chờ chủ sở hữu |
@@ -20,6 +20,7 @@
 | 1.5 | 2026-12-24 | Nhóm phát triển | Thêm nhóm C (R0…R7): giảm rủi ro HZ-48…HZ-53. Chủ dự án duyệt làm và merge phần không cần G1 trước G1. Không đổi tiêu chí thoát hay cổng. |
 | 1.6 | 2026-12-24 | Nhóm phát triển | Mục 11: ghi trạng thái nhóm B (có mã, chưa merge, chờ G1) và kết quả review mã. Không đổi phạm vi, quyết định hay cổng. |
 | 1.7 | 2026-12-24 | Nhóm phát triển | Mục 11: kết quả review R5, R6. Không đổi phạm vi, quyết định hay cổng. |
+| 1.8 | 2026-12-25 | Nhóm phát triển | Chủ dự án quyết định đưa nhóm B (L15…L19, R5, R6) vào `develop` trước G1. G1 vẫn mở: khoa chưa đánh giá HZ-48…HZ-53, nên chưa lên `main`, L20 chưa làm và M5 chưa thoát. |
 
 ## Thuật ngữ
 
@@ -117,7 +118,7 @@ Các câu dưới đây chỉ được trích, không trả lời ở tài liệ
 
 | Gate | OQ | Nội dung | Chủ sở hữu | Chặn |
 |---|---|---|---|---|
-| G1 | OQ-003 | Khoa đánh giá HZ-48…HZ-53. Miễn tạm trước đây chỉ áp dụng cho consumer merge trước M5 | Trưởng khoa | Merge L15…L19, nên chặn L20 |
+| G1 | OQ-003 | Khoa đánh giá HZ-48…HZ-53. Miễn tạm trước đây chỉ áp dụng cho consumer merge trước M5 | Trưởng khoa | Đưa L15…L19 lên `main`, nên chặn L20. Vào `develop` trước G1 theo quyết định chủ dự án 2026-12-25 |
 | G2 | OQ-032 | T tạm, lịch trực tạm, chủ sở hữu ngoài giờ, hành vi khi hết chuỗi | Khoa + BGĐ | Dùng leo thang ngoài môi trường dev |
 | G3 | OQ-031 | Đánh giá chuyển dữ liệu xuyên biên giới cho Expo Push, FCM, APNs | Pháp chế | Bật bản gửi Expo |
 | G4 | OQ-061 | Tài khoản đẩy đứng tên BV, `extra.eas.projectId` | CNTT BV | Kiểm push trên máy thật, đóng FR-1201 |
@@ -185,7 +186,7 @@ Hazard mới đã ghi vào HAZARD-LOG cùng lần ghi tài liệu này, mức "C
 | HZ-70 | Không có bộ luật đang hiệu lực: báo cáo có dấu hiệu nặng không sinh cảnh báo |
 | HZ-71 | Báo cáo mới bị coi là gửi lại báo cáo cũ, hoặc vào nhầm hồ sơ của trẻ khác |
 
-**Ký duyệt.** Task chạm logic an toàn merge với ghi chú "ký duyệt chờ khoa"; chữ ký của Trưởng khoa hoặc người được ủy quyền là gate trước UAT M7. Riêng L15…L19 phải có G1 trước khi merge. Không task nào đóng GAP gắn hazard hay đổi trạng thái hazard.
+**Ký duyệt.** Task chạm logic an toàn merge với ghi chú "ký duyệt chờ khoa"; chữ ký của Trưởng khoa hoặc người được ủy quyền là gate trước UAT M7. Riêng L15…L19 phải có G1 trước khi lên `main` (chủ dự án cho vào `develop` trước, 2026-12-25). Không task nào đóng GAP gắn hazard hay đổi trạng thái hazard.
 
 ## 6. Quyết định đề xuất
 
@@ -375,7 +376,7 @@ Quy ước chung cho mọi task:
 - Phụ thuộc: L1…L13
 - Vùng: docs, api (test)
 
-### Nhóm B: chỉ merge sau G1
+### Nhóm B: chỉ lên `main` sau G1
 
 ### L15: Module `notifications`: thông báo cảnh báo cho từng người nhận
 - FR: FR-1207 (đóng phần mã); đóng góp FR-1205; NFR-036 (metric)
@@ -540,7 +541,7 @@ Rủi ro:
 | d | Đạt | `alerts.test.mjs`, `triage-review.test.mjs`, `authz-matrix.test.mjs`; chạy tay trên web và app |
 | e | Đạt | `alerts-sweep.test.mjs`, `alerts-policy.test.mjs` |
 | f | Đạt | `alert-health.test.mjs`; chạy tay: worker tắt khi có cảnh báo quá hạn → mã thoát 1, worker chạy lại → 0 |
-| g, h | Có mã và test trên nhánh, **chưa tính là đạt**: chưa merge, chờ G1 | xem "Nhóm B" bên dưới |
+| g, h | Có mã và test trên `develop`, **chưa tính là đạt**: chờ G1 và L20 | xem "Nhóm B" bên dưới |
 | i | Đạt | `typecheck`, `test`, `lint` xanh; `test:int` 512 test xanh trên bản merge |
 
 Chạy tay (2026-12-24, dữ liệu tổng hợp, máy phát triển): web ở 1440 px và 500 px; app nhân viên và app gia đình bằng bản Expo web ở 500 px, không phải trên điện thoại. Gồm: tài khoản hai trẻ, người chỉ xem, người chưa đồng ý, gửi lại sau khi mất mạng, tắt API, chế độ demo.
@@ -559,7 +560,7 @@ Review mã nhóm C một lượt: 8 lỗi (1 nặng: gửi báo cáo trước kh
 
 **Chưa kiểm:** điện thoại Android và iOS thật (nhắc lịch hẹn, nút gọi, khóa màn); âm báo trên máy ở khoa; màn hình 390 px và 1024 px; T và lịch trực thật; số trực thật (G9); câu chữ chờ khoa duyệt (G9).
 
-**Nhóm B (L15…L19, 2026-12-24): có mã, không merge trước G1.** Nhánh từ `feat/m5-l15-notifications` tới `feat/m5-group-b-review-fixes`, xếp trên phần không cần G1. `test:int` 555 test xanh ở nhánh cuối.
+**Nhóm B (L15…L19, R5, R6): xong phần mã, vào `develop` ngày 2026-12-25 theo quyết định chủ dự án, trước G1. Khoa chưa đánh giá HZ-48…HZ-53; chưa lên `main` trước khi có G1.** `test:int` 591 test xanh trên bản ghép với `develop`. SMS cảnh báo đi qua port `MessageSender` chung và không bao giờ đi Zalo ZNS, vì ZNS có thể nhận tin mà không giao được.
 
 | # | Bằng chứng | Còn thiếu |
 |---|---|---|
@@ -568,6 +569,6 @@ Review mã nhóm C một lượt: 8 lỗi (1 nặng: gửi báo cáo trước kh
 
 **Review mã:** mỗi phần một lượt, người soát độc lập với người viết: L1…L5, L6a…L7b, L8…L13 (12 lỗi), L15…L19 (12 lỗi); mọi lỗi được xác nhận đã sửa và chạy lại test. Lỗi nặng nhất: `.gitignore` chặn trang chi tiết báo cáo trên web nên trang không nằm trong git; đã sửa.
 
-**R5, R6 (2026-12-24): có mã trên `feat/m5-risk-b`, không merge trước G1.** R5: nhóm B theo ADR-019, `check-vendors` không thêm dòng nào. R6: `alert-health.test.mjs`. Nhánh này là bản cuối của nhóm B, thay `feat/m5-group-b-review-fixes`. Review (2026-12-24, người soát độc lập): R5 không lỗi; R6 có 5 lỗ hổng làm giám sát báo ổn sai hoặc chậm dần, đã sửa và có test. Còn chờ chủ dự án: có cần cách khai "cố ý chưa bật push" cho production trước G3 không.
+**R5, R6 (2026-12-24): xong phần mã.** R5: nhóm B theo ADR-019, `check-vendors` không thêm dòng nào. R6: `alert-health.test.mjs`. Review (2026-12-24, người soát độc lập): R5 không lỗi; R6 có 5 lỗ hổng làm giám sát báo ổn sai hoặc chậm dần, đã sửa và có test. Còn chờ chủ dự án: có cần cách khai "cố ý chưa bật push" cho production trước G3 không.
 
 **L20 chưa làm:** chờ G1, rồi chạy lại a–i trên `main`.

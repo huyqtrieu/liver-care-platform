@@ -31,7 +31,9 @@ Màn hình và phần còn lại (SPEC-m5-screens):
 - [x] M5-L12 Grant `onCall` sau cờ
 - [x] M5-L13 Nhắc lịch hẹn cục bộ
 - [x] M5-L14 Kiểm phần không cần G1
-- [x] M5-L15…L19 Nhóm B: có mã trên nhánh, **chưa merge, chờ G1**
+- [x] M5-L15…L19 Nhóm B: đã vào `develop` 2026-12-25 theo quyết định chủ dự án
+- [x] M5-R0…R7 Giảm rủi ro HZ-48…HZ-53: đã vào `develop`
+- [ ] **G1:** khoa đánh giá HZ-48…HZ-53 (chưa có), cần trước khi lên `main`
 - [ ] M5-L20 Kiểm thoát (**chờ G1**, không làm trước được)
 
 Nhánh để merge: phần không cần G1 dừng ở `feat/m5-screens-review-fixes`; nhóm B là các commit sau đó tới
