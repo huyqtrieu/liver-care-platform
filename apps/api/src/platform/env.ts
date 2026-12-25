@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MESSAGE_KINDS } from './messages'
 
 const secret = z.string().min(32, 'must be at least 32 characters')
 
@@ -98,9 +99,28 @@ const envSchema = z
     // FR-1007: an unreviewed grant older than this shows as overdue (72 h — SRS proposal, OQ-045).
     BREAK_GLASS_REVIEW_HOURS: z.coerce.number().int().min(1).default(72),
     // FR-1005 (M2-L8b): SMS provider. Vendor + brandname open (OQ-006): `fake` keeps messages in memory and sends
-    // nothing; `http` posts `{ to, text }` JSON to SMS_HTTP_URL (the dev sink of the test stack until a vendor exists).
+    // nothing, and in production refuses them; `http` posts `{ to, text }` JSON to SMS_HTTP_URL (the dev sink of the test stack until a vendor exists).
     SMS_PROVIDER: z.enum(['fake', 'http']).default('fake'),
     SMS_HTTP_URL: z.url().optional(),
+    // Zalo ZNS beside SMS (ADR-019). Unset or empty = off. Which messages may use it is open (OQ-006): only the kinds
+    // with a template id in ZNS_TEMPLATES do, e.g. {"otp":"<id>"}; `http` posts `{ to, template, params }` JSON.
+    ZNS_PROVIDER: z
+      .enum(['http'])
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    ZNS_HTTP_URL: z.url().optional(),
+    ZNS_TEMPLATES: z
+      .string()
+      .default('{}')
+      .transform((s, ctx) => {
+        try {
+          return JSON.parse(s) as unknown
+        } catch {
+          ctx.addIssue({ code: 'custom', message: 'must be JSON' })
+          return z.NEVER
+        }
+      })
+      .pipe(z.partialRecord(z.enum(MESSAGE_KINDS), z.string().min(1))),
     // FR-1004 (M2-L14): base of the activation link sent by SMS (`<WEB_PUBLIC_URL>/activate/<token>`).
     WEB_PUBLIC_URL: z.url().default('http://localhost:3100'),
     // FR-1004: pledge version an activation must sign; bump when the department changes the pledge text.
@@ -177,6 +197,10 @@ const envSchema = z
   .refine((e) => e.SMS_PROVIDER !== 'http' || e.SMS_HTTP_URL !== undefined, {
     path: ['SMS_HTTP_URL'],
     message: 'required when SMS_PROVIDER=http',
+  })
+  .refine((e) => !e.ZNS_PROVIDER || e.ZNS_HTTP_URL !== undefined, {
+    path: ['ZNS_HTTP_URL'],
+    message: 'required when ZNS_PROVIDER=http',
   })
   .refine((e) => e.NODE_ENV !== 'production' || e.S3_SECRET_KEY !== DEV_S3_SECRET, {
     path: ['S3_SECRET_KEY'],

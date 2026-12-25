@@ -98,7 +98,8 @@ function PlainCall({
 
 /** Inside `VideoCall` only. */
 export function useCallState(): CallState {
-  const cameras = useTracks([Track.Source.Camera])
+  // A camera switched off stays in the list as a black picture; the hook runs again when it is switched on or off.
+  const cameras = useTracks([Track.Source.Camera]).filter((t) => !t.publication.isMuted)
   const state = useConnectionState()
   const people = useParticipants()
   const { localParticipant, isMicrophoneEnabled, isCameraEnabled } = useLocalParticipant()
