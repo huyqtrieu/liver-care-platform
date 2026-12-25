@@ -155,11 +155,7 @@ test('no phone for push, or push refused for good → SMS at once to that person
   await missed()
   const refusing = {
     send: async (messages) =>
-      messages.map((m) =>
-        m.token.includes(s.doctor.id)
-          ? { ok: false, code: 'DeviceNotRegistered', gone: true, retry: false }
-          : { ok: true, ticket: 't' },
-      ),
+      messages.map((m) => (m.token.includes(s.doctor.id) ? { ok: false, code: 'gone' } : { ok: true, ticket: 't' })),
   }
   await pushes(refusing)
   await texts()

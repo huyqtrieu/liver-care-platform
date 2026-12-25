@@ -1,31 +1,35 @@
 import { randomUUID } from 'node:crypto'
+import { Logger } from '@nestjs/common'
 import { Expo, type ExpoPushErrorReceipt, type ExpoPushMessage } from 'expo-server-sdk'
 import type { Env } from './env'
 
 /** Outbound push (FR-1201, FR-1204, M5-L17b, D-28, D-29). `id` is the notification's random id, the only id that leaves. */
 export type PushMessage = { token: string; id: string; title: string; body: string; urgent: boolean }
 
-/** `gone`: the app is no longer on that phone. `retry`: worth another try later. `code`: ours or Expo's, never a text. */
-export type PushFailure = { ok: false; code: string; gone: boolean; retry: boolean }
+/**
+ * Why a push did not go, in our own words (ADR-019); an adapter translates its provider's codes. `gone`: the app is no
+ * longer on that phone, which nobody can repair. `busy` and `noAnswer` are worth another try later.
+ */
+export type PushFailureCode = 'gone' | 'busy' | 'noAnswer' | 'refused' | 'notConfigured'
+export type PushFailure = { ok: false; code: PushFailureCode }
 export type PushResult = { ok: true; ticket: string } | PushFailure
 export type PushSender = {
+  /** Whether a token has this provider's form, asked where it comes in: a wrong one would only collect errors. */
+  takes(token: string): boolean
   /** One result per message, in order. Throws only when nothing is known about any of them. */
   send(messages: PushMessage[]): Promise<PushResult[]>
-  /** Tickets the provider has no answer for yet are left out. */
-  receipts(tickets: string[]): Promise<Map<string, { ok: true } | PushFailure>>
+  /** Only a provider that tells later what became of a push; without it `ok` is the last word. */
+  receipts?: {
+    /** When to ask, and to ask again, after sending; and how long the provider keeps the answer. */
+    everyMs: number
+    keptMs: number
+    /** Tickets the provider has no answer for yet are left out. */
+    read(tickets: string[]): Promise<Map<string, { ok: true } | PushFailure>>
+  }
 }
 
-/** The code for an app that is no longer on the phone: nobody can repair that, unlike the other failures. */
-export const PUSH_GONE = 'DeviceNotRegistered'
-/** The form of a token, checked where it comes in: a wrong one would only collect errors. */
-export const isPushToken = (token: string) => /^Expo(nent)?PushToken\[[^\]\s]{1,200}\]$/.test(token)
-
-const failure = (code: string, retry = false): PushFailure => ({
-  ok: false,
-  code,
-  gone: code === PUSH_GONE,
-  retry,
-})
+const failure = (code: PushFailureCode): PushFailure => ({ ok: false, code })
+const MIN = 60_000
 
 /** Keeps the last messages in memory and calls nobody. In production it refuses, so no alert ever looks sent. */
 export type FakePush = PushSender & { readonly sent: PushMessage[] }
@@ -33,13 +37,18 @@ export function fakePush(production = false): FakePush {
   const sent: PushMessage[] = []
   return {
     sent,
+    takes: () => true,
     async send(messages) {
       if (production) return messages.map(() => failure('notConfigured'))
       sent.push(...messages)
       sent.splice(0, sent.length - 500)
       return messages.map(() => ({ ok: true, ticket: `fake-${randomUUID()}` }))
     },
-    receipts: async (tickets) => new Map(tickets.map((t) => [t, { ok: true }])),
+    receipts: {
+      everyMs: 15 * MIN,
+      keptMs: 24 * 60 * MIN,
+      read: async (tickets) => new Map(tickets.map((t) => [t, { ok: true }])),
+    },
   }
 }
 
@@ -53,11 +62,13 @@ const within = <T>(work: Promise<T>): Promise<T> => {
   return Promise.race([work, late]).finally(() => clearTimeout(timer))
 }
 
-// Expo's `message` quotes the token, so only its code is ever passed on.
 const TEMPORARY = new Set(['MessageRateExceeded', 'ExpoError', 'ProviderError'])
 const refused = ({ details }: Pick<ExpoPushErrorReceipt, 'details'>): PushFailure => {
-  const code = details?.error ?? 'unknown'
-  return failure(code, TEMPORARY.has(code))
+  const theirs = details?.error ?? 'unknown'
+  if (theirs === 'DeviceNotRegistered') return failure('gone')
+  // Expo's own code helps IT find the cause; its `message` quotes the token and goes nowhere.
+  new Logger('Push').warn(`Expo refused a push: ${theirs}`)
+  return failure(TEMPORARY.has(theirs) ? 'busy' : 'refused')
 }
 
 /** Expo Push Service (→ FCM / APNs). Only after the cross-border assessment (G3, OQ-031): see `parseEnv`. */
@@ -75,10 +86,11 @@ export function expoPush(accessToken?: string): PushSender {
         return [...(await sendChunk(chunk.slice(0, half))), ...(await sendChunk(chunk.slice(half)))]
       }
       // It may or may not have arrived, and telling twice beats not telling.
-      return chunk.map(() => failure('noAnswer', true))
+      return chunk.map(() => failure('noAnswer'))
     }
   }
   return {
+    takes: (token) => /^Expo(nent)?PushToken\[[^\]\s]{1,200}\]$/.test(token),
     async send(messages) {
       const results: PushResult[] = []
       const wire = messages.map(
@@ -95,13 +107,18 @@ export function expoPush(accessToken?: string): PushSender {
       for (const chunk of expo.chunkPushNotifications(wire)) results.push(...(await sendChunk(chunk)))
       return results
     },
-    async receipts(tickets) {
-      const found = new Map<string, { ok: true } | PushFailure>()
-      for (const chunk of expo.chunkPushNotificationReceiptIds(tickets)) {
-        const receipts = await within(expo.getPushNotificationReceiptsAsync(chunk))
-        for (const [id, r] of Object.entries(receipts)) found.set(id, r.status === 'ok' ? { ok: true } : refused(r))
-      }
-      return found
+    // Expo has receipts ready within about 15 minutes and keeps them for a day.
+    receipts: {
+      everyMs: 15 * MIN,
+      keptMs: 24 * 60 * MIN,
+      async read(tickets) {
+        const found = new Map<string, { ok: true } | PushFailure>()
+        for (const chunk of expo.chunkPushNotificationReceiptIds(tickets)) {
+          const receipts = await within(expo.getPushNotificationReceiptsAsync(chunk))
+          for (const [id, r] of Object.entries(receipts)) found.set(id, r.status === 'ok' ? { ok: true } : refused(r))
+        }
+        return found
+      },
     },
   }
 }

@@ -2,7 +2,7 @@ import { pushText } from '@liver-care/core'
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, notInArray, or, type SQL, sql } from 'drizzle-orm'
 import type { Db, Tx } from '../../platform/db'
 import type { Env } from '../../platform/env'
-import { PUSH_GONE, type PushMessage, type PushSender } from '../../platform/push'
+import type { PushFailureCode, PushMessage, PushSender } from '../../platform/push'
 import { linkRelations } from '../access'
 import { isAlertOpen, recordSend } from '../alerts'
 import { dropPushToken, pushTokensOf } from '../identity'
@@ -19,9 +19,8 @@ const LEASE_MS = 2 * MIN
 /** Waits 15 s, 30 s, 1, 2 min… between tries; technical values, not clinical. */
 const MAX_ATTEMPTS = 6
 const backoff = (attempts: number) => 15_000 * 2 ** (attempts - 1)
-/** Expo has receipts ready within about 15 minutes and keeps them for a day. */
-const RECEIPT_AFTER_MS = 15 * MIN
-const RECEIPT_GIVE_UP_MS = 24 * 60 * MIN
+const GONE: PushFailureCode = 'gone'
+const RETRY = new Set<PushFailureCode>(['busy', 'noAnswer'])
 
 /** Takes due work for this worker alone: locked rows are skipped and `dueAt` becomes the end of the lease. */
 export async function claim(db: Db, channel: Channel, status: 'pending' | 'accepted', now: Date): Promise<Claimed[]> {
@@ -148,19 +147,21 @@ export async function sendPushes({ db, env, push }: SendDeps, now: Date): Promis
       const results = await push.send(outgoing.map((o) => o.message))
       for (const d of new Set(outgoing.map((o) => o.delivery))) {
         const mine = outgoing.flatMap((o, i) => (o.delivery === d ? [{ device: o.device, result: results[i] }] : []))
-        for (const { device, result } of mine) if (!result.ok && result.gone) await dropPushToken(db, device)
+        for (const { device, result } of mine) if (!result.ok && result.code === GONE) await dropPushToken(db, device)
         const tickets = mine.flatMap(({ device, result }) => (result.ok ? [{ ticket: result.ticket, device }] : []))
         if (tickets.length) {
-          const dueAt = new Date(now.getTime() + RECEIPT_AFTER_MS)
-          await update(db, d.id, { status: 'accepted', error: null, tickets, dueAt })
+          if (push.receipts) {
+            const dueAt = new Date(now.getTime() + push.receipts.everyMs)
+            await update(db, d.id, { status: 'accepted', error: null, tickets, dueAt })
+          } else await finish(db, d.id, now, 'accepted')
           tally.add(d, true)
           continue
         }
         const errors = mine.flatMap(({ result }) => (result.ok ? [] : [result]))
         // A phone without the app must not hide a fault somebody can repair.
-        const worst = errors.find((e) => e.retry) ?? errors.find((e) => !e.gone) ?? errors[0]
+        const worst = errors.find((e) => RETRY.has(e.code)) ?? errors.find((e) => e.code !== GONE) ?? errors[0]
         const final = await db.transaction(async (tx) => {
-          const over = await failed(tx, d, now, worst.code, worst.retry)
+          const over = await failed(tx, d, now, worst.code, RETRY.has(worst.code))
           if (over) await smsInstead(tx, d)
           return over
         })
@@ -174,26 +175,28 @@ export async function sendPushes({ db, env, push }: SendDeps, now: Date): Promis
   return work.length
 }
 
-/** Asks what became of accepted pushes: `delivered` means Google or Apple took it, not that anybody saw it. */
+/** Asks what became of accepted pushes: `delivered` means the phone's platform took it, not that anybody saw it. */
 export async function readReceipts({ db, push }: SendDeps, now: Date): Promise<number> {
+  if (!push.receipts) return 0
+  const { everyMs, keptMs, read } = push.receipts
   const work = await claim(db, 'push', 'accepted', now)
   if (!work.length) return 0
   const tally = new AlertTally()
-  const receipts = await push.receipts(work.flatMap((d) => d.tickets?.map((t) => t.ticket) ?? []))
+  const receipts = await read(work.flatMap((d) => d.tickets?.map((t) => t.ticket) ?? []))
   try {
     for (const d of work) {
       const tickets = d.tickets ?? []
       const known = tickets.map((t) => ({ ...t, receipt: receipts.get(t.ticket) }))
       for (const { device, receipt } of known)
-        if (receipt && !receipt.ok && receipt.gone) await dropPushToken(db, device)
+        if (receipt && !receipt.ok && receipt.code === GONE) await dropPushToken(db, device)
       if (known.some((k) => k.receipt?.ok)) await finish(db, d.id, now, 'delivered')
       else if (known.some((k) => !k.receipt)) {
-        if (now.getTime() - d.notification.createdAt.getTime() > RECEIPT_GIVE_UP_MS)
+        if (now.getTime() - d.notification.createdAt.getTime() > keptMs)
           await finish(db, d.id, now, 'accepted', 'noReceipt')
-        else await update(db, d.id, { dueAt: new Date(now.getTime() + RECEIPT_AFTER_MS) })
+        else await update(db, d.id, { dueAt: new Date(now.getTime() + everyMs) })
       } else {
         const errors = known.flatMap((k) => (k.receipt && !k.receipt.ok ? [k.receipt] : []))
-        await giveUp(db, d, now, 'failed', (errors.find((e) => !e.gone) ?? errors[0]).code)
+        await giveUp(db, d, now, 'failed', (errors.find((e) => e.code !== GONE) ?? errors[0]).code)
         // The history says "handed over" from the first answer; this line corrects it.
         tally.add(d, false)
       }
@@ -223,7 +226,7 @@ export async function sendTrouble(db: Db, now: Date, lateAfterSec: number) {
     lte(deliveries.dueAt, new Date(now.getTime() - lateAfterSec * 1000)),
   )
   const alert = eq(notifications.kind, 'dangerAlert')
-  const refused = and(eq(deliveries.status, 'failed'), notInArray(deliveries.error, ['limit', PUSH_GONE]))
+  const refused = and(eq(deliveries.status, 'failed'), notInArray(deliveries.error, ['limit', GONE]))
   const triedInVain = and(inArray(deliveries.status, ['pending', 'dropped']), gt(deliveries.attempts, HICCUP_TRIES))
   const [counts] = await db
     .select({ late: n(late), lateAlerts: n(and(late, alert)), failedAlerts: n(and(or(refused, triedInVain), alert)) })

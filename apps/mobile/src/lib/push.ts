@@ -1,15 +1,14 @@
 import type { PushRegistration } from '@liver-care/contracts'
-import Constants from 'expo-constants'
-import * as Notifications from 'expo-notifications'
 import * as SecureStore from 'expo-secure-store'
 import { useEffect } from 'react'
 import { AppState, Platform } from 'react-native'
 import { api, publicApi } from './api/client'
 import { channels, HERE, permission } from './notify'
+import { canPushHere, pushToken } from './pushToken'
 
 /**
  * Push on this phone (M5-L18, FR-1201, D-27, D-28). Off unless the build sets EXPO_PUBLIC_PUSH=1, which waits for G3:
- * asking Expo for a token already sends data abroad, so with the flag off nothing here calls Expo.
+ * asking the provider for a token may already send data abroad, so with the flag off nothing here asks.
  */
 export const PUSH = HERE && process.env.EXPO_PUBLIC_PUSH === '1'
 
@@ -47,11 +46,9 @@ export async function registerPush(): Promise<void> {
   const mine = session
   try {
     await settlePush()
-    // Set with the store accounts (G4); without it Expo gives no token.
-    const projectId = (Constants.expoConfig?.extra?.eas as { projectId?: string } | undefined)?.projectId
-    if (!projectId || (await permission()) !== 'granted' || mine !== session) return
+    if (!canPushHere || (await permission()) !== 'granted' || mine !== session) return
     await channels()
-    const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId })
+    const token = await pushToken()
     if (mine !== session) return
     const platform = Platform.OS === 'ios' ? 'ios' : 'android'
     const { removeKey } = await api<PushRegistration>('/v1/me/push-token', {

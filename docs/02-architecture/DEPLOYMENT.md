@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc triển khai — Liver Care Platform |
-| Phiên bản | 1.26 |
+| Phiên bản | 1.27 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -52,6 +52,7 @@
 | 1.24 | 2026-12-25 | Nhóm kiến trúc | Biến `ZNS_PROVIDER`, `ZNS_HTTP_URL`, `ZNS_TEMPLATES` (`api`, ADR-019). `SMS_PROVIDER=fake` ở production từ chối gửi, không còn báo đã gửi. |
 | 1.25 | 2026-12-25 | Nhóm phát triển | M5-L17b: runbook #20 thêm vòng gửi thông báo, biến `PUSH_PROVIDER`, `PUSH_APPROVAL_REF`. |
 | 1.26 | 2026-12-25 | Nhóm phát triển | Review M5-R6: runbook #20 ghi khi nào `notifications:failed` báo, giới hạn của nó và số điện thoại không giải mã được. |
+| 1.27 | 2026-12-25 | Nhóm kiến trúc | ADR-019: mã lỗi push `gone`, `busy`, `refused`, `noAnswer`, `notConfigured` thay mã của nhà cung cấp; runbook #10 theo mã mới. |
 
 ### 0.2 Quy ước ID
 
@@ -447,7 +448,7 @@ Mỗi runbook có **chủ sở hữu, điều kiện kích hoạt (alert/sự ki
 | 7 | MinIO repair (rebuild đĩa/node — B) | CNTT BV | Alert MinIO degraded | 6 tháng |
 | 8 | Rollback bản phát hành web/API (image cũ; migration chỉ tiến) | DevOps | Lỗi sau deploy, health gate thất bại | Mỗi lần phát hành lớn (trên staging) |
 | 9 | **Rollback OTA** (tái phát hành bản update trước trên kênh; mục 9.7) | Mobile lead (nếu nội dung an toàn) | Lỗi sau OTA, crash tăng (GlitchTip) | Trước M8, sau đó 6 tháng |
-| 10 | **Expo Push/FCM/APNs sự cố** — chuyển danh sách gọi điện thủ công, kích hoạt SMS/ZNS dự phòng (FR-1206) khi có vendor | Điều dưỡng trực (lâm sàng) + CNTT BV (kỹ thuật) | Tỷ lệ lỗi ticket/receipt tăng, `DeviceNotRegistered` bất thường | 6 tháng |
+| 10 | **Expo Push/FCM/APNs sự cố** — chuyển danh sách gọi điện thủ công, kích hoạt SMS/ZNS dự phòng (FR-1206) khi có vendor | Điều dưỡng trực (lâm sàng) + CNTT BV (kỹ thuật) | Tỷ lệ lỗi ticket/receipt tăng, mã `gone` tăng bất thường | 6 tháng |
 | 11 | **VPN cloud ↔ BV sự cố** (A) — tắt cờ vận hành AI, chuyển nhập tay FR-408, thông báo khoa | CNTT BV | Alert tunnel down / OCR không phản hồi | 6 tháng |
 | 12 | Sự cố server OCR nội bộ (tắt cờ vận hành AI → nhập tay FR-408) | CNTT BV (đầu mối OCR) | Lỗi/timeout OCR vượt ngưỡng | 6 tháng |
 | 13 | **ClamAV sự cố** — tài liệu giữ `pending`, hàng đợi scan dồn; báo khoa tài liệu chưa xem được; khôi phục clamd/chữ ký | CNTT BV | clamd down / tuổi chữ ký quá ngưỡng | 6 tháng |

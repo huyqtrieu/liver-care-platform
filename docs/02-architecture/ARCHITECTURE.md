@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.45 |
+| Phiên bản | 1.46 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -71,6 +71,7 @@
 | 1.43 | 2026-12-24 | Nhóm kiến trúc | ADR-019: cập nhật hiện trạng video sau khi tách LiveKit ra adapter ở API, web và app; hệ thống chạy được khi không có video (`VIDEO_PROVIDER`). Danh sách vi phạm của `check-vendors.mjs` về 0. |
 | 1.44 | 2026-12-25 | Nhóm kiến trúc | ADR-019: SMS và Zalo ZNS đi chung port `MessageSender`; nghiệp vụ không biết tin đi bằng kênh nào. Bản SMS giả từ chối gửi ở production. Mẫu quét có thêm `zalo`, `zns`. |
 | 1.45 | 2026-12-25 | Nhóm phát triển | M5-L15: ADR-017 mục 7 thêm `notifications`, `notification_deliveries`, chuyển `push_tokens` sang `identity`; mục 8 ghi ngoại lệ của consumer thông báo cảnh báo. SMS cảnh báo đi qua port `MessageSender` với loại tin `alert` và không bao giờ đi Zalo ZNS. |
+| 1.46 | 2026-12-25 | Nhóm kiến trúc | ADR-019: push dùng mã lỗi của nền tảng, adapter tự kiểm token và tự cho biết khi nào hỏi biên nhận. |
 
 ### 0.2 Quy ước ID
 
@@ -769,7 +770,7 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
   | Dịch vụ | Năng lực | Hiện trạng 2026-12-24 |
   |---|---|---|
   | Video | Self-host trong nước; mở/đóng phòng, liệt kê và gỡ người; vé vào phòng ngắn hạn gắn danh tính do server ký; sự kiện vào/rời có chữ ký; E2EE với khóa do ứng dụng cấp; relay qua TURN; SDK web và React Native | Port `VideoProvider` (`apps/api/src/platform/video.ts`), chọn bằng `VIDEO_PROVIDER`; mới có adapter LiveKit. Không đặt thì video tắt: API vẫn chạy, xin vé và webhook trả 503, `GET /v1/me` báo `videoEnabled: false`, không đặt được lịch video. SDK phía client nằm ở `apps/web/components/video/` và `apps/mobile/src/lib/video/`; màn phòng chỉ đọc cuộc gọi qua `CallState` của `packages/core` |
-  | Push | Kết quả từng tin; báo thiết bị không còn dùng; báo nên thử lại. Tùy chọn: biên nhận đã giao, adapter tự cho biết khi nào hỏi lại | Port `PushSender` (`apps/api/src/platform/push.ts`); `PUSH_PROVIDER` chọn adapter, mặc định bản giả |
+  | Push | Kết quả từng tin; báo thiết bị không còn dùng; báo nên thử lại. Tùy chọn: biên nhận đã giao, adapter tự cho biết khi nào hỏi lại | Port `PushSender` (`apps/api/src/platform/push.ts`), chọn bằng `PUSH_PROVIDER`; adapter Expo và bản giả (mặc định, từ chối gửi ở production). Mã lỗi là của nền tảng: `gone`, `busy`, `noAnswer`, `refused`, `notConfigured`; mã gốc của nhà cung cấp chỉ ghi trong log. Adapter tự kiểm dạng token và tự cho biết khi nào hỏi biên nhận; không có biên nhận thì dừng ở "đã nhận". Phía app chỉ `apps/mobile/src/lib/pushToken.ts` gọi nhà cung cấp |
   | SMS | Gửi văn bản tới một số | Port `MessageSender` (`apps/api/src/platform/messages.ts`): nghiệp vụ đưa loại tin, câu chữ và tham số, không biết tin đi bằng kênh nào. `SMS_PROVIDER` chọn adapter; mới có bản giả (`fake`, từ chối gửi ở production) và `http` (máy nhận tin thử) |
   | Zalo ZNS | Gửi theo mẫu đã duyệt kèm tham số — cần xác nhận với nhà cung cấp (OQ-006) | Cùng port `MessageSender`, tắt khi không đặt `ZNS_PROVIDER`. Chỉ loại tin có mã mẫu trong `ZNS_TEMPLATES` mới đi ZNS; ZNS báo lỗi thì gửi SMS. Loại tin nào dùng ZNS và kênh nào đi trước: chờ OQ-006. Mới có adapter `http` để thử, chưa gửi Zalo thật |
   | OCR | Theo ADR-015 | Port `OcrProvider`, adapter chọn bằng `OCR_PROVIDER`. Mới có `mock` (dữ liệu tổng hợp), bị từ chối ở production; không đặt thì đọc AI trả 503 |
