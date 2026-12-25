@@ -13,6 +13,7 @@ import { AppointmentsModule } from './modules/appointments'
 import { AuditModule } from './modules/audit'
 import { IdentityModule } from './modules/identity'
 import { LabsModule } from './modules/labs'
+import { NotificationsModule } from './modules/notifications'
 import { PatientsModule } from './modules/patients'
 import { TriageModule } from './modules/triage'
 import { AlertMonitor } from './ops/alert-monitor'
@@ -29,6 +30,7 @@ import { ValidationPipe } from './platform/validation'
     LabsModule,
     AppointmentsModule,
     AlertsModule,
+    NotificationsModule,
     TriageModule,
   ],
   controllers: [AppController],

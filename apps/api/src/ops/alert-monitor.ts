@@ -36,8 +36,12 @@ export async function alertPathProblems(db: Db, env: Settings, now: Date): Promi
   // Before the first danger report, not after it: without a policy the sweep runs, beats and moves nothing.
   const open = env.SYMPTOM_REPORTING_ENABLED ?? !production
   return [
-    ...health.problems.filter((p) => /^(silent:.*|workers:few|alerts:noDeadline|outbox:late)$/.test(p)),
+    ...health.problems.filter((p) =>
+      /^(silent:.*|workers:few|alerts:noDeadline|outbox:late|notifications:failed)$/.test(p),
+    ),
     health.stuck > 0 && 'alerts:stuck',
+    // Without the other notices: a late reminder of a visit is no broken alert path.
+    health.lateAlerts > 0 && 'notifications:late',
     open && !(await currentPolicy(db)) && 'policy:missing',
     // Only production waits for the signed rule set (D-19).
     open && production && !(await rulesetInForce(db)) && 'ruleset:missing',

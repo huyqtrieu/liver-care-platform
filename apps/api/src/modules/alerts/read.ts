@@ -1,4 +1,4 @@
-import type { AlertEscalation, AlertResult, AlertSummary } from '@liver-care/contracts'
+import type { AlertEscalation, AlertResult, AlertSend, AlertSummary } from '@liver-care/contracts'
 import { can, type Me } from '@liver-care/core'
 import { type AnyColumn, and, asc, desc, eq, inArray, type SQL, sql } from 'drizzle-orm'
 import type { Db } from '../../platform/db'
@@ -139,17 +139,18 @@ export async function alertDetail(
   me: Me,
   now: Date,
   id: string,
-): Promise<{ alert: AlertResult; escalations: AlertEscalation[] } | undefined> {
+): Promise<{ alert: AlertResult; escalations: AlertEscalation[]; sends: AlertSend[] } | undefined> {
   const [row] = await db
     .select()
     .from(dangerAlerts)
     .where(and(eq(dangerAlerts.id, id), scopeFilter(me, now, dangerAlerts.patientId)))
   if (!row) return undefined
-  const steps = await db
+  const history = await db
     .select()
     .from(alertEscalations)
     .where(eq(alertEscalations.alertId, id))
     .orderBy(asc(alertEscalations.at), asc(alertEscalations.seq))
+  const steps = history.filter((s) => s.channel === null)
   const [alert] = await toAlerts(db, now, [row])
   return {
     alert,
@@ -160,5 +161,14 @@ export async function alertDetail(
       recipientCount: s.recipientCount,
       at: s.at.toISOString(),
     })),
+    sends: history
+      .filter((s) => s.channel !== null)
+      .map((s) => ({
+        channel: s.channel as AlertSend['channel'],
+        level: s.level,
+        handed: s.recipientCount,
+        failed: s.failedCount ?? 0,
+        at: s.at.toISOString(),
+      })),
   }
 }

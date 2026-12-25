@@ -12,6 +12,7 @@ import { publish } from '../../platform/outbox'
 import { teamExists, teamRoster } from '../access'
 import { InviteService } from './invites'
 import { accountNames } from './names'
+import { dropStaffPush } from './push-tokens'
 import { staffApprovals, staffUsers } from './schema'
 import { TokenService } from './tokens'
 
@@ -164,6 +165,7 @@ export class ApprovalService {
           return 'none'
         case 'mfaReset':
           await this.tokens.revokeSessions(tx, row.staffId, now)
+          await dropStaffPush(tx, row.staffId)
           await tx
             .update(staffUsers)
             .set({ totpSecretEnc: null, mfa: false, updatedAt: now })

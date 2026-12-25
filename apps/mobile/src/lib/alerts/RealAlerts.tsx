@@ -23,6 +23,7 @@ import { ScreenHeader } from '@/lib/ScreenHeader'
 import { tap } from '@/lib/tap'
 import { useOnReturn } from '@/lib/useOnReturn'
 import { AlertBanners } from './AlertBanners'
+import { PushNotice } from './PushNotice'
 import { ReportActions } from './ReportActions'
 import { useAlertWatch } from './watch'
 
@@ -49,6 +50,7 @@ export function RealAlerts() {
     <Page onRefresh={refresh}>
       <ScreenHeader title="Cảnh báo" description={decisionSupportLabel} />
       <AlertBanners onRetry={q.reload} />
+      <PushNotice />
       {/* The banner speaks for the counts; this list is another request and can fail alone. */}
       {q.error && q.data && (
         <Notice

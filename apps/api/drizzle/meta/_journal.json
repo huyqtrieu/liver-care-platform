@@ -190,6 +190,34 @@
       "when": 1798097983361,
       "tag": "0026_on_call_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798098712435,
+      "tag": "0027_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798099060027,
+      "tag": "0028_push_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798099393546,
+      "tag": "0029_delivery_due_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798100546460,
+      "tag": "0030_notifications_target_index",
+      "breakpoints": true
     }
   ]
 }

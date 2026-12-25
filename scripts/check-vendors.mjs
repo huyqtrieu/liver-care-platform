@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs'
 
 // Adding a vendor adds its name here. `expo-notifications` is not a vendor service: it sets reminders on the phone.
 const VENDOR =
-  /livekit|expo[a-z()? -]{0,8}push|expo-server-sdk|DeviceNotRegistered|@aws-sdk|bullmq|ioredis|\bredis\b|zalo|zns/i
+  /livekit|expo(?!rt)[a-z()? -]{0,8}push|expo-server-sdk|DeviceNotRegistered|@aws-sdk|bullmq|ioredis|\bredis\b|zalo|zns/i
 const SCANNED = [
   'apps/api/src',
   'apps/web',
@@ -15,7 +15,12 @@ const SCANNED = [
   'packages/core/src',
   'packages/ui/src',
 ]
-const ADAPTERS = ['apps/api/src/platform/', 'apps/web/components/video/', 'apps/mobile/src/lib/video/']
+const ADAPTERS = [
+  'apps/api/src/platform/',
+  'apps/web/components/video/',
+  'apps/mobile/src/lib/video/',
+  'apps/mobile/src/lib/push.ts',
+]
 const BASELINE = 'scripts/vendor-baseline.json'
 
 for (const bad of [
@@ -27,7 +32,8 @@ for (const bad of [
   'sendZns(phone)',
 ])
   assert.match(bad, VENDOR)
-assert.doesNotMatch("import * as Notifications from 'expo-notifications'", VENDOR)
+for (const fine of ["import * as Notifications from 'expo-notifications'", 'export type PushDevice'])
+  assert.doesNotMatch(fine, VENDOR)
 
 // -o: a new file counts before it is staged.
 const files = execFileSync('git', ['ls-files', '-z', '-co', '--exclude-standard', '--', ...SCANNED], {

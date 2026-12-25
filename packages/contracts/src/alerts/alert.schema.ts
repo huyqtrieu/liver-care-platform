@@ -93,9 +93,23 @@ export const alertEscalationSchema = z.object({
 })
 export type AlertEscalation = z.infer<typeof alertEscalationSchema>
 
+/**
+ * One hand-over to push or SMS (D-15, FR-1206). `handed`: the provider took it, which is not the same as read. `failed`:
+ * refused, no phone or no number; somebody may have to call.
+ */
+export const alertSendSchema = z.object({
+  channel: z.enum(['push', 'sms']),
+  level: z.number().int().min(1),
+  handed: z.number().int().min(0),
+  failed: z.number().int().min(0),
+  at: isoDateTimeSchema,
+})
+export type AlertSend = z.infer<typeof alertSendSchema>
+
 /** `GET /alerts/{id}` (D-17): everything staff need to act, so no screen has to open the full record. */
 export const alertDetailSchema = alertSchema.extend({
   ...symptomReportDetailSchema.shape,
   escalations: z.array(alertEscalationSchema),
+  sends: z.array(alertSendSchema),
 })
 export type AlertDetail = z.infer<typeof alertDetailSchema>

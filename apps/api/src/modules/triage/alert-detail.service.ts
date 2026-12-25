@@ -45,7 +45,7 @@ export class AlertDetailService {
     const found = await alertDetail(this.db, me, now, id)
     const detail = found && (await this.open(me, now, found.alert.reportId, 'alert.read', id))
     if (!detail) return this.refuse(me, 'alert.read', id)
-    return { ...found.alert, ...detail, escalations: found.escalations }
+    return { ...found.alert, ...detail, escalations: found.escalations, sends: found.sends }
   }
 
   /** `GET /symptom-reports/:id`: reports without an alert need the phone numbers too (HZ-70). */

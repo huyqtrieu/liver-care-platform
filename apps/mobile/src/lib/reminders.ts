@@ -5,6 +5,7 @@ import { patientAppointments } from './api/appointments'
 import { ApiError } from './api/client'
 import { myRecords } from './api/records'
 import { askPermission, CHANNEL, channels, HERE, type Permission, permission } from './notify'
+import { registerPush } from './push'
 import { useOnReturn } from './useOnReturn'
 
 /** Appointment reminders set on the phone, so they fire without a network (M5-L13, FR-1203). Expo web has none. */
@@ -72,6 +73,7 @@ export function useReminders() {
   const ask = async () => {
     setState(await askPermission())
     void syncReminders()
+    void registerPush()
   }
   return { state, ask }
 }

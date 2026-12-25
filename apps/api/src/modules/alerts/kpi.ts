@@ -16,6 +16,10 @@ export type AlertKpi = {
   /** Alerts raised while a policy was in force, and how many of those were acknowledged within its T. */
   withPolicy: number
   acknowledgedInTime: number
+  /** From receipt to the first hand-over that a provider accepted (NFR-036, OQ-079: no limit set yet). */
+  medianSecondsToFirstSend: number | null
+  p90SecondsToFirstSend: number | null
+  neverSent: number
 }
 
 /** FR-1207 KPI over alerts received in [from, to): totals only, no ids and no names. Unclassified
@@ -25,7 +29,9 @@ export async function alertKpi(db: Db, from: Date, to: Date): Promise<AlertKpi> 
     with a as (
       select extract(epoch from d.ack_at - d.received_at) / 60 as minutes,
         (select p.ack_timeout_min from escalation_policies p where p.created_at <= d.received_at
-          order by p.version desc limit 1) as t
+          order by p.version desc limit 1) as t,
+        (select extract(epoch from min(e.at) - d.received_at) from alert_escalations e
+          where e.alert_id = d.id and e.channel is not null and e.recipient_count > 0) as sent
       from danger_alerts d where d.received_at >= ${from} and d.received_at < ${to}
     )
     select count(*)::int as "alerts",
@@ -34,7 +40,10 @@ export async function alertKpi(db: Db, from: Date, to: Date): Promise<AlertKpi> 
       round((percentile_cont(0.5) within group (order by minutes))::numeric, 1)::float8 as "medianMinutesToAck",
       round((percentile_cont(0.9) within group (order by minutes))::numeric, 1)::float8 as "p90MinutesToAck",
       count(t)::int as "withPolicy",
-      (count(*) filter (where minutes <= t))::int as "acknowledgedInTime"
+      (count(*) filter (where minutes <= t))::int as "acknowledgedInTime",
+      round((percentile_cont(0.5) within group (order by sent))::numeric, 1)::float8 as "medianSecondsToFirstSend",
+      round((percentile_cont(0.9) within group (order by sent))::numeric, 1)::float8 as "p90SecondsToFirstSend",
+      (count(*) - count(sent))::int as "neverSent"
     from a`)
   return rows[0]
 }

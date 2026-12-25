@@ -54,7 +54,7 @@ export const dangerAlerts = pgTable(
   ],
 )
 
-/** One row per level entered or skipped. It says the level was reached, never that anybody was told. Append-only. */
+/** One row per level entered or skipped, and one per hand-over to push or SMS (`channel`). Append-only. */
 export const alertEscalations = pgTable(
   'alert_escalations',
   {
@@ -70,11 +70,20 @@ export const alertEscalations = pgTable(
     at: at().notNull(),
     // Order inside one pass; its rows share `at`.
     seq: integer().notNull(),
+    // Set = not a step but one hand-over to a provider (D-15): `recipientCount` accepted, `failedCount` not. Accepted by
+    // the provider is not the same as read by the person.
+    channel: text(),
+    failedCount: integer(),
   },
   (t) => [
     index('alert_escalations_alert_id_idx').on(t.alertId, t.at),
     check('alert_escalations_target_check', sql`${t.target} in ('team', 'onDuty', 'head')`),
-    check('alert_escalations_cause_check', sql`${t.cause} in ('timeout', 'passedOn', 'noRecipient', 'repeat')`),
+    check('alert_escalations_cause_check', sql`${t.cause} in ('timeout', 'passedOn', 'noRecipient', 'repeat', 'sent')`),
+    check('alert_escalations_channel_check', sql`${t.channel} in ('push', 'sms')`),
+    check(
+      'alert_escalations_sent_check',
+      sql`(${t.cause} = 'sent') = (${t.channel} is not null) and (${t.channel} is null) = (${t.failedCount} is null)`,
+    ),
   ],
 )
 

@@ -64,6 +64,8 @@ const envSchema = z
     // On-duty staff outside the care team get access to the patient of an alert that reached them (M5 D-23). Off until
     // khoa decides OQ-033. API and worker need the same value.
     ONCALL_GRANT_ENABLED: z.stringbool().default(false),
+    // A phone that did not open the app for this long gets no push any more (M5 D-27). Interim, waits for OQ-100.
+    PUSH_TOKEN_MAX_AGE_DAYS: z.coerce.number().int().min(1).max(365).default(90),
     // A pass still running after this waits on a dead connection: the worker exits so it is restarted (M5-L5, HZ-52).
     ALERT_SWEEP_DEADLINE_SEC: z.coerce.number().int().min(1).max(600).default(120),
     // GET /health/alerts (M5-R4): limits and number of workers, set by the hospital's IT (OQ-081). Without them the API
@@ -102,6 +104,18 @@ const envSchema = z
     // nothing, and in production refuses them; `http` posts `{ to, text }` JSON to SMS_HTTP_URL (the dev sink of the test stack until a vendor exists).
     SMS_PROVIDER: z.enum(['fake', 'http']).default('fake'),
     SMS_HTTP_URL: z.url().optional(),
+    // Danger-alert SMS per alert, all recipients together (M5 D-34). Interim, waits for khoa (OQ-105); the rest is shown
+    // on the alert as not sent.
+    SMS_MAX_PER_ALERT: z.coerce.number().int().min(1).max(200).default(30),
+    // Push (M5 D-28): `expo` hands data to Expo, Google and Apple abroad, so it needs the reference of the approved
+    // assessment (G3, OQ-031). `fake` calls nobody, and in production reports every push as not sent.
+    PUSH_PROVIDER: z.enum(['fake', 'expo']).default('fake'),
+    PUSH_APPROVAL_REF: z.string().trim().min(5).optional(),
+    EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
+    // Events older than this tell nobody any more (M5-L16a): replayed news is not news. Danger alerts do not use it.
+    NOTIFY_MAX_AGE_HOURS: z.coerce.number().int().min(1).max(720).default(24),
+    // How often the worker hands waiting notifications to push and SMS.
+    NOTIFY_INTERVAL_SEC: z.coerce.number().int().min(1).max(60).default(5),
     // Zalo ZNS beside SMS (ADR-019). Unset or empty = off. Which messages may use it is open (OQ-006): only the kinds
     // with a template id in ZNS_TEMPLATES do, e.g. {"otp":"<id>"}; `http` posts `{ to, template, params }` JSON.
     ZNS_PROVIDER: z
@@ -189,6 +203,10 @@ const envSchema = z
   .refine((e) => e.NODE_ENV !== 'production' || e.REDIS_URL.startsWith('rediss://'), {
     path: ['REDIS_URL'],
     message: 'must use rediss:// (TLS) in production',
+  })
+  .refine((e) => e.PUSH_PROVIDER !== 'expo' || e.PUSH_APPROVAL_REF !== undefined, {
+    path: ['PUSH_APPROVAL_REF'],
+    message: 'required when PUSH_PROVIDER=expo: reference of the approved cross-border assessment (G3)',
   })
   .refine((e) => e.NODE_ENV !== 'production' || e.KEY_STORE_BACKEND !== 'memory', {
     path: ['KEY_STORE_BACKEND'],

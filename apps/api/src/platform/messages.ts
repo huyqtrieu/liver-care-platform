@@ -2,11 +2,13 @@ import { Logger } from '@nestjs/common'
 import type { Env } from './env'
 import { describeError } from './logging'
 
+/** Kinds that may have a ZNS template. */
 export const MESSAGE_KINDS = ['otp', 'staffLink'] as const
-export type MessageKind = (typeof MESSAGE_KINDS)[number]
+/** A danger alert goes by SMS only: ZNS can take a message it never delivers, and nothing would tell us (ADR-019). */
+export type MessageKind = (typeof MESSAGE_KINDS)[number] | 'alert'
 
 /**
- * What a module wants to tell one phone number (FR-1004, FR-1005). `text` is the whole message, for SMS; `kind` and
+ * What a module wants to tell one phone number (FR-1004, FR-1005, FR-1206). `text` is the whole message, for SMS; `kind` and
  * `params` fill the approved template of a channel that takes no free text (Zalo ZNS). Modules always give both and
  * never learn which channel carried it (ADR-019).
  */
@@ -67,7 +69,7 @@ export function createMessages(env: MessageEnv): MessageSender {
   const log = new Logger('Messages')
   return {
     async send(to, message) {
-      const template = env.ZNS_TEMPLATES[message.kind]
+      const template = message.kind === 'alert' ? undefined : env.ZNS_TEMPLATES[message.kind]
       if (template)
         try {
           return await post('ZNS', url, { to, template, params: message.params })

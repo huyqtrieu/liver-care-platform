@@ -1,5 +1,6 @@
 import type { AuthTokens, MeResponse, MfaChallenge, OtpSent, PatientSignIn } from '@liver-care/contracts'
 import { RateLimitedError } from '@liver-care/core'
+import { pushSignedOut } from '../push'
 import { ApiError, api, publicApi, withAccessToken } from './client'
 import { tokenStore } from './tokens'
 
@@ -18,6 +19,8 @@ export async function logout(): Promise<void> {
   // The local pair goes even when the API is unreachable: a failed call never keeps the person signed in.
   await api<void>('/v1/auth/logout', { method: 'POST' }).catch(() => undefined)
   await tokenStore.clear()
+  // Otherwise the phone would go on ringing for this account (D-27).
+  await pushSignedOut()
 }
 
 /** FR-1009 after idle: password + TOTP continue the same session with a new pair. */

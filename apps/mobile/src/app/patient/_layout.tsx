@@ -6,6 +6,7 @@ import { AppState } from 'react-native'
 import { REAL_API } from '@/lib/api/mode'
 import { DemoDataBanner } from '@/lib/DemoDataBanner'
 import { FloatingTabBar, type TabSpec } from '@/lib/FloatingTabBar'
+import { usePush } from '@/lib/push'
 import { syncReminders } from '@/lib/reminders'
 import { useWaitingBar } from '@/lib/report/WaitingBar'
 import { nextRoute, useCan } from '@/lib/session'
@@ -18,11 +19,15 @@ const tabs: TabSpec[] = [
   { name: 'record', label: 'Hồ sơ', icon: FolderHeart },
 ]
 
+// Screens on the real API: no "sample data" line over them (GAP-28).
+const REAL_PATHS = ['/patient/symptoms', '/patient/record/emergency', '/patient/notifications']
+
 export default function PatientTabs() {
   const me = useMe()
   const path = usePathname()
   const canReport = useCan('symptom:report')
 
+  usePush(me?.id)
   const bar = useWaitingBar(REAL_API && me?.kind === 'patient', path)
   // D-31: every time the app opens or returns, whatever screen it shows.
   useEffect(() => {
@@ -42,7 +47,7 @@ export default function PatientTabs() {
   if (next !== '/patient') return <Redirect href={next} />
 
   return (
-    <DemoDataBanner hidden={path === '/patient/symptoms' || path === '/patient/record/emergency'} bar={bar}>
+    <DemoDataBanner hidden={REAL_PATHS.includes(path)} bar={bar}>
       <Tabs
         // Remount on record switch so no screen keeps showing the previous patient's data.
         key={me.patientId}
@@ -59,6 +64,7 @@ export default function PatientTabs() {
       >
         <Tabs.Screen name="index" options={{ title: 'Hôm nay' }} />
         <Tabs.Screen name="medications" options={{ title: 'Thuốc' }} />
+        <Tabs.Screen name="notifications" options={{ title: 'Thông báo' }} />
         <Tabs.Screen name="symptoms" options={{ title: 'Triệu chứng' }} />
         <Tabs.Screen name="messages" options={{ title: 'Tin nhắn' }} />
         <Tabs.Screen name="record" options={{ title: 'Hồ sơ' }} />

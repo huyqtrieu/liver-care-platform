@@ -1,5 +1,5 @@
 import type { Consent, ConsentKind, LinkBasis, PatientLink } from '@liver-care/core'
-import { and, asc, desc, eq, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, inArray, isNull, or } from 'drizzle-orm'
 import type { Db } from '../../platform/db'
 import { consents, patientLinks } from './schema'
 
@@ -60,6 +60,18 @@ export async function caregiverLinks(
     .select({ userId: patientLinks.userId, patientId: patientLinks.patientId, status: patientLinks.status })
     .from(patientLinks)
   return rows.map((r) => ({ ...r, status: r.status as PatientLink['status'] }))
+}
+
+/** Caregiver accounts that may read the record at `now`: the rule of `scopeFilter` (FR-1208, M5-L16a). */
+export async function activeCaregivers(db: Pick<Db, 'select'>, patientId: string, now: Date): Promise<string[]> {
+  const { userId, status, validUntil } = patientLinks
+  const rows = await db
+    .select({ userId })
+    .from(patientLinks)
+    .where(
+      and(eq(patientLinks.patientId, patientId), eq(status, 'active'), or(isNull(validUntil), gt(validUntil, now))),
+    )
+  return [...new Set(rows.map((r) => r.userId))]
 }
 
 /** Consents this account gave on one record, oldest first; a withdrawn one reads as not granted. */

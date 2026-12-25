@@ -382,10 +382,10 @@ test('the worker without Valkey escalates at once, and goes on while its relay h
     assert.ok(await moved(await raise(Date.now() - 2 * T)), 'raised after the relay got stuck')
     assert.equal(worker.exitCode, null, 'and it is still running')
     // M5-L11: the sweep reports itself; the queue loop cannot reach Valkey, and its missing beat is the alarm.
-    const beats = await q('SELECT name FROM worker_heartbeats')
+    const beats = await q('SELECT name FROM worker_heartbeats ORDER BY name')
     assert.deepEqual(
       beats.map((b) => b.name.split('@')[0]),
-      ['alerts.sweep'],
+      ['alerts.sweep', 'notifications'],
     )
   } finally {
     worker.kill('SIGKILL')

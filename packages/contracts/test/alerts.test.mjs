@@ -92,6 +92,7 @@ test('alert list row and detail parse; the detail may lack every contact', () =>
     reporter: null,
     emergencyContact: null,
     doctorName: null,
+    sends: [],
     escalations: [{ level: 2, target: 'onDuty', cause: 'timeout', recipientCount: 0, at: AT }],
     reviews: [{ by: 'ĐD Mẫu', at: AT, outcome: 'khongLienLacDuoc' }],
   }

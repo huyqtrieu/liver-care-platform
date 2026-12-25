@@ -4,7 +4,7 @@ import type { Db } from './db'
 import { workerHeartbeats } from './schema'
 
 /** The worker loops watched by `ops:alert-health` (M5-L11). */
-export const LOOPS = ['alerts.sweep', 'queues'] as const
+export const LOOPS = ['alerts.sweep', 'queues', 'notifications'] as const
 
 /**
  * One row per loop and worker, so one dead worker of two is seen (M5-R3). The host name stays the same when a container

@@ -15,7 +15,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Tên tài liệu | Tài liệu Kiến trúc mức cao phần mềm (HLD) — Liver Care Platform |
-| Phiên bản | 1.44 |
+| Phiên bản | 1.45 |
 | Ngày | 2026-12-24 |
 | Người soạn | Nhóm kiến trúc |
 | Trạng thái | Chờ phê duyệt |
@@ -70,6 +70,7 @@
 | 1.42 | 2026-12-24 | Nhóm kiến trúc | ADR-019: cập nhật hiện trạng OCR, lưu trữ, Redis/hàng đợi sau khi `identity` và `labs` chuyển sang port `KeyStore`; mẫu quét có thêm `redis`. ADR-015: adapter OCR chọn bằng `OCR_PROVIDER`. |
 | 1.43 | 2026-12-24 | Nhóm kiến trúc | ADR-019: cập nhật hiện trạng video sau khi tách LiveKit ra adapter ở API, web và app; hệ thống chạy được khi không có video (`VIDEO_PROVIDER`). Danh sách vi phạm của `check-vendors.mjs` về 0. |
 | 1.44 | 2026-12-25 | Nhóm kiến trúc | ADR-019: SMS và Zalo ZNS đi chung port `MessageSender`; nghiệp vụ không biết tin đi bằng kênh nào. Bản SMS giả từ chối gửi ở production. Mẫu quét có thêm `zalo`, `zns`. |
+| 1.45 | 2026-12-25 | Nhóm phát triển | M5-L15: ADR-017 mục 7 thêm `notifications`, `notification_deliveries`, chuyển `push_tokens` sang `identity`; mục 8 ghi ngoại lệ của consumer thông báo cảnh báo. SMS cảnh báo đi qua port `MessageSender` với loại tin `alert` và không bao giờ đi Zalo ZNS. |
 
 ### 0.2 Quy ước ID
 
@@ -678,7 +679,7 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
 
      | Module | Bảng sở hữu |
      |---|---|
-     | `identity` | `staff_users`, `staff_sessions`, `refresh_tokens`, `patient_users` |
+     | `identity` | `staff_users`, `staff_sessions`, `refresh_tokens`, `patient_users`, `push_tokens` (M5: token gắn với phiên, phải xóa cùng giao dịch với phiên) |
      | `access` | `care_teams`, `team_members`, `access_grants`, `consents`, `patient_links` |
      | `patients` | `patients` (+ bản ghi lâm sàng nhúng của hồ sơ: transplant, history, growth… cho tới khi tách lát cắt) |
      | `triage` | `symptom_reports`, `symptom_reviews`, `triage_rulesets` |
@@ -687,7 +688,7 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
      | `medications` | bảng thuốc (chốt trong PR lát cắt) |
      | `appointments` (+ video) | bảng lịch hẹn (chốt trong PR lát cắt) |
      | `messaging` | bảng tin nhắn (chốt trong PR lát cắt) |
-     | `notifications` | `push_tokens`, `notification_log` |
+     | `notifications` | `notifications`, `notification_deliveries` (tên cũ `notification_log`, theo SRS mục 4) |
      | `audit` | `audit_events` |
      | `reports` | không sở hữu bảng — chỉ đọc view đã công bố |
      | hạ tầng `platform` (không phải module) | `outbox`, `processed_events`, `worker_heartbeats` |
@@ -696,7 +697,7 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
   8. **Ngữ nghĩa giao event (at-least-once).**
      - Relay chọn dòng outbox chưa phát bằng `SELECT … FOR UPDATE SKIP LOCKED` (nhiều bản sao relay chạy an toàn), enqueue sang BullMQ (mỗi consumer một queue — fan-out), và **chỉ đánh dấu `publishedAt` sau khi enqueue thành công**.
      - BullMQ `jobId` = `<consumer>__<eventId>` (BullMQ cấm `:` trong custom id). `jobId` chỉ chống trùng khi job còn được lưu — **idempotency thật** là bảng `processed_events(consumer, eventId)`, insert cùng transaction với hiệu ứng DB của handler; hiệu ứng ra ngoài (push/SMS) chỉ đạt at-least-once.
-     - **Thứ tự:** consumer kiểm chuyển trạng thái hợp lệ theo SRS 4.1 và bỏ event có `aggregateVersion` cũ hơn trạng thái hiện tại (vd. không leo thang/không gửi thông báo cho cảnh báo đã `acknowledged`); không tin thứ tự giao.
+     - **Thứ tự:** consumer kiểm chuyển trạng thái hợp lệ theo SRS 4.1 và bỏ event có `aggregateVersion` cũ hơn trạng thái hiện tại (vd. không leo thang/không gửi thông báo cho cảnh báo đã `acknowledged`); không tin thứ tự giao. **Ngoại lệ (M5, D-25):** consumer thông báo cảnh báo chỉ kiểm "cảnh báo còn `open`", không so `aggregateVersion`: cảnh báo lên mức trong lúc Valkey tắt vẫn còn nợ thông báo đầu tiên. Bộ quét trong worker cũng tạo bù thông báo cho cảnh báo còn mở mà chưa ai được báo, dùng chung khóa chống trùng, nên thông báo cảnh báo không phụ thuộc hàng đợi.
      - **Kiểm lại tại lúc chạy:** trước khi xử lý dữ liệu người bệnh hoặc gửi ra ngoài, consumer đọc lại qua facade trạng thái hiện hành — đồng ý (`aiReading`…), grant, liên kết `active`, `scanStatus` — và bỏ qua (ghi lý do) nếu điều kiện không còn đúng (FR-1604, FR-1208). Lượt xử lý ghi audit với actor `system` (định danh consumer) kèm `correlationId`.
      - Retry + backoff; hết lượt → **hàng lỗi (DLQ)** kèm cảnh báo vận hành.
      - **Vận hành:** metric độ trễ outbox (outbox lag — sự kiện chưa phát quá ngưỡng) + độ dài DLQ + cảnh báo kênh IT; runbook xử lý/phát lại DLQ và **đối soát/phát lại outbox theo khoảng thời gian** khi Valkey mất dữ liệu sau khi relay đã đánh dấu phát (DEPLOYMENT.md mục 9.2). Giám sát sống còn worker + bộ quét (dead-man switch, giám sát ngoài tiến trình) — OQ-081.
@@ -768,7 +769,7 @@ Mọi hằng số bảo mật/thời gian (OTP, lockout, JWT/refresh, idle timeo
   | Dịch vụ | Năng lực | Hiện trạng 2026-12-24 |
   |---|---|---|
   | Video | Self-host trong nước; mở/đóng phòng, liệt kê và gỡ người; vé vào phòng ngắn hạn gắn danh tính do server ký; sự kiện vào/rời có chữ ký; E2EE với khóa do ứng dụng cấp; relay qua TURN; SDK web và React Native | Port `VideoProvider` (`apps/api/src/platform/video.ts`), chọn bằng `VIDEO_PROVIDER`; mới có adapter LiveKit. Không đặt thì video tắt: API vẫn chạy, xin vé và webhook trả 503, `GET /v1/me` báo `videoEnabled: false`, không đặt được lịch video. SDK phía client nằm ở `apps/web/components/video/` và `apps/mobile/src/lib/video/`; màn phòng chỉ đọc cuộc gọi qua `CallState` của `packages/core` |
-  | Push | Kết quả từng tin; báo thiết bị không còn dùng; báo nên thử lại. Tùy chọn: biên nhận đã giao, adapter tự cho biết khi nào hỏi lại | Port `PushSender` nằm ở M5 nhóm B, chưa merge |
+  | Push | Kết quả từng tin; báo thiết bị không còn dùng; báo nên thử lại. Tùy chọn: biên nhận đã giao, adapter tự cho biết khi nào hỏi lại | Port `PushSender` (`apps/api/src/platform/push.ts`); `PUSH_PROVIDER` chọn adapter, mặc định bản giả |
   | SMS | Gửi văn bản tới một số | Port `MessageSender` (`apps/api/src/platform/messages.ts`): nghiệp vụ đưa loại tin, câu chữ và tham số, không biết tin đi bằng kênh nào. `SMS_PROVIDER` chọn adapter; mới có bản giả (`fake`, từ chối gửi ở production) và `http` (máy nhận tin thử) |
   | Zalo ZNS | Gửi theo mẫu đã duyệt kèm tham số — cần xác nhận với nhà cung cấp (OQ-006) | Cùng port `MessageSender`, tắt khi không đặt `ZNS_PROVIDER`. Chỉ loại tin có mã mẫu trong `ZNS_TEMPLATES` mới đi ZNS; ZNS báo lỗi thì gửi SMS. Loại tin nào dùng ZNS và kênh nào đi trước: chờ OQ-006. Mới có adapter `http` để thử, chưa gửi Zalo thật |
   | OCR | Theo ADR-015 | Port `OcrProvider`, adapter chọn bằng `OCR_PROVIDER`. Mới có `mock` (dữ liệu tổng hợp), bị từ chối ở production; không đặt thì đọc AI trả 503 |

@@ -261,6 +261,18 @@ test('KPI: totals over a period, T as it was when each report came in', async ()
       ],
     )
   }
+  // M5-L17b: first hand-over after 30 s and 60 s; one that no provider took does not count.
+  for (const [received, sec, took] of [
+    [50, 30, 2],
+    [50, 90, 1],
+    [110, 60, 1],
+    [120, 5, 0],
+  ])
+    await own(
+      `INSERT INTO alert_escalations (alert_id, level, target, cause, channel, recipient_count, failed_count, at, seq)
+       SELECT id, 1, 'team', 'sent', 'push', $2, 1, $3, 0 FROM danger_alerts WHERE received_at = $1 AND patient_id = $4`,
+      [at(received), took, new Date(at(received).getTime() + sec * 1000), patient],
+    )
   try {
     assert.deepEqual(await alertKpi(inside, at(0), at(1000)), {
       alerts: 5,
@@ -270,6 +282,9 @@ test('KPI: totals over a period, T as it was when each report came in', async ()
       p90MinutesToAck: 20.8,
       withPolicy: 4,
       acknowledgedInTime: 2,
+      medianSecondsToFirstSend: 45,
+      p90SecondsToFirstSend: 57,
+      neverSent: 3,
     })
     assert.deepEqual(await alertKpi(inside, at(5000), at(6000)), {
       alerts: 0,
@@ -279,6 +294,9 @@ test('KPI: totals over a period, T as it was when each report came in', async ()
       p90MinutesToAck: null,
       withPolicy: 0,
       acknowledgedInTime: 0,
+      medianSecondsToFirstSend: null,
+      p90SecondsToFirstSend: null,
+      neverSent: 0,
     })
   } finally {
     await own('ROLLBACK')

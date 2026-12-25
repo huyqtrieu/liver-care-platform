@@ -4,11 +4,13 @@ import { test } from 'node:test'
 import type { AlertResult, AlertSummary } from '@liver-care/contracts'
 import {
   alertBanners,
+  alertHistory,
   alertState,
   alertWriteError,
   closesReport,
   newOpenAlerts,
   reportSummary,
+  sendLine,
   waitedFor,
 } from './alert-view.ts'
 
@@ -113,4 +115,43 @@ test('only "could not reach" leaves the report open', () => {
     [undefined, 'daGoiGiaDinh', 'huongDanDenVien', 'khongLienLacDuoc'].map((o) => closesReport(o as never)),
     [true, true, true, false],
   )
+})
+
+test('a hand-over never reads as somebody having seen it, and failures are said (M5-L19)', () => {
+  assert.equal(
+    sendLine({ channel: 'sms', handed: 3, failed: 1 }),
+    'SMS: đã gửi cho 3 người, không gửi được cho 1 người',
+  )
+  assert.equal(sendLine({ channel: 'push', handed: 2, failed: 0 }), 'Thông báo đẩy: đã gửi cho 2 người')
+  assert.equal(sendLine({ channel: 'sms', handed: 0, failed: 2 }), 'SMS: không gửi được cho ai (2 người)')
+})
+
+test('the history is one list by time, whatever the source; a send that reached nobody is marked', () => {
+  const step = { level: 2, target: 'onDuty', cause: 'noRecipient', recipientCount: 0, at: ago(12) }
+  const detail = {
+    escalations: [step, { ...step, level: 3, target: 'head', cause: 'timeout', recipientCount: 1 }],
+    sends: [
+      { channel: 'push', level: 1, handed: 0, failed: 2, at: ago(16) },
+      { channel: 'sms', level: 3, handed: 3, failed: 0, at: ago(11) },
+    ],
+    acknowledgement: { by: 'ĐD. Bình', at: ago(5), stillResponsible: true },
+    reviews: [{ by: 'ĐD. Bình', at: ago(2), outcome: 'khongLienLacDuoc' }],
+  }
+  const lines = alertHistory(detail as never)
+  assert.deepEqual(
+    lines.map((l) => l.text),
+    [
+      'Thông báo đẩy: không gửi được cho ai (2 người)',
+      'Bác sĩ trực không có ai nhận được',
+      'chuyển tới trưởng khoa (1 người)',
+      'SMS: đã gửi cho 3 người',
+      'ĐD. Bình đã nhận',
+      'ĐD. Bình, Không liên lạc được',
+    ],
+  )
+  assert.deepEqual(
+    lines.map((l) => !!l.failed),
+    [true, false, false, false, false, false],
+  )
+  assert.deepEqual(alertHistory({ reviews: [] } as never), [])
 })

@@ -13,6 +13,8 @@ import { MeController } from './me.controller'
 import { MfaService } from './mfa'
 import { OtpService } from './otp'
 import { PatientAuthController } from './patient-auth.controller'
+import { PushTokenService } from './push-tokens'
+import { PushTokensController } from './push-tokens.controller'
 import { ReauthService } from './reauth'
 import { StaffAdminService } from './staff-admin'
 import { StaffAdminController } from './staff-admin.controller'
@@ -27,7 +29,14 @@ import { TokenService } from './tokens'
       useFactory: (env: Env) => ({ secret: env.JWT_ACCESS_SECRET, signOptions: { algorithm: 'HS256' } }),
     }),
   ],
-  controllers: [AuthController, MeController, StaffAdminController, PatientAuthController, ActivationController],
+  controllers: [
+    AuthController,
+    MeController,
+    StaffAdminController,
+    PatientAuthController,
+    ActivationController,
+    PushTokensController,
+  ],
   providers: [
     AuthService,
     MfaService,
@@ -39,6 +48,7 @@ import { TokenService } from './tokens'
     InviteService,
     ApprovalService,
     StaffAdminService,
+    PushTokenService,
   ],
   exports: [AuthService, TokenService],
 })

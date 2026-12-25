@@ -72,6 +72,15 @@ test('SMS takes over what ZNS refuses; both refusing rejects', async () => {
   for (const x of [s, z, down]) x.close()
 })
 
+test('a danger alert goes by SMS only, and may not be given a ZNS template', async () => {
+  const [s, z] = [await sink(204), await sink(204)]
+  await sender({ ...sms(s), ...zns(z) }).send(PHONE, { kind: 'alert', text: 'Tin tổng hợp', params: {} })
+  s.close()
+  z.close()
+  assert.deepEqual([z.got, s.got.map((g) => g.body)], [[], [{ to: PHONE, text: 'Tin tổng hợp' }]])
+  assert.throws(() => parseEnv({ ...TEST_ENV, ZNS_TEMPLATES: '{"alert":"x"}' }), /ZNS_TEMPLATES/)
+})
+
 test('the stand-in keeps messages, and refuses them in production', async () => {
   const fake = sender({})
   await fake.send(PHONE, otp)

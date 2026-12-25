@@ -8,6 +8,7 @@ import { ENV, type Env, parseEnv } from './env'
 import { createKeyStore, KEY_STORE, type KeyStore } from './key-store'
 import { loggerParams } from './logging'
 import { createMessages, MESSAGE_SENDER } from './messages'
+import { createPush, PUSH_SENDER } from './push'
 import { createStorage, STORAGE, type Storage } from './storage'
 import { createVideo, VIDEO } from './video'
 
@@ -22,11 +23,12 @@ import { createVideo, VIDEO } from './video'
     { provide: FIELD_CRYPTO, inject: [ENV], useFactory: (env: Env) => fieldCrypto(env) },
     { provide: AUDIT, inject: [DB], useFactory: (db: Db) => createAudit(db) },
     { provide: MESSAGE_SENDER, inject: [ENV], useFactory: (env: Env) => createMessages(env) },
+    { provide: PUSH_SENDER, inject: [ENV], useFactory: (env: Env) => createPush(env) },
     { provide: STORAGE, inject: [ENV], useFactory: (env: Env) => createStorage(env) },
     { provide: VIRUS_SCANNER, inject: [ENV], useFactory: (env: Env) => createClamd(env) },
     { provide: VIDEO, inject: [ENV], useFactory: (env: Env) => createVideo(env) },
   ],
-  exports: [ENV, DB, KEY_STORE, FIELD_CRYPTO, AUDIT, MESSAGE_SENDER, STORAGE, VIRUS_SCANNER, VIDEO],
+  exports: [ENV, DB, KEY_STORE, FIELD_CRYPTO, AUDIT, MESSAGE_SENDER, PUSH_SENDER, STORAGE, VIRUS_SCANNER, VIDEO],
 })
 export class PlatformModule implements OnApplicationShutdown {
   constructor(

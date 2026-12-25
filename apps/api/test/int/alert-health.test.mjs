@@ -49,6 +49,21 @@ const alert = async (escalateAt, exhaustedAt = null) => {
   )
   return reportId
 }
+const notice = async () => {
+  const [n] = await q(
+    "INSERT INTO notifications (kind, source, staff_id, patient_id, target_id, level) VALUES ('dangerAlert', $1, $2, $3, $3, 1) RETURNING id",
+    [`raised:${randomUUID()}`, nurse, patient],
+  )
+  return n.id
+}
+/** News that is no alert: monitoring from outside stays quiet about it. */
+const otherNotice = async () => {
+  const [n] = await q(
+    "INSERT INTO notifications (kind, source, staff_id, patient_id, target_id) VALUES ('resultsReady', $1, $2, $3, $3) RETURNING id",
+    [`event:${randomUUID()}`, nurse, patient],
+  )
+  return n.id
+}
 const problems = async (limits = {}) => (await alertHealth(db, now, { ...LIMITS, ...limits })).problems
 const path = (env = {}) => alertPathProblems(db, { ...ENV, ...env }, now)
 
@@ -84,6 +99,8 @@ beforeEach(async () => {
   await q('DELETE FROM worker_heartbeats')
   await beat('alerts.sweep', 5)
   await beat('queues', 5, 0)
+  await beat('notifications', 5)
+  await q('UPDATE notification_deliveries SET finished_at = now(), status = $1', ['delivered'])
 })
 afterEach(async () => {
   await q('ROLLBACK')
@@ -121,7 +138,10 @@ test('each other condition of D-30 on its own', async () => {
       ago(301),
       column === 'quarantined_at' ? now : null,
     ])
-  await alone(() => q('DELETE FROM worker_heartbeats'), ['silent:alerts.sweep', 'silent:queues'])
+  await alone(
+    () => q('DELETE FROM worker_heartbeats'),
+    ['silent:alerts.sweep', 'silent:queues', 'silent:notifications'],
+  )
   await alone(() => beat('queues', 61, 0), ['silent:queues'])
   await alone(() => alert(null), ['alerts:noDeadline'])
   await alone(() => alert(new Date(now.getTime() + 60_000), now), ['alerts:exhausted'])
@@ -132,16 +152,24 @@ test('each other condition of D-30 on its own', async () => {
   await alone(() => event('published_at'), ['outbox:late'])
   await alone(() => event('quarantined_at'), ['outbox:quarantined'])
   await alone(() => beat('queues', 5, 2), ['queues:failedJobs'])
+  await alone(async () => {
+    await q("INSERT INTO notification_deliveries (notification_id, channel, due_at) VALUES ($1, 'push', $2)", [
+      await notice(),
+      ago(301),
+    ])
+  }, ['notifications:late'])
 })
 
 test('two workers: one dead is seen, a restarted or replaced one is not counted twice (M5-R3, HZ-52)', async () => {
   const both = async (host, sec) => {
     await beat(`alerts.sweep@${host}`, sec)
     await beat(`queues@${host}`, sec, 0)
+    await beat(`notifications@${host}`, sec)
   }
   // The rows of beforeEach are those of a worker replaced long ago.
   await beat('alerts.sweep', 3600)
   await beat('queues', 3600, 4)
+  await beat('notifications', 3600)
   await both('a', 5)
   await both('b', 5)
   assert.deepEqual(await problems({ workers: 2 }), [])
@@ -152,7 +180,7 @@ test('two workers: one dead is seen, a restarted or replaced one is not counted 
   assert.deepEqual(await problems({ workers: 2 }), [])
   await both('a', 61)
   await both('b', 61)
-  assert.deepEqual(await problems({ workers: 2 }), ['silent:alerts.sweep', 'silent:queues'])
+  assert.deepEqual(await problems({ workers: 2 }), ['silent:alerts.sweep', 'silent:queues', 'silent:notifications'])
 })
 
 test('during an update a worker from before M5-R3 counts too', async () => {
@@ -179,6 +207,72 @@ test('monitoring hears of a broken alert path, never of alerts nobody answered (
   assert.deepEqual(await path({ ALERT_HEALTH_WORKERS: 2 }), ['workers:few'])
   await alert(ago(121))
   assert.deepEqual(await path(), ['alerts:stuck'])
+})
+
+test('a provider that refuses danger alerts is heard of; a person without a phone is not (M5-R6, HZ-50)', async () => {
+  const ended = async (channel, status, error, sec = 60) =>
+    q(
+      'INSERT INTO notification_deliveries (notification_id, channel, status, error, due_at, finished_at) VALUES ($1, $2, $3, $4, $5, $5)',
+      [await notice(), channel, status, error, ago(sec)],
+    )
+  await ended('sms', 'unreachable', 'noPhone')
+  await ended('push', 'unreachable', 'noDevice')
+  await ended('push', 'failed', 'DeviceNotRegistered')
+  await ended('sms', 'failed', 'limit')
+  await ended('sms', 'failed', 'providerError', 31 * 60)
+  assert.deepEqual(await problems(), [])
+  for (const [channel, error] of [
+    ['sms', 'providerError'],
+    ['push', 'notConfigured'],
+    ['push', 'noAnswer'],
+  ]) {
+    await q('SAVEPOINT one')
+    await ended(channel, 'failed', error)
+    assert.deepEqual(await problems(), ['notifications:failed'], error)
+    assert.ok((await path()).includes('notifications:failed'), error)
+    await q('ROLLBACK TO SAVEPOINT one')
+  }
+})
+
+test('an outage is heard of during the tries, and still after staff took the alert (M5-R6, HZ-50)', async () => {
+  const tried = async (status, attempts, sec, id) =>
+    q(
+      "INSERT INTO notification_deliveries (notification_id, channel, status, attempts, due_at, finished_at) VALUES ($1, 'sms', $2, $3, $4, $5)",
+      [id ?? (await notice()), status, attempts, ago(sec), status === 'pending' ? null : ago(sec)],
+    )
+  await tried('pending', 3, -60)
+  await tried('dropped', 3, 60)
+  await tried('dropped', 4, 31 * 60)
+  await tried('accepted', 5, 60)
+  await tried('pending', 4, -60, await otherNotice())
+  assert.deepEqual(await problems(), [])
+  for (const [status, sec] of [
+    ['pending', -60],
+    ['dropped', 60],
+  ]) {
+    await q('SAVEPOINT one')
+    await tried(status, 4, sec)
+    assert.deepEqual(await problems(), ['notifications:failed'], status)
+    await q('ROLLBACK TO SAVEPOINT one')
+  }
+})
+
+test('from outside only danger alerts count, late or refused; other news does not (M5-R6)', async () => {
+  const quiet = await path()
+  const news = async (id, status, error) =>
+    q(
+      "INSERT INTO notification_deliveries (notification_id, channel, status, error, due_at, finished_at) VALUES ($1, 'push', $2, $3, $4, $5)",
+      [id, status, error, ago(301), error && ago(60)],
+    )
+  await news(await otherNotice(), 'pending', null)
+  await news(await otherNotice(), 'failed', 'noAnswer')
+  assert.deepEqual(await path(), quiet)
+  assert.deepEqual(await problems(), ['notifications:late'])
+  await news(await notice(), 'pending', null)
+  assert.deepEqual(
+    (await path()).filter((p) => !quiet.includes(p)),
+    ['notifications:late'],
+  )
 })
 
 test('monitoring hears of a missing policy or rule set before the first danger report, once families can report', async () => {

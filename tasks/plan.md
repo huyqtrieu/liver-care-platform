@@ -89,7 +89,7 @@ cho tới khi bật CI (OQ-060).
 
 ### M5 — Push + kênh dự phòng + ack/leo thang
 
-- Task chi tiết: [M5-BRD](../docs/01-requirements/milestones/M5-BRD.md) 1.4 (27 task, L1…L20; gộp lát cắt triage server theo quyết định chủ dự án 2026-12-24). L15…L19 chỉ merge sau khi khoa đánh giá HZ-48…HZ-53 (OQ-003). **Trạng thái 2026-12-24:** xong phần mã không cần G1 (L1…L14), đã merge vào `develop`; chưa thoát M5.
+- Task chi tiết: [M5-BRD](../docs/01-requirements/milestones/M5-BRD.md) 1.8 (27 task, L1…L20; gộp lát cắt triage server theo quyết định chủ dự án 2026-12-24). L15…L19 chỉ lên `main` sau khi khoa đánh giá HZ-48…HZ-53 (OQ-003). **Trạng thái 2026-12-25:** ✅ L1…L19 và R0…R7 xong phần mã, đã vào `develop`; còn G1 (khoa chưa đánh giá), rồi lên `main` và L20; chưa thoát M5.
 - Phần FR còn mở sau M5: nhắc thuốc (FR-1203, Must) và báo đổi/ngừng thuốc (FR-1208) — làm cùng lát cắt đơn thuốc; thông báo tin nhắn mới — lát cắt tin nhắn; cả hai chưa có mốc, PO xếp lịch; bộ luật triage có chữ ký + cache (FR-209) — M6.
 - Expo Push/Web Push qua worker, payload không PHI · `DangerAlert.escalateAt` + bộ quét mỗi phút (ADR-012)
 - `alert:ack` UI web/mobile · SMS/ZNS dự phòng (FR-1206) · `onCall` tạm thời (OQ-033)

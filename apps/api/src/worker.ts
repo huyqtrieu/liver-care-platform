@@ -8,15 +8,20 @@ import { exhaustMap, interval, timer } from 'rxjs'
 import { consumers } from './consumers'
 import { sweepAlerts } from './modules/alerts'
 import { purgeVideoRoomKeys } from './modules/appointments'
+import { purgePushTokens } from './modules/identity'
 import { failStuckReads } from './modules/labs'
+import { notifyMissed, readReceipts, sendAlertSms, sendPushes } from './modules/notifications'
 import { AUDIT, type Audit } from './platform/audit'
 import { VIRUS_SCANNER, type VirusScanner } from './platform/clamd'
+import { FIELD_CRYPTO, type FieldCrypto } from './platform/crypto'
 import { DB, type Db } from './platform/db'
 import { ENV, type Env } from './platform/env'
 import { beat } from './platform/heartbeat'
 import { describeError as describe, exitOnFatal } from './platform/logging'
+import { MESSAGE_SENDER, type MessageSender } from './platform/messages'
 import { purge } from './platform/outbox'
 import { PlatformModule } from './platform/platform.module'
+import { PUSH_SENDER, type PushSender } from './platform/push'
 import { closeQueueBackend, createQueueBackend, openQueue } from './platform/queue'
 import { type Routes, relayOnce } from './platform/relay'
 import { STORAGE, type Storage } from './platform/storage'
@@ -26,6 +31,8 @@ const RELAY_INTERVAL_MS = 1000
 // Under Docker's default 10 s stop grace, so workers still close before SIGKILL.
 const SHUTDOWN_WAIT_MS = 8000
 const PURGE_INTERVAL_MS = 3_600_000
+// Far above what the providers' own time limits add up to in one pass.
+const SEND_DEADLINE_MS = 300_000
 
 const exitAfter = (ms: number, last: () => void) =>
   setTimeout(() => {
@@ -79,6 +86,11 @@ async function bootstrap(): Promise<void> {
     interval(PURGE_INTERVAL_MS).subscribe(() => {
       const days = { outbox: env.OUTBOX_RETENTION_DAYS, processedEvents: env.PROCESSED_EVENTS_RETENTION_DAYS }
       track(purge(db, new Date(), days).catch((err: unknown) => logger.error(`purge: ${describe(err)}`)))
+      track(
+        purgePushTokens(db, new Date(), env.PUSH_TOKEN_MAX_AGE_DAYS).catch((err: unknown) =>
+          logger.error(`push tokens: ${describe(err)}`),
+        ),
+      )
       track(purgeVideoRoomKeys(db, new Date()).catch((err: unknown) => logger.error(`video keys: ${describe(err)}`)))
       track(
         failStuckReads(db, audit, new Date()).catch((err: unknown) => logger.error(`stuck reads: ${describe(err)}`)),
@@ -110,6 +122,8 @@ async function bootstrap(): Promise<void> {
         (id, err) => logger.error(`alert ${id}: ${describe(err)}`),
         env.ONCALL_GRANT_ENABLED,
       )
+      // Same pass, after the escalation: telling people must not depend on Valkey either (M5-L15, HZ-48).
+      await notifyMissed({ db, env }, rows[0].now, (_, err) => logger.error(`notify missed: ${describe(err)}`))
       await beat(db, 'alerts.sweep')
     } finally {
       clearTimeout(stuck)
@@ -119,6 +133,32 @@ async function bootstrap(): Promise<void> {
     // First pass at once: alerts may have waited while the worker was down.
     timer(0, env.ALERT_SWEEP_INTERVAL_SEC * 1000)
       .pipe(exhaustMap(() => track(sweep().catch((err: unknown) => logger.error(`alert sweep: ${describe(err)}`)))))
+      .subscribe(),
+  )
+  // M5-L17b: hands waiting notifications to the providers, from the database, so Valkey has no part in it.
+  const sender = { db, env, push: ctx.get<PushSender>(PUSH_SENDER) }
+  const texter = { db, env, sms: ctx.get<MessageSender>(MESSAGE_SENDER), crypto: ctx.get<FieldCrypto>(FIELD_CRYPTO) }
+  const sendWaiting = async () => {
+    const { rows } = await db.$client.query<{ now: Date }>('select now() as now')
+    const { now } = rows[0]
+    // Side by side: a push provider that hangs must not hold back the SMS meant for exactly that case.
+    const done = await Promise.allSettled([
+      sendPushes(sender, now),
+      readReceipts(sender, now),
+      sendAlertSms(texter, now),
+    ])
+    const errors = done.flatMap((r) => (r.status === 'rejected' ? [r.reason as unknown] : []))
+    for (const err of errors) logger.error(`notify: ${describe(err)}`)
+    if (!errors.length) await beat(db, 'notifications')
+  }
+  // As the sweep: a query on a dead connection never ends and would stop every later pass without a word.
+  const send = () => {
+    const stuck = exitAfter(SEND_DEADLINE_MS, () => logger.fatal('notification sending stuck, exiting for a restart'))
+    return sendWaiting().finally(() => clearTimeout(stuck))
+  }
+  timers.add(
+    timer(0, env.NOTIFY_INTERVAL_SEC * 1000)
+      .pipe(exhaustMap(() => track(send().catch((err: unknown) => logger.error(`notify: ${describe(err)}`)))))
       .subscribe(),
   )
   // Its own timer again: with Valkey down this waits for ever, and the missing beat is what tells (M5-L11, D-30).
