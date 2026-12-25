@@ -9,7 +9,7 @@ import { clock } from '../../platform/clock'
 import { FIELD_CRYPTO, type FieldCrypto } from '../../platform/crypto'
 import { DB, type Db } from '../../platform/db'
 import { KEY_STORE, type KeyStore } from '../../platform/key-store'
-import { SMS_SENDER, type SmsSender } from '../../platform/sms'
+import { MESSAGE_SENDER, type MessageSender } from '../../platform/messages'
 import { linksOf } from '../access'
 import { patientUsers } from './schema'
 import { takeSendSlot } from './send-limit'
@@ -52,7 +52,7 @@ export class OtpService {
     @Inject(KEY_STORE) private readonly store: KeyStore,
     @Inject(AUDIT) private readonly audit: Audit,
     @Inject(FIELD_CRYPTO) private readonly crypto: FieldCrypto,
-    @Inject(SMS_SENDER) private readonly sms: SmsSender,
+    @Inject(MESSAGE_SENDER) private readonly messages: MessageSender,
     private readonly tokens: TokenService,
   ) {}
 
@@ -70,11 +70,16 @@ export class OtpService {
     const [user] = await this.db.select({ id: patientUsers.id }).from(patientUsers).where(eq(patientUsers.phoneHmac, h))
     if (user) {
       try {
-        // No diacritics: one GSM-7 segment on every handset and gateway.
-        await this.sms.send(local, `Ma dang nhap Ghep Gan: ${code}. Het han sau ${authPolicy.otpTtlSec / 60} phut.`)
+        const minutes = String(authPolicy.otpTtlSec / 60)
+        await this.messages.send(local, {
+          kind: 'otp',
+          // No diacritics: one GSM-7 segment on every handset and gateway.
+          text: `Ma dang nhap Ghep Gan: ${code}. Het han sau ${minutes} phut.`,
+          params: { code, minutes },
+        })
       } catch (e) {
         // Same answer either way (no enumeration); the failure shows in logs without the number or the code.
-        this.log.error({ err: (e as Error).name }, 'SMS provider failed')
+        this.log.error({ err: (e as Error).name }, 'Sign-in code not sent')
       }
       await this.audit.record(this.db, {
         actor: { kind: 'patientUser', id: user.id },

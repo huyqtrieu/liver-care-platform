@@ -7,11 +7,12 @@ import { createDb, DB, type Db } from './db'
 import { ENV, type Env, parseEnv } from './env'
 import { createKeyStore, KEY_STORE, type KeyStore } from './key-store'
 import { loggerParams } from './logging'
+import { createMessages, MESSAGE_SENDER } from './messages'
 import { createPush, PUSH_SENDER } from './push'
-import { createSms, SMS_SENDER } from './sms'
 import { createStorage, STORAGE, type Storage } from './storage'
+import { createVideo, VIDEO } from './video'
 
-/** Shared infra for every module: validated env, Drizzle handle, key store, field crypto, audit writer, object storage, virus scanner, JSON logger. Bad env throws at boot (ARC-09). */
+/** Shared infra for every module: validated env, Drizzle handle, key store, field crypto, audit writer, object storage, virus scanner, video platform, JSON logger. Bad env throws at boot (ARC-09). */
 @Global()
 @Module({
   imports: [LoggerModule.forRootAsync({ inject: [ENV], useFactory: loggerParams })],
@@ -21,12 +22,13 @@ import { createStorage, STORAGE, type Storage } from './storage'
     { provide: KEY_STORE, inject: [ENV], useFactory: (env: Env) => createKeyStore(env) },
     { provide: FIELD_CRYPTO, inject: [ENV], useFactory: (env: Env) => fieldCrypto(env) },
     { provide: AUDIT, inject: [DB], useFactory: (db: Db) => createAudit(db) },
-    { provide: SMS_SENDER, inject: [ENV], useFactory: (env: Env) => createSms(env) },
+    { provide: MESSAGE_SENDER, inject: [ENV], useFactory: (env: Env) => createMessages(env) },
     { provide: PUSH_SENDER, inject: [ENV], useFactory: (env: Env) => createPush(env) },
     { provide: STORAGE, inject: [ENV], useFactory: (env: Env) => createStorage(env) },
     { provide: VIRUS_SCANNER, inject: [ENV], useFactory: (env: Env) => createClamd(env) },
+    { provide: VIDEO, inject: [ENV], useFactory: (env: Env) => createVideo(env) },
   ],
-  exports: [ENV, DB, KEY_STORE, FIELD_CRYPTO, AUDIT, SMS_SENDER, PUSH_SENDER, STORAGE, VIRUS_SCANNER],
+  exports: [ENV, DB, KEY_STORE, FIELD_CRYPTO, AUDIT, MESSAGE_SENDER, PUSH_SENDER, STORAGE, VIRUS_SCANNER, VIDEO],
 })
 export class PlatformModule implements OnApplicationShutdown {
   constructor(

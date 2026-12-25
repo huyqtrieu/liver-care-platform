@@ -63,7 +63,7 @@ const raise = async (receivedAt) => {
     }),
   )
 }
-const sms = { send: async (phone, text) => void sent.push({ phone, text }) }
+const sms = { send: async (phone, message) => void sent.push({ phone, ...message }) }
 // `due_at` comes from the DB clock with microseconds; a JS date of the same millisecond would still be before it.
 const soon = () => new Date(Date.now() + 1000)
 const texts = (extra = {}, now = soon()) => sendAlertSms({ db, env: { ...env, ...extra }, sms, crypto }, now)

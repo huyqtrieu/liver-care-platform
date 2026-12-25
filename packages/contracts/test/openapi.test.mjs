@@ -50,7 +50,7 @@ test('every operation outside the public auth routes requires bearerAuth', () =>
     // M2-L14: staff activation link (FR-1004).
     '/auth/activation/{token}',
     // M4-L7b: LiveKit webhook, signed by LiveKit instead of a token — SRS deviation FR-1006 (C-20).
-    '/video/livekit-webhook',
+    '/video/webhook',
     '/push-tokens/remove',
   ])
   for (const [path, item] of Object.entries(built.paths))

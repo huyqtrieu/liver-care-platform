@@ -75,11 +75,19 @@ beforeAll(async () => {
 })
 afterAll(() => app?.close())
 
-test('BR-1: GET /v1/me returns exactly id (M3.14), role, status, name, teamIds (and patientCodes, M2-L8a) of the caller', async () => {
+test('BR-1: GET /v1/me returns exactly id (M3.14), role, status, name, teamIds, videoEnabled (and patientCodes, M2-L8a) of the caller', async () => {
   const nurse = await staffWithSession('nurse', { teamId })
   const res = await getMe(nurse.accessToken)
   assert.equal(res.status, 200, JSON.stringify(res.body))
-  assert.deepEqual(Object.keys(res.body).sort(), ['id', 'name', 'patientCodes', 'role', 'status', 'teamIds'])
+  assert.deepEqual(Object.keys(res.body).sort(), [
+    'id',
+    'name',
+    'patientCodes',
+    'role',
+    'status',
+    'teamIds',
+    'videoEnabled',
+  ])
   assert.deepEqual(res.body, {
     id: nurse.staffId,
     role: 'nurse',
@@ -87,6 +95,7 @@ test('BR-1: GET /v1/me returns exactly id (M3.14), role, status, name, teamIds (
     name: nurse.name,
     teamIds: [teamId],
     patientCodes: [],
+    videoEnabled: false,
   })
   meSchema.parse(res.body)
 })
@@ -99,7 +108,15 @@ test('BR-1: a live break-glass grant and an empty teamIds never leak into /v1/me
   )
   const res = await getMe(doctor.accessToken)
   assert.equal(res.status, 200, JSON.stringify(res.body))
-  assert.deepEqual(Object.keys(res.body).sort(), ['id', 'name', 'patientCodes', 'role', 'status', 'teamIds'])
+  assert.deepEqual(Object.keys(res.body).sort(), [
+    'id',
+    'name',
+    'patientCodes',
+    'role',
+    'status',
+    'teamIds',
+    'videoEnabled',
+  ])
   assert.deepEqual(res.body.teamIds, [])
   const text = JSON.stringify(res.body)
   assert.ok(!text.includes(patientId), 'grant patientId leaked')

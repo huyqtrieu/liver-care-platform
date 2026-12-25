@@ -1,5 +1,5 @@
-import { HttpException, HttpStatus } from '@nestjs/common'
 import { z } from 'zod'
+import { MESSAGE_KINDS } from './messages'
 
 const secret = z.string().min(32, 'must be at least 32 characters')
 
@@ -101,7 +101,7 @@ const envSchema = z
     // FR-1007: an unreviewed grant older than this shows as overdue (72 h — SRS proposal, OQ-045).
     BREAK_GLASS_REVIEW_HOURS: z.coerce.number().int().min(1).default(72),
     // FR-1005 (M2-L8b): SMS provider. Vendor + brandname open (OQ-006): `fake` keeps messages in memory and sends
-    // nothing; `http` posts `{ to, text }` JSON to SMS_HTTP_URL (the dev sink of the test stack until a vendor exists).
+    // nothing, and in production refuses them; `http` posts `{ to, text }` JSON to SMS_HTTP_URL (the dev sink of the test stack until a vendor exists).
     SMS_PROVIDER: z.enum(['fake', 'http']).default('fake'),
     SMS_HTTP_URL: z.url().optional(),
     // Danger-alert SMS per alert, all recipients together (M5 D-34). Interim, waits for khoa (OQ-105); the rest is shown
@@ -116,6 +116,25 @@ const envSchema = z
     NOTIFY_MAX_AGE_HOURS: z.coerce.number().int().min(1).max(720).default(24),
     // How often the worker hands waiting notifications to push and SMS.
     NOTIFY_INTERVAL_SEC: z.coerce.number().int().min(1).max(60).default(5),
+    // Zalo ZNS beside SMS (ADR-019). Unset or empty = off. Which messages may use it is open (OQ-006): only the kinds
+    // with a template id in ZNS_TEMPLATES do, e.g. {"otp":"<id>"}; `http` posts `{ to, template, params }` JSON.
+    ZNS_PROVIDER: z
+      .enum(['http'])
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    ZNS_HTTP_URL: z.url().optional(),
+    ZNS_TEMPLATES: z
+      .string()
+      .default('{}')
+      .transform((s, ctx) => {
+        try {
+          return JSON.parse(s) as unknown
+        } catch {
+          ctx.addIssue({ code: 'custom', message: 'must be JSON' })
+          return z.NEVER
+        }
+      })
+      .pipe(z.partialRecord(z.enum(MESSAGE_KINDS), z.string().min(1))),
     // FR-1004 (M2-L14): base of the activation link sent by SMS (`<WEB_PUBLIC_URL>/activate/<token>`).
     WEB_PUBLIC_URL: z.url().default('http://localhost:3100'),
     // FR-1004: pledge version an activation must sign; bump when the department changes the pledge text.
@@ -159,8 +178,12 @@ const envSchema = z
     // until this many minutes before the appointment (0 = "trước giờ hẹn"); only the booker may cancel `choXacNhan`.
     APPOINTMENT_CAREGIVER_CANCEL_LEAD_MIN: z.coerce.number().int().min(0).max(10_080).default(0),
     APPOINTMENT_CAREGIVER_CANCEL_PENDING_BOOKER_ONLY: z.stringbool().default(true),
-    // FR-1301 (M4-L4, D-32): optional outside production; missing → video endpoints answer 503 (`livekitConfig`).
-    // Server-to-server URL (e.g. http://livekit:7880).
+    // Video platform (ADR-019, FR-1301). Unset or empty = video off: the API runs, video routes answer 503 (OQ-107).
+    VIDEO_PROVIDER: z
+      .enum(['livekit'])
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    // The four LIVEKIT_* are required when VIDEO_PROVIDER=livekit. Server-to-server URL (e.g. http://livekit:7880).
     LIVEKIT_URL: livekitUrl,
     // URL handed to devices in the video token response (e.g. wss://video.<domain> or ws://<LAN IP>:7880).
     LIVEKIT_PUBLIC_URL: livekitUrl,
@@ -193,6 +216,10 @@ const envSchema = z
     path: ['SMS_HTTP_URL'],
     message: 'required when SMS_PROVIDER=http',
   })
+  .refine((e) => !e.ZNS_PROVIDER || e.ZNS_HTTP_URL !== undefined, {
+    path: ['ZNS_HTTP_URL'],
+    message: 'required when ZNS_PROVIDER=http',
+  })
   .refine((e) => e.NODE_ENV !== 'production' || e.S3_SECRET_KEY !== DEV_S3_SECRET, {
     path: ['S3_SECRET_KEY'],
     message: 'must be set in production (dev default rejected)',
@@ -220,9 +247,10 @@ const envSchema = z
     message: 'must stay false outside development/test until OQ-029 closes (HZ-65)',
   })
   .superRefine((e, ctx) => {
-    if (e.NODE_ENV !== 'production') return
+    if (e.VIDEO_PROVIDER !== 'livekit') return
     for (const name of LIVEKIT_NAMES)
-      if (e[name] === undefined) ctx.addIssue({ code: 'custom', path: [name], message: 'required in production' })
+      if (e[name] === undefined)
+        ctx.addIssue({ code: 'custom', path: [name], message: 'required when VIDEO_PROVIDER=livekit' })
   })
   .superRefine((e, ctx) => {
     // Runs even when a key failed above; then that value is still a string and is already reported.
@@ -244,24 +272,6 @@ export function parseEnv(source: NodeJS.ProcessEnv): Env {
     (i) => `${i.path.join('.')}: ${i.code === 'invalid_type' ? 'missing or wrong type' : i.message}`,
   )
   throw new Error(`Invalid environment:\n  ${lines.join('\n  ')}`)
-}
-
-export type LivekitConfig = { url: string; publicUrl: string; apiKey: string; apiSecret: string; e2ee: boolean }
-
-/** LiveKit settings for video endpoints (incl. the webhook); any missing variable → 503 SERVICE_UNAVAILABLE (D-32). */
-export function livekitConfig(env: Env): LivekitConfig {
-  const {
-    LIVEKIT_URL: url,
-    LIVEKIT_PUBLIC_URL: publicUrl,
-    LIVEKIT_API_KEY: apiKey,
-    LIVEKIT_API_SECRET: apiSecret,
-  } = env
-  if (!url || !publicUrl || !apiKey || !apiSecret)
-    throw new HttpException(
-      { code: 'SERVICE_UNAVAILABLE', message: 'Video is not configured' },
-      HttpStatus.SERVICE_UNAVAILABLE,
-    )
-  return { url, publicUrl, apiKey, apiSecret, e2ee: env.VIDEO_E2EE_ENABLED }
 }
 
 export const ENV = Symbol('ENV')

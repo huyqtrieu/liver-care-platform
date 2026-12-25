@@ -6,7 +6,7 @@ import { ENV, type Env } from './platform/env'
 /** HTTP setup shared by main.ts and tests (TL-12): JSON logger, `/v1` prefix (except `/health…`), CORS, shutdown hooks. */
 export function configureApp<T extends NestExpressApplication>(app: T): T {
   app.useLogger(app.get(Logger))
-  // M4-L7b: the LiveKit webhook signs the exact bytes (claim `sha256`), so its content type stays a raw Buffer.
+  // M4-L7b: the video platform signs the exact bytes (claim `sha256`), so its content type stays a raw Buffer.
   app.useBodyParser('raw', { type: 'application/webhook+json' })
   const env = app.get<Env>(ENV)
   app.setGlobalPrefix('v1', {

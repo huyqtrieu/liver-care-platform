@@ -102,7 +102,8 @@ accept them on `localhost`. The demo password is set only when `SEED_DEMO_PASSWO
 SMS (OTP codes, staff activation links) goes to a dev sink, not a phone, until the vendor is chosen (OQ-006): open
 http://localhost:13300 (or `curl localhost:13300/messages`). Caregivers sign in with `0900000401`…`0900000408`
 (`0900000405` is active). Outside the stack: `node infra/sms-sink.mjs` and `SMS_PROVIDER=http`,
-`SMS_HTTP_URL=http://localhost:8080/` in `apps/api/.env`.
+`SMS_HTTP_URL=http://localhost:8080/` in `apps/api/.env`. The sink also takes Zalo ZNS messages
+(`ZNS_PROVIDER=http`, see `apps/api/.env.example`).
 
 ## Docker images
 
@@ -226,14 +227,15 @@ docker compose --profile video stop livekit
 
 - Khóa: compose đọc `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` từ shell hoặc `.env` ở gốc repo (mặc định chỉ cho dev:
   `devkey` / `dev-only-livekit-secret-not-for-prod`); đặt cùng giá trị trong `apps/api/.env` (secret ≥ 32 ký tự).
-- `apps/api/.env`: `LIVEKIT_URL` (server gọi), `LIVEKIT_PUBLIC_URL` (trả cho thiết bị), `VIDEO_E2EE_ENABLED=false`.
-  Thiếu biến LiveKit thì API vẫn chạy (ngoài production), endpoint video trả 503 `SERVICE_UNAVAILABLE`. Host
+- `apps/api/.env`: `VIDEO_PROVIDER=livekit` bật video; khi đó cần `LIVEKIT_URL` (server gọi), `LIVEKIT_PUBLIC_URL`
+  (trả cho thiết bị), hai biến khóa ở trên và `VIDEO_E2EE_ENABLED=false`. Không đặt `VIDEO_PROVIDER` = tắt video: API
+  vẫn chạy (cả production), endpoint video trả 503 `SERVICE_UNAVAILABLE`. Host
   `*.livekit.cloud` bị từ chối (FR-1304); `VIDEO_E2EE_ENABLED=true` bị từ chối ở production tới khi OQ-029 đóng.
 - Điện thoại thật trong LAN: `LIVEKIT_NODE_IP=<IP LAN> LIVEKIT_BIND_IP=0.0.0.0 docker compose --profile video up -d
   livekit`, rồi `LIVEKIT_PUBLIC_URL=ws://<IP LAN>:7880`. Cổng: 7880/tcp (signal), 7881/tcp (WebRTC TCP), 3478/udp
   (TURN), 50000–50100/udp (WebRTC), 30000–30050/udp (relay TURN). Kiểm từ máy khác: `curl http://<IP LAN>:7880`.
-- Webhook về API: mặc định `http://host.docker.internal:3200/v1/video/livekit-webhook` (API chạy trên máy); với
-  profile `app` đặt `LIVEKIT_WEBHOOK_URL=http://api:3200/v1/video/livekit-webhook`. Route webhook làm ở M4-L7b.
+- Webhook về API: mặc định `http://host.docker.internal:3200/v1/video/webhook` (API chạy trên máy); với
+  profile `app` đặt `LIVEKIT_WEBHOOK_URL=http://api:3200/v1/video/webhook`. Route webhook làm ở M4-L7b.
 - Kiểm ép relay local (M4-L15): client đặt `iceTransportPolicy: 'relay'` (`rtcConfig` của `livekit-client`). Trên
   Docker Desktop SFU trả lời từ IP container chứ không từ `NODE_IP`, nên TURN loại gói và cuộc gọi ép relay không nối
   được với `NODE_IP=127.0.0.1`: đặt `NODE_IP` = IP cố định của container (mạng compose riêng) và cho trình duyệt gọi

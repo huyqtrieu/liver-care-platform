@@ -28,8 +28,8 @@ const PUBLIC_ROUTES = [
   // M2-L14: the staff activation link (FR-1004), GET + POST.
   '/v1/auth/activation/:token',
   '/v1/auth/activation/:token',
-  // M4-L7b: chữ ký LiveKit — SRS deviation FR-1006 (C-20).
-  '/v1/video/livekit-webhook',
+  // M4-L7b: chữ ký của nền tảng video — SRS deviation FR-1006 (C-20).
+  '/v1/video/webhook',
   // M5-L17a: takes a phone off the push list after a sign-out without a network; a random key, removes only (D-27).
   '/v1/push-tokens/remove',
 ]

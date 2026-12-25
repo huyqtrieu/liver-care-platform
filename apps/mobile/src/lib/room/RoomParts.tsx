@@ -12,7 +12,7 @@ import { Phone } from 'lucide-react-native'
 import { Linking } from 'react-native'
 import { YStack } from 'tamagui'
 
-/** Room pieces shared by the screen and the native LiveKit stage (M4-L11). */
+/** Room pieces shared by the screen and the running call (M4-L11). */
 const dmy = (isoDate: string) => isoDate.split('-').reverse().join('/')
 
 export const leaveRoom = () => (router.canGoBack() ? router.back() : router.replace('/patient/record/appointments'))

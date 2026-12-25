@@ -10,10 +10,10 @@ import {
   appointmentParamsSchema,
   appointmentSchema,
   appointmentTransitionBodySchema,
-  livekitWebhookEventSchema,
   patientAppointmentListSchema,
   videoTokenBodySchema,
   videoTokenSchema,
+  videoWebhookEventSchema,
 } from './appointment.schema'
 
 const err = (description: string) => ({ description, content: { 'application/json': { schema: errorEnvelopeSchema } } })
@@ -91,7 +91,7 @@ registry.registerPath({
   request: { headers: activityHeaderSchema, body: { content: json(appointmentCreateBodySchema) } },
   responses: {
     201: { description: 'Lịch mới.', content: json(appointmentSchema) },
-    400: err('Body sai (VALIDATION_FAILED).'),
+    400: err('Body sai, hoặc đặt lịch `video` khi máy chủ tắt video (VALIDATION_FAILED, `mode`: `videoOff`).'),
     401: unauth,
     403: err('Không có quyền đặt lịch (SCOPE_DENIED).'),
     404: err('Không có hồ sơ hoặc ngoài phạm vi (NOT_FOUND).'),
@@ -130,7 +130,7 @@ registry.registerPath({
   summary: 'Token vào phòng video',
   description:
     'FR-1302 (M4, D-04, D-05): `video:join` trên hồ sơ. Chỉ lịch `daXacNhan`, hình thức `video`, trong cửa sổ quanh giờ ' +
-    'hẹn theo giờ server (SRS 6.8). Phòng `appt-{id}`; identity LiveKit = `{accountId}:{deviceId}`. Ghi audit.',
+    'hẹn theo giờ server (SRS 6.8). Phòng `appt-{id}`; danh tính trong phòng = `{accountId}:{deviceId}`. Ghi audit.',
   tags: ['Appointments'],
   security: bearerAuth,
   request: {
@@ -139,7 +139,7 @@ registry.registerPath({
     body: { content: json(videoTokenBodySchema) },
   },
   responses: {
-    200: { description: 'Token LiveKit.', content: json(videoTokenSchema) },
+    200: { description: 'Vé vào phòng.', content: json(videoTokenSchema) },
     400: err('Body sai (VALIDATION_FAILED).'),
     401: unauth,
     403: err(
@@ -148,28 +148,27 @@ registry.registerPath({
         'trong phòng (SCOPE_DENIED, `otherDevice`; cấu hình VIDEO_SECOND_DEVICE, OQ-091).',
     ),
     404: notFound,
-    503: err('Chưa cấu hình LiveKit hoặc không hỏi được LiveKit ai đang trong phòng (SERVICE_UNAVAILABLE).'),
+    503: err('Video đang tắt hoặc không hỏi được nền tảng video ai đang trong phòng (SERVICE_UNAVAILABLE).'),
   },
 })
 
 registry.registerPath({
   method: 'post',
-  path: '/video/livekit-webhook',
-  summary: 'Webhook LiveKit: audit vào/rời phòng',
+  path: '/video/webhook',
+  summary: 'Webhook của nền tảng video: audit vào/rời phòng',
   description:
-    'FR-1302 (M4-L7b, D-36): LiveKit server gọi, không dùng access token. Xác thực bằng chữ ký LiveKit: header ' +
-    '`Authorization` là JWT ký bằng LIVEKIT_API_KEY/SECRET, claim `sha256` = SHA-256 base64 của raw body ' +
-    '(`WebhookReceiver`). Route công khai là SRS deviation FR-1006 (C-20), chờ BA + PO. `participant_joined`/' +
-    '`participant_left` của phòng `appt-{id}` → audit `video.participantJoined`/`video.participantLeft`; sự kiện ' +
+    'FR-1302 (M4-L7b, D-36): nền tảng video gọi, không dùng access token. Xác thực bằng chữ ký của nền tảng ' +
+    'trên raw body, gửi ở header `Authorization`. Route công khai là SRS deviation FR-1006 (C-20), chờ BA + PO. ' +
+    'Sự kiện vào/rời phòng `appt-{id}` → audit `video.participantJoined`/`video.participantLeft`; sự kiện ' +
     'khác hoặc phòng khác → 200, không ghi. Sự kiện gửi lại (cùng `id`) chỉ ghi một lần.',
   tags: ['Appointments'],
   security: [],
-  request: { body: { content: { 'application/webhook+json': { schema: livekitWebhookEventSchema } } } },
+  request: { body: { content: { 'application/webhook+json': { schema: videoWebhookEventSchema } } } },
   responses: {
     200: { description: 'Đã nhận (đã ghi, bỏ qua hoặc trùng).' },
     401: err(
       'Thiếu hoặc sai chữ ký (AUTH_REQUIRED, details `[{path: "reason", code: "webhookSignature"}]`); không ghi gì.',
     ),
-    503: err('Chưa cấu hình LiveKit (SERVICE_UNAVAILABLE).'),
+    503: err('Video đang tắt (SERVICE_UNAVAILABLE).'),
   },
 })

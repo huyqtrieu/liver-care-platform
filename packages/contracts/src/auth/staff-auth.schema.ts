@@ -44,7 +44,7 @@ export type RefreshBody = z.infer<typeof refreshBodySchema>
 
 /**
  * Why a 401 AUTH_REQUIRED happened, for clients that must react differently (FR-1002, FR-1009). Sent inside the
- * standard envelope (ADR-010) as `details: [{ path: 'reason', code: <reason>, message }]`. `webhookSignature`: the LiveKit
+ * standard envelope (ADR-010) as `details: [{ path: 'reason', code: <reason>, message }]`. `webhookSignature`: the video
  * webhook's signature is missing or wrong (M4-L7b, SRS deviation FR-1006 — C-20), not a session failure.
  */
 export const authFailureReasonSchema = z.enum([
@@ -75,5 +75,7 @@ export const meSchema = z.object({
   teamIds: z.array(idSchema),
   /** Caregiver (M2-L8a): record codes of the `active` links, read from the DB on this request; staff: empty. */
   patientCodes: z.array(z.string()),
+  /** Video visits can be booked on this server (ADR-019, OQ-107); false → clients do not offer them (HZ-63). */
+  videoEnabled: z.boolean(),
 })
 export type MeResponse = z.infer<typeof meSchema>

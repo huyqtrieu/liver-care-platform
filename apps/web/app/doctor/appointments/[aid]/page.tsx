@@ -33,8 +33,8 @@ export default function CallPage() {
 
 /**
  * [mock] Video consult room. Shows the doctor's own camera and the patient summary side by side.
- * shortcut: demo only, no media server — the remote side is a waiting state. Real sign-in uses LiveKit self-hosted
- * (RealRoom, M4-L10).
+ * shortcut: demo only, no media server — the remote side is a waiting state. Real sign-in uses the self-hosted video
+ * platform (RealRoom, M4-L10).
  */
 function MockRoom() {
   const { aid } = useParams<{ aid: string }>()

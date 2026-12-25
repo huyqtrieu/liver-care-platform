@@ -18,12 +18,12 @@ import { DB, type Db } from './platform/db'
 import { ENV, type Env } from './platform/env'
 import { beat } from './platform/heartbeat'
 import { describeError as describe, exitOnFatal } from './platform/logging'
+import { MESSAGE_SENDER, type MessageSender } from './platform/messages'
 import { purge } from './platform/outbox'
 import { PlatformModule } from './platform/platform.module'
 import { PUSH_SENDER, type PushSender } from './platform/push'
 import { closeQueueBackend, createQueueBackend, openQueue } from './platform/queue'
 import { type Routes, relayOnce } from './platform/relay'
-import { SMS_SENDER, type SmsSender } from './platform/sms'
 import { STORAGE, type Storage } from './platform/storage'
 import { queueName, subscribe } from './platform/subscribe'
 
@@ -137,7 +137,7 @@ async function bootstrap(): Promise<void> {
   )
   // M5-L17b: hands waiting notifications to the providers, from the database, so Valkey has no part in it.
   const sender = { db, env, push: ctx.get<PushSender>(PUSH_SENDER) }
-  const texter = { db, env, sms: ctx.get<SmsSender>(SMS_SENDER), crypto: ctx.get<FieldCrypto>(FIELD_CRYPTO) }
+  const texter = { db, env, sms: ctx.get<MessageSender>(MESSAGE_SENDER), crypto: ctx.get<FieldCrypto>(FIELD_CRYPTO) }
   const sendWaiting = async () => {
     const { rows } = await db.$client.query<{ now: Date }>('select now() as now')
     const { now } = rows[0]

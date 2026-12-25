@@ -19,7 +19,7 @@ import { DB, type Db, type Tx } from '../../platform/db'
 import { ENV, type Env } from '../../platform/env'
 import { KEY_STORE, type KeyStore } from '../../platform/key-store'
 import { describeError } from '../../platform/logging'
-import { SMS_SENDER, type SmsSender } from '../../platform/sms'
+import { MESSAGE_SENDER, type MessageSender } from '../../platform/messages'
 import { totpOk } from './mfa'
 import { staffApprovals, staffInvites, staffUsers } from './schema'
 import { takeSendSlot } from './send-limit'
@@ -54,7 +54,7 @@ export class InviteService {
     @Inject(KEY_STORE) private readonly store: KeyStore,
     @Inject(AUDIT) private readonly audit: Audit,
     @Inject(FIELD_CRYPTO) private readonly crypto: FieldCrypto,
-    @Inject(SMS_SENDER) private readonly sms: SmsSender,
+    @Inject(MESSAGE_SENDER) private readonly messages: MessageSender,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -255,14 +255,18 @@ export class InviteService {
   async deliver(link: { phone: string; token: string } | undefined): Promise<'sent' | 'failed'> {
     if (!link) return 'failed'
     try {
-      // No diacritics: one GSM-7 segment. The link is the secret: never logged.
-      await this.sms.send(
-        link.phone,
-        `Moi kich hoat tai khoan Ghep Gan: ${this.env.WEB_PUBLIC_URL}/activate/${link.token} (het han sau ${authPolicy.inviteTtlHours} gio)`,
-      )
+      // The link is the secret: never logged.
+      const url = `${this.env.WEB_PUBLIC_URL}/activate/${link.token}`
+      const hours = String(authPolicy.inviteTtlHours)
+      await this.messages.send(link.phone, {
+        kind: 'staffLink',
+        // No diacritics: one GSM-7 segment.
+        text: `Moi kich hoat tai khoan Ghep Gan: ${url} (het han sau ${hours} gio)`,
+        params: { url, hours },
+      })
       return 'sent'
     } catch (err) {
-      this.log.error(`Staff link SMS failed: ${describeError(err)}`)
+      this.log.error(`Staff link not sent: ${describeError(err)}`)
       return 'failed'
     }
   }

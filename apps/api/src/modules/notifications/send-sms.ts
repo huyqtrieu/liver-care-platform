@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm'
 import type { FieldCrypto } from '../../platform/crypto'
 import type { Db } from '../../platform/db'
 import type { Env } from '../../platform/env'
-import type { SmsSender } from '../../platform/sms'
+import type { MessageSender } from '../../platform/messages'
 import { staffPhones } from '../identity'
 import { notificationDeliveries as deliveries, notifications } from './schema'
 import { AlertTally, type Claimed, claim, failed, finish, stillWanted } from './send'
@@ -11,7 +11,7 @@ import { AlertTally, type Claimed, claim, failed, finish, stillWanted } from './
 export type SmsDeps = {
   db: Db
   env: Pick<Env, 'SMS_PROVIDER' | 'SMS_MAX_PER_ALERT' | 'NODE_ENV'>
-  sms: SmsSender
+  sms: MessageSender
   crypto: Pick<FieldCrypto, 'decrypt'>
 }
 
@@ -76,7 +76,7 @@ export async function sendAlertSms({ db, env, sms, crypto }: SmsDeps, now: Date)
     await Promise.all(
       going.map(async ({ d, phone }) => {
         try {
-          await sms.send(phone, alertSms)
+          await sms.send(phone, { kind: 'alert', text: alertSms, params: {} })
         } catch {
           // The provider's text may quote the number.
           if (await failed(db, d, now, 'providerError', true)) tally.add(d, false)

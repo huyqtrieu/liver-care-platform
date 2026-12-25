@@ -61,7 +61,7 @@ const DEVICE_KEY = 'lc.videoDevice'
 
 /**
  * One id per app install for the video token (D-04), kept in the secure store so this phone and another device of the
- * same account do not kick each other. Native only: `crypto.randomUUID` is shimmed by LiveKit's `registerGlobals`.
+ * same account do not kick each other. Native only: `crypto.randomUUID` is shimmed by the video adapter (`../video`).
  */
 export async function videoDeviceId(): Promise<string> {
   const known = await SecureStore.getItemAsync(DEVICE_KEY).catch(() => null)

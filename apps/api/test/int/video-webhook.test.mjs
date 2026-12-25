@@ -1,7 +1,7 @@
-// M4-L7b: POST /v1/video/livekit-webhook (FR-1302; D-32, D-36; C-20; HZ-64) — no access token, LiveKit's signature
+// M4-L7b: POST /v1/video/webhook (FR-1302; D-32, D-36; C-20; HZ-64) — no access token, LiveKit's signature
 // (JWT with claim `sha256` of the raw body, signed as LiveKit does) instead: joined/left of `appt-{id}` → one audit row
 // each, a resend writes nothing more, other rooms/events ignored, bad or missing signature → 401 `webhookSignature`
-// with nothing written, 503 without LiveKit env. Synthetic only.
+// with nothing written. Video off → 503: video-off.test.mjs. Synthetic only.
 import '../env.mjs'
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
@@ -10,6 +10,7 @@ import { afterAll, afterEach, beforeAll, inject, test } from 'vitest'
 
 // D-32: LiveKit vars per test file, after env.mjs (dev-only placeholders).
 const LIVEKIT = {
+  VIDEO_PROVIDER: 'livekit',
   LIVEKIT_URL: 'http://livekit:7880',
   LIVEKIT_PUBLIC_URL: 'ws://192.168.1.10:7880',
   LIVEKIT_API_KEY: 'devkey',
@@ -26,7 +27,6 @@ const { errorEnvelopeSchema } = require('@liver-care/contracts')
 let app
 let url
 let db
-let env
 let patientId
 let apptId
 let nurseId
@@ -40,7 +40,7 @@ const sign = async (body, secret = LIVEKIT.LIVEKIT_API_SECRET) => {
   return token.toJwt()
 }
 const post = async (body, authorization) => {
-  const res = await fetch(`${url}/v1/video/livekit-webhook`, {
+  const res = await fetch(`${url}/v1/video/webhook`, {
     method: 'POST',
     headers: { 'content-type': 'application/webhook+json', ...(authorization && { authorization }) },
     body,
@@ -80,12 +80,10 @@ beforeAll(async () => {
   const { AppModule } = require('../../dist/app.module.js')
   const { configureApp } = require('../../dist/app.setup.js')
   const { DB } = require('../../dist/platform/db.js')
-  const { ENV } = require('../../dist/platform/env.js')
   app = configureApp(await NestFactory.create(AppModule, { logger: false }))
   await app.listen(0, '127.0.0.1')
   url = await app.getUrl()
   db = app.get(DB)
-  env = app.get(ENV)
   const [team] = await q("INSERT INTO care_teams (name) VALUES ('Nhóm (M4-L7b)') RETURNING id")
   ;[{ id: patientId }] = await q(
     "INSERT INTO patients (code, name, dob, sex, diagnosis, team_id) VALUES ($1, 'Bé Tổng Hợp W1', '2023-03-15', 'nu', 'Teo đường mật', $2) RETURNING id",
@@ -101,7 +99,6 @@ beforeAll(async () => {
   )
 })
 afterEach(async () => {
-  Object.assign(env, LIVEKIT)
   await q("DELETE FROM video_webhook_events WHERE event_id LIKE 'EV_%'")
 })
 afterAll(() => app?.close())
@@ -193,7 +190,7 @@ test('C-20: missing, wrong-secret, tampered or non-raw signature → 401 webhook
     'no sha256',
   )
   // Signed, but sent as application/json: the body is not the raw bytes LiveKit signed.
-  const res = await fetch(`${url}/v1/video/livekit-webhook`, {
+  const res = await fetch(`${url}/v1/video/webhook`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: await sign(body) },
     body,
@@ -201,18 +198,4 @@ test('C-20: missing, wrong-secret, tampered or non-raw signature → 401 webhook
   expect401({ status: res.status, body: await res.json() }, 'application/json')
   assert.equal((await audits()).length, before)
   assert.equal((await q("SELECT count(*)::int AS n FROM video_webhook_events WHERE event_id LIKE 'EV_%'"))[0].n, 0)
-})
-
-test('D-32: LiveKit env missing → 503 SERVICE_UNAVAILABLE before any signature check', async () => {
-  const body = eventOf('participant_joined')
-  const auth = await sign(body)
-  for (const name of Object.keys(LIVEKIT)) {
-    env[name] = undefined
-    for (const authorization of [auth, undefined]) {
-      const res = await post(body, authorization)
-      assert.equal(res.status, 503, name)
-      assert.equal(errorEnvelopeSchema.parse(res.body).code, 'SERVICE_UNAVAILABLE', name)
-    }
-    Object.assign(env, LIVEKIT)
-  }
 })

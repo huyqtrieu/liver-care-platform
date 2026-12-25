@@ -51,7 +51,7 @@ function Control({
 
 export default function VideoVisit() {
   const { id, ben } = useLocalSearchParams<{ id: string; ben?: string }>()
-  // Signed in for real, the caregiver gets the LiveKit room (M4-L11); a mock id answers 404 there and shows the fallback.
+  // Signed in for real, the caregiver gets the real room (M4-L11); a mock id answers 404 there and shows the fallback.
   return (
     <>
       {/* Dark room: the clock and battery need light text. */}

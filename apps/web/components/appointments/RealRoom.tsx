@@ -1,14 +1,5 @@
 'use client'
 
-import {
-  LiveKitRoom,
-  RoomAudioRenderer,
-  useConnectionState,
-  useLocalParticipant,
-  useParticipants,
-  useTracks,
-  VideoTrack,
-} from '@livekit/components-react'
 import type { AppointmentDetail, VideoToken } from '@liver-care/contracts'
 import {
   allowedTransitions,
@@ -39,19 +30,19 @@ import {
   useMe,
   useQuery,
 } from '@liver-care/ui'
-import { ConnectionState, type DisconnectReason, ExternalE2EEKeyProvider, Room, Track } from 'livekit-client'
 import { ChevronLeft, Video } from 'lucide-react-native'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { Text, XStack, YStack } from 'tamagui'
 import { IdleGuard } from '@/components/IdleGuard'
+import { CameraView, useCall, useCallState, VideoCall } from '@/components/video/VideoCall'
 import { appointmentDetail, transitionAppointment, videoToken } from '@/lib/client/appointments'
 import { BffError, serverNow } from '@/lib/client/fetch'
 import { restore } from '@/lib/demoSession'
 
 /**
- * Video room on LiveKit (M4-L10; FR-1301, FR-1302; D-04, D-21, D-28, D-29, D-31, D-35, D-38; HZ-02, HZ-63, HZ-64):
+ * Video room (M4-L10; FR-1301, FR-1302; D-04, D-21, D-28, D-29, D-31, D-35, D-38; HZ-02, HZ-63, HZ-64):
  * header from `GET /v1/appointments/:id` (never from the token), token from the API through the BFF and kept in memory
  * only, people in the room with role and access basis, and the in-person/phone fallback on every failure. E2EE and its
  * label only when the response carries `e2ee` (M4-L13, D-15, D-18, D-28, HZ-65). Wording: proposal, pending PO + khoa.
@@ -72,22 +63,6 @@ const deviceId = () => {
 const dmy = (isoDate: string) => isoDate.split('-').reverse().join('/')
 const MEDIA_HELP =
   'Trình duyệt chưa cho phép dùng camera hoặc micro. Bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép.'
-
-/**
- * D-18 (ADR-018 proposal, OQ-029 open; LiveKit E2EE is experimental): shared room key, in memory only. The base64url
- * string goes in as a passphrase (PBKDF2), the form livekit-client recommends across SDKs, so the mobile room can match.
- */
-const encryptedRoom = (key: string) => {
-  const keyProvider = new ExternalE2EEKeyProvider()
-  const worker = new Worker(new URL('livekit-client/e2ee-worker', import.meta.url))
-  const room = new Room({ encryption: { keyProvider, worker } })
-  const ready = keyProvider.setKey(key).then(() => room.setE2EEEnabled(true))
-  const close = () => {
-    void room.disconnect()
-    worker.terminate()
-  }
-  return { room, ready, close }
-}
 
 export function RealRoom({ aid }: { aid: string }) {
   const router = useRouter()
@@ -115,27 +90,6 @@ export function RealRoom({ aid }: { aid: string }) {
   const [saveError, setSaveError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const leaving = useRef(false)
-  // E2EE room from the response's `e2ee` (no client flag, D-15); LiveKitRoom connects only once the key is set.
-  const [e2ee, setE2ee] = useState<{ room: Room; ready: boolean; token: VideoToken }>()
-  useEffect(() => {
-    setE2ee(undefined)
-    if (!token?.e2ee) return
-    const r = encryptedRoom(token.e2ee.key)
-    let stale = false
-    setE2ee({ room: r.room, ready: false, token })
-    r.ready.then(
-      () => !stale && setE2ee({ room: r.room, ready: true, token }),
-      () => {
-        if (stale) return
-        setToken(undefined)
-        setStopped({ type: 'encryptionSetup' })
-      },
-    )
-    return () => {
-      stale = true
-      r.close()
-    }
-  }, [token])
   // Re-reads the window on the server clock while the page stays open (D-31).
   const [, tick] = useState(0)
   useEffect(() => {
@@ -162,23 +116,20 @@ export function RealRoom({ aid }: { aid: string }) {
   }
 
   const { reload } = q
-  // Stable on purpose: LiveKitRoom connects again when `onError` changes, which would end livekit's own reconnect.
-  const callEvents = useMemo(() => {
-    const stop = (e: RoomEvent) => {
+  // Stable on purpose, see VideoCall.
+  const onEvent = useCallback(
+    (e: RoomEvent) => {
       if (leaving.current) return
       if (roomOutcome(e).stay) return setMediaError(MEDIA_HELP)
       setToken(undefined)
       setStopped(e)
       // The room may be gone because the visit was completed or cancelled: show its real status.
       reload()
-    }
-    return {
-      onError: (error: Error) => stop({ type: 'error', error }),
-      onEncryptionError: () => stop({ type: 'encryption' }),
-      onDisconnected: (reason?: DisconnectReason) => stop({ type: 'disconnected', reason }),
-      onMediaDeviceFailure: () => setMediaError(MEDIA_HELP),
-    }
-  }, [reload])
+    },
+    [reload],
+  )
+  const onMediaBlocked = useCallback(() => setMediaError(MEDIA_HELP), [])
+  const call = useCall(token, onEvent)
 
   const leave = () => {
     leaving.current = true
@@ -237,8 +188,6 @@ export function RealRoom({ aid }: { aid: string }) {
     at: appt.at,
     now: now ?? Date.now(),
   }).includes('hoanTat')
-  // An encrypted room mounts only once its key is set, so LiveKitRoom never starts on a room of its own first.
-  const live = token && (!token.e2ee || (e2ee?.ready && e2ee.token === token)) ? token : undefined
   const finishBtn = canFinish && (
     <Btn tone="secondary" disabled={busy} onPress={finish}>
       Hoàn tất buổi khám
@@ -250,19 +199,15 @@ export function RealRoom({ aid }: { aid: string }) {
       <IdleGuard />
       <Header appt={appt} />
       {saveError && <Notice text={saveError} onClose={() => setSaveError(undefined)} />}
-      {live ? (
-        <LiveKitRoom
-          serverUrl={live.url}
-          token={live.token}
-          room={e2ee?.room}
-          connect
-          audio
-          video
-          {...callEvents}
+      {call ? (
+        <VideoCall
+          call={call}
+          onEvent={onEvent}
+          onMediaBlocked={onMediaBlocked}
           style={{ display: 'flex', flexDirection: 'column', gap: 16, flex: 1 }}
         >
           {mediaError && <Notice tone="caution" text={mediaError} />}
-          {live.e2ee && (
+          {call.token.e2ee && (
             <XStack gap={10} alignItems="center" flexWrap="wrap">
               <Pill tint="stable">{VIDEO_E2EE_LABEL.title}</Pill>
               <Text fontFamily="$body" fontSize="$2" color="#AEB6C2">
@@ -271,8 +216,7 @@ export function RealRoom({ aid }: { aid: string }) {
             </XStack>
           )}
           <Stage actions={finishBtn} onLeave={leave} />
-          <RoomAudioRenderer />
-        </LiveKitRoom>
+        </VideoCall>
       ) : (
         <Surface padding={24} gap={12} maxWidth={720}>
           {q.error && <Notice text={q.error} onRetry={q.reload} />}
@@ -349,13 +293,7 @@ function Fallback() {
 }
 
 function Stage({ actions, onLeave }: { actions: ReactNode; onLeave: () => void }) {
-  const cameras = useTracks([Track.Source.Camera])
-  // Re-renders once joined, so the own line shows the name and attributes from the join response.
-  const state = useConnectionState()
-  const people = useParticipants()
-  const { localParticipant, isMicrophoneEnabled, isCameraEnabled } = useLocalParticipant()
-  const remote = cameras.filter((t) => !t.participant.isLocal)
-  const own = cameras.find((t) => t.participant.isLocal)
+  const { connected, people, otherCameras, ownCamera, micOn, cameraOn, setMic, setCamera } = useCallState()
 
   return (
     <XStack gap={16} flex={1} flexDirection={{ default: 'column', lg: 'row' }}>
@@ -370,20 +308,16 @@ function Stage({ actions, onLeave }: { actions: ReactNode; onLeave: () => void }
           alignItems="center"
           justifyContent="center"
         >
-          {remote.length ? (
+          {otherCameras.length ? (
             <XStack flex={1} width="100%" gap={4} flexWrap="wrap">
-              {remote.map((t) => (
-                <VideoTrack
-                  key={t.publication.trackSid}
-                  trackRef={t}
-                  style={{ flex: 1, minWidth: 280, height: '100%', objectFit: 'cover' }}
-                />
+              {otherCameras.map((t) => (
+                <CameraView key={t.id} source={t.source} style={{ flex: 1, minWidth: 280, height: '100%' }} />
               ))}
             </XStack>
           ) : (
             <YStack gap={8} padding={24} maxWidth={520}>
               <Text fontFamily="$body" fontSize="$4" color="$surface">
-                {state !== ConnectionState.Connected
+                {!connected
                   ? 'Đang kết nối phòng khám video…'
                   : people.length > 1
                     ? 'Người trong phòng chưa bật camera'
@@ -395,7 +329,7 @@ function Stage({ actions, onLeave }: { actions: ReactNode; onLeave: () => void }
               </Text>
             </YStack>
           )}
-          {own && (
+          {ownCamera && (
             <YStack
               position="absolute"
               right={16}
@@ -407,28 +341,21 @@ function Stage({ actions, onLeave }: { actions: ReactNode; onLeave: () => void }
               borderWidth={1}
               borderColor="#3A4556"
             >
-              <VideoTrack
-                trackRef={own}
-                aria-label="Hình của bạn"
-                style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }}
+              <CameraView
+                source={ownCamera.source}
+                label="Hình của bạn"
+                mirror
+                style={{ width: '100%', height: '100%' }}
               />
             </YStack>
           )}
         </YStack>
         <XStack gap={12} justifyContent="center" alignItems="center" flexWrap="wrap">
-          <Btn
-            tone="secondary"
-            onPress={() => localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled)}
-            aria-pressed={!isMicrophoneEnabled}
-          >
-            {isMicrophoneEnabled ? 'Tắt micro' : 'Bật micro'}
+          <Btn tone="secondary" onPress={() => setMic(!micOn)} aria-pressed={!micOn}>
+            {micOn ? 'Tắt micro' : 'Bật micro'}
           </Btn>
-          <Btn
-            tone="secondary"
-            onPress={() => localParticipant.setCameraEnabled(!isCameraEnabled)}
-            aria-pressed={!isCameraEnabled}
-          >
-            {isCameraEnabled ? 'Tắt camera' : 'Bật camera'}
+          <Btn tone="secondary" onPress={() => setCamera(!cameraOn)} aria-pressed={!cameraOn}>
+            {cameraOn ? 'Tắt camera' : 'Bật camera'}
           </Btn>
           {actions}
           <Btn tone="danger" onPress={onLeave}>
